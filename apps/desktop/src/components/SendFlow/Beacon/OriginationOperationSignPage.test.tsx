@@ -1,4 +1,8 @@
-import { BeaconMessageType, NetworkType, type OperationRequestOutput } from "@airgap/beacon-wallet";
+import {
+  BeaconMessageType,
+  NetworkType,
+  type OperationRequestOutput,
+} from "@ecadlabs/beacon-wallet";
 import { TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import { executeOperations, mockContractOrigination, mockImplicitAccount } from "@umami/core";
@@ -17,10 +21,13 @@ import {
 } from "../../../mocks/testUtils";
 import { SuccessStep } from "../SuccessStep";
 
+// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+const legacyGhostnet = NetworkType.GHOSTNET;
+
 const message = {
   id: "messageid",
   type: BeaconMessageType.OperationRequest,
-  network: { type: NetworkType.GHOSTNET },
+  network: { type: legacyGhostnet },
   appMetadata: {},
 } as OperationRequestOutput;
 const operation = {

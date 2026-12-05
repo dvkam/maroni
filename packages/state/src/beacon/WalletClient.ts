@@ -1,16 +1,5 @@
-import { Regions, StorageKey, WalletClient as WalletClientClass } from "@airgap/beacon-wallet";
+import { StorageKey, WalletClient as WalletClientClass } from "@ecadlabs/beacon-wallet";
 import { type Persistor } from "redux-persist";
-
-const matrixNodes = {
-  [Regions.EUROPE_WEST]: Array.from(
-    { length: 8 },
-    (_, index) => `beacon-node-${index + 1}.octez.io`
-  ),
-  [Regions.NORTH_AMERICA_EAST]: [],
-  [Regions.NORTH_AMERICA_WEST]: [],
-  [Regions.ASIA_EAST]: [],
-  [Regions.AUSTRALIA]: [],
-};
 
 const createWalletClient = () => {
   const selectedNode = localStorage.getItem(StorageKey.MATRIX_SELECTED_NODE);
@@ -24,7 +13,6 @@ const createWalletClient = () => {
     name: "Umami",
     iconUrl: "",
     appUrl: "https://umamiwallet.com/",
-    matrixNodes,
   });
 };
 

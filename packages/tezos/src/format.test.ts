@@ -1,4 +1,11 @@
-import { formatTezAmountMin0Decimals, formatUsdAmount, prettyTezAmount, truncate } from "./format";
+import {
+  formatTezAmountMin0Decimals,
+  formatUsdAmount,
+  mutezToTez,
+  prettyTezAmount,
+  tezToMutez,
+  truncate,
+} from "./format";
 
 describe("truncate", () => {
   it("should leave the text untouched if it's shorter than the limit", () => {
@@ -22,6 +29,14 @@ test("formatTezAmountMin0Decimals displays 0 decimals", () => {
   expect(formatTezAmountMin0Decimals("123")).toBe("0.000123 XTZ");
   expect(formatTezAmountMin0Decimals("10001230")).toBe("10.00123 XTZ");
   expect(formatTezAmountMin0Decimals("1000012300")).toBe("1,000.0123 XTZ");
+});
+
+test("converts tez and mutez without losing precision past the safe integer range", () => {
+  const tez = "9007199254740993.000001";
+  const mutez = tezToMutez(tez);
+
+  expect(mutez.toFixed()).toBe("9007199254740993000001");
+  expect(mutezToTez(mutez).toFixed()).toBe(tez);
 });
 
 test("formatUsdAmount displays USD currency", () => {

@@ -1,44 +1,31 @@
 import {
   type WalletClient as BeaconWalletClient,
-  Regions,
+  REGIONS_AND_SERVERS,
   StorageKey,
-} from "@airgap/beacon-wallet";
+} from "@ecadlabs/beacon-wallet";
 
-jest.mock("@airgap/beacon-wallet", () => ({
-  ...jest.requireActual("@airgap/beacon-wallet"),
+jest.mock("@ecadlabs/beacon-wallet", () => ({
+  ...jest.requireActual("@ecadlabs/beacon-wallet"),
   WalletClient: jest.fn(),
 }));
 
 const loadWalletClient = () => jest.isolateModules(() => jest.requireActual("./WalletClient"));
 
 describe("WalletClient relay configuration", () => {
-  it("uses Octez relays and replaces every retired default region", () => {
+  it("uses the SDK's Octez relay defaults", () => {
     jest.isolateModules(() => {
       const { WalletClient } = jest.requireMock<{ WalletClient: typeof BeaconWalletClient }>(
-        "@airgap/beacon-wallet"
+        "@ecadlabs/beacon-wallet"
       );
       jest.requireActual("./WalletClient");
 
-      expect(WalletClient).toHaveBeenCalledWith(
-        expect.objectContaining({
-          matrixNodes: {
-            [Regions.EUROPE_WEST]: [
-              "beacon-node-1.octez.io",
-              "beacon-node-2.octez.io",
-              "beacon-node-3.octez.io",
-              "beacon-node-4.octez.io",
-              "beacon-node-5.octez.io",
-              "beacon-node-6.octez.io",
-              "beacon-node-7.octez.io",
-              "beacon-node-8.octez.io",
-            ],
-            [Regions.NORTH_AMERICA_EAST]: [],
-            [Regions.NORTH_AMERICA_WEST]: [],
-            [Regions.ASIA_EAST]: [],
-            [Regions.AUSTRALIA]: [],
-          },
-        })
+      expect(WalletClient).toHaveBeenCalledTimes(1);
+      expect(WalletClient).not.toHaveBeenCalledWith(
+        expect.objectContaining({ matrixNodes: expect.anything() })
       );
+      const servers = Object.values(REGIONS_AND_SERVERS).flat();
+      expect(servers).not.toHaveLength(0);
+      expect(servers.every(server => server.endsWith(".octez.io"))).toBe(true);
     });
   });
 

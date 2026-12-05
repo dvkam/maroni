@@ -7,7 +7,7 @@ import {
   type SignPayloadRequestOutput,
   SigningType,
   TezosOperationType,
-} from "@airgap/beacon-wallet";
+} from "@ecadlabs/beacon-wallet";
 import {
   type EstimatedAccountOperations,
   estimate,
@@ -59,7 +59,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await screen.findByText("Permission request");
     });
@@ -79,7 +79,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await screen.findByText("Permission request");
 
@@ -111,7 +111,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       expect(screen.getByTestId("sign-page-header")).toHaveTextContent("Sign payload request");
       expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
@@ -133,7 +133,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       expect(screen.getByTestId("sign-page-header")).toHaveTextContent("Sign payload request");
       expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
@@ -149,6 +149,25 @@ describe("<useHandleBeaconMessage />", () => {
     });
   });
 
+  it("rejects unsupported Beacon V3 requests without opening a modal", async () => {
+    const respondError = jest.spyOn(WalletClient, "respondError").mockResolvedValue(undefined);
+    const message = {
+      id: "mockMessageId",
+      version: "3",
+      senderId: "mockSenderId",
+      message: { type: BeaconMessageType.BlockchainRequest },
+    };
+    const {
+      result: { current: handleMessage },
+    } = renderHook(() => useHandleBeaconMessage(), { store });
+
+    await act(async () => handleMessage(message));
+
+    expect(respondError).toHaveBeenCalledWith(message, "UNKNOWN_ERROR");
+    expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+    respondError.mockRestore();
+  });
+
   it("displays an error on an unknown Beacon request", async () => {
     const message = {
       type: BeaconMessageType.BlockchainRequest,
@@ -159,7 +178,7 @@ describe("<useHandleBeaconMessage />", () => {
       result: { current: handleMessage },
     } = renderHook(() => useHandleBeaconMessage(), { store });
 
-    act(() => handleMessage(message));
+    act(() => void handleMessage(message));
 
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith({
@@ -192,7 +211,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
@@ -223,7 +242,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
@@ -263,7 +282,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
@@ -305,7 +324,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await waitFor(() =>
         expect(mockToast).toHaveBeenCalledWith({
@@ -332,7 +351,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await waitFor(() => {
         expect(mockToast).toHaveBeenCalledWith({
@@ -396,7 +415,7 @@ describe("<useHandleBeaconMessage />", () => {
           result: { current: handleMessage },
         } = renderHook(() => useHandleBeaconMessage(), { store });
 
-        act(() => handleMessage(message));
+        act(() => void handleMessage(message));
 
         await waitFor(() =>
           expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
@@ -439,7 +458,7 @@ describe("<useHandleBeaconMessage />", () => {
           result: { current: handleMessage },
         } = renderHook(() => useHandleBeaconMessage(), { store });
 
-        act(() => handleMessage(message));
+        act(() => void handleMessage(message));
 
         await waitFor(() => expect(dynamicModalContextMock.openWith).toHaveBeenCalledTimes(1));
 
@@ -506,7 +525,7 @@ describe("<useHandleBeaconMessage />", () => {
           result: { current: handleMessage },
         } = renderHook(() => useHandleBeaconMessage(), { store });
 
-        act(() => handleMessage(message));
+        act(() => void handleMessage(message));
 
         await waitFor(() =>
           expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
@@ -546,7 +565,7 @@ describe("<useHandleBeaconMessage />", () => {
         result: { current: handleMessage },
       } = renderHook(() => useHandleBeaconMessage(), { store });
 
-      act(() => handleMessage(message));
+      act(() => void handleMessage(message));
 
       await waitFor(() => expect(dynamicModalContextMock.openWith).toHaveBeenCalledTimes(1));
 
