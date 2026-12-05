@@ -1,4 +1,11 @@
-import { StorageKey, WalletClient as WalletClientClass } from "@ecadlabs/beacon-wallet";
+import {
+  BeaconErrorType,
+  type BeaconMessageEnvelopeV3,
+  BeaconMessageType,
+  StorageKey,
+  WalletClient as WalletClientClass,
+  getSenderId,
+} from "@ecadlabs/beacon-wallet";
 import { type Persistor } from "redux-persist";
 
 const createWalletClient = () => {
@@ -20,6 +27,20 @@ export const WalletClient =
   typeof window === "undefined" || typeof window.localStorage === "undefined" // cucumber or react-native, stub it
     ? ({} as any as WalletClientClass)
     : createWalletClient();
+
+export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnvelopeV3) => {
+  const message = {
+    type: BeaconMessageType.Error,
+    errorType: BeaconErrorType.UNKNOWN_ERROR,
+  };
+
+  await WalletClient.respond({
+    id: request.id,
+    version: "3",
+    senderId: await getSenderId(await WalletClient.beaconId),
+    message,
+  });
+};
 
 export const logout = (persistor: Persistor) =>
   WalletClient.destroy()

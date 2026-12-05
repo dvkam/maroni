@@ -141,7 +141,8 @@ describe("<useHandleBeaconMessage />", () => {
   });
 
   it("rejects unsupported Beacon V3 requests without opening a modal", async () => {
-    const respondError = jest.spyOn(WalletClient, "respondError").mockResolvedValue(undefined);
+    const beaconId = jest.spyOn(WalletClient, "beaconId", "get").mockResolvedValue("01".repeat(32));
+    jest.mocked(WalletClient.respond).mockResolvedValueOnce(undefined);
     const message = {
       id: "mockMessageId",
       version: "3",
@@ -152,11 +153,19 @@ describe("<useHandleBeaconMessage />", () => {
       result: { current: handleMessage },
     } = renderHook(() => useHandleBeaconMessage(), { store });
 
-    await act(async () => handleMessage(message));
+    try {
+      await act(async () => handleMessage(message));
+    } finally {
+      beaconId.mockRestore();
+    }
 
-    expect(respondError).toHaveBeenCalledWith(message, "UNKNOWN_ERROR");
+    expect(WalletClient.respond).toHaveBeenCalledWith({
+      id: message.id,
+      version: "3",
+      senderId: "3fzNxvJxc7ser",
+      message: { type: BeaconMessageType.Error, errorType: "UNKNOWN_ERROR" },
+    });
     expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
-    respondError.mockRestore();
   });
 
   it("displays an error on an unknown Beacon request", async () => {

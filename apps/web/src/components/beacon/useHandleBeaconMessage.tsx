@@ -8,6 +8,7 @@ import { useDynamicModalContext } from "@umami/components";
 import { type ImplicitAccount, estimate, toAccountOperations } from "@umami/core";
 import {
   WalletClient,
+  rejectUnsupportedBeaconV3Request,
   useAsyncActionHandler,
   useFindNetwork,
   useGetImplicitAccount,
@@ -84,7 +85,7 @@ export const useHandleBeaconMessage = () => {
 
   return (message: WalletRequestOutputMessage) => {
     if ("message" in message) {
-      return WalletClient.respondError(message, BeaconErrorType.UNKNOWN_ERROR);
+      return rejectUnsupportedBeaconV3Request(message);
     }
 
     void handleAsyncAction(
