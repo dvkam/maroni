@@ -74,7 +74,7 @@ jest.mock("@umami/state", () => ({
 }));
 
 // check all types of Modals called by SingleSignOperation
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const mockedOperations: Record<SignPage, Operation> = {
