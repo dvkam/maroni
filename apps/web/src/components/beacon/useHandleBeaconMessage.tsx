@@ -180,5 +180,7 @@ export const useHandleBeaconMessage = () => {
         return { description: `Error while processing Beacon request: ${context.description}` };
       }
     );
+
+    return undefined;
   };
 };
