@@ -5,7 +5,11 @@ import {
   TZEL_DEFAULT_DAL_FEE_MUTEZ,
   TZEL_MIN_PROTOCOL_FEE_MUTEZ,
 } from "./constants";
-import { createSimulatedShadownetBackend, loadTzelWasmBackend } from "./crypto";
+import {
+  createSimulatedMemoCiphertext,
+  createSimulatedShadownetBackend,
+  loadTzelWasmBackend,
+} from "./crypto";
 import { TzelError, TzelValidationError } from "./errors";
 
 describe("TzelCryptoBackend", () => {
@@ -49,26 +53,42 @@ describe("TzelCryptoBackend", () => {
     await expect(backend.deriveDiversifiedAddress(seed, -1)).rejects.toThrow(TzelValidationError);
   });
 
-  it("decrypts matching viewing-tag memos and ignores non-matching ones", async () => {
+  it("decrypts authenticated viewing-tag memos and rejects forged or non-matching ones", async () => {
     const backend = createSimulatedShadownetBackend();
     const seed = new Uint8Array(32).fill(9);
     const addr0 = await backend.deriveDiversifiedAddress(seed, 0);
 
+    const ciphertextHex = await createSimulatedMemoCiphertext(
+      seed,
+      0,
+      "cm_match",
+      1_500_000n,
+      addr0.viewingTag
+    );
+
     const matched = await backend.decryptMemo(seed, {
       commitment: "cm_match",
-      ciphertextHex: "deadbeef",
+      ciphertextHex,
       viewingTag: addr0.viewingTag,
-      amountMutezHint: "1500000",
       diversificationIndex: 0,
     });
     expect(matched).not.toBeNull();
     expect(matched?.amountMutez).toBe(1_500_000n);
 
+    // Forged / unauthenticated hint-only memo must be rejected
+    const forged = await backend.decryptMemo(seed, {
+      commitment: "cm_forged",
+      ciphertextHex: "deadbeef",
+      viewingTag: addr0.viewingTag,
+      amountMutezHint: "999999999",
+      diversificationIndex: 0,
+    });
+    expect(forged).toBeNull();
+
     const unmatched = await backend.decryptMemo(seed, {
       commitment: "cm_other",
-      ciphertextHex: "deadbeef",
+      ciphertextHex,
       viewingTag: "0000000000000000",
-      amountMutezHint: "1500000",
       diversificationIndex: 0,
     });
     expect(unmatched).toBeNull();

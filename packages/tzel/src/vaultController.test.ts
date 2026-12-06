@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { TZEL_ALLOWED_NETWORK, TZEL_WOTS_ROTATION_KEY_COUNT } from "./constants";
+import { createSimulatedMemoCiphertext } from "./crypto";
 import { TzelMainnetForbiddenError, TzelWotsRestoreLockError } from "./errors";
 import { TzelProverClient } from "./proverClient";
 import { TzelVaultController } from "./vaultController";
@@ -109,7 +110,14 @@ describe("TzelVaultController", () => {
       })
     ).rejects.toThrow(/Insufficient shielded balance/);
 
-    // Scan notes with mocked detection endpoint
+    // Scan notes with mocked detection endpoint (authenticated ciphertext + forged memo)
+    const validCiphertext = await createSimulatedMemoCiphertext(
+      seed,
+      0,
+      "cm_detected_1",
+      2_000_000n,
+      snap.activeAddress!.viewingTag
+    );
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(() =>
       Promise.resolve(
         new Response(
@@ -117,9 +125,15 @@ describe("TzelVaultController", () => {
             memos: [
               {
                 commitment: "cm_detected_1",
-                ciphertextHex: "cafe",
+                ciphertextHex: validCiphertext,
                 viewingTag: snap.activeAddress!.viewingTag,
-                amountMutezHint: "2000000",
+                diversificationIndex: 0,
+              },
+              {
+                commitment: "cm_forged_1",
+                ciphertextHex: "deadbeef",
+                viewingTag: snap.activeAddress!.viewingTag,
+                amountMutezHint: "50000000",
                 diversificationIndex: 0,
               },
             ],

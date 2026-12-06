@@ -54,6 +54,21 @@ export const serializeSpendPayload = (payload: TzelSpendAuthorizationPayload): s
     nonce: payload.nonce,
   });
 
+export const createSimulatedMemoCiphertext = async (
+  masterSeed: Uint8Array,
+  diversificationIndex: number,
+  commitment: string,
+  amountMutez: bigint,
+  viewingTag: string
+): Promise<string> => {
+  const mac = await sha256Hex(
+    "tzel:shadownet:memo-mac:v1",
+    masterSeed,
+    `:${diversificationIndex}:${commitment}:${amountMutez.toString()}:${viewingTag}`
+  );
+  return `v1:${amountMutez.toString()}:${mac}`;
+};
+
 /**
  * Pure WebCrypto SHA-256 Shadownet experimental backend.
  * Uses zero elliptic curves and mirrors the Rust `tzel-wallet` WASM contract
@@ -119,13 +134,31 @@ export const createSimulatedShadownetBackend = (): TzelCryptoBackend => ({
   },
 
   async decryptMemo(masterSeed: Uint8Array, memo: TzelEncryptedMemo): Promise<TzelNote | null> {
+    if (!memo.commitment.trim() || !memo.ciphertextHex.trim()) {
+      return null;
+    }
     const divIndex = memo.diversificationIndex ?? 0;
+    if (!Number.isInteger(divIndex) || divIndex < 0) {
+      return null;
+    }
     const expected = await this.deriveDiversifiedAddress(masterSeed, divIndex);
     if (memo.viewingTag !== expected.viewingTag) {
       return null;
     }
-    const amountMutez = memo.amountMutezHint ? BigInt(memo.amountMutezHint) : 0n;
+    const parts = memo.ciphertextHex.split(":");
+    if (parts.length !== 3 || parts[0] !== "v1" || !/^\d+$/.test(parts[1]!)) {
+      return null;
+    }
+    const amountMutez = BigInt(parts[1]!);
     if (amountMutez <= 0n) {
+      return null;
+    }
+    const expectedMac = await sha256Hex(
+      "tzel:shadownet:memo-mac:v1",
+      masterSeed,
+      `:${divIndex}:${memo.commitment}:${amountMutez.toString()}:${expected.viewingTag}`
+    );
+    if (parts[2] !== expectedMac) {
       return null;
     }
     const nullifier = await sha256Hex(
