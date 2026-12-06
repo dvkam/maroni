@@ -55,6 +55,7 @@ jest.mock("@umami/state", () => ({
 
 let store: UmamiStore;
 const account = mockImplicitAccount(0);
+const onWalletConnect = jest.fn().mockResolvedValue(undefined);
 
 const ADD_ACCOUNT = "Add account";
 const ADDRESS_BOOK = "Address book";
@@ -106,34 +107,34 @@ describe("<Menu />", () => {
         SIGN_OUT,
       ];
 
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
       checkElementsRenderInCorrectOrder(
         verifiedMenuItems.map(btnName => () => getButtonByName(btnName))
       );
     });
 
     it.each([
-      ["Address book", AddressBookMenu],
-      ["Apps", AppsMenu],
-      ["Password", ChangePasswordMenu],
-      ["Network", NetworkMenu],
-      ["Error logs", ErrorLogsMenu],
-    ])("opens %s menu correctly", async (label, Component) => {
+      ["Address book", () => <AddressBookMenu />],
+      ["Apps", () => <AppsMenu onWalletConnect={onWalletConnect} />],
+      ["Password", () => <ChangePasswordMenu />],
+      ["Network", () => <NetworkMenu />],
+      ["Error logs", () => <ErrorLogsMenu />],
+    ])("opens %s menu correctly", async (label, renderMenu) => {
       const user = userEvent.setup();
       const { openWith } = dynamicDrawerContextMock;
       jest.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
 
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(screen.getByText(label));
-      expect(openWith).toHaveBeenCalledWith(<Component />);
+      expect(openWith).toHaveBeenCalledWith(renderMenu());
     });
 
     it("opens Logout menu correctly", async () => {
       const user = userEvent.setup();
       const { openWith } = dynamicModalContextMock;
 
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(getButtonByName(SIGN_OUT));
       expect(openWith).toHaveBeenCalledWith(<LogoutModal />);
@@ -144,7 +145,7 @@ describe("<Menu />", () => {
       const mockDownloadBackupFile = jest.fn();
       jest.mocked(useDownloadBackupFile).mockReturnValue(mockDownloadBackupFile);
 
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(getButtonByName(SAVE_BACKUP));
 
@@ -153,7 +154,7 @@ describe("<Menu />", () => {
 
     it("calls toggleColorMode function when Light mode is clicked", async () => {
       const user = userEvent.setup();
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(getButtonByName(LIGHT_MODE));
 
@@ -162,7 +163,7 @@ describe("<Menu />", () => {
 
     it("it clears the session and reload the window when 'Lock Umami' is clicked", async () => {
       const user = userEvent.setup();
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
       await user.click(getButtonByName(LOCK_UMAMI));
 
       expect(window.sessionStorage.clear).toHaveBeenCalled();
@@ -172,7 +173,7 @@ describe("<Menu />", () => {
     it("opens Add Account modal when Add Account button is clicked", async () => {
       const { openWith } = dynamicModalContextMock;
       const user = userEvent.setup();
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(getButtonByName(ADD_ACCOUNT));
 
@@ -191,7 +192,7 @@ describe("<Menu />", () => {
     });
 
     it("renders menu items correctly", async () => {
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
       unverifiedUserMenuItems.forEach(btnName => expect(getButtonByName(btnName)).toBeVisible());
 
       expect(queryButtonByName(ADDRESS_BOOK)).not.toBeInTheDocument();
@@ -204,7 +205,7 @@ describe("<Menu />", () => {
     it("opens Add account modal when Add account button is clicked", async () => {
       const { openWith } = dynamicModalContextMock;
       const user = userEvent.setup();
-      await renderInDrawer(<Menu />, store);
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(getButtonByName(ADD_ACCOUNT));
 
@@ -237,7 +238,7 @@ describe("<Menu />", () => {
       });
 
       it("renders menu items correctly", async () => {
-        await renderInDrawer(<Menu />, store);
+        await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         expect(getButtonByName(ADDRESS_BOOK)).toBeVisible();
         expect(getButtonByName(ADD_ACCOUNT)).toBeVisible();
@@ -257,26 +258,26 @@ describe("<Menu />", () => {
       });
 
       it.each([
-        ["Address book", AddressBookMenu],
-        ["Apps", AppsMenu],
-        ["Password", ChangePasswordMenu],
-        ["Error logs", ErrorLogsMenu],
-      ])("opens %s menu correctly", async (label, Component) => {
+        ["Address book", () => <AddressBookMenu />],
+        ["Apps", () => <AppsMenu onWalletConnect={onWalletConnect} />],
+        ["Password", () => <ChangePasswordMenu />],
+        ["Error logs", () => <ErrorLogsMenu />],
+      ])("opens %s menu correctly", async (label, renderMenu) => {
         const user = userEvent.setup();
         const { openWith } = dynamicDrawerContextMock;
         jest.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
 
-        await renderInDrawer(<Menu />, store);
+        await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         await user.click(screen.getByText(label));
-        expect(openWith).toHaveBeenCalledWith(<Component />);
+        expect(openWith).toHaveBeenCalledWith(renderMenu());
       });
 
       it("opens LogoutModal modal when Sign Out button is clicked", async () => {
         const user = userEvent.setup();
         const { openWith } = dynamicModalContextMock;
 
-        await renderInDrawer(<Menu />, store);
+        await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         await user.click(getButtonByName(SIGN_OUT));
         expect(openWith).toHaveBeenCalledWith(<LogoutModal />);
@@ -287,7 +288,7 @@ describe("<Menu />", () => {
         const mockDownloadBackupFile = jest.fn();
         jest.mocked(useDownloadBackupFile).mockReturnValue(mockDownloadBackupFile);
 
-        await renderInDrawer(<Menu />, store);
+        await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         await user.click(getButtonByName(SAVE_BACKUP));
 
@@ -296,7 +297,7 @@ describe("<Menu />", () => {
 
       it("calls toggleColorMode function when Light mode is clicked", async () => {
         const user = userEvent.setup();
-        await renderInDrawer(<Menu />, store);
+        await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         await user.click(getButtonByName(LIGHT_MODE));
 
@@ -306,7 +307,7 @@ describe("<Menu />", () => {
       it("opens Add Account modal when Add Account button is clicked", async () => {
         const { openWith } = dynamicModalContextMock;
         const user = userEvent.setup();
-        await renderInDrawer(<Menu />, store);
+        await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         await user.click(getButtonByName(ADD_ACCOUNT));
 

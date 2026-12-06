@@ -3,9 +3,11 @@ import { useDynamicDrawerContext } from "@umami/components";
 
 import { MenuIcon } from "../../assets/icons";
 import { Menu } from "../Menu";
+import { useOnWalletConnect } from "../WalletConnect";
 
 export const Actions = () => {
   const { openWith } = useDynamicDrawerContext();
+  const onWalletConnect = useOnWalletConnect();
 
   return (
     <Flex alignItems="center" gap="24px">
@@ -22,7 +24,7 @@ export const Actions = () => {
           />
         }
         isRound
-        onClick={() => openWith(<Menu />)}
+        onClick={() => openWith(<Menu onWalletConnect={onWalletConnect} />)}
         size={{
           base: "md",
           md: "lg",

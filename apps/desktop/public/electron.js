@@ -209,7 +209,7 @@ function createWindow() {
       sandbox: true,
       webSecurity: true,
       experimentalFeatures: false,
-      devTools: false, // Do not change. It's important for security that devtools are disabled by default
+      devTools: false,
     },
   });
 
