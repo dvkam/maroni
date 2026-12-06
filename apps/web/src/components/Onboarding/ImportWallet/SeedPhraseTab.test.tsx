@@ -7,7 +7,7 @@ import { act, render, screen, userEvent, waitFor } from "../../../testUtils";
 vi.setConfig({ testTimeout: 10000 });
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
+  ...(await vi.importActual<any>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(),
 }));
 

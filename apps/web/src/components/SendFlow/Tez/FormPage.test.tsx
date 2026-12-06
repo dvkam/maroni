@@ -29,17 +29,17 @@ import {
 } from "../../../testUtils";
 
 vi.mock("@umami/core", async () => ({
-  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  ...(await vi.importActual<any>("@umami/core")),
   estimate: vi.fn(),
 }));
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
+  ...(await vi.importActual<any>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(),
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  ...(await vi.importActual<any>("@umami/state")),
   useGetAccountBalanceDetails: vi.fn(),
 }));
 

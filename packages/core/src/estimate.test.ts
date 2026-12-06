@@ -6,7 +6,7 @@ import { mockImplicitAccount, mockTezOperation } from "./testUtils";
 import { executeParams } from "../../test-utils/src/executeParams";
 
 vi.mock("@umami/tezos", async () => ({
-  ...await vi.importActual<typeof import("@umami/tezos")>("@umami/tezos"),
+  ...(await vi.importActual<any>("@umami/tezos")),
   makeToolkit: vi.fn(),
   isAccountRevealed: vi.fn(),
 }));

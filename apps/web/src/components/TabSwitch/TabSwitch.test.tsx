@@ -4,7 +4,7 @@ import { TabSwitch } from "./TabSwitch";
 import { act, render, screen, userEvent, waitFor, within } from "../../testUtils";
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
+  ...(await vi.importActual<any>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(),
 }));
 

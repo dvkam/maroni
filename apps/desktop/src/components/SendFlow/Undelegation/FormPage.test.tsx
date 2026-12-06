@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 vi.mock("@umami/core", async () => ({
-  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  ...(await vi.importActual<any>("@umami/core")),
   estimate: vi.fn(),
 }));
 

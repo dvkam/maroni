@@ -15,7 +15,7 @@ import { BatchView } from "./BatchView";
 import { act, render, screen, userEvent, within } from "../../mocks/testUtils";
 
 vi.mock("@umami/core", async () => ({
-  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  ...(await vi.importActual<any>("@umami/core")),
   estimate: vi.fn(),
 }));
 
@@ -126,11 +126,9 @@ describe("<BatchView />", () => {
           } as OperationContentsAndResult);
         }
 
-        vi
-          .mocked(estimate)
-          .mockRejectedValue(
-            new TezosOperationError([{ kind: "error", id: "id" }], "", operationEstimationResults)
-          );
+        vi.mocked(estimate).mockRejectedValue(
+          new TezosOperationError([{ kind: "error", id: "id" }], "", operationEstimationResults)
+        );
 
         render(<BatchView operations={operations} />, { store });
 

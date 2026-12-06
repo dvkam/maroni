@@ -44,11 +44,7 @@ describe("<MultisigActionButton />", () => {
 
   it("displays disabled approve button if it's loading", () => {
     render(
-      <MultisigActionButton
-        approveOrExecute={vi.fn()}
-        isLoading={true}
-        signerState="approvable"
-      />
+      <MultisigActionButton approveOrExecute={vi.fn()} isLoading={true} signerState="approvable" />
     );
 
     expect(screen.getByTestId("multisig-signer-button")).toBeDisabled();
@@ -74,11 +70,7 @@ describe("<MultisigActionButton />", () => {
 
   it("displays disabled execute button if it's loading", () => {
     render(
-      <MultisigActionButton
-        approveOrExecute={vi.fn()}
-        isLoading={true}
-        signerState="executable"
-      />
+      <MultisigActionButton approveOrExecute={vi.fn()} isLoading={true} signerState="executable" />
     );
 
     expect(screen.getByTestId("multisig-signer-button")).toBeDisabled();

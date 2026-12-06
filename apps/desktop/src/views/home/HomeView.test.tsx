@@ -6,7 +6,7 @@ import { HomeView } from "./HomeView";
 import { fireEvent, render, screen } from "../../mocks/testUtils";
 
 vi.mock("@umami/tzkt", async () => ({
-  ...await vi.importActual<typeof import("@umami/tzkt")>("@umami/tzkt"),
+  ...(await vi.importActual<any>("@umami/tzkt")),
   getCombinedOperations: vi.fn(),
   getRelatedTokenTransfers: vi.fn(),
 }));

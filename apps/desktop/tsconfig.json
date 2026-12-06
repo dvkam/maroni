@@ -1,6 +1,13 @@
 {
   "extends": "@umami/typescript-config/tsconfig.json",
-  "include": ["../../vitest-env.d.ts", "src", "scripts", "public", "vite.config.ts", ".eslintrc.js"],
+  "include": [
+    "../../vitest-env.d.ts",
+    "src",
+    "scripts",
+    "public",
+    "vite.config.ts",
+    ".eslintrc.js"
+  ],
   "typedocOptions": {
     "entryPoints": ["src"],
     "entryPointStrategy": "expand",

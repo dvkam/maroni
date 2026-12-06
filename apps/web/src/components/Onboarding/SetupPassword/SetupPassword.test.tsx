@@ -23,7 +23,7 @@ import { CURVES } from "../AdvancedAccountSettings";
 import { ImportantNoticeModal } from "../VerificationFlow/ImportantNoticeModal";
 
 vi.mock("@umami/state", async () => ({
-  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  ...(await vi.importActual<any>("@umami/state")),
   useRestoreFromMnemonic: vi.fn(),
   useRestoreFromSecretKey: vi.fn(),
   generate24WordMnemonic: vi.fn(),

@@ -42,18 +42,18 @@ import { type SdkSignPageProps, type SignHeaderProps } from "../utils";
 import { SingleSignPage } from "./RequestSignPage";
 
 vi.mock("@umami/core", async () => ({
-  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  ...(await vi.importActual<any>("@umami/core")),
   executeOperations: vi.fn(),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/tezos", async () => ({
-  ...await vi.importActual<typeof import("@umami/tezos")>("@umami/tezos"),
+  ...(await vi.importActual<any>("@umami/tezos")),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  ...(await vi.importActual<any>("@umami/state")),
   useGetSecretKey: vi.fn(),
   useValidateWcRequest: vi.fn(),
   walletKit: {

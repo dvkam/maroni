@@ -65,7 +65,6 @@ module.exports = {
       },
     ],
 
-
     "chakra-ui/props-order": ["warn", { applyToAllComponents: true }],
     "chakra-ui/props-shorthand": ["warn", { noShorthand: true, applyToAllComponents: true }],
     "chakra-ui/require-specific-component": "warn",

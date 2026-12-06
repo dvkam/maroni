@@ -267,9 +267,9 @@ describe("tezos utils fetch", () => {
         vi.mocked(operationsGetDelegations).mockResolvedValue([]);
         vi.mocked(operationsGetOriginations).mockResolvedValue([]);
         vi.mocked(tokensGetTokenTransfers).mockResolvedValue([]);
-        vi
-          .spyOn(global, "fetch")
-          .mockResolvedValue({ json: () => Promise.resolve([]) } as Response);
+        vi.spyOn(global, "fetch").mockResolvedValue({
+          json: () => Promise.resolve([]),
+        } as Response);
       });
 
       describe("request options", () => {

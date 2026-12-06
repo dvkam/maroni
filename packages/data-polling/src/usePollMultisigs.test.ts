@@ -5,7 +5,7 @@ import { renderHook, waitFor } from "./testUtils";
 import { usePollMultisigs } from "./usePollMultisigs";
 
 vi.mock("@umami/multisig", async () => ({
-  ...await vi.importActual<typeof import("@umami/multisig")>("@umami/multisig"),
+  ...(await vi.importActual<any>("@umami/multisig")),
   getRelevantMultisigContracts: vi.fn(),
 }));
 

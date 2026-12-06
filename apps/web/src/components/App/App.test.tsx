@@ -5,7 +5,7 @@ import { App } from "./App";
 import { render, screen } from "../../testUtils";
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
+  ...(await vi.importActual<any>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(map => map["lg"]),
 }));
 
@@ -14,7 +14,7 @@ vi.mock("@umami/state", async () => {
     removeAllListeners: vi.fn(),
   };
   return {
-    ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+    ...(await vi.importActual<any>("@umami/state")),
     walletKit: {
       core: {},
       metadata: {

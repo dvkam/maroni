@@ -64,14 +64,14 @@ const mockIntersectionObserver = class MockIntersectionObserver {
 vi.mock("./env", () => ({ IS_DEV: false }));
 
 vi.doMock("@chakra-ui/react", async () => ({
-  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
+  ...(await vi.importActual<any>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(),
   useToast: () => mockToast,
   useColorMode: () => ({ colorMode: "light", toggleColorMode: vi.fn() }),
 }));
 
 vi.mock("@umami/utils", async () => ({
-  ...await vi.importActual<typeof import("@umami/utils")>("@umami/utils"),
+  ...(await vi.importActual<any>("@umami/utils")),
   useCustomToast: () => mockToast,
 }));
 
@@ -80,7 +80,6 @@ vi.mock("./utils/persistor", () => ({
 }));
 
 beforeEach(() => {
-
   mockLocalStorage();
   mockSessionStorage();
 

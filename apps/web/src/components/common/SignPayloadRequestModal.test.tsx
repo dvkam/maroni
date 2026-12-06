@@ -16,7 +16,7 @@ import { act, renderInModal, screen, userEvent, waitFor } from "../../testUtils"
 import { type SignPayloadProps } from "../SendFlow/utils";
 
 vi.mock("@umami/state", async () => ({
-  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  ...(await vi.importActual<any>("@umami/state")),
   useValidateWcRequest: vi.fn(),
   walletKit: {
     core: {},

@@ -33,12 +33,12 @@ import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
 
 vi.mock("@chakra-ui/system", async () => ({
-  ...await vi.importActual<typeof import("@chakra-ui/system")>("@chakra-ui/system"),
+  ...(await vi.importActual<any>("@chakra-ui/system")),
   useColorMode: vi.fn(),
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  ...(await vi.importActual<any>("@umami/state")),
   useDownloadBackupFile: vi.fn(),
   walletKit: {
     core: {},

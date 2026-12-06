@@ -7,7 +7,7 @@ import { UpsertContactModal } from "./UpsertContactModal";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";
 
 vi.mock("@umami/multisig", async () => ({
-  ...await vi.importActual<typeof import("@umami/multisig")>("@umami/multisig"),
+  ...(await vi.importActual<any>("@umami/multisig")),
   getNetworksForContracts: vi.fn(),
 }));
 
@@ -113,9 +113,7 @@ describe("<UpsertContactModal />", () => {
       });
 
       it("fetches network for contract addresses", async () => {
-        vi
-          .mocked(getNetworksForContracts)
-          .mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
         const user = userEvent.setup();
         render(modalComponent, { store });
 
@@ -234,9 +232,7 @@ describe("<UpsertContactModal />", () => {
       });
 
       it("fetches network for contract addresses", async () => {
-        vi
-          .mocked(getNetworksForContracts)
-          .mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
         const user = userEvent.setup();
         render(
           <UpsertContactModal

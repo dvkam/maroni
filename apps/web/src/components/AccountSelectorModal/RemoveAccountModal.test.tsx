@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 vi.mock("@umami/state", async () => ({
-  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  ...(await vi.importActual<any>("@umami/state")),
   useRemoveAccount: vi.fn(),
 }));
 

@@ -9,7 +9,7 @@ import { renderHook } from "../testUtils";
 import { walletKit } from "../walletConnect";
 
 vi.mock("../walletConnect", async () => ({
-  ...await vi.importActual<typeof import("../walletConnect")>("../walletConnect"),
+  ...(await vi.importActual<any>("../walletConnect")),
   walletKit: {
     disconnectSession: vi.fn(),
     getPendingSessionProposals: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("../walletConnect", async () => ({
 }));
 
 vi.mock("./WalletConnect", async () => ({
-  ...await vi.importActual<typeof import("./WalletConnect")>("./WalletConnect"),
+  ...(await vi.importActual<any>("./WalletConnect")),
   useToggleWcPeerListUpdated: vi.fn(),
 }));
 
@@ -68,9 +68,9 @@ describe("useValidateWcRequest for proposals", () => {
       .fn()
       .mockReturnValue([{ id: 123, topic: "test", params: {}, verifyContext: {} }]);
     const { result } = renderHook(() => useValidateWcRequest());
-    expect(() =>
-      result.current("session proposal", 999, WcScenarioType.APPROVE, vi.fn())
-    ).toThrow(CustomError);
+    expect(() => result.current("session proposal", 999, WcScenarioType.APPROVE, vi.fn())).toThrow(
+      CustomError
+    );
   });
 });
 

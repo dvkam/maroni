@@ -3,7 +3,7 @@ import { mockLocalStorage } from "@umami/test-utils";
 import { mockToast } from "./testUtils";
 
 vi.mock("@umami/utils", async () => ({
-  ...await vi.importActual<typeof import("@umami/utils")>("@umami/utils"),
+  ...(await vi.importActual<any>("@umami/utils")),
   useCustomToast: () => mockToast,
 }));
 

@@ -5,7 +5,7 @@ import { Notice } from "./Notice";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
 vi.mock("@umami/state", async () => ({
-  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  ...(await vi.importActual<any>("@umami/state")),
   generate24WordMnemonic: vi.fn(),
 }));
 

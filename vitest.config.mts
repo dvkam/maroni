@@ -13,11 +13,7 @@ const setups: Record<string, string[]> = {
   core: ["./src/setupTests.ts"],
   crypto: ["./src/setupTests.ts"],
   "data-polling": ["./src/setupPolyfills.ts", "./src/setupTests.ts"],
-  desktop: [
-    "./src/setupTestsGlobal.ts",
-    "vitest-canvas-mock",
-    "./src/setupTests.tsx",
-  ],
+  desktop: ["./src/setupTestsGlobal.ts", "vitest-canvas-mock", "./src/setupTests.tsx"],
   multisig: ["./src/setupTests.ts"],
   "social-auth": ["./src/setupTests.ts"],
   state: ["./src/setupTests.ts", "./src/setupTestsAfterEnv.ts"],
@@ -45,7 +41,9 @@ export default defineConfig({
     passWithNoTests: workspace === "test-utils",
     environment: ["mobile", "test-utils", "utils"].includes(workspace) ? "node" : "jsdom",
     environmentOptions: isAppWithCanvas ? { jsdom: { pretendToBeVisual: true } } : {},
-    include: [workspace === "mobile" ? "**/*.test.{ts,tsx}" : "src/**/*.{test,spec}.{ts,tsx,js,jsx}"],
+    include: [
+      workspace === "mobile" ? "**/*.test.{ts,tsx}" : "src/**/*.{test,spec}.{ts,tsx,js,jsx}",
+    ],
     setupFiles: setups[workspace] ?? [],
     sequence: { setupFiles: "list" },
     testTimeout: timeouts[workspace] ?? 5000,

@@ -46,7 +46,7 @@ vi.mock("@umami/crypto", () => ({
   decrypt: vi.fn(),
 }));
 vi.mock("@umami/tezos", async () => ({
-  ...await vi.importActual<typeof import("@umami/tezos")>("@umami/tezos"),
+  ...(await vi.importActual<any>("@umami/tezos")),
   generateHash: vi.fn(),
   isAccountRevealed: vi.fn(),
 }));
@@ -136,11 +136,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
             await mnemonicAccount(4, `${LABEL_BASE} 5`, curve),
             await mnemonicAccount(5, `${LABEL_BASE} 6`, curve),
           ];
-          vi
-            .mocked(isAccountRevealed)
-            .mockImplementation(
-              fakeIsAccountRevealed(revealedAccounts.map(account => account.address))
-            );
+          vi.mocked(isAccountRevealed).mockImplementation(
+            fakeIsAccountRevealed(revealedAccounts.map(account => account.address))
+          );
 
           const {
             result: { current: restoreFromMnemonic },
@@ -179,9 +177,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
             await mnemonicAccount(2, `${LABEL_BASE} 5`, curve),
           ];
           // Reveal mnemonic accounts
-          vi
-            .mocked(isAccountRevealed)
-            .mockImplementation(fakeIsAccountRevealed(expected.map(account => account.address)));
+          vi.mocked(isAccountRevealed).mockImplementation(
+            fakeIsAccountRevealed(expected.map(account => account.address))
+          );
 
           const {
             result: { current: restoreFromMnemonic },
