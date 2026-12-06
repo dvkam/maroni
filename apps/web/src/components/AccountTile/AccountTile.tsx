@@ -38,6 +38,7 @@ export const AccountTile = ({
       _hover={{ background: color("100") }}
       cursor={props.onClick ? "pointer" : undefined}
       data-testid="account-tile"
+      data-umami-control={props.onClick ? `Account: ${account.label} (${address})` : undefined}
       {...props}
     >
       <AccountTileWrapper size={size}>
