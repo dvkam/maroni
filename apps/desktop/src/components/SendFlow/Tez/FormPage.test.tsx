@@ -1,4 +1,5 @@
 import { Modal } from "@chakra-ui/react";
+import { type QueryClient } from "@tanstack/react-query";
 import {
   estimate,
   makeAccountOperations,
@@ -6,7 +7,13 @@ import {
   mockMnemonicAccount,
   mockMultisigAccount,
 } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, mockToast } from "@umami/state";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  mockToast,
+} from "@umami/state";
 import { executeParams } from "@umami/test-utils";
 import { CustomError } from "@umami/utils";
 
@@ -35,9 +42,11 @@ vi.mock("@umami/core", async () => ({
 }));
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<Form />", () => {
@@ -157,8 +166,8 @@ describe("<Form />", () => {
       });
 
       it("allows owned multisig accounts", async () => {
-        addTestAccount(store, mockMultisigAccount(0));
-        render(fixture(), { store });
+        addTestAccount(store, mockMultisigAccount(0), queryClient);
+        render(fixture(), { store, queryClient });
 
         fireEvent.change(screen.getByLabelText("From"), {
           target: { value: mockMultisigAccount(1).address.pkh },
@@ -224,7 +233,7 @@ describe("<Form />", () => {
   describe("single transaction", () => {
     beforeEach(() => {
       addTestAccount(store, mockMnemonicAccount(0));
-      addTestAccount(store, mockMultisigAccount(0));
+      addTestAccount(store, mockMultisigAccount(0), queryClient);
     });
 
     it("shows a toast if estimation fails", async () => {
@@ -266,7 +275,7 @@ describe("<Form />", () => {
               prettyAmount: "1",
             },
           }),
-          { store }
+          { store, queryClient }
         );
         const submitButton = screen.getByText("Preview");
         await waitFor(() => expect(submitButton).toBeEnabled());

@@ -1,4 +1,5 @@
 import { Modal } from "@chakra-ui/react";
+import { type QueryClient } from "@tanstack/react-query";
 import {
   estimate,
   makeAccountOperations,
@@ -6,8 +7,16 @@ import {
   mockMnemonicAccount,
   mockMultisigAccount,
 } from "@umami/core";
-import { type UmamiStore, addTestAccount, assetsActions, makeStore, mockToast } from "@umami/state";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  mockToast,
+  setBakersData,
+} from "@umami/state";
 import { executeParams } from "@umami/test-utils";
+import { MAINNET } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
 
 import { FormPage, type FormValues } from "./FormPage";
@@ -112,11 +121,10 @@ describe("<Form />", () => {
     it("displays change baker for address who is delegating", async () => {
       const sender = mockImplicitAccount(0);
       const baker = mockImplicitAccount(1);
-      store.dispatch(
-        assetsActions.updateBakers([
-          { address: baker.address.pkh, name: "baker1", stakingBalance: 1 },
-        ])
-      );
+      const queryClient: QueryClient = makeQueryClient();
+      setBakersData(queryClient, MAINNET, [
+        { address: baker.address.pkh, name: "baker1", stakingBalance: 1 },
+      ]);
 
       render(
         fixture({
@@ -126,7 +134,7 @@ describe("<Form />", () => {
             baker: baker.address.pkh,
           },
         }),
-        { store }
+        { store, queryClient }
       );
 
       await waitFor(() => {

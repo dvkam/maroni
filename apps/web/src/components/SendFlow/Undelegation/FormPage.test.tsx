@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   estimate,
   makeAccountOperations,
@@ -8,12 +9,13 @@ import {
 import {
   type UmamiStore,
   addTestAccounts,
-  assetsActions,
+  makeQueryClient,
   makeStore,
   mockToast,
+  setBakersData,
 } from "@umami/state";
 import { executeParams } from "@umami/test-utils";
-import { mockImplicitAddress } from "@umami/tezos";
+import { MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
 
 import { FormPage, type FormValues } from "./FormPage";
@@ -31,9 +33,11 @@ import { type FormPagePropsWithSender } from "../utils";
 const fixture = (props: FormPagePropsWithSender<FormValues>) => <FormPage {...props} />;
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 vi.mock("@umami/core", async () => ({
@@ -54,11 +58,9 @@ describe("<Form />", () => {
     it("shows address tile for baker", async () => {
       const sender = mockImplicitAccount(0);
       const baker = mockImplicitAccount(1);
-      store.dispatch(
-        assetsActions.updateBakers([
-          { address: baker.address.pkh, name: "baker1", stakingBalance: 1 },
-        ])
-      );
+      setBakersData(queryClient, MAINNET, [
+        { address: baker.address.pkh, name: "baker1", stakingBalance: 1 },
+      ]);
 
       await renderInModal(
         fixture({
@@ -68,7 +70,9 @@ describe("<Form />", () => {
             baker: baker.address.pkh,
           },
         }),
-        store
+        store,
+        undefined,
+        queryClient
       );
 
       expect(screen.getAllByTestId("address-tile")[1]).toHaveTextContent("baker1");

@@ -1,9 +1,11 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   type UmamiStore,
-  assetsActions,
+  makeQueryClient,
   makeStore,
+  mergeTokensData,
   networksActions,
-  tokensActions,
+  setTokenBalancesData,
 } from "@umami/state";
 import { MAINNET, mockContractAddress, mockImplicitAddress } from "@umami/tezos";
 import { type RawTzktTokenBalance } from "@umami/tzkt";
@@ -11,12 +13,12 @@ import { type RawTzktTokenBalance } from "@umami/tzkt";
 import { MultisigDecodedOperation } from "./MultisigDecodedOperation";
 import { render, screen } from "../../../../mocks/testUtils";
 
-const { updateTokenBalance } = assetsActions;
-
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   store.dispatch(networksActions.setCurrent(MAINNET));
 });
 
@@ -78,13 +80,8 @@ describe("<MultisigDecodedOperation />", () => {
         },
       },
     };
-    store.dispatch(updateTokenBalance([mockBalancePayload]));
-    store.dispatch(
-      tokensActions.addTokens({
-        network: MAINNET,
-        tokens: [mockBalancePayload.token],
-      })
-    );
+    setTokenBalancesData(queryClient, MAINNET, [mockBalancePayload]);
+    mergeTokensData(queryClient, MAINNET, [mockBalancePayload.token]);
 
     render(
       <MultisigDecodedOperation
@@ -103,7 +100,7 @@ describe("<MultisigDecodedOperation />", () => {
           tokenId: "0",
         }}
       />,
-      { store }
+      { store, queryClient }
     );
 
     expect(screen.getByTestId("decoded-fa-amount")).toHaveTextContent("-3.00 mockSymbol");
@@ -127,14 +124,8 @@ describe("<MultisigDecodedOperation />", () => {
       },
     };
 
-    store.dispatch(updateTokenBalance([mockBalancePlayload]));
-    store.dispatch(
-      tokensActions.addTokens({
-        network: MAINNET,
-        tokens: [mockBalancePlayload.token],
-      }),
-      { store }
-    );
+    setTokenBalancesData(queryClient, MAINNET, [mockBalancePlayload]);
+    mergeTokensData(queryClient, MAINNET, [mockBalancePlayload.token]);
 
     render(
       <MultisigDecodedOperation
@@ -147,7 +138,7 @@ describe("<MultisigDecodedOperation />", () => {
           tokenId: "3",
         }}
       />,
-      { store }
+      { store, queryClient }
     );
 
     expect(screen.getByTestId("decoded-fa-amount")).toHaveTextContent("300mockNFTName");

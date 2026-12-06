@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { mockMultisigAccount } from "@umami/core";
 import {
   addTestAccount,
-  assetsActions,
   contactsActions,
+  makeQueryClient,
   makeStore,
-  tokensActions,
+  mergeTokensData,
+  setBakersData,
 } from "@umami/state";
 import { hedgehoge, uUSD } from "@umami/test-utils";
 import {
@@ -57,9 +59,11 @@ export const OwnedAccount: Story = {
     mode: "no_icons",
   },
   decorators: Story => (
-    <Provider store={makeStore()}>
-      <Story />
-    </Provider>
+    <QueryClientProvider client={makeQueryClient()}>
+      <Provider store={makeStore()}>
+        <Story />
+      </Provider>
+    </QueryClientProvider>
   ),
 };
 
@@ -69,12 +73,15 @@ export const MultisigAccount: Story = {
   },
   decorators: Story => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
 
-    addTestAccount(store, mockMultisigAccount(0));
+    addTestAccount(store, mockMultisigAccount(0), queryClient);
     return (
-      <Provider store={store}>
-        <Story />
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <Provider store={store}>
+          <Story />
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };
@@ -93,9 +100,11 @@ export const FromContacts: Story = {
       })
     );
     return (
-      <Provider store={store}>
-        <Story />
-      </Provider>
+      <QueryClientProvider client={makeQueryClient()}>
+        <Provider store={store}>
+          <Story />
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };
@@ -105,9 +114,11 @@ export const UnknownImplicit: Story = {
     address: implicitAddress,
   },
   decorators: Story => (
-    <Provider store={makeStore()}>
-      <Story />
-    </Provider>
+    <QueryClientProvider client={makeQueryClient()}>
+      <Provider store={makeStore()}>
+        <Story />
+      </Provider>
+    </QueryClientProvider>
   ),
 };
 
@@ -116,9 +127,11 @@ export const UnknownContract: Story = {
     address: mockContractAddress(0),
   },
   decorators: Story => (
-    <Provider store={makeStore()}>
-      <Story />
-    </Provider>
+    <QueryClientProvider client={makeQueryClient()}>
+      <Provider store={makeStore()}>
+        <Story />
+      </Provider>
+    </QueryClientProvider>
   ),
 };
 
@@ -128,15 +141,16 @@ export const Baker: Story = {
   },
   decorators: Story => {
     const store = makeStore();
-    store.dispatch(
-      assetsActions.updateBakers([
-        { address: implicitAddress.pkh, name: "Test Baker", stakingBalance: 0 },
-      ])
-    );
+    const queryClient = makeQueryClient();
+    setBakersData(queryClient, network, [
+      { address: implicitAddress.pkh, name: "Test Baker", stakingBalance: 0 },
+    ]);
     return (
-      <Provider store={store}>
-        <Story />
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <Provider store={store}>
+          <Story />
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };
@@ -147,13 +161,16 @@ export const UnknownFA2: Story = {
   },
   decorators: Story => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     const tokenBalance = uUSD(mockImplicitAddress(0));
-    store.dispatch(tokensActions.addTokens({ network, tokens: [tokenBalance.token] }));
+    mergeTokensData(queryClient, network, [tokenBalance.token]);
 
     return (
-      <Provider store={store}>
-        <Story />
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <Provider store={store}>
+          <Story />
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };
@@ -164,8 +181,9 @@ export const FA2FromContacts: Story = {
   },
   decorators: Story => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     const tokenBalance = uUSD(mockImplicitAddress(0));
-    store.dispatch(tokensActions.addTokens({ network, tokens: [tokenBalance.token] }));
+    mergeTokensData(queryClient, network, [tokenBalance.token]);
     store.dispatch(
       contactsActions.upsert({
         name: "Known FA2 contract",
@@ -175,9 +193,11 @@ export const FA2FromContacts: Story = {
     );
 
     return (
-      <Provider store={store}>
-        <Story />
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <Provider store={store}>
+          <Story />
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };
@@ -188,13 +208,16 @@ export const UnknownFA12: Story = {
   },
   decorators: Story => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     const tokenBalance = hedgehoge(mockImplicitAddress(0));
-    store.dispatch(tokensActions.addTokens({ network, tokens: [tokenBalance.token] }));
+    mergeTokensData(queryClient, network, [tokenBalance.token]);
 
     return (
-      <Provider store={store}>
-        <Story />
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <Provider store={store}>
+          <Story />
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };
@@ -205,8 +228,9 @@ export const FA12FromContacts: Story = {
   },
   decorators: Story => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     const tokenBalance = hedgehoge(mockImplicitAddress(0));
-    store.dispatch(tokensActions.addTokens({ network, tokens: [tokenBalance.token] }));
+    mergeTokensData(queryClient, network, [tokenBalance.token]);
     store.dispatch(
       contactsActions.upsert({
         name: "Known FA1.2 contract",
@@ -216,9 +240,11 @@ export const FA12FromContacts: Story = {
     );
 
     return (
-      <Provider store={store}>
-        <Story />
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <Provider store={store}>
+          <Story />
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };

@@ -1,8 +1,13 @@
 import { useSelectedNetwork } from "./network";
-import { useAppSelector } from "./useAppSelector";
-import { DEFAULT_PROTOCOL_SETTINGS } from "../slices/protocolSettings";
+import {
+  DEFAULT_PROTOCOL_SETTINGS,
+  type ProtocolSettings,
+  queryKeys,
+  useQueryCacheData,
+} from "../queries";
 
-export const useGetProtocolSettings = () => {
+export const useGetProtocolSettings = (): ProtocolSettings => {
   const network = useSelectedNetwork();
-  return useAppSelector(state => state.protocolSettings[network.name] ?? DEFAULT_PROTOCOL_SETTINGS);
+  const data = useQueryCacheData<ProtocolSettings>(queryKeys.protocolSettings(network));
+  return data ?? DEFAULT_PROTOCOL_SETTINGS;
 };

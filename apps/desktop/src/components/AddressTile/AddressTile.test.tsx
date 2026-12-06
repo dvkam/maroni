@@ -1,14 +1,23 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { mockMnemonicAccount, rawAccountFixture } from "@umami/core";
-import { type UmamiStore, addTestAccount, assetsActions, makeStore } from "@umami/state";
-import { formatPkh } from "@umami/tezos";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  setAccountStatesData,
+} from "@umami/state";
+import { MAINNET, formatPkh } from "@umami/tezos";
 
 import { AddressTile } from "./AddressTile";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<AddressTileIcon />", () => {
@@ -77,16 +86,14 @@ describe("<AddressTileIcon />", () => {
     it("is shown when it holds tez", () => {
       const account = mockMnemonicAccount(0);
       addTestAccount(store, account);
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({
-            address: mockMnemonicAccount(0).address.pkh,
-            balance: 5000000,
-          }),
-        ])
-      );
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({
+          address: mockMnemonicAccount(0).address.pkh,
+          balance: 5000000,
+        }),
+      ]);
 
-      render(<AddressTile address={account.address} />, { store });
+      render(<AddressTile address={account.address} />, { store, queryClient });
 
       expect(screen.getByTestId("pretty-number")).toBeVisible();
       expect(screen.getByText("5")).toBeVisible();
@@ -96,13 +103,11 @@ describe("<AddressTileIcon />", () => {
     it('is hidden when "hideBalance" is true', () => {
       const account = mockMnemonicAccount(0);
       addTestAccount(store, account);
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({ address: mockMnemonicAccount(0).address.pkh, balance: 5000000 }),
-        ])
-      );
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({ address: mockMnemonicAccount(0).address.pkh, balance: 5000000 }),
+      ]);
 
-      render(<AddressTile address={account.address} hideBalance />, { store });
+      render(<AddressTile address={account.address} hideBalance />, { store, queryClient });
 
       expect(screen.queryByTestId("pretty-number")).not.toBeInTheDocument();
     });

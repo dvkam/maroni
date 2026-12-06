@@ -1,12 +1,15 @@
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockImplicitAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
+  setAccountStatesData,
 } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 import { ToastProvider } from "@umami/utils";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -47,11 +50,21 @@ vi.mock("./components/SendFlow/Tez/SignPage", () => ({
   SignPage: () => <Text>Sign Transaction</Text>,
 }));
 
-const MobileProviders = ({ store, children }: { store: UmamiStore; children: ReactNode }) => (
+const MobileProviders = ({
+  store,
+  queryClient = makeQueryClient(),
+  children,
+}: {
+  store: UmamiStore;
+  queryClient?: QueryClient;
+  children: ReactNode;
+}) => (
   <ToastProvider toast={() => undefined}>
-    <Provider store={store}>
-      <ModalProvider>{children}</ModalProvider>
-    </Provider>
+    <QueryClientProvider client={queryClient}>
+      <Provider store={store}>
+        <ModalProvider>{children}</ModalProvider>
+      </Provider>
+    </QueryClientProvider>
   </ToastProvider>
 );
 
@@ -81,27 +94,27 @@ const ModalHarness = () => {
 
 describe("Mobile React Native Testing Library UI regression baseline", () => {
   let store: UmamiStore;
+  let queryClient: QueryClient;
   const account0 = mockMnemonicAccount(0, { label: "Mobile Primary" });
   const recipientAccount = mockImplicitAccount(5);
 
   beforeEach(() => {
     vi.clearAllMocks();
     store = makeStore();
+    queryClient = makeQueryClient();
     addTestAccount(store, account0);
     store.dispatch(accountsActions.setCurrent(account0.address.pkh));
-    store.dispatch(
-      assetsActions.updateAccountStates([
-        {
-          address: account0.address.pkh,
-          balance: 15_000_000,
-          delegate: null,
-          stakedBalance: 0,
-          unstakedBalance: 0,
-          rollupBonds: 0,
-          smartRollupBonds: 0,
-        },
-      ])
-    );
+    setAccountStatesData(queryClient, MAINNET, [
+      {
+        address: account0.address.pkh,
+        balance: 15_000_000,
+        delegate: null,
+        stakedBalance: 0,
+        unstakedBalance: 0,
+        rollupBonds: 0,
+        smartRollupBonds: 0,
+      },
+    ]);
   });
 
   describe("Onboarding screen", () => {
@@ -181,7 +194,7 @@ describe("Mobile React Native Testing Library UI regression baseline", () => {
   describe("Home screen & Send modal sheet", () => {
     it("renders account balance, toggles network switch, logs out, and opens Send Tez sheet", async () => {
       const { getByText, getByTestId } = await render(
-        <MobileProviders store={store}>
+        <MobileProviders queryClient={queryClient} store={store}>
           <Home />
         </MobileProviders>
       );
@@ -244,7 +257,7 @@ describe("Mobile React Native Testing Library UI regression baseline", () => {
   describe("Send Tez flow form", () => {
     it("displays available balance, validates required fields, and normalizes decimal commas", async () => {
       const { getByPlaceholderText, getByText, getByTestId, queryByTestId } = await render(
-        <MobileProviders store={store}>
+        <MobileProviders queryClient={queryClient} store={store}>
           <SendTezFormPage sender={account0} />
         </MobileProviders>
       );

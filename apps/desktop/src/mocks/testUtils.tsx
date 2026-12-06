@@ -1,3 +1,4 @@
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   RouterProvider,
   createHashHistory,
@@ -7,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import * as testLib from "@testing-library/react";
 import { DynamicModalContext, useDynamicModal } from "@umami/components";
-import { type UmamiStore, makeStore } from "@umami/state";
+import { type UmamiStore, makeQueryClient, makeStore } from "@umami/state";
 import {
   type PropsWithChildren,
   type ReactNode,
@@ -18,7 +19,6 @@ import {
 } from "react";
 import { Provider } from "react-redux";
 
-import { ReactQueryProvider } from "../providers/ReactQueryProvider";
 import { UmamiTheme } from "../providers/UmamiTheme";
 import {
   parseDesktopSearch,
@@ -74,7 +74,7 @@ export const dynamicModalContextMock = {
 };
 
 const makeWrapper =
-  (store: UmamiStore) =>
+  (store: UmamiStore, queryClient: QueryClient) =>
   ({ children }: PropsWithChildren) => {
     const dynamicModal = useDynamicModal();
 
@@ -92,7 +92,7 @@ const makeWrapper =
     const [testRouter] = useState(() => createTestRouter());
 
     return (
-      <ReactQueryProvider>
+      <QueryClientProvider client={queryClient}>
         <UmamiTheme>
           <Provider store={store}>
             <DynamicModalContext value={dynamicModal}>
@@ -109,7 +109,7 @@ const makeWrapper =
             </DynamicModalContext>
           </Provider>
         </UmamiTheme>
-      </ReactQueryProvider>
+      </QueryClientProvider>
     );
   };
 
@@ -119,13 +119,21 @@ const customRender = <
   BaseElement extends Element | DocumentFragment = Container,
 >(
   ui: ReactNode,
-  options?: testLib.RenderOptions<Q, Container, BaseElement> & { store?: UmamiStore }
-): testLib.RenderResult<Q, Container, BaseElement> & { store: UmamiStore } => {
+  options?: testLib.RenderOptions<Q, Container, BaseElement> & {
+    store?: UmamiStore;
+    queryClient?: QueryClient;
+  }
+): testLib.RenderResult<Q, Container, BaseElement> & {
+  store: UmamiStore;
+  queryClient: QueryClient;
+} => {
   const store = options?.store ?? makeStore();
+  const queryClient = options?.queryClient ?? makeQueryClient();
 
   return {
     store,
-    ...testLib.render(ui, { wrapper: makeWrapper(store), ...options }),
+    queryClient,
+    ...testLib.render(ui, { wrapper: makeWrapper(store, queryClient), ...options }),
   };
 };
 
@@ -139,13 +147,16 @@ const customRenderHook = <
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
     store?: UmamiStore;
+    queryClient?: QueryClient;
   }
-): testLib.RenderHookResult<Result, Props> & { store?: UmamiStore } => {
+): testLib.RenderHookResult<Result, Props> & { store: UmamiStore; queryClient: QueryClient } => {
   const store = options?.store ?? makeStore();
+  const queryClient = options?.queryClient ?? makeQueryClient();
 
   return {
     store,
-    ...testLib.renderHook(render, { wrapper: makeWrapper(store), ...options }),
+    queryClient,
+    ...testLib.renderHook(render, { wrapper: makeWrapper(store, queryClient), ...options }),
   };
 };
 

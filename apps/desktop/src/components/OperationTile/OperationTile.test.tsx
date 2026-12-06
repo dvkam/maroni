@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   contractCallFixture,
   delegationFixture,
@@ -8,7 +9,8 @@ import {
   transactionFixture,
   unstakeFixture,
 } from "@umami/core";
-import { type UmamiStore, assetsActions, makeStore } from "@umami/state";
+import { type UmamiStore, makeQueryClient, makeStore, mergeTokenTransfersData } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 import { type TzktCombinedOperation } from "@umami/tzkt";
 
 import { OperationTile } from "./OperationTile";
@@ -22,44 +24,46 @@ const fixture = (operation: TzktCombinedOperation) => (
 );
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<OperationTile />", () => {
   it("renders Delegation", () => {
-    render(fixture(delegationFixture()), { store });
+    render(fixture(delegationFixture()), { store, queryClient });
     expect(screen.getByTestId("operation-tile-delegation")).toBeVisible();
   });
 
   it("renders Origination", () => {
-    render(fixture(originationFixture()), { store });
+    render(fixture(originationFixture()), { store, queryClient });
     expect(screen.getByTestId("operation-tile-origination")).toBeVisible();
   });
 
   it("renders ContractCall", () => {
-    render(fixture(contractCallFixture()), { store });
+    render(fixture(contractCallFixture()), { store, queryClient });
     expect(screen.getByTestId("operation-tile-contract-call")).toBeVisible();
   });
 
   it("renders Transaction", () => {
-    render(fixture(transactionFixture()), { store });
+    render(fixture(transactionFixture()), { store, queryClient });
     expect(screen.getByTestId("operation-tile-transaction")).toBeVisible();
   });
 
   it("renders Stake", () => {
-    render(fixture(stakeFixture()), { store });
+    render(fixture(stakeFixture()), { store, queryClient });
     expect(screen.getByTestId("operation-tile-stake")).toBeVisible();
   });
 
   it("renders Unstake", () => {
-    render(fixture(unstakeFixture()), { store });
+    render(fixture(unstakeFixture()), { store, queryClient });
     expect(screen.getByTestId("operation-tile-unstake")).toBeVisible();
   });
 
   it("renders FinalizeUnstake", () => {
-    render(fixture(finalizeUnstakeFixture()), { store });
+    render(fixture(finalizeUnstakeFixture()), { store, queryClient });
     expect(screen.getByTestId("operation-tile-finalize-unstake")).toBeVisible();
   });
 
@@ -72,35 +76,31 @@ describe("<OperationTile />", () => {
     });
 
     it("renders ContractCall if token transfer info is missing", () => {
-      render(fixture(tokenTransferTransaction), { store });
+      render(fixture(tokenTransferTransaction), { store, queryClient });
       expect(screen.getByTestId("operation-tile-contract-call")).toBeVisible();
     });
 
     it("renders Transaction if token info is missing/incorrect", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
-      store.dispatch(
-        assetsActions.updateTokenTransfers([
-          tokenTransferFixture({
-            token: {} as unknown as NonNullable<
-              Parameters<typeof tokenTransferFixture>[0]
-            >["token"],
-          }),
-        ])
-      );
+      mergeTokenTransfersData(queryClient, MAINNET, [
+        tokenTransferFixture({
+          token: {} as unknown as NonNullable<Parameters<typeof tokenTransferFixture>[0]>["token"],
+        }),
+      ]);
 
-      render(fixture(tokenTransferTransaction), { store });
+      render(fixture(tokenTransferTransaction), { store, queryClient });
       expect(screen.getByTestId("operation-tile-transaction")).toBeVisible();
     });
 
     it("renders TokenTransfer", () => {
-      store.dispatch(assetsActions.updateTokenTransfers([tokenTransferFixture()]));
+      mergeTokenTransfersData(queryClient, MAINNET, [tokenTransferFixture()]);
 
-      render(fixture(tokenTransferTransaction), { store });
+      render(fixture(tokenTransferTransaction), { store, queryClient });
       expect(screen.getByTestId("operation-tile-token-transfer")).toBeVisible();
     });
 
     it("renders TokenTransfer when the operation is a token transfer", () => {
-      render(fixture(tokenTransferFixture()), { store });
+      render(fixture(tokenTransferFixture()), { store, queryClient });
       expect(screen.getByTestId("operation-tile-token-transfer")).toBeVisible();
     });
 
@@ -115,7 +115,7 @@ describe("<OperationTile />", () => {
             >["token"],
           })
         ),
-        { store }
+        { store, queryClient }
       );
       expect(screen.queryByTestId(/operation-tile/)).not.toBeInTheDocument();
     });

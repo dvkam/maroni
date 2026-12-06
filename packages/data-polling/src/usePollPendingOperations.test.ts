@@ -1,6 +1,7 @@
 import { mockMultisigAccount } from "@umami/core";
 import { getPendingOperations, multisigPendingOpsFixtures } from "@umami/multisig";
-import { addTestAccount, makeStore } from "@umami/state";
+import { addTestAccount, makeQueryClient, makeStore, queryKeys } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollPendingOperations } from "./usePollPendingOperations";
@@ -11,16 +12,19 @@ vi.mock("@umami/multisig", async () => ({
 }));
 
 describe("usePollPendingOperations", () => {
-  it("fetches pending operations and updates the state", async () => {
+  it("fetches pending operations and stores them in query cache", async () => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     vi.mocked(getPendingOperations).mockResolvedValue(multisigPendingOpsFixtures);
-    addTestAccount(store, mockMultisigAccount(0));
+    addTestAccount(store, mockMultisigAccount(0), queryClient);
 
-    renderHook(() => usePollPendingOperations(), { store });
+    renderHook(() => usePollPendingOperations(), { store, queryClient });
 
-    await waitFor(() => expect(getPendingOperations).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.pendingOperations(MAINNET))).toBeDefined()
+    );
     const bigMapId = multisigPendingOpsFixtures[0]!.bigmapId;
-    expect(store.getState().multisigs.pendingOperations).toEqual({
+    expect(queryClient.getQueryData(queryKeys.pendingOperations(MAINNET))).toEqual({
       [bigMapId]: multisigPendingOpsFixtures,
     });
   });

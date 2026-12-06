@@ -1,0 +1,217 @@
+import {
+  type Token,
+  type TokenBalance,
+  type TokenBalanceWithToken,
+  type TokenId,
+  fromRawToken,
+  fromRawTokenBalance,
+} from "@umami/core";
+import { type MultisigOperation, type MultisigPendingOperations } from "@umami/multisig";
+import { type RawPkh } from "@umami/tezos";
+import {
+  type RawTzktAccount,
+  type RawTzktTokenBalance,
+  type RawTzktTokenInfo,
+  type RawTzktTokenTransfer,
+  type RawTzktUnstakeRequest,
+  type TzktAlias,
+} from "@umami/tzkt";
+
+export type AccountBalanceInfo = {
+  delegate: TzktAlias | null;
+  balance: number;
+  stakedBalance: number;
+};
+
+export type AccountStatesMap = Record<RawPkh, AccountBalanceInfo | undefined>;
+
+export type AccountTokenBalancesMap = Record<RawPkh, TokenBalance[] | undefined>;
+
+export type UnstakeRequest = Omit<RawTzktUnstakeRequest, "staker">;
+
+export type AccountUnstakeRequestsMap = Record<RawPkh, UnstakeRequest[] | undefined>;
+
+export type AccountState = {
+  delegate?: TzktAlias | null;
+  balance?: number;
+  stakedBalance?: number;
+  tokens?: TokenBalance[];
+  unstakeRequests?: UnstakeRequest[];
+};
+
+export type BlockInfo = {
+  level?: number;
+  cycle?: number;
+};
+
+export type ProtocolSettings = {
+  // cycles until an unstake request becomes finalizable; exposed directly by the RPC
+  // since Rio (022), previously max_slashing_period + consensus_rights_delay
+  unstakeFinalizationDelay: number;
+  consensusRightsDelay: number;
+};
+
+export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
+  unstakeFinalizationDelay: 4,
+  consensusRightsDelay: 2,
+};
+
+export type RawProtocolConstants = {
+  consensus_rights_delay: number;
+  max_slashing_period?: number;
+  denunciation_period?: number;
+  slashing_delay?: number;
+  unstake_finalization_delay?: number;
+};
+
+export type TokensMap = Record<RawPkh, Record<TokenId, Token> | undefined>;
+
+export type TokenTransfersMap = Record<number, RawTzktTokenTransfer | undefined>;
+
+export type PollingStatus = {
+  isLoading: boolean;
+  lastTimeUpdated: string | null;
+};
+
+export const DEFAULT_POLLING_STATUS: PollingStatus = {
+  isLoading: false,
+  lastTimeUpdated: null,
+};
+
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export const transformAccountStates = (rawAccounts: RawTzktAccount[]): AccountStatesMap => {
+  const result: AccountStatesMap = {};
+
+  for (const accountInfo of rawAccounts) {
+    const {
+      balance: totalBalance,
+      address,
+      delegate,
+      stakedBalance,
+      unstakedBalance,
+      rollupBonds,
+      smartRollupBonds,
+    } = accountInfo;
+
+    const balance = totalBalance - stakedBalance - unstakedBalance - rollupBonds - smartRollupBonds;
+
+    result[address] = { delegate, balance, stakedBalance };
+  }
+
+  return result;
+};
+
+export const transformTokenBalances = (
+  rawTokenBalances: RawTzktTokenBalance[]
+): AccountTokenBalancesMap => {
+  const groupedByPkh = rawTokenBalances.reduce<Record<string, RawTzktTokenBalance[]>>(
+    (acc, tokenBalance) => {
+      (acc[tokenBalance.account.address] ??= []).push(tokenBalance);
+      return acc;
+    },
+    {}
+  );
+
+  const result: AccountTokenBalancesMap = {};
+  for (const [pkh, balances] of Object.entries(groupedByPkh)) {
+    result[pkh] = balances
+      .map(fromRawTokenBalance)
+      .filter((tb): tb is TokenBalanceWithToken => Boolean(tb))
+      .map(({ balance, contract, tokenId, lastLevel }) => ({
+        balance,
+        contract,
+        tokenId,
+        lastLevel,
+      }));
+  }
+
+  return result;
+};
+
+export const transformUnstakeRequests = (
+  rawRequests: RawTzktUnstakeRequest[]
+): AccountUnstakeRequestsMap => {
+  const groupedByPkh = rawRequests.reduce<Record<string, RawTzktUnstakeRequest[]>>((acc, req) => {
+    if (!req.staker.address) {
+      return acc;
+    }
+    (acc[req.staker.address] ??= []).push(req);
+    return acc;
+  }, {});
+
+  const result: AccountUnstakeRequestsMap = {};
+  for (const [pkh, unstakeRequests] of Object.entries(groupedByPkh)) {
+    result[pkh] = unstakeRequests
+      .map(({ staker: _, ...rest }) => rest)
+      .sort((a, b) => a.cycle - b.cycle);
+  }
+
+  return result;
+};
+
+export const transformPendingOperations = (
+  operations: MultisigOperation[]
+): MultisigPendingOperations =>
+  operations.reduce<MultisigPendingOperations>((acc, operation) => {
+    (acc[operation.bigmapId] ??= []).push(operation);
+    return acc;
+  }, {});
+
+export const transformProtocolSettings = (constants: RawProtocolConstants): ProtocolSettings => {
+  // Rio (022) split max_slashing_period into denunciation_period + slashing_delay
+  // and exposes the derived unstake_finalization_delay constant directly.
+  const consensusRightsDelay = constants.consensus_rights_delay;
+  const maxSlashingPeriod =
+    constants.max_slashing_period ??
+    (constants.denunciation_period ?? 1) + (constants.slashing_delay ?? 1);
+  const unstakeFinalizationDelay =
+    constants.unstake_finalization_delay ?? maxSlashingPeriod + consensusRightsDelay;
+
+  return {
+    unstakeFinalizationDelay,
+    consensusRightsDelay,
+  };
+};
+
+export const mergeTokensMap = (
+  prev: TokensMap | undefined,
+  rawTokens: RawTzktTokenInfo[]
+): TokensMap => {
+  const next: TokensMap = {};
+  if (prev) {
+    for (const [contract, tokensById] of Object.entries(prev)) {
+      if (tokensById) {
+        next[contract] = { ...tokensById };
+      }
+    }
+  }
+
+  rawTokens
+    .map(fromRawToken)
+    .filter((token): token is Token => Boolean(token))
+    .forEach(token => {
+      if (UNSAFE_KEYS.has(token.contract) || UNSAFE_KEYS.has(token.tokenId)) {
+        return;
+      }
+      const contractTokens = Object.hasOwn(next, token.contract)
+        ? (next[token.contract] ?? (next[token.contract] = {}))
+        : (next[token.contract] = {});
+      contractTokens[token.tokenId] = token;
+    });
+
+  return next;
+};
+
+export const mergeTokenTransfersMap = (
+  prev: TokenTransfersMap | undefined,
+  transfers: RawTzktTokenTransfer[]
+): TokenTransfersMap => {
+  const next: TokenTransfersMap = { ...prev };
+  for (const transfer of transfers) {
+    if (transfer.transactionId !== undefined) {
+      next[transfer.transactionId] = transfer;
+    }
+  }
+  return next;
+};

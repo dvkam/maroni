@@ -8,16 +8,13 @@ import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
 import { wcSlice } from "./slices";
 import { accountsSlice } from "./slices/accounts/accounts";
 import { announcementSlice } from "./slices/announcement";
-import { assetsSlice } from "./slices/assets";
 import { batchesSlice } from "./slices/batches";
 import { beaconSlice } from "./slices/beacon";
 import { contactsSlice } from "./slices/contacts";
 import { errorsSlice } from "./slices/errors";
 import { multisigsSlice } from "./slices/multisigs";
 import { networksSlice } from "./slices/networks";
-import { protocolSettingsSlice } from "./slices/protocolSettings";
 import { sessionSlice } from "./slices/session";
-import { tokensSlice } from "./slices/tokens";
 
 let TEST_STORAGE: Storage | undefined;
 
@@ -38,7 +35,6 @@ export const makeReducer = () => {
   const appReducer = combineReducers({
     accounts: accountsSlice.reducer,
     announcement: announcementSlice.reducer,
-    assets: assetsSlice.reducer,
     batches: batchesSlice.reducer,
     beacon: beaconSlice.reducer,
     walletconnect: wcSlice.reducer,
@@ -46,8 +42,6 @@ export const makeReducer = () => {
     errors: errorsSlice.reducer,
     multisigs: multisigsSlice.reducer,
     networks: networksSlice.reducer,
-    protocolSettings: protocolSettingsSlice.reducer,
-    tokens: tokensSlice.reducer,
     session: sessionSlice.reducer,
   });
 
@@ -84,7 +78,6 @@ export const makePersistedReducer = (storage_?: Storage) => {
   const appReducer = combineReducers({
     accounts: persistReducer(accountsPersistConfig, accountsSlice.reducer),
     announcement: announcementSlice.reducer,
-    assets: assetsSlice.reducer,
     batches: batchesSlice.reducer,
     beacon: beaconSlice.reducer,
     walletconnect: wcSlice.reducer,
@@ -92,8 +85,6 @@ export const makePersistedReducer = (storage_?: Storage) => {
     errors: errorsSlice.reducer,
     multisigs: multisigsSlice.reducer,
     networks: networksSlice.reducer,
-    protocolSettings: protocolSettingsSlice.reducer,
-    tokens: tokensSlice.reducer,
     session: sessionSlice.reducer,
   });
 
@@ -118,7 +109,7 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
     key: "root",
     version: VERSION,
     storage,
-    blacklist: ["accounts", "assets", "announcement", "tokens", "protocolSettings", "session"],
+    blacklist: ["accounts", "announcement", "session"],
     migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
     transforms: [
       encryptTransform(

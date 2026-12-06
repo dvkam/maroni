@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   type FA12Transfer,
   type FA2Transfer,
@@ -7,7 +8,7 @@ import {
   mockTezOperation,
   mockUndelegationOperation,
 } from "@umami/core";
-import { type UmamiStore, makeStore, tokensActions } from "@umami/state";
+import { type UmamiStore, makeQueryClient, makeStore, mergeTokensData } from "@umami/state";
 import { ghostnetThezard, hedgehoge, uUSD } from "@umami/test-utils";
 import { MAINNET, TEZ, mockImplicitAddress, parseContractPkh } from "@umami/tezos";
 
@@ -15,28 +16,30 @@ import { OperationView } from "./OperationView";
 import { render, screen } from "../../mocks/testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("Batch <OperationView />", () => {
   it("displays tez transfer operation", () => {
-    render(<OperationView operation={mockTezOperation(1)} />, { store });
+    render(<OperationView operation={mockTezOperation(1)} />, { store, queryClient });
 
     expect(screen.getByRole("heading", { name: `0.000001 ${TEZ}` })).toBeInTheDocument();
     expect(screen.getByTestId("outgoing-arrow-icon")).toBeInTheDocument();
   });
 
   it("displays delegation operation", () => {
-    render(<OperationView operation={mockDelegationOperation(0)} />, { store });
+    render(<OperationView operation={mockDelegationOperation(0)} />, { store, queryClient });
 
     expect(screen.getByRole("heading", { name: "Delegate" })).toBeInTheDocument();
     expect(screen.getByTestId("baker-icon")).toBeInTheDocument();
   });
 
   it("displays undelegation operation", () => {
-    render(<OperationView operation={mockUndelegationOperation(0)} />, { store });
+    render(<OperationView operation={mockUndelegationOperation(0)} />, { store, queryClient });
 
     expect(screen.getByRole("heading", { name: "End Delegation" })).toBeInTheDocument();
     expect(screen.getByTestId("baker-icon")).toBeInTheDocument();
@@ -44,7 +47,10 @@ describe("Batch <OperationView />", () => {
 
   describe("for tokens", () => {
     it("displays unknown token operation", () => {
-      render(<OperationView operation={{ ...mockFA12Operation(2), amount: "1234" }} />, { store });
+      render(<OperationView operation={{ ...mockFA12Operation(2), amount: "1234" }} />, {
+        store,
+        queryClient,
+      });
 
       expect(screen.getByRole("heading", { name: "1234 Unknown Token" })).toBeInTheDocument();
       expect(screen.getByTestId("outgoing-arrow-icon")).toBeInTheDocument();
@@ -53,14 +59,14 @@ describe("Batch <OperationView />", () => {
 
     it("displays fa1.2 operation", () => {
       const token = hedgehoge(mockImplicitAddress(0));
-      store.dispatch(tokensActions.addTokens({ network: MAINNET, tokens: [token.token] }));
+      mergeTokensData(queryClient, MAINNET, [token.token]);
       const operation: FA12Transfer = {
         ...mockFA12Operation(2),
         contract: parseContractPkh(token.token.contract.address),
         amount: "1234",
       };
 
-      render(<OperationView operation={operation} />, { store });
+      render(<OperationView operation={operation} />, { store, queryClient });
 
       expect(screen.getByRole("heading", { name: "0.001234 Hedgehoge" })).toBeInTheDocument();
       expect(screen.getByTestId("outgoing-arrow-icon")).toBeInTheDocument();
@@ -74,7 +80,7 @@ describe("Batch <OperationView />", () => {
       const token = uUSD(mockImplicitAddress(0));
       token.token.standard = "fa2";
       token.token.tokenId = "5";
-      store.dispatch(tokensActions.addTokens({ network: MAINNET, tokens: [token.token] }));
+      mergeTokensData(queryClient, MAINNET, [token.token]);
       const operation: FA2Transfer = {
         ...mockFA2Operation(2),
         contract: parseContractPkh(token.token.contract.address),
@@ -82,7 +88,7 @@ describe("Batch <OperationView />", () => {
         amount: "1234",
       };
 
-      render(<OperationView operation={operation} />, { store });
+      render(<OperationView operation={operation} />, { store, queryClient });
 
       expect(
         screen.getByRole("heading", { name: "0.000000001234 youves uUSD" })
@@ -98,7 +104,7 @@ describe("Batch <OperationView />", () => {
       const token = ghostnetThezard;
       token.token.standard = "fa2";
       token.token.tokenId = "15";
-      store.dispatch(tokensActions.addTokens({ network: MAINNET, tokens: [token.token] }));
+      mergeTokensData(queryClient, MAINNET, [token.token]);
       const operation: FA2Transfer = {
         ...mockFA2Operation(2),
         contract: parseContractPkh(token.token.contract.address),
@@ -106,7 +112,7 @@ describe("Batch <OperationView />", () => {
         amount: "12345",
       };
 
-      render(<OperationView operation={operation} />, { store });
+      render(<OperationView operation={operation} />, { store, queryClient });
 
       expect(screen.getByRole("heading", { name: "x12345" })).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Tezzardz #24" })).toBeInTheDocument();

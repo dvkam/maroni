@@ -1,11 +1,13 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { mockMnemonicAccount } from "@umami/core";
 import {
   type UmamiStore,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
+  mergeTokensData,
   networksActions,
-  tokensActions,
+  setTokenBalancesData,
 } from "@umami/state";
 import { hedgehoge, tzBtsc, uUSD } from "@umami/test-utils";
 import { DefaultNetworks, MAINNET, type Network, mockImplicitAddress } from "@umami/tezos";
@@ -14,16 +16,18 @@ import { TokensPage } from "./TokensPage";
 import { render, screen } from "../../mocks/testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   addTestAccount(store, mockMnemonicAccount(0));
 });
 
 describe("<TokensView />", () => {
   describe("without tokens", () => {
     it("displays empty state message", () => {
-      render(<TokensPage />, { store });
+      render(<TokensPage />, { store, queryClient });
 
       expect(screen.getByTestId("empty-state-message")).toBeVisible();
       expect(screen.getByText("No tokens to show")).toBeInTheDocument();
@@ -41,16 +45,18 @@ describe("<TokensView />", () => {
         tzBtsc(mockImplicitAddress(1)),
         uUSD(mockImplicitAddress(0)),
       ];
-      store.dispatch(assetsActions.updateTokenBalance(tokenBalances));
-      store.dispatch(
-        tokensActions.addTokens({ network, tokens: tokenBalances.map(tb => tb.token) })
+      setTokenBalancesData(queryClient, network, tokenBalances);
+      mergeTokensData(
+        queryClient,
+        network,
+        tokenBalances.map(tb => tb.token)
       );
     };
 
     it("hides empty state message", () => {
       setupTokens(MAINNET);
 
-      render(<TokensPage />, { store });
+      render(<TokensPage />, { store, queryClient });
 
       expect(screen.queryByTestId("empty-state-message")).not.toBeInTheDocument();
     });
@@ -58,7 +64,7 @@ describe("<TokensView />", () => {
     it.each(DefaultNetworks)("shows all available tokens from all accounts on $name", network => {
       setupTokens(network);
 
-      render(<TokensPage />, { store });
+      render(<TokensPage />, { store, queryClient });
 
       expect(screen.getAllByText("Hedgehoge")).toHaveLength(2);
       expect(screen.getAllByText("tzBTC")).toHaveLength(1);

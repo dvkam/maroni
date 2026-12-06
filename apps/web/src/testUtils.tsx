@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   RouterProvider,
   createMemoryHistory,
@@ -17,7 +17,7 @@ import {
   useDynamicModalContext,
   useMultiForm,
 } from "@umami/components";
-import { type UmamiStore, makeStore } from "@umami/state";
+import { type UmamiStore, makeQueryClient, makeStore } from "@umami/state";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -99,7 +99,7 @@ export const dynamicDrawerContextMock = {
 };
 
 const makeWrapper =
-  (store: UmamiStore) =>
+  (store: UmamiStore, queryClient: QueryClient) =>
   ({ children }: PropsWithChildren) => {
     const dynamicModal = useDynamicModal();
     const dynamicDrawer = useDynamicDrawer();
@@ -149,7 +149,7 @@ const makeWrapper =
     const [testRouter] = useState(() => createTestRouter());
 
     return (
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <Provider store={store}>
           <DynamicModalContext value={dynamicModal}>
             <DynamicDrawerContext value={dynamicDrawer}>
@@ -180,14 +180,17 @@ const customRenderHook = <
 >(
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
-    store?: UmamiStore;
+    store?: UmamiStore | undefined;
+    queryClient?: QueryClient | undefined;
   }
-): testLib.RenderHookResult<Result, Props> & { store: UmamiStore } => {
+): testLib.RenderHookResult<Result, Props> & { store: UmamiStore; queryClient: QueryClient } => {
   const store = options?.store ?? makeStore();
+  const queryClient = options?.queryClient ?? makeQueryClient();
 
   return {
     store,
-    ...testLib.renderHook(render, { wrapper: makeWrapper(store), ...options }),
+    queryClient,
+    ...testLib.renderHook(render, { wrapper: makeWrapper(store, queryClient), ...options }),
   };
 };
 
@@ -197,26 +200,40 @@ const customRender = <
   BaseElement extends Element | DocumentFragment = Container,
 >(
   ui: ReactNode,
-  options?: testLib.RenderOptions<Q, Container, BaseElement> & { store?: UmamiStore }
-): testLib.RenderResult<Q, Container, BaseElement> & { store: UmamiStore } => {
+  options?: testLib.RenderOptions<Q, Container, BaseElement> & {
+    store?: UmamiStore | undefined;
+    queryClient?: QueryClient | undefined;
+  }
+): testLib.RenderResult<Q, Container, BaseElement> & {
+  store: UmamiStore;
+  queryClient: QueryClient;
+} => {
   const store = options?.store ?? makeStore();
+  const queryClient = options?.queryClient ?? makeQueryClient();
 
   return {
     store,
-    ...testLib.render(ui, { wrapper: makeWrapper(store), ...options }),
+    queryClient,
+    ...testLib.render(ui, { wrapper: makeWrapper(store, queryClient), ...options }),
   };
 };
 
-export const renderInDrawer = async (component: ReactElement, store?: UmamiStore) => {
-  const { result, store: _store } = customRenderHook(
-    useDynamicDrawerContext,
-    store !== undefined ? { store } : undefined
-  );
+export const renderInDrawer = async (
+  component: ReactElement,
+  store?: UmamiStore,
+  queryClient?: QueryClient
+) => {
+  const {
+    result,
+    store: _store,
+    queryClient: _queryClient,
+  } = customRenderHook(useDynamicDrawerContext, { store, queryClient });
 
   await act(() => result.current.openWith(component));
 
   return {
     store: _store,
+    queryClient: _queryClient,
     result,
   };
 };
@@ -243,12 +260,14 @@ const DummyForm = ({
 export const renderInModal = async (
   component: ReactElement,
   store?: UmamiStore,
-  allFormValues?: Record<string, unknown>
+  allFormValues?: Record<string, unknown>,
+  queryClient?: QueryClient
 ) => {
-  const { result, store: _store } = customRenderHook(
-    useDynamicModalContext,
-    store !== undefined ? { store } : undefined
-  );
+  const {
+    result,
+    store: _store,
+    queryClient: _queryClient,
+  } = customRenderHook(useDynamicModalContext, { store, queryClient });
 
   if (allFormValues) {
     await act(() =>
@@ -268,6 +287,7 @@ export const renderInModal = async (
 
   return {
     store: _store,
+    queryClient: _queryClient,
     result,
   };
 };

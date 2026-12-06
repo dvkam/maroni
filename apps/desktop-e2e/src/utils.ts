@@ -72,9 +72,11 @@ const runAndWaitUntilRefetch = async (page: Page, action: () => Promise<void>) =
   const getLastTimeUpdated = () =>
     (
       window as unknown as {
-        reduxStore: { getState: () => { assets: { lastTimeUpdated: string | null } } };
+        queryClient: {
+          getQueryData: (key: readonly string[]) => { lastTimeUpdated: string | null } | undefined;
+        };
       }
-    ).reduxStore.getState().assets.lastTimeUpdated;
+    ).queryClient.getQueryData(["pollingStatus"])?.lastTimeUpdated ?? null;
 
   const prevTimeUpdated = await page.evaluate(getLastTimeUpdated);
 
