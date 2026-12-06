@@ -171,6 +171,8 @@ jobs:
         run: |
           pnpm --filter @umami/desktop exec electron-builder \
             --mac dmg \
+            --arm64 \
+            --x64 \
             --publish never \
             -c.publish.channel=beta \
             -c.publish.releaseType=prerelease
