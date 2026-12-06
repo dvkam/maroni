@@ -1,20 +1,26 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { mockImplicitAccount, rawAccountFixture } from "@umami/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
+  setAccountStatesData,
+  setConversionRateData,
 } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 
 import { AccountBalance } from "./AccountBalance";
 import { render, screen } from "../../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 const account = mockImplicitAccount(0);
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   addTestAccount(store, account);
   store.dispatch(accountsActions.setCurrent(account.address.pkh));
 });
@@ -22,40 +28,36 @@ beforeEach(() => {
 describe("<AccountBalance />", () => {
   describe("balance", () => {
     it("renders balance", () => {
-      store.dispatch(assetsActions.updateConversionRate(2.44));
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({
-            address: account.address.pkh,
-            balance: 1234567,
-          }),
-        ])
-      );
+      setConversionRateData(queryClient, 2.44);
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({
+          address: account.address.pkh,
+          balance: 1234567,
+        }),
+      ]);
 
-      render(<AccountBalance />, { store });
+      render(<AccountBalance />, { store, queryClient });
 
       expect(screen.getByTestId("tez-balance")).toHaveTextContent("1.234567 XTZ");
       expect(screen.getByTestId("usd-balance")).toHaveTextContent("$3.02");
     });
 
     it("renders only tez balance if conversion rate is not available", () => {
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({
-            address: account.address.pkh,
-            balance: 1234567,
-          }),
-        ])
-      );
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({
+          address: account.address.pkh,
+          balance: 1234567,
+        }),
+      ]);
 
-      render(<AccountBalance />, { store });
+      render(<AccountBalance />, { store, queryClient });
 
       expect(screen.getByTestId("tez-balance")).toHaveTextContent("1.234567 XTZ");
       expect(screen.queryByTestId("usd-balance")).not.toBeInTheDocument();
     });
 
     it("doesn't render balance if it's not available", () => {
-      render(<AccountBalance />, { store });
+      render(<AccountBalance />, { store, queryClient });
 
       expect(screen.getByTestId("tez-balance")).toHaveTextContent("0 XTZ");
       expect(screen.getByTestId("usd-balance")).toHaveTextContent("$0.00");

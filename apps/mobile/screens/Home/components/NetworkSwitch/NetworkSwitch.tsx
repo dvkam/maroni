@@ -1,21 +1,31 @@
 import type React from "react";
-import { Label, Switch, XStack } from "tamagui";
+import { Pressable, StyleSheet, Switch, Text, View } from "react-native";
+
+import { spacing } from "../../../../theme";
 
 interface NetworkSwitchProps {
   network: { name: string };
   selectNetwork: (network: string) => void;
 }
 
-export const NetworkSwitch: React.FC<NetworkSwitchProps> = ({ network, selectNetwork }) => (
-  <XStack alignItems="center" gap={8}>
-    <Label htmlFor="network-switch">Current network</Label>
-    <Switch
-      checked={network.name === "mainnet"}
-      id="network-switch"
-      onCheckedChange={checked => selectNetwork(checked ? "mainnet" : "shadownet")}
-      size="$4"
-    >
-      <Switch.Thumb animation="quick" />
-    </Switch>
-  </XStack>
-);
+export const NetworkSwitch: React.FC<NetworkSwitchProps> = ({ network, selectNetwork }) => {
+  const isMainnet = network.name === "mainnet";
+  const handleChange = (checked: boolean) => selectNetwork(checked ? "mainnet" : "shadownet");
+
+  return (
+    <View style={styles.container}>
+      <Pressable onPress={() => handleChange(!isMainnet)}>
+        <Text>Current network</Text>
+      </Pressable>
+      <Switch onValueChange={handleChange} testID="network-switch" value={isMainnet} />
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+});

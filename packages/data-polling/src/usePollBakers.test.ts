@@ -1,4 +1,5 @@
-import { makeStore } from "@umami/state";
+import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 import { getBakers } from "@umami/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
@@ -7,8 +8,9 @@ import { usePollBakers } from "./usePollBakers";
 vi.mock("@umami/tzkt");
 
 describe("usePollBakers", () => {
-  it("fetches baker data and updates the state", async () => {
+  it("fetches baker data and stores it in query cache", async () => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     const mockBakers = [
       {
         address: "tz1KkkHxdHByHRB7x1qMUthmU38fUmCrwnZW",
@@ -28,10 +30,10 @@ describe("usePollBakers", () => {
     ];
     vi.mocked(getBakers).mockResolvedValue(mockBakers);
 
-    renderHook(() => usePollBakers(), { store });
+    renderHook(() => usePollBakers(), { store, queryClient });
 
-    await waitFor(() => expect(getBakers).toHaveBeenCalled());
-    expect(store.getState().assets.bakers).toEqual(mockBakers);
+    await waitFor(() => expect(queryClient.getQueryData(queryKeys.bakers(MAINNET))).toBeDefined());
+    expect(queryClient.getQueryData(queryKeys.bakers(MAINNET))).toEqual(mockBakers);
   });
 
   it("logs a query error only once across re-renders", async () => {

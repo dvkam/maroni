@@ -1,16 +1,13 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { type Account, type ImplicitAccount } from "@umami/core";
 
 import { useRemoveBeaconPeersByAccounts } from "./beacon";
 import { useCurrentAccount, useImplicitAccounts } from "./getAccountData";
 import { useMultisigAccounts } from "./multisig";
+import { useSelectedNetwork } from "./network";
 import { useAppDispatch } from "./useAppDispatch";
-import {
-  accountsActions,
-  assetsActions,
-  batchesActions,
-  beaconActions,
-  multisigsActions,
-} from "../slices";
+import { removeAccountsFromCache, removePendingOperationsFromCache } from "../queries";
+import { accountsActions, batchesActions, beaconActions, multisigsActions } from "../slices";
 
 /**
  * Hook for cleaning up data related to deleted accounts.
@@ -23,6 +20,8 @@ import {
  */
 export const useRemoveDependenciesAndMultisigs = () => {
   const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
+  const network = useSelectedNetwork();
   const getMultisigsToRemove = useGetMultisigsToRemove();
   const removeAccountsDependencies = useRemoveAccountsDependencies();
 
@@ -31,6 +30,8 @@ export const useRemoveDependenciesAndMultisigs = () => {
 
     removeAccountsDependencies([...accountsToRemove, ...multisigsToRemove]);
 
+    const operationIdsToRemove = multisigsToRemove.map(m => String(m.pendingOperationsBigmapId));
+    removePendingOperationsFromCache(queryClient, network, operationIdsToRemove);
     dispatch(multisigsActions.removeMultisigsData(multisigsToRemove.map(m => m.address.pkh)));
   };
 };
@@ -45,6 +46,8 @@ export const useRemoveDependenciesAndMultisigs = () => {
  */
 const useRemoveAccountsDependencies = () => {
   const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
+  const network = useSelectedNetwork();
   const removePeersByAccounts = useRemoveBeaconPeersByAccounts();
   const currentAccount = useCurrentAccount();
   const implicitAccounts = useImplicitAccounts();
@@ -54,7 +57,7 @@ const useRemoveAccountsDependencies = () => {
     dispatch(batchesActions.removeByAccounts(pkhs));
     void removePeersByAccounts(pkhs);
     dispatch(beaconActions.removeConnections(pkhs));
-    dispatch(assetsActions.removeAccountsData(pkhs));
+    removeAccountsFromCache(queryClient, network, pkhs);
 
     if (!accounts.find(acc => acc.address.pkh === currentAccount?.address.pkh)) {
       return;

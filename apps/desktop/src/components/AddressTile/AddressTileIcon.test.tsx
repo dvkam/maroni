@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   mockLedgerAccount,
   mockMnemonicAccount,
@@ -6,16 +7,18 @@ import {
   mockSocialAccount,
 } from "@umami/core";
 import type { IDP } from "@umami/social-auth";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { type UmamiStore, addTestAccount, makeQueryClient, makeStore } from "@umami/state";
 import { mockImplicitAddress } from "@umami/tezos";
 
 import { AddressTileIcon } from "./AddressTileIcon";
 import { render, screen } from "../../mocks/testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<AddressTileIcon />", () => {
@@ -61,11 +64,11 @@ describe("<AddressTileIcon />", () => {
 
   it("displays the multisig icon", () => {
     const account = mockMultisigAccount(0);
-    addTestAccount(store, account);
+    addTestAccount(store, account, queryClient);
 
     render(
       <AddressTileIcon addressKind={{ ...account.address, type: "multisig", label }} size="sm" />,
-      { store }
+      { store, queryClient }
     );
 
     expect(screen.getByTestId("key-icon")).toBeVisible();

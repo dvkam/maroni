@@ -1,7 +1,12 @@
 import { Tab as ChakraTab } from "@umami/components/ui";
 import { Link, useMatchRoute } from "@tanstack/react-router";
+import { usePrefetchOperations } from "@umami/data-polling";
+import { useCurrentAccount } from "@umami/state";
+import { useCallback } from "react";
 
+import { preloadWebRoute } from "../../routePreloaders";
 import { useColor } from "../../styles/useColor";
+import { useIsAccountVerified } from "../Onboarding/VerificationFlow";
 
 export type TabRoute = "/tokens" | "/nfts" | "/earn" | "/activity";
 
@@ -14,11 +19,23 @@ export const Tab = ({ to, label }: TabProps) => {
   const matchRoute = useMatchRoute();
   const isActive = Boolean(matchRoute({ to }));
   const color = useColor();
+  const currentAccount = useCurrentAccount();
+  const isVerified = useIsAccountVerified();
+  const prefetchOperations = usePrefetchOperations();
+
+  const handlePrefetch = useCallback(() => {
+    preloadWebRoute(to);
+    if (to === "/activity" && currentAccount && isVerified) {
+      prefetchOperations([currentAccount]);
+    }
+  }, [to, currentAccount, isVerified, prefetchOperations]);
 
   return (
     <ChakraTab
       as={Link}
       width="full"
+      onFocus={handlePrefetch}
+      onMouseEnter={handlePrefetch}
       to={to}
       {...(isActive && {
         bg: color("100"),

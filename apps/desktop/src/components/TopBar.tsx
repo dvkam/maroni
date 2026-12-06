@@ -9,7 +9,7 @@ import {
   useMediaQuery,
 } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
-import { assetsActions, useAppDispatch, useIsLoading, useLastTimeUpdated } from "@umami/state";
+import { useIsLoading, useLastTimeUpdated, useRefetchPolling } from "@umami/state";
 import { differenceInMinutes, differenceInSeconds, formatDistance } from "date-fns";
 import { useEffect, useState } from "react";
 
@@ -20,7 +20,7 @@ import colors from "../style/colors";
 import { FormPage as SendTezForm } from "./SendFlow/Tez/FormPage";
 
 const UpdateButton = () => {
-  const dispatch = useAppDispatch();
+  const refetchPolling = useRefetchPolling();
   const isLoading = useIsLoading();
   const lastTimeUpdated = useLastTimeUpdated();
   const [changeOpacity, setChangeOpacity] = useState(false);
@@ -54,7 +54,7 @@ const UpdateButton = () => {
   }
 
   const onClick = () => {
-    dispatch(assetsActions.refetch());
+    refetchPolling();
   };
 
   const showLastTimeUpdated = differenceInMinutes(new Date(), new Date(lastTimeUpdated)) >= 2;

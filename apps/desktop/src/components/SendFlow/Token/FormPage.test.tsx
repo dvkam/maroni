@@ -1,4 +1,5 @@
 import { Modal } from "@umami/components/ui";
+import { type QueryClient } from "@tanstack/react-query";
 import {
   type FA2TokenBalance,
   estimate,
@@ -8,9 +9,16 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
 } from "@umami/core";
-import { type UmamiStore, addTestAccount, assetsActions, makeStore, mockToast } from "@umami/state";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  mockToast,
+  setTokenBalancesData,
+} from "@umami/state";
 import { executeParams } from "@umami/test-utils";
-import { parseContractPkh } from "@umami/tezos";
+import { MAINNET, parseContractPkh } from "@umami/tezos";
 
 import { FormPage, type FormValues } from "./FormPage";
 import { SignPage } from "./SignPage";
@@ -208,8 +216,9 @@ describe("<FormPage />", () => {
     describe("single transaction", () => {
       it("opens a sign page if estimation succeeds", async () => {
         const user = userEvent.setup();
+        const queryClient: QueryClient = makeQueryClient();
         addTestAccount(store, mockAccount);
-        store.dispatch(assetsActions.updateTokenBalance([mockTokenRaw]));
+        setTokenBalancesData(queryClient, MAINNET, [mockTokenRaw]);
         const sender = mockAccount;
         render(
           fixture(
@@ -223,7 +232,7 @@ describe("<FormPage />", () => {
             },
             mockFA2Token(0, mockAccount, 2, 0)
           ),
-          { store }
+          { store, queryClient }
         );
         const submitButton = screen.getByText("Preview");
         await waitFor(() => expect(submitButton).toBeEnabled());

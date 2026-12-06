@@ -1,10 +1,12 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { mockFA1TokenRaw, mockImplicitContact } from "@umami/core";
 import {
   type UmamiStore,
   contactsActions,
+  makeQueryClient,
   makeStore,
+  mergeTokensData,
   networksActions,
-  tokensActions,
 } from "@umami/state";
 import { MAINNET, mockImplicitAddress, parseContractPkh, parseImplicitPkh } from "@umami/tezos";
 
@@ -14,20 +16,22 @@ import { render, screen } from "../../mocks/testUtils";
 const contact = mockImplicitContact(1);
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<AddressPill />", () => {
   it("displays left icon", () => {
     store.dispatch(contactsActions.upsert(contact));
-    render(<AddressPill address={parseImplicitPkh(contact.pkh)} />, { store });
+    render(<AddressPill address={parseImplicitPkh(contact.pkh)} />, { store, queryClient });
     expect(screen.getByTestId("address-pill-left-icon")).toBeInTheDocument();
   });
 
   it("displays right icon", () => {
-    render(<AddressPill address={parseImplicitPkh(contact.pkh)} />, { store });
+    render(<AddressPill address={parseImplicitPkh(contact.pkh)} />, { store, queryClient });
     expect(screen.getByTestId("address-pill-right-icon")).toBeInTheDocument();
   });
 
@@ -35,12 +39,16 @@ describe("<AddressPill />", () => {
     store.dispatch(contactsActions.upsert(contact));
     render(<AddressPill address={parseImplicitPkh(contact.pkh)} mode="no_icons" />, {
       store,
+      queryClient,
     });
     expect(screen.queryByTestId("address-pill-left-icon")).not.toBeInTheDocument();
   });
 
   it("is removable", () => {
-    render(<AddressPill address={parseImplicitPkh(contact.pkh)} onRemove={vi.fn()} />, { store });
+    render(<AddressPill address={parseImplicitPkh(contact.pkh)} onRemove={vi.fn()} />, {
+      store,
+      queryClient,
+    });
     expect(screen.getByTestId("xmark-icon-path")).toBeInTheDocument();
   });
 
@@ -48,10 +56,10 @@ describe("<AddressPill />", () => {
     const address = mockImplicitAddress(0);
     const fa1 = mockFA1TokenRaw(1, address.pkh, 123);
     store.dispatch(networksActions.setCurrent(MAINNET));
-    store.dispatch(tokensActions.addTokens({ network: MAINNET, tokens: [fa1.token] }));
+    mergeTokensData(queryClient, MAINNET, [fa1.token]);
     render(
       <AddressPill address={parseContractPkh(fa1.token.contract.address)} onRemove={vi.fn()} />,
-      { store }
+      { store, queryClient }
     );
     expect(screen.getByTestId("address-pill-left-icon")).toBeInTheDocument();
     expect(screen.getByTestId("xmark-icon-path")).toBeInTheDocument();

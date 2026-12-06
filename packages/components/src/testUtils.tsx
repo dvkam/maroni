@@ -1,5 +1,6 @@
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as testLib from "@testing-library/react";
-import { type UmamiStore, makeStore } from "@umami/state";
+import { type UmamiStore, makeQueryClient, makeStore } from "@umami/state";
 import { type PropsWithChildren, type ReactNode, act } from "react";
 import { Provider } from "react-redux";
 
@@ -8,15 +9,17 @@ import { DynamicModalContext, useDynamicModal } from "./components/DynamicDisclo
 export * from "@testing-library/user-event";
 
 const makeWrapper =
-  (store: UmamiStore) =>
+  (store: UmamiStore, queryClient: QueryClient) =>
   ({ children }: PropsWithChildren) => {
     const modalDisclosure = useDynamicModal();
 
     return (
-      <DynamicModalContext value={modalDisclosure}>
-        <Provider store={store}>{children}</Provider>
-        {modalDisclosure.content}
-      </DynamicModalContext>
+      <QueryClientProvider client={queryClient}>
+        <DynamicModalContext value={modalDisclosure}>
+          <Provider store={store}>{children}</Provider>
+          {modalDisclosure.content}
+        </DynamicModalContext>
+      </QueryClientProvider>
     );
   };
 
@@ -30,13 +33,16 @@ const customRenderHook = <
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
     store?: UmamiStore;
+    queryClient?: QueryClient;
   }
-): testLib.RenderHookResult<Result, Props> & { store: UmamiStore } => {
+): testLib.RenderHookResult<Result, Props> & { store: UmamiStore; queryClient: QueryClient } => {
   const store = options?.store ?? makeStore();
+  const queryClient = options?.queryClient ?? makeQueryClient();
 
   return {
     store,
-    ...testLib.renderHook(render, { wrapper: makeWrapper(store), ...options }),
+    queryClient,
+    ...testLib.renderHook(render, { wrapper: makeWrapper(store, queryClient), ...options }),
   };
 };
 
@@ -46,13 +52,21 @@ const customRender = <
   BaseElement extends Element | DocumentFragment = Container,
 >(
   ui: ReactNode,
-  options?: testLib.RenderOptions<Q, Container, BaseElement> & { store?: UmamiStore }
-): testLib.RenderResult<Q, Container, BaseElement> & { store: UmamiStore } => {
+  options?: testLib.RenderOptions<Q, Container, BaseElement> & {
+    store?: UmamiStore;
+    queryClient?: QueryClient;
+  }
+): testLib.RenderResult<Q, Container, BaseElement> & {
+  store: UmamiStore;
+  queryClient: QueryClient;
+} => {
   const store = options?.store ?? makeStore();
+  const queryClient = options?.queryClient ?? makeQueryClient();
 
   return {
     store,
-    ...testLib.render(ui, { wrapper: makeWrapper(store), ...options }),
+    queryClient,
+    ...testLib.render(ui, { wrapper: makeWrapper(store, queryClient), ...options }),
   };
 };
 

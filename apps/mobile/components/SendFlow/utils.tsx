@@ -22,10 +22,17 @@ import { type ExecuteParams, type Network, type RawPkh } from "@umami/tezos";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Alert } from "react-native";
-import { Button, type ButtonProps, Spinner } from "tamagui";
+import {
+  ActivityIndicator,
+  Alert,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  type TouchableOpacityProps,
+} from "react-native";
 
 import { useModal } from "../../providers/ModalProvider";
+import { colors, fontSizes, fontWeights, radii, spacing } from "../../theme";
 
 // Convert given optional fields to required
 // For example:
@@ -100,18 +107,24 @@ export type SignPayloadProps = {
 export const FormSubmitButton = ({
   title = "Preview",
   isLoading,
+  disabled,
+  style,
   ...props
-}: ButtonProps & { title?: string; isLoading?: boolean }) => (
-  <Button
-    width="100%"
-    disabled={isLoading}
-    icon={isLoading ? <Spinner color="white" size="small" /> : null}
-    theme="active"
-    {...props}
-  >
-    {title}
-  </Button>
-);
+}: TouchableOpacityProps & { title?: string; isLoading?: boolean }) => {
+  const isDisabled = Boolean(isLoading || disabled);
+
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      disabled={isDisabled}
+      style={[styles.submitButton, isDisabled && styles.submitButtonDisabled, style]}
+      {...props}
+    >
+      {isLoading && <ActivityIndicator color={colors.white} size="small" />}
+      <Text style={styles.submitButtonText}>{title}</Text>
+    </TouchableOpacity>
+  );
+};
 
 export const formDefaultValues = <T,>({ sender, form }: FormPageProps<T>) => {
   if (form) {
@@ -244,3 +257,25 @@ export const makeValidateDecimals = (decimals: number) => (val: string) => {
   }
   return true;
 };
+
+const styles = StyleSheet.create({
+  submitButton: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  submitButtonDisabled: {
+    opacity: 0.5,
+  },
+  submitButtonText: {
+    color: colors.textOnPrimary,
+    fontSize: fontSizes.md,
+    fontWeight: fontWeights.semibold,
+  },
+});

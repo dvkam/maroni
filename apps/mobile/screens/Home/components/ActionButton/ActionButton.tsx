@@ -1,22 +1,37 @@
 import type React from "react";
-import { Button, type ButtonProps, Text, YStack } from "tamagui";
+import { StyleSheet, Text, TouchableOpacity, type TouchableOpacityProps, View } from "react-native";
+
+import { colors, radii } from "../../../../theme";
 
 type ActionButtonComponentProps = {
   title: string;
   icon: React.JSX.Element;
-} & ButtonProps;
+} & TouchableOpacityProps;
 
-export const ActionButton: React.FC<ActionButtonComponentProps> = ({ title, icon, ...props }) => (
-  <YStack alignItems="center">
-    <Button
-      alignItems="center"
-      justifyContent="center"
-      height={40}
-      borderRadius={100}
-      backgroundColor="#E1E1EF"
-      icon={icon}
-      {...props}
-    />
+export const ActionButton: React.FC<ActionButtonComponentProps> = ({
+  title,
+  icon,
+  style,
+  ...props
+}) => (
+  <View style={styles.container}>
+    <TouchableOpacity accessibilityRole="button" style={[styles.button, style]} {...props}>
+      {icon}
+    </TouchableOpacity>
     <Text>{title}</Text>
-  </YStack>
+  </View>
 );
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: "center",
+  },
+  button: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: 40,
+    height: 40,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceMuted,
+  },
+});

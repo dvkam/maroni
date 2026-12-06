@@ -3,10 +3,11 @@ import {
   BeaconMessageType,
   type OperationResponseInput,
 } from "@ecadlabs/beacon-wallet";
+import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import { executeOperations, totalFee } from "@umami/core";
-import { WalletClient, useAsyncActionHandler } from "@umami/state";
+import { WalletClient, applyOptimisticOperations, useAsyncActionHandler } from "@umami/state";
 import { getErrorContext } from "@umami/utils";
 import { useForm } from "react-hook-form";
 
@@ -19,16 +20,16 @@ export const useSignWithBeacon = ({
 }: SdkSignPageProps): CalculatedSignProps => {
   const { isLoading: isSigning, handleAsyncAction } = useAsyncActionHandler();
   const { openWith } = useDynamicModalContext();
+  const queryClient = useQueryClient();
 
   const form = useForm({ defaultValues: { executeParams: operation.estimates } });
 
   const onSign = async (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(
       async () => {
-        const { opHash } = await executeOperations(
-          { ...operation, estimates: form.watch("executeParams") },
-          tezosToolkit
-        );
+        const executedOperations = { ...operation, estimates: form.watch("executeParams") };
+        const { opHash } = await executeOperations(executedOperations, tezosToolkit);
+        applyOptimisticOperations(queryClient, headerProps.network, executedOperations, opHash);
 
         const response: OperationResponseInput = {
           type: BeaconMessageType.OperationResponse,

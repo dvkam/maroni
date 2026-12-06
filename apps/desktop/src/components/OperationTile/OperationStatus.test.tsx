@@ -1,18 +1,22 @@
-import { type UmamiStore, assetsActions, makeStore } from "@umami/state";
+import { type QueryClient } from "@tanstack/react-query";
+import { type UmamiStore, makeQueryClient, makeStore, setLatestBlockData } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 
 import { OperationStatus } from "./OperationStatus";
 import { render, screen } from "../../mocks/testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<OperationStatus />", () => {
   it("renders a checkmark if the operation is applied and the block is finalised", () => {
-    store.dispatch(assetsActions.updateBlock({ level: 2, cycle: 2 }));
-    render(<OperationStatus level={0} status="applied" />, { store });
+    setLatestBlockData(queryClient, MAINNET, { level: 2, cycle: 2 });
+    render(<OperationStatus level={0} status="applied" />, { store, queryClient });
 
     expect(screen.getByTestId("checkmark")).toBeInTheDocument();
     expect(screen.queryByTestId("hourglass")).not.toBeInTheDocument();
@@ -20,7 +24,7 @@ describe("<OperationStatus />", () => {
   });
 
   it("renders an hourglass if the operation is applied but the block has not been finalised yet", () => {
-    render(<OperationStatus level={0} status="applied" />, { store });
+    render(<OperationStatus level={0} status="applied" />, { store, queryClient });
 
     expect(screen.queryByTestId("checkmark")).not.toBeInTheDocument();
     expect(screen.getByTestId("hourglass")).toBeInTheDocument();
@@ -30,8 +34,8 @@ describe("<OperationStatus />", () => {
   it.each(["failed", "backtracked", "skipped"])(
     "renders a crossed circle if the operation has status: %s",
     status => {
-      store.dispatch(assetsActions.updateBlock({ level: 2, cycle: 0 }));
-      render(<OperationStatus level={0} status={status} />, { store });
+      setLatestBlockData(queryClient, MAINNET, { level: 2, cycle: 0 });
+      render(<OperationStatus level={0} status={status} />, { store, queryClient });
 
       expect(screen.queryByTestId("checkmark")).not.toBeInTheDocument();
       expect(screen.queryByTestId("hourglass")).not.toBeInTheDocument();

@@ -12,6 +12,7 @@ export {
 export * from "./beacon";
 export * from "./hooks";
 export * from "./migrations";
+export * from "./queries";
 export * from "./slices";
 export * from "./thunks";
 export * from "./walletConnect";

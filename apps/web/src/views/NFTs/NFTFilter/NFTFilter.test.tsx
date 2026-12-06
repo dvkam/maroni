@@ -1,12 +1,14 @@
+import { type QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { mockImplicitAccount, mockNFTToken } from "@umami/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
-  tokensActions,
+  mergeTokensData,
+  setTokenBalancesData,
 } from "@umami/state";
 import { MAINNET } from "@umami/tezos";
 
@@ -15,11 +17,13 @@ import { useNFTFilter } from "./useNFTFilter";
 import { render, screen, within } from "../../../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 const account = mockImplicitAccount(0);
 const address = account.address.pkh;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   addTestAccount(store, account);
   store.dispatch(accountsActions.setCurrent(address));
 });
@@ -31,7 +35,7 @@ const TestComponent = () => {
 
 describe("NFTFilter", () => {
   it("renders filter button", () => {
-    render(<TestComponent />, { store });
+    render(<TestComponent />, { store, queryClient });
 
     expect(screen.getByTestId("nft-filter-trigger")).toBeInTheDocument();
     expect(screen.getByText("Filter By")).toBeInTheDocument();
@@ -44,13 +48,15 @@ describe("NFTFilter", () => {
     ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
     const user = userEvent.setup();
-    render(<TestComponent />, { store });
+    render(<TestComponent />, { store, queryClient });
 
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);
@@ -67,13 +73,15 @@ describe("NFTFilter", () => {
     ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
     const user = userEvent.setup();
-    render(<TestComponent />, { store });
+    render(<TestComponent />, { store, queryClient });
 
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);
@@ -93,13 +101,15 @@ describe("NFTFilter", () => {
     ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
     const user = userEvent.setup();
-    render(<TestComponent />, { store });
+    render(<TestComponent />, { store, queryClient });
 
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);
@@ -123,13 +133,15 @@ describe("NFTFilter", () => {
     ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
     const user = userEvent.setup();
-    render(<TestComponent />, { store });
+    render(<TestComponent />, { store, queryClient });
 
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);
@@ -160,13 +172,15 @@ describe("NFTFilter", () => {
     ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
     const user = userEvent.setup();
-    render(<TestComponent />, { store });
+    render(<TestComponent />, { store, queryClient });
 
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);

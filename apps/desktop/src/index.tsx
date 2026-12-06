@@ -13,7 +13,7 @@ import { PersistGate } from "redux-persist/integration/react";
 
 import { ErrorPage } from "./components/ErrorPage";
 import { Loader } from "./components/Loader/Loader";
-import { ReactQueryProvider } from "./providers/ReactQueryProvider";
+import { ReactQueryProvider, queryClient } from "./providers/ReactQueryProvider";
 import { UmamiTheme } from "./providers/UmamiTheme";
 import { Router } from "./Router";
 import { persistor } from "./utils/persistor";
@@ -26,6 +26,7 @@ const logError = (error: Error, info: { componentStack?: string | null }) => {
 
 // is used in e2e tests to simplify state reading
 Object.defineProperty(window, "reduxStore", { value: store });
+Object.defineProperty(window, "queryClient", { value: queryClient });
 
 const root = createRoot(document.getElementById("root") as HTMLElement);
 installUmamiUi(window);

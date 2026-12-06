@@ -1,8 +1,17 @@
-import { Check, ExternalLink } from "@tamagui/lucide-icons";
 import { useSelectedNetwork } from "@umami/state";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import { Button, Dialog, Text, YStack } from "tamagui";
+import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+
+import {
+  Check,
+  ExternalLink,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  spacing,
+} from "../../../theme";
 
 type SuccessStepProps = {
   open: boolean;
@@ -15,6 +24,10 @@ export const SuccessStep = ({ open, onOpenChange, hash }: SuccessStepProps) => {
   const router = useRouter();
   const tzktUrl = `${network.tzktExplorerUrl}/${hash}`;
 
+  const handleClose = () => {
+    onOpenChange(false);
+  };
+
   const handleViewOperations = () => {
     onOpenChange(false);
     router.push("/home");
@@ -25,43 +38,123 @@ export const SuccessStep = ({ open, onOpenChange, hash }: SuccessStepProps) => {
   };
 
   return (
-    <Dialog modal onOpenChange={onOpenChange} open={open}>
-      <Dialog.Portal>
-        <Dialog.Overlay key="overlay" />
+    <Modal
+      animationType="fade"
+      onDismiss={handleClose}
+      onRequestClose={handleClose}
+      transparent
+      visible={open}
+    >
+      <View style={styles.backdrop}>
+        <Pressable onPress={handleClose} style={styles.overlay} />
+        <View style={styles.card}>
+          <View style={styles.content}>
+            <Check color={colors.success} size={24} />
 
-        <Dialog.Content
-          key="content"
-          padding="$4"
-          animation="quick"
-          bordered
-          elevate
-          enterStyle={{ opacity: 0, scale: 0.95 }}
-          exitStyle={{ opacity: 0, scale: 0.95 }}
-        >
-          <YStack alignItems="center" gap="$4">
-            <Check color="$green10" size={24} />
+            <Text style={styles.title}>Operation Submitted</Text>
 
-            <Dialog.Title textAlign="center" size="$8">
-              Operation Submitted
-            </Dialog.Title>
-
-            <Text color="$gray11" fontSize="$5" textAlign="center">
-              You can follow this operation's progress in the Operations section.{"\n"}
+            <Text style={styles.description}>
+              You can follow this operation&apos;s progress in the Operations section.{"\n"}
               It may take up to 30 seconds to appear.
             </Text>
 
-            <YStack width="100%" gap="$3">
-              <Button onPress={handleViewOperations} size="$4" theme="active">
-                See all Operations
-              </Button>
+            <View style={styles.actions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={handleViewOperations}
+                style={styles.primaryButton}
+              >
+                <Text style={styles.primaryButtonText}>See all Operations</Text>
+              </TouchableOpacity>
 
-              <Button icon={ExternalLink} onPress={handleViewInTzkt} size="$4" variant="outlined">
-                View in TzKT
-              </Button>
-            </YStack>
-          </YStack>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void handleViewInTzkt()}
+                style={styles.outlinedButton}
+              >
+                <ExternalLink color={colors.textPrimary} size={18} />
+                <Text style={styles.outlinedButtonText}>View in TzKT</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 };
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  overlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: colors.overlay,
+  },
+  card: {
+    width: "100%",
+    maxWidth: 400,
+    backgroundColor: colors.background,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+  },
+  content: {
+    alignItems: "center",
+    gap: spacing.lg,
+  },
+  title: {
+    textAlign: "center",
+    fontSize: fontSizes.xxl,
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+  },
+  description: {
+    color: colors.textMuted,
+    fontSize: fontSizes.md,
+    textAlign: "center",
+  },
+  actions: {
+    width: "100%",
+    gap: spacing.md,
+  },
+  primaryButton: {
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  primaryButtonText: {
+    color: colors.textOnPrimary,
+    fontSize: fontSizes.md,
+    fontWeight: fontWeights.semibold,
+  },
+  outlinedButton: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  outlinedButtonText: {
+    color: colors.textPrimary,
+    fontSize: fontSizes.md,
+    fontWeight: fontWeights.semibold,
+  },
+});

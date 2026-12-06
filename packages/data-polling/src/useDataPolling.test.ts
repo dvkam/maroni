@@ -1,4 +1,11 @@
-import { type UmamiStore, makeStore } from "@umami/state";
+import { type QueryClient } from "@tanstack/react-query";
+import {
+  type PollingStatus,
+  type UmamiStore,
+  makeQueryClient,
+  makeStore,
+  queryKeys,
+} from "@umami/state";
 
 import { renderHook } from "./testUtils";
 import { useDataPolling } from "./useDataPolling";
@@ -40,9 +47,11 @@ vi.mock("./usePollProtocolSettings");
 const usePollProtocolSettingsMock = vi.mocked(usePollProtocolSettings);
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("useDataPolling", () => {
@@ -76,9 +85,10 @@ describe("useDataPolling", () => {
         });
       });
 
-      renderHook(() => useDataPolling(), { store });
+      renderHook(() => useDataPolling(), { store, queryClient });
 
-      expect(store.getState().assets.isLoading).toBe(true);
+      const status = queryClient.getQueryData<PollingStatus>(queryKeys.pollingStatus());
+      expect(status?.isLoading).toBe(true);
     });
   });
 
@@ -111,9 +121,10 @@ describe("useDataPolling", () => {
         } as unknown as ReturnType<typeof hookMock>);
       });
 
-      renderHook(() => useDataPolling(), { store });
+      renderHook(() => useDataPolling(), { store, queryClient });
 
-      expect(store.getState().assets.lastTimeUpdated).toBe("Thu, 01 Jan 1970 00:00:01 GMT");
+      const status = queryClient.getQueryData<PollingStatus>(queryKeys.pollingStatus());
+      expect(status?.lastTimeUpdated).toBe("Thu, 01 Jan 1970 00:00:01 GMT");
     });
 
     it.each([
@@ -144,9 +155,10 @@ describe("useDataPolling", () => {
         } as unknown as ReturnType<typeof hookMock>);
       });
 
-      renderHook(() => useDataPolling(), { store });
+      renderHook(() => useDataPolling(), { store, queryClient });
 
-      expect(store.getState().assets.lastTimeUpdated).toBeNull();
+      const status = queryClient.getQueryData<PollingStatus>(queryKeys.pollingStatus());
+      expect(status?.lastTimeUpdated).toBeNull();
     });
   });
 });

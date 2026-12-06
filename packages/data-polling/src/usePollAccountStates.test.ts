@@ -1,6 +1,6 @@
 import { rawAccountFixture } from "@umami/core";
-import { makeStore } from "@umami/state";
-import { mockImplicitAddress } from "@umami/tezos";
+import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
+import { MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { getAccounts } from "@umami/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
@@ -9,8 +9,9 @@ import { usePollAccountStates } from "./usePollAccountStates";
 vi.mock("@umami/tzkt");
 
 describe("usePollAccountStates", () => {
-  it("fetches tez balances and updates the state", async () => {
+  it("fetches tez balances and stores them in query cache", async () => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
 
     vi.mocked(getAccounts).mockResolvedValue([
       rawAccountFixture({
@@ -36,11 +37,13 @@ describe("usePollAccountStates", () => {
       }),
     ]);
 
-    renderHook(() => usePollAccountStates(), { store });
+    renderHook(() => usePollAccountStates(), { store, queryClient });
 
-    await waitFor(() => expect(getAccounts).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.accountStates(MAINNET))).toBeDefined()
+    );
 
-    expect(store.getState().assets.accountStates).toEqual({
+    expect(queryClient.getQueryData(queryKeys.accountStates(MAINNET))).toEqual({
       [mockImplicitAddress(0).pkh]: {
         balance: 786,
         stakedBalance: 123,

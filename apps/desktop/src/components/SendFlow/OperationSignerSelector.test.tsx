@@ -1,20 +1,29 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   type MultisigAccount,
   mockImplicitAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
 } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, multisigsActions } from "@umami/state";
-import { type RawPkh, mockImplicitAddress } from "@umami/tezos";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  setMultisigsData,
+} from "@umami/state";
+import { MAINNET, type RawPkh, mockImplicitAddress } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { OperationSignerSelector } from "./OperationSignerSelector";
 import { render, renderHook, screen } from "../../mocks/testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("OperationSignerSelector", () => {
@@ -44,7 +53,7 @@ describe("OperationSignerSelector", () => {
           mockImplicitAccount(2).address,
         ],
       };
-      store.dispatch(multisigsActions.setMultisigs([multisigAccount]));
+      setMultisigsData(queryClient, MAINNET, [multisigAccount]);
 
       const { result } = renderHook(
         () =>
@@ -52,7 +61,7 @@ describe("OperationSignerSelector", () => {
             // it's assumed that we don't preselect an invalid signer
             defaultValues: { signer: mockImplicitAddress(0).pkh },
           }),
-        { store }
+        { store, queryClient }
       );
 
       const reEstimateSpy = vi.fn();
@@ -66,7 +75,7 @@ describe("OperationSignerSelector", () => {
             sender={multisigAccount}
           />
         </FormProvider>,
-        { store }
+        { store, queryClient }
       );
 
       // there is no input, just a select box

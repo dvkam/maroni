@@ -12,6 +12,8 @@ import {
 import { type EncryptedData } from "@umami/crypto";
 import { encryptedMnemonic1 } from "@umami/test-utils";
 
+import { MAINNET } from "@umami/tezos";
+
 import {
   useCurrentAccount,
   useGetAccountsByFingerPrint,
@@ -20,7 +22,8 @@ import {
   useIsOwnedAddress,
   useValidateMasterPassword,
 } from "./getAccountData";
-import { accountsActions, assetsActions, multisigsActions } from "../slices";
+import { makeQueryClient, setAccountStatesData, setMultisigsData } from "../queries";
+import { accountsActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { act, addTestAccount, addTestAccounts, renderHook, waitFor } from "../testUtils";
 
@@ -109,24 +112,23 @@ describe("getAccountDataHooks", () => {
     it("returns the signer with the biggest balance for multisig accounts", () => {
       const signers = [mockMnemonicAccount(0), mockMnemonicAccount(1), mockMnemonicAccount(2)];
       const multisig = { ...mockMultisigAccount(0), signers: signers.map(s => s.address) };
+      const queryClient = makeQueryClient();
 
       addTestAccounts(store, signers);
-      store.dispatch(multisigsActions.setMultisigs([multisig]));
+      setMultisigsData(queryClient, MAINNET, [multisig]);
 
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({
-            address: mockImplicitAccount(1).address.pkh,
-            balance: 5,
-          }),
-          rawAccountFixture({
-            address: mockImplicitAccount(2).address.pkh,
-            balance: 1,
-          }),
-        ])
-      );
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({
+          address: mockImplicitAccount(1).address.pkh,
+          balance: 5,
+        }),
+        rawAccountFixture({
+          address: mockImplicitAccount(2).address.pkh,
+          balance: 1,
+        }),
+      ]);
 
-      const { result } = renderHook(() => useGetBestSignerForAccount(), { store });
+      const { result } = renderHook(() => useGetBestSignerForAccount(), { store, queryClient });
       expect(result.current(multisig)).toEqual(mockImplicitAccount(1));
     });
   });

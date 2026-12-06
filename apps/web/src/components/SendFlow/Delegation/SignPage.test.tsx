@@ -1,8 +1,15 @@
 import { Modal } from "@umami/components/ui";
+import { type QueryClient } from "@tanstack/react-query";
 import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, assetsActions, makeStore } from "@umami/state";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  setBakersData,
+} from "@umami/state";
 import { executeParams } from "@umami/test-utils";
-import { TEZ } from "@umami/tezos";
+import { MAINNET, TEZ } from "@umami/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../testUtils";
@@ -15,9 +22,11 @@ const fixture = (props: SignPageProps) => (
 );
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   addTestAccount(store, mockMnemonicAccount(0));
 });
 
@@ -40,7 +49,7 @@ describe("<SignPage />", () => {
       mode: "single",
       data: undefined,
     };
-    render(fixture(props), { store });
+    render(fixture(props), { store, queryClient });
 
     await waitFor(() => expect(screen.getByTestId("fee")).toHaveTextContent(`1.234567 ${TEZ}`));
   });
@@ -48,18 +57,16 @@ describe("<SignPage />", () => {
   it("displays address tile for baker", async () => {
     const baker = mockImplicitAccount(1);
 
-    store.dispatch(
-      assetsActions.updateBakers([
-        { address: baker.address.pkh, name: "baker1", stakingBalance: 1 },
-      ])
-    );
+    setBakersData(queryClient, MAINNET, [
+      { address: baker.address.pkh, name: "baker1", stakingBalance: 1 },
+    ]);
 
     const props: SignPageProps = {
       operations,
       mode: "single",
       data: undefined,
     };
-    render(fixture(props), { store });
+    render(fixture(props), { store, queryClient });
 
     await waitFor(() =>
       expect(screen.getAllByTestId("address-tile")[1]).toHaveTextContent("baker1")

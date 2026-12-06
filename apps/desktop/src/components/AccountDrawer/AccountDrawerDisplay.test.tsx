@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   mockFA1TokenRaw,
   mockImplicitAccount,
@@ -11,11 +12,13 @@ import { type Multisig, multisigOperationFixture, multisigsFixture } from "@umam
 import {
   type UmamiStore,
   addTestAccount,
-  assetsSlice,
+  makeQueryClient,
   makeStore,
-  multisigsActions,
+  mergeTokensData,
   networksActions,
-  tokensActions,
+  setAccountStatesData,
+  setPendingOperationsData,
+  setTokenBalancesData,
 } from "@umami/state";
 import { hedgehoge, tzBtsc, uUSD } from "@umami/test-utils";
 import { GHOSTNET, MAINNET, formatPkh } from "@umami/tezos";
@@ -25,17 +28,17 @@ import { act, render, screen, userEvent, waitFor, within } from "../../mocks/tes
 
 import { AccountCard } from ".";
 
-const { updateAccountStates, updateTokenBalance } = assetsSlice.actions;
-
 const selectedAccount = mockMnemonicAccount(0);
 const pkh = selectedAccount.address.pkh;
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 vi.mock("@umami/data-polling");
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   vi.mocked(useGetOperations).mockReturnValue({
     operations: [
       {
@@ -74,9 +77,11 @@ describe("<AccountDrawerDisplay />", () => {
   });
 
   it("displays account tez balance", async () => {
-    store.dispatch(updateAccountStates([rawAccountFixture({ address: pkh, balance: 1234554321 })]));
+    setAccountStatesData(queryClient, MAINNET, [
+      rawAccountFixture({ address: pkh, balance: 1234554321 }),
+    ]);
 
-    render(<AccountCard accountPkh={pkh} />, { store });
+    render(<AccountCard accountPkh={pkh} />, { store, queryClient });
 
     await waitFor(() => expect(screen.getByText("1,234.554321 XTZ")).toBeVisible());
   });
@@ -161,15 +166,13 @@ describe("<AccountDrawerDisplay />", () => {
     const SELECTED_ACCOUNT_BALANCE = 33200000000;
 
     beforeEach(() =>
-      store.dispatch(
-        updateAccountStates([
-          rawAccountFixture({ address: pkh, balance: SELECTED_ACCOUNT_BALANCE }),
-        ])
-      )
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({ address: pkh, balance: SELECTED_ACCOUNT_BALANCE }),
+      ])
     );
 
     it("is not selected by default", async () => {
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
 
       await screen.findByTestId("account-card-earn-tab");
 
@@ -178,7 +181,7 @@ describe("<AccountDrawerDisplay />", () => {
 
     it('opens on "Delegation" tab click', async () => {
       const user = userEvent.setup();
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-earn-tab");
 
       await act(() => user.click(screen.getByTestId("account-card-earn-tab")));
@@ -191,17 +194,12 @@ describe("<AccountDrawerDisplay />", () => {
     const mockNft = mockNFTToken(0, pkh);
 
     beforeEach(() => {
-      store.dispatch(updateTokenBalance([mockNft]));
-      store.dispatch(
-        tokensActions.addTokens({
-          network: MAINNET,
-          tokens: [mockNft.token],
-        })
-      );
+      setTokenBalancesData(queryClient, MAINNET, [mockNft]);
+      mergeTokensData(queryClient, MAINNET, [mockNft.token]);
     });
 
     it("is not selected by default", async () => {
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-nfts-tab");
 
       expect(screen.getByTestId("account-card-nfts-tab-panel")).not.toBeVisible();
@@ -209,7 +207,7 @@ describe("<AccountDrawerDisplay />", () => {
 
     it('opens on "NFTs" tab click', async () => {
       const user = userEvent.setup();
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-nfts-tab");
 
       await act(() => user.click(screen.getByTestId("account-card-nfts-tab")));
@@ -219,7 +217,7 @@ describe("<AccountDrawerDisplay />", () => {
 
     it("contains correct NFTs data", async () => {
       const user = userEvent.setup();
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-nfts-tab");
 
       await act(() => user.click(screen.getByTestId("account-card-nfts-tab")));
@@ -243,17 +241,16 @@ describe("<AccountDrawerDisplay />", () => {
     ];
 
     beforeEach(() => {
-      store.dispatch(updateTokenBalance(tokens));
-      store.dispatch(
-        tokensActions.addTokens({
-          network: MAINNET,
-          tokens: tokens.map(t => t.token),
-        })
+      setTokenBalancesData(queryClient, MAINNET, tokens);
+      mergeTokensData(
+        queryClient,
+        MAINNET,
+        tokens.map(t => t.token)
       );
     });
 
     it("is not selected by default", async () => {
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-tokens-tab");
 
       expect(screen.getByTestId("account-card-tokens-tab-panel")).not.toBeVisible();
@@ -261,7 +258,7 @@ describe("<AccountDrawerDisplay />", () => {
 
     it('opens on "Tokens" tab click', async () => {
       const user = userEvent.setup();
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-tokens-tab");
 
       await act(() => user.click(screen.getByTestId("account-card-tokens-tab")));
@@ -270,7 +267,7 @@ describe("<AccountDrawerDisplay />", () => {
     });
 
     it("contains correct tokens data", async () => {
-      render(<AccountCard accountPkh={pkh} />, { store });
+      render(<AccountCard accountPkh={pkh} />, { store, queryClient });
 
       const tokenTiles = screen.getAllByTestId("token-tile");
       await waitFor(() => expect(tokenTiles).toHaveLength(expectedTokensAttributes.length));
@@ -305,17 +302,17 @@ describe("<AccountDrawerDisplay />", () => {
         loadMore: vi.fn(),
         triggerRef: { current: null },
       });
-      multisigsFixture.forEach(account => addTestAccount(store, account));
+      multisigsFixture.forEach(account => addTestAccount(store, account, queryClient));
     });
 
     it('hides "Buy Tez" button', async () => {
-      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store });
+      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store, queryClient });
 
       await waitFor(() => expect(screen.queryByText("Buy Tez")).not.toBeInTheDocument());
     });
 
     it("displays signers", async () => {
-      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store });
+      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store, queryClient });
       await screen.findByTestId("multisig-tag-section");
 
       const signers = screen.getByTestId("multisig-tag-section");
@@ -326,10 +323,10 @@ describe("<AccountDrawerDisplay />", () => {
     });
 
     it("displays pending operation if any", async () => {
-      multisigsFixture.forEach(account => addTestAccount(store, account));
-      store.dispatch(multisigsActions.setPendingOperations([multisigOperationFixture]));
+      multisigsFixture.forEach(account => addTestAccount(store, account, queryClient));
+      setPendingOperationsData(queryClient, MAINNET, [multisigOperationFixture]);
 
-      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store });
+      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-pending-tab-panel");
 
       const { getAllByTestId } = within(screen.getByTestId("account-card-pending-tab-panel"));
@@ -344,16 +341,16 @@ describe("<AccountDrawerDisplay />", () => {
         ...multisigsFixture[2]!,
         pendingOperationsBigmapId: 0,
       };
-      addTestAccount(store, multisigWithNoOps);
+      addTestAccount(store, multisigWithNoOps, queryClient);
 
-      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store });
+      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store, queryClient });
       await screen.findByTestId("account-card-operations-tab");
 
       expect(screen.queryByTestId("account-card-pending-tab-panel")).not.toBeInTheDocument();
     });
 
     it("displays operations under operations tab if any", async () => {
-      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store });
+      render(<AccountCard accountPkh={multisigAccount.address.pkh} />, { store, queryClient });
 
       expect(screen.getByTestId("account-card-operations-tab")).toBeVisible();
       const operations = await screen.findAllByTestId(/^operation-tile/);

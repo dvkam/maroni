@@ -1,20 +1,41 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { type Account } from "@umami/core";
 import { type Multisig } from "@umami/multisig";
 
+import { queryKeys } from "./queries";
 import { accountsActions, multisigsActions } from "./slices";
 import { type UmamiStore } from "./store";
 
-export const addTestAccount = (store: UmamiStore, account: Account | Multisig) => {
+export const addTestAccount = (
+  store: UmamiStore,
+  account: Account | Multisig,
+  queryClient?: QueryClient
+) => {
   if (!("type" in account) || account.type === "multisig") {
-    store.dispatch(multisigsActions.mockAddAccount(account));
+    if ("label" in account && account.label) {
+      store.dispatch(
+        multisigsActions.addMultisigLabel({ pkh: account.address.pkh, label: account.label })
+      );
+    }
+    if (queryClient) {
+      const network = store.getState().networks.current;
+      queryClient.setQueryData<Multisig[]>(queryKeys.multisigs(network), prev => [
+        ...(prev ?? []),
+        account,
+      ]);
+    }
     return;
   }
 
   store.dispatch(accountsActions.addAccount(account));
 };
 
-export const addTestAccounts = (store: UmamiStore, accounts: (Account | Multisig)[]) => {
-  accounts.forEach(account => addTestAccount(store, account));
+export const addTestAccounts = (
+  store: UmamiStore,
+  accounts: (Account | Multisig)[],
+  queryClient?: QueryClient
+) => {
+  accounts.forEach(account => addTestAccount(store, account, queryClient));
 };
 
 const noop = () => undefined;

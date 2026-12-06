@@ -1,6 +1,6 @@
 import { mockImplicitAccount } from "@umami/core";
-import { addTestAccount, makeStore } from "@umami/state";
-import { mockImplicitAddress } from "@umami/tezos";
+import { addTestAccount, makeQueryClient, makeStore, queryKeys } from "@umami/state";
+import { MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { getPendingUnstakeRequests } from "@umami/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
@@ -9,8 +9,9 @@ import { usePollUnstakeRequests } from "./usePollUnstakeRequests";
 vi.mock("@umami/tzkt");
 
 describe("usePollUnstakeRequests", () => {
-  it("fetches the latest unstake requests for all accounts and updates the state", async () => {
+  it("fetches the latest unstake requests for all accounts and stores them in query cache", async () => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     addTestAccount(store, mockImplicitAccount(0));
     vi.mocked(getPendingUnstakeRequests).mockResolvedValue([
       {
@@ -33,19 +34,17 @@ describe("usePollUnstakeRequests", () => {
       },
     ]);
 
-    renderHook(() => usePollUnstakeRequests(), { store });
+    renderHook(() => usePollUnstakeRequests(), { store, queryClient });
 
-    await waitFor(() => expect(getPendingUnstakeRequests).toHaveBeenCalled());
-    expect(store.getState().assets.accountStates).toEqual({
-      [mockImplicitAddress(0).pkh]: {
-        unstakeRequests: [{ amount: 123, cycle: 1, status: "finalizable" }],
-      },
-      [mockImplicitAddress(1).pkh]: {
-        unstakeRequests: [
-          { amount: 321, cycle: 1, status: "finalizable" },
-          { amount: 3214, cycle: 3, status: "finalizable" },
-        ],
-      },
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.unstakeRequests(MAINNET))).toBeDefined()
+    );
+    expect(queryClient.getQueryData(queryKeys.unstakeRequests(MAINNET))).toEqual({
+      [mockImplicitAddress(0).pkh]: [{ amount: 123, cycle: 1, status: "finalizable" }],
+      [mockImplicitAddress(1).pkh]: [
+        { amount: 321, cycle: 1, status: "finalizable" },
+        { amount: 3214, cycle: 3, status: "finalizable" },
+      ],
     });
   });
 });

@@ -1,8 +1,28 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type PropsWithChildren } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { attachQueryPersistence, createIndexedDBStorage, makeQueryClient } from "@umami/state";
+import { type PropsWithChildren, useEffect } from "react";
 
-const queryClient = new QueryClient();
+export const queryClient = makeQueryClient();
 
-export const ReactQueryProvider = ({ children }: PropsWithChildren) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-);
+const persistence = attachQueryPersistence(queryClient, {
+  storage: createIndexedDBStorage({ dbName: "umami-web-query-cache" }),
+});
+
+// Kick off non-blocking async hydration immediately at module load so cached
+// balances and assets are ready before or alongside initial mount without
+// blocking synchronous boot reads.
+void persistence.hydrate();
+
+export const ReactQueryProvider = ({ children }: PropsWithChildren) => {
+  useEffect(() => {
+    const handlePageHide = () => {
+      void persistence.persistNow();
+    };
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, []);
+
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+};

@@ -11,9 +11,17 @@ import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@uma
 import { type Network, makeToolkit } from "@umami/tezos";
 import { useCustomToast } from "@umami/utils";
 import { Controller, FormProvider, useForm, useFormContext } from "react-hook-form";
-import { Button, Input, Label, Spinner, Text, View, YStack } from "tamagui";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 import { forIDP } from "../../services/auth";
+import { colors, fontSizes, fontWeights, radii, spacing } from "../../theme";
 
 export const SignButton = ({
   signer,
@@ -95,66 +103,129 @@ export const SignButton = ({
 
   switch (signer.type) {
     case "secret_key":
-    case "mnemonic":
+    case "mnemonic": {
+      const disabled = Boolean(isButtonDisabled || isLoading);
       return (
-        <View width="100%">
+        <View style={styles.container}>
           <FormProvider {...form}>
-            <YStack alignItems="flex-start" gap="$4">
-              <YStack>
-                <Label>Password</Label>
+            <View style={styles.stack}>
+              <View style={styles.fieldGroup}>
+                <Text style={styles.label}>Password</Text>
                 <Controller
                   control={form.control}
                   name="password"
                   render={({ field }) => (
-                    <Input
-                      {...field}
-                      data-testid="password"
+                    <TextInput
+                      ref={field.ref}
+                      onBlur={field.onBlur}
                       onChangeText={field.onChange}
                       secureTextEntry
+                      style={styles.input}
+                      testID="password"
+                      value={field.value}
                     />
                   )}
                   rules={{ required: "Password is required" }}
                 />
-                {errors.password && <Text>{errors.password.message}</Text>}
-              </YStack>
-              <Button
-                width="100%"
-                disabled={isButtonDisabled || isLoading}
-                icon={isLoading ? <Spinner color="white" size="small" /> : null}
+                {errors.password && <Text style={styles.errorText}>{errors.password.message}</Text>}
+              </View>
+              <TouchableOpacity
+                accessibilityRole="button"
+                disabled={disabled}
                 onPress={() =>
                   void handleSubmit(signer.type === "mnemonic" ? onMnemonicSign : onSecretKeySign)()
                 }
-                theme="active"
+                style={[styles.button, disabled && styles.buttonDisabled]}
               >
-                {text}
-              </Button>
-            </YStack>
+                {isLoading && <ActivityIndicator color={colors.white} size="small" />}
+                <Text style={styles.buttonText}>{text}</Text>
+              </TouchableOpacity>
+            </View>
           </FormProvider>
         </View>
       );
-    case "social":
+    }
+    case "social": {
+      const disabled = Boolean(isDisabled || isLoading);
       return (
-        <Button
-          width="100%"
-          disabled={isDisabled || isLoading}
-          icon={isLoading ? <Spinner color="white" size="small" /> : null}
-          onPress={onSocialSign}
-          theme="active"
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={disabled}
+          onPress={() => void onSocialSign()}
+          style={[styles.button, disabled && styles.buttonDisabled]}
         >
-          {text}
-        </Button>
+          {isLoading && <ActivityIndicator color={colors.white} size="small" />}
+          <Text style={styles.buttonText}>{text}</Text>
+        </TouchableOpacity>
       );
-    case "ledger":
+    }
+    case "ledger": {
+      const disabled = Boolean(isDisabled || isLoading);
       return (
-        <Button
-          width="100%"
-          disabled={isDisabled || isLoading}
-          icon={isLoading ? <Spinner color="white" size="small" /> : null}
-          onPress={onLedgerSign}
-          theme="active"
+        <TouchableOpacity
+          accessibilityRole="button"
+          disabled={disabled}
+          onPress={() => void onLedgerSign()}
+          style={[styles.button, disabled && styles.buttonDisabled]}
         >
-          {text}
-        </Button>
+          {isLoading && <ActivityIndicator color={colors.white} size="small" />}
+          <Text style={styles.buttonText}>{text}</Text>
+        </TouchableOpacity>
       );
+    }
   }
 };
+
+const styles = StyleSheet.create({
+  container: {
+    width: "100%",
+  },
+  stack: {
+    alignItems: "flex-start",
+    gap: spacing.lg,
+    width: "100%",
+  },
+  fieldGroup: {
+    width: "100%",
+    gap: spacing.xs,
+  },
+  label: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.semibold,
+    color: colors.textPrimary,
+  },
+  input: {
+    width: "100%",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    fontSize: fontSizes.md,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  errorText: {
+    fontSize: fontSizes.xs,
+    color: colors.danger,
+  },
+  button: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.primary,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  buttonDisabled: {
+    opacity: 0.5,
+  },
+  buttonText: {
+    color: colors.textOnPrimary,
+    fontSize: fontSizes.md,
+    fontWeight: fontWeights.semibold,
+  },
+});

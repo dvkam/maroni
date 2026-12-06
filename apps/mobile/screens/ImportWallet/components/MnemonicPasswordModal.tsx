@@ -1,10 +1,11 @@
 import { type Curves } from "@taquito/signer";
 import { defaultDerivationPathTemplate } from "@umami/tezos";
 import { Controller, useForm } from "react-hook-form";
-import { Input, Spinner, Text, XStack, YStack } from "tamagui";
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { ModalCloseButton } from "../../../components/ModalCloseButton";
 import { useModal } from "../../../providers/ModalProvider";
+import { colors, fontSizes, fontWeights, radii, spacing } from "../../../theme";
 import { PrimaryButton, PrimaryButtonLabel } from "../../Onboarding/onboardingStyles";
 import {
   type SetupPasswordFormValues,
@@ -41,29 +42,27 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
   };
 
   return (
-    <YStack padding="$4" gap="$4">
+    <View style={styles.container}>
       <ModalCloseButton />
-      <Text fontSize="$8" fontWeight="bold">
-        Enter Password
-      </Text>
-      <Text color="$gray11" fontSize="$4">
+      <Text style={styles.heading}>Enter Password</Text>
+      <Text style={styles.subtitle}>
         Enter the password you used to backup your recovery phrase to the cloud.
       </Text>
-      <YStack gap="$2">
-        <Text fontSize="$4" fontWeight="bold">
-          Password
-        </Text>
+      <View style={styles.fieldGroup}>
+        <Text style={styles.label}>Password</Text>
         <Controller
           control={form.control}
           name="password"
           render={({ field }) => (
-            <Input
-              {...field}
+            <TextInput
+              ref={field.ref}
               autoCapitalize="none"
+              onBlur={field.onBlur}
               onChangeText={field.onChange}
               placeholder="Your password"
               secureTextEntry
-              size="$4"
+              style={styles.input}
+              value={field.value}
             />
           )}
           rules={{
@@ -71,15 +70,60 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
           }}
         />
         {form.formState.errors.password && (
-          <Text data-testid="amount-error">{form.formState.errors.password.message}</Text>
+          <Text style={styles.errorText} testID="amount-error">
+            {form.formState.errors.password.message}
+          </Text>
         )}
-      </YStack>
+      </View>
       <PrimaryButton onPress={() => void form.handleSubmit(handleSuccessSubmit)()}>
-        <XStack alignItems="center" gap="$2">
-          {isLoading && <Spinner color="white" size="small" />}
+        <View style={styles.buttonContent}>
+          {isLoading && <ActivityIndicator color={colors.white} size="small" />}
           <PrimaryButtonLabel>Import</PrimaryButtonLabel>
-        </XStack>
+        </View>
       </PrimaryButton>
-    </YStack>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    padding: spacing.lg,
+    gap: spacing.lg,
+  },
+  heading: {
+    fontSize: fontSizes.xxl,
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+  },
+  subtitle: {
+    color: colors.textMuted,
+    fontSize: fontSizes.sm,
+  },
+  fieldGroup: {
+    gap: spacing.sm,
+  },
+  label: {
+    fontSize: fontSizes.sm,
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    fontSize: fontSizes.md,
+    color: colors.textPrimary,
+    backgroundColor: colors.background,
+  },
+  errorText: {
+    fontSize: fontSizes.xs,
+    color: colors.danger,
+  },
+  buttonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+});

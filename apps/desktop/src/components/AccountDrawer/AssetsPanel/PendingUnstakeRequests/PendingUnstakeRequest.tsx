@@ -1,7 +1,6 @@
 import { Box, Center, Flex, type FlexProps, Heading, Link, Text } from "@umami/components/ui";
-import { useGetFirstFinalizableCycle, useSelectedNetwork } from "@umami/state";
+import { type UnstakeRequest, useGetFirstFinalizableCycle, useSelectedNetwork } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";
-import { type RawTzktUnstakeRequest } from "@umami/tzkt";
 
 import { HourglassIcon } from "../../../../assets/icons";
 import colors from "../../../../style/colors";
@@ -16,7 +15,7 @@ export const PendingUnstakeRequest = ({
   request,
   ...props
 }: {
-  request: RawTzktUnstakeRequest;
+  request: UnstakeRequest;
 } & FlexProps) => {
   const firstFinalizableCycle = useGetFirstFinalizableCycle()(request.cycle);
   const { tzktExplorerUrl } = useSelectedNetwork();

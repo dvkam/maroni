@@ -1,4 +1,5 @@
-import { assetsActions, useAppDispatch } from "@umami/state";
+import { useQueryClient } from "@tanstack/react-query";
+import { setPollingStatusData } from "@umami/state";
 import { fromUnixTime } from "date-fns";
 import { useEffect } from "react";
 
@@ -13,7 +14,7 @@ import { usePollTokenBalances } from "./usePollTokenBalances";
 import { usePollUnstakeRequests } from "./usePollUnstakeRequests";
 
 export const useDataPolling = () => {
-  const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
 
   const pollers = [
     usePollAccountStates(),
@@ -31,16 +32,14 @@ export const useDataPolling = () => {
   const lastUpdatedAt = Math.max(...pollers.map(poller => poller.dataUpdatedAt));
 
   useEffect(() => {
-    dispatch(assetsActions.setIsLoading(isFetching));
-
-    if (!isFetching && lastUpdatedAt) {
-      dispatch(
-        assetsActions.setLastTimeUpdated(
-          fromUnixTime(Math.round(lastUpdatedAt / 1000)).toUTCString()
-        )
-      );
-    }
-  }, [dispatch, isFetching, lastUpdatedAt]);
+    setPollingStatusData(queryClient, prev => ({
+      isLoading: isFetching,
+      lastTimeUpdated:
+        !isFetching && lastUpdatedAt
+          ? fromUnixTime(Math.round(lastUpdatedAt / 1000)).toUTCString()
+          : (prev?.lastTimeUpdated ?? null),
+    }));
+  }, [queryClient, isFetching, lastUpdatedAt]);
 
   return {
     isFetching,
