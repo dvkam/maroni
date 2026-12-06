@@ -410,7 +410,7 @@ function* unlinkedTodoLines(file) {
     }
     return;
   }
-  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : otherComments;
+  const pattern = /\.(?:html|xml|mdx?)$/.test(file) ? markupComment : otherComments;
   let offset = 0;
   let line = 1;
   for (const match of text.matchAll(pattern)) {
