@@ -44,6 +44,14 @@ describe("<RestoreBackupFile />", () => {
     } = renderHook(() => useRestoreBackup(), { store });
 
     expect(() => restoreBackup(invalidBackup as unknown as Backup)).toThrow("Invalid backup file.");
+    expect(() => restoreBackup(null as unknown as Backup)).toThrow("Invalid backup file.");
+    expect(() =>
+      restoreBackup({
+        "persist:accounts": 123,
+        "persist:root": "{}",
+        user_requirements_nonce: "1",
+      } as unknown as Backup)
+    ).toThrow("Invalid backup file.");
   });
 
   describe("correctly restores backup", () => {
