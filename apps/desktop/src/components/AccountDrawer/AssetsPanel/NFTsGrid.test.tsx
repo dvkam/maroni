@@ -56,8 +56,8 @@ describe("<NFTsGrid />", () => {
       render(<NFTsGrid nfts={nfts} owner={OWNER} />);
 
       expect(screen.getAllByTestId("nft-link").map(el => el.getAttribute("href"))).toEqual([
-        `#/home/${OWNER}/${mockContractAddress(1).pkh}:6`,
-        `#/home/${OWNER}/${mockContractAddress(0).pkh}:6`,
+        `/#/home/${OWNER}/${mockContractAddress(1).pkh}%3A6`,
+        `/#/home/${OWNER}/${mockContractAddress(0).pkh}%3A6`,
       ]);
     });
 
@@ -83,7 +83,7 @@ describe("<NFTsGrid />", () => {
 
       expect(screen.getAllByTestId("nft-link")).toHaveLength(18);
       expect(screen.getAllByTestId("nft-link").map(el => el.getAttribute("href"))).not.toContain(
-        `#/home/${OWNER}/0:6`
+        `/#/home/${OWNER}/0%3A6`
       );
     });
 
@@ -98,7 +98,7 @@ describe("<NFTsGrid />", () => {
 
       expect(screen.getByRole("link", { name: "View All" })).toHaveAttribute(
         "href",
-        `#/nfts?accounts=${OWNER}`
+        `/#/nfts?accounts=${OWNER}`
       );
     });
   });

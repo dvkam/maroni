@@ -10,9 +10,9 @@ import {
   ModalHeader,
   Text,
 } from "@chakra-ui/react";
+import { useNavigate } from "@tanstack/react-router";
 import { useDynamicModalContext } from "@umami/components";
 import { useSelectedNetwork } from "@umami/state";
-import { useNavigate } from "react-router-dom";
 
 import { AlertTriangleIcon, CheckCircleIcon, ExternalLinkIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
@@ -90,7 +90,7 @@ export const SuccessStep = ({
           width="100%"
           onClick={() => {
             onClose();
-            navigate("/activity");
+            void navigate({ to: "/activity" });
           }}
           size="lg"
           variant="primary"

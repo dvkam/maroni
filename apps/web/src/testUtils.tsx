@@ -1,4 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  RouterProvider,
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router";
 import * as testLib from "@testing-library/react";
 import { type UserEvent } from "@testing-library/user-event";
 import {
@@ -11,9 +18,70 @@ import {
   useMultiForm,
 } from "@umami/components";
 import { type UmamiStore, makeStore } from "@umami/state";
-import { type PropsWithChildren, type ReactElement, type ReactNode, act } from "react";
+import {
+  type PropsWithChildren,
+  type ReactElement,
+  type ReactNode,
+  act,
+  createContext,
+  useContext,
+  useState,
+} from "react";
 import { Provider } from "react-redux";
-import { BrowserRouter } from "react-router-dom";
+
+import { validateWebRootSearch } from "./router";
+
+const TestChildrenContext = createContext<ReactNode>(null);
+
+const TestRootComponent = () => useContext(TestChildrenContext);
+
+const createTestRouter = (initialPath = "/tokens") => {
+  const rootRoute = createRootRoute({
+    component: TestRootComponent,
+    validateSearch: validateWebRootSearch,
+  });
+  const tokensRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/tokens",
+    component: () => null,
+  });
+  const nftsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/nfts",
+    component: () => null,
+  });
+  const earnRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/earn",
+    component: () => null,
+  });
+  const activityRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/activity",
+    component: () => null,
+  });
+  const catchAllRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/$",
+    component: () => null,
+  });
+  const routeTree = rootRoute.addChildren([
+    tokensRoute,
+    nftsRoute,
+    earnRoute,
+    activityRoute,
+    catchAllRoute,
+  ]);
+  const testRouter = createRouter({
+    routeTree,
+    history: createMemoryHistory({ initialEntries: [initialPath] }),
+  });
+  testRouter.stores.setMatches(
+    testRouter.matchRoutes(testRouter.state.location.pathname, testRouter.state.location.search)
+  );
+  testRouter.stores.resolvedLocation.set(testRouter.state.location);
+  return testRouter;
+};
 
 // can be used to spyOn the openWith and onClose methods
 export const dynamicModalContextMock = {
@@ -78,20 +146,28 @@ const makeWrapper =
       return drawerGoToIndex(...args);
     });
 
+    const [testRouter] = useState(() => createTestRouter());
+
     return (
-      <BrowserRouter>
-        <QueryClientProvider client={new QueryClient()}>
-          <Provider store={store}>
-            <DynamicModalContext value={dynamicModal}>
-              <DynamicDrawerContext value={dynamicDrawer}>
-                {children}
-                {dynamicModal.content}
-                {dynamicDrawer.content}
-              </DynamicDrawerContext>
-            </DynamicModalContext>
-          </Provider>
-        </QueryClientProvider>
-      </BrowserRouter>
+      <QueryClientProvider client={new QueryClient()}>
+        <Provider store={store}>
+          <DynamicModalContext value={dynamicModal}>
+            <DynamicDrawerContext value={dynamicDrawer}>
+              <TestChildrenContext
+                value={
+                  <>
+                    {children}
+                    {dynamicModal.content}
+                    {dynamicDrawer.content}
+                  </>
+                }
+              >
+                <RouterProvider router={testRouter} />
+              </TestChildrenContext>
+            </DynamicDrawerContext>
+          </DynamicModalContext>
+        </Provider>
+      </QueryClientProvider>
     );
   };
 

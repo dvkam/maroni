@@ -89,7 +89,7 @@ describe("<OperationListDisplay />", () => {
 
       expect(screen.getByRole("link", { name: "View All" })).toHaveAttribute(
         "href",
-        `#/operations?accounts=${mockImplicitAddress(0).pkh}`
+        `/#/operations?accounts=${mockImplicitAddress(0).pkh}`
       );
     });
   });

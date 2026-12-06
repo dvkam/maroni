@@ -1,20 +1,23 @@
 import { Tab as ChakraTab } from "@chakra-ui/react";
-import { NavLink, useMatch } from "react-router-dom";
+import { Link, useMatchRoute } from "@tanstack/react-router";
 
 import { useColor } from "../../styles/useColor";
 
+export type TabRoute = "/tokens" | "/nfts" | "/earn" | "/activity";
+
 type TabProps = {
-  to: string;
+  to: TabRoute;
   label: string;
 };
 
 export const Tab = ({ to, label }: TabProps) => {
-  const isActive = useMatch(to);
+  const matchRoute = useMatchRoute();
+  const isActive = Boolean(matchRoute({ to }));
   const color = useColor();
 
   return (
     <ChakraTab
-      as={NavLink}
+      as={Link}
       width="full"
       to={to}
       {...(isActive && {

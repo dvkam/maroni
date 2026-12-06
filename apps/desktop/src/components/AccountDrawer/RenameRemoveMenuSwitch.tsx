@@ -1,7 +1,7 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useDynamicModalContext } from "@umami/components";
 import { type Account } from "@umami/core";
 import { useImplicitAccounts, useRemoveAccount } from "@umami/state";
-import { useNavigate } from "react-router-dom";
 
 import { RenameAccountModal } from "./RenameAccountModal";
 import { ConfirmationModal } from "../ConfirmationModal";
@@ -26,7 +26,7 @@ export const RenameRemoveMenuSwitch = ({ account }: { account: Account }) => {
             onSubmit={() => {
               removeAccount(account);
               closeModal();
-              navigate("/");
+              void navigate({ to: "/" });
             }}
             title={title}
           />

@@ -8,12 +8,12 @@ import {
   Image,
   Text,
 } from "@chakra-ui/react";
+import { Link } from "@tanstack/react-router";
 import { useAddressKind } from "@umami/components";
 import { type Account, fullId, sortedByLastUpdate, thumbnailUri } from "@umami/core";
 import { useGetAccountBalance, useGetAccountDelegate, useGetAccountNFTs } from "@umami/state";
 import { formatPkh, getIPFSurl, prettyTezAmount } from "@umami/tezos";
 import { type ReactNode, useContext } from "react";
-import { Link } from "react-router-dom";
 
 import { AccountTileIcon } from "./AccountTileIcon";
 import colors from "../../style/colors";
@@ -178,7 +178,12 @@ export const AccountTile = ({ account }: { account: Account }) => {
 
               if (i === MAX_NFT_COUNT - 1) {
                 return (
-                  <Link key="last" data-testid="show-more-nfts-link" to={`/nfts?accounts=${pkh}`}>
+                  <Link
+                    key="last"
+                    data-testid="show-more-nfts-link"
+                    search={{ accounts: [pkh] }}
+                    to="/nfts"
+                  >
                     <Box
                       height="32px"
                       marginLeft="4px"
@@ -193,7 +198,12 @@ export const AccountTile = ({ account }: { account: Account }) => {
                 );
               }
               return (
-                <Link key={fullId(nft)} data-testid="nft-link" to={`/home/${pkh}/${fullId(nft)}`}>
+                <Link
+                  key={fullId(nft)}
+                  data-testid="nft-link"
+                  params={{ ownerPkh: pkh, nftId: fullId(nft) }}
+                  to="/home/$ownerPkh/$nftId"
+                >
                   <AspectRatio width="32px" height="32px" marginLeft={i > 0 ? "4px" : 0} ratio={1}>
                     <Image borderRadius="4px" {...(url !== undefined ? { src: url } : {})} />
                   </AspectRatio>

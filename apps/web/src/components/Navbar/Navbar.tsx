@@ -20,7 +20,7 @@ const tabs = [
     label: "Activity",
     to: "/activity",
   },
-];
+] as const;
 
 export const Navbar = () => {
   const color = useColor();

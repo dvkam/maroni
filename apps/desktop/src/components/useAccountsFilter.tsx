@@ -1,9 +1,9 @@
 import { ChevronDownIcon } from "@chakra-ui/icons";
 import { Box, Button, Center, Menu, MenuButton, Wrap } from "@chakra-ui/react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type Account } from "@umami/core";
 import { useAllAccounts } from "@umami/state";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
 
 import { AccountListDisplay } from "./AccountSelector/AccountListDisplay";
 import { AddressPill } from "./AddressPill/AddressPill";
@@ -13,8 +13,9 @@ export const useAccountsFilter = () => {
   // since useAllAccounts always keeps creating new array objects
   // it's needed to ensure that we always return the same object
   const [cachedAllAccounts] = useState(allAccounts);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const selectedAddresses = searchParams.getAll("accounts");
+  const { accounts: searchAccounts } = useSearch({ from: "__root__" });
+  const navigate = useNavigate();
+  const selectedAddresses = searchAccounts ?? [];
   const [isEmpty, setIsEmpty] = useState(selectedAddresses.length === 0);
   const [selectedAccounts, setSelectedAccounts] = useState<Account[]>(
     allAccounts.filter(acc => selectedAddresses.includes(acc.address.pkh))
@@ -24,11 +25,19 @@ export const useAccountsFilter = () => {
   const alreadySelectedAll = selectedAccounts.length === allAccounts.length;
 
   useEffect(() => {
-    setSearchParams(searchParams => ({
-      ...searchParams,
-      accounts: selectedAccounts.map(acc => acc.address.pkh),
-    }));
-  }, [selectedAccounts, setSearchParams]);
+    const accounts = selectedAccounts.map(acc => acc.address.pkh);
+    void navigate({
+      to: ".",
+      replace: true,
+      search: prev => {
+        if (accounts.length === 0) {
+          const { accounts: _removed, ...rest } = prev;
+          return rest;
+        }
+        return { ...prev, accounts };
+      },
+    });
+  }, [selectedAccounts, navigate]);
 
   return {
     selectedAccounts: isEmpty ? cachedAllAccounts : selectedAccounts,
