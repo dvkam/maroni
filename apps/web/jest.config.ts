@@ -6,5 +6,4 @@ export default {
   setupFilesAfterEnv: ["<rootDir>/src/setupTestsAfterEnv.ts"],
   rootDir: "./",
   bail: false, // TODO: remove
-  transformIgnorePatterns: ["node_modules/(?!(redux-persist-transform-encrypt)/)"],
 };

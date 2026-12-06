@@ -2,7 +2,7 @@ import {
   BeaconErrorType,
   BeaconMessageType,
   type OperationResponseInput,
-} from "@airgap/beacon-wallet";
+} from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import { executeOperations, totalFee } from "@umami/core";

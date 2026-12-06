@@ -1,16 +1,12 @@
-import { Regions, StorageKey, WalletClient as WalletClientClass } from "@airgap/beacon-wallet";
+import {
+  BeaconErrorType,
+  type BeaconMessageEnvelopeV3,
+  BeaconMessageType,
+  StorageKey,
+  WalletClient as WalletClientClass,
+  getSenderId,
+} from "@ecadlabs/beacon-wallet";
 import { type Persistor } from "redux-persist";
-
-const matrixNodes = {
-  [Regions.EUROPE_WEST]: Array.from(
-    { length: 8 },
-    (_, index) => `beacon-node-${index + 1}.octez.io`
-  ),
-  [Regions.NORTH_AMERICA_EAST]: [],
-  [Regions.NORTH_AMERICA_WEST]: [],
-  [Regions.ASIA_EAST]: [],
-  [Regions.AUSTRALIA]: [],
-};
 
 const createWalletClient = () => {
   const selectedNode = localStorage.getItem(StorageKey.MATRIX_SELECTED_NODE);
@@ -24,7 +20,6 @@ const createWalletClient = () => {
     name: "Umami",
     iconUrl: "",
     appUrl: "https://umamiwallet.com/",
-    matrixNodes,
   });
 };
 
@@ -32,6 +27,20 @@ export const WalletClient =
   typeof window === "undefined" || typeof window.localStorage === "undefined" // cucumber or react-native, stub it
     ? ({} as any as WalletClientClass)
     : createWalletClient();
+
+export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnvelopeV3) => {
+  const message = {
+    type: BeaconMessageType.Error,
+    errorType: BeaconErrorType.UNKNOWN_ERROR,
+  };
+
+  await WalletClient.respond({
+    id: request.id,
+    version: "3",
+    senderId: await getSenderId(await WalletClient.beaconId),
+    message,
+  });
+};
 
 export const logout = (persistor: Persistor) =>
   WalletClient.destroy()
