@@ -292,12 +292,21 @@ try {
   await page.waitForURL("**/tokens");
 
   scenarioStep = "dismiss the browser security warning";
-  const warning = page.getByRole("dialog").filter({ hasText: "Browser extension security tips" });
+  const warning = page
+    .getByRole("dialog")
+    .filter({ hasText: "Browser extension security tips" })
+    .last();
   await delay(2000);
-  if (await warning.isVisible()) {
-    await warning.getByText("I understand and accept the risks.", { exact: true }).click();
-    await warning.getByRole("button", { name: "Continue", exact: true }).click();
-    await warning.waitFor({ state: "hidden" });
+  for (let attempt = 0; await warning.isVisible(); attempt++) {
+    if (attempt === 4) throw new Error("The browser security warning did not close");
+    const next = warning.getByRole("button", { name: "Continue", exact: true });
+    if (!(await next.isEnabled())) {
+      await warning.getByText("I understand and accept the risks.", { exact: true }).click();
+    }
+    await next.click();
+    await warning.waitFor({ state: "hidden", timeout: 1000 }).catch(error => {
+      if (error.name !== "TimeoutError") throw error;
+    });
   }
 
   scenarioStep = "measure idle dashboard";
