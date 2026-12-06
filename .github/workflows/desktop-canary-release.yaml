@@ -1,9 +1,6 @@
 name: Publish desktop beta/canary release
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 concurrency:
@@ -35,7 +32,7 @@ jobs:
       - name: Run repository, type, lint, and format checks
         run: pnpm run ci
         env:
-          TODO_BASE: ${{ github.event.before != '' && github.event.before != '0000000000000000000000000000000000000000' && github.event.before || 'HEAD~1' }}
+          TODO_BASE: HEAD~1
 
       - name: Build workspace
         run: pnpm run build

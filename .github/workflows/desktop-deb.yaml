@@ -1,12 +1,22 @@
 name: Build unsigned desktop Debian package
 
-on: push
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   desktop-deb:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
 
@@ -15,15 +25,33 @@ jobs:
           node-version-file: package.json
           cache: "pnpm"
 
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm ci
 
-      - run: pnpm exec turbo run build --filter=@umami/desktop
+      - name: Check if @umami/desktop is affected
+        id: affected
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            run="true"
+          else
+            run=$(node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" --check-package @umami/desktop)
+          fi
+          if [ "$run" != "true" ] && [ "$run" != "false" ]; then
+            echo "Unexpected affected result: '$run'" >&2
+            exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - name: Build @umami/desktop
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm exec turbo run build --filter=@umami/desktop
 
       - name: Build unsigned Debian package
+        if: steps.affected.outputs.run == 'true'
         env:
           CI: "false"
           npm_config_python: /usr/bin/python3
         run: pnpm --filter @umami/desktop exec electron-builder --linux deb --publish never
 
       - name: Inspect Debian package metadata
+        if: steps.affected.outputs.run == 'true'
         run: dpkg-deb --info apps/desktop/dist/*.deb

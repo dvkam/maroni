@@ -1,0 +1,76 @@
+name: Web Wire-Byte Budget
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  wire-budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - run: pnpm ci
+
+      - name: Check if @umami/web is affected
+        id: affected
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            run="true"
+          else
+            run=$(node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" --check-package @umami/web)
+          fi
+          if [ "$run" != "true" ] && [ "$run" != "false" ]; then
+            echo "Unexpected affected result: '$run'" >&2
+            exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium Headless Shell
+        if: steps.affected.outputs.run == 'true'
+        id: cache-chrome
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/umami-wire-chrome/1148
+          key: umami-wire-chrome-headless-shell-1148-linux
+
+      - name: Install Chromium Headless Shell
+        if: steps.affected.outputs.run == 'true' && steps.cache-chrome.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.cache/umami-wire-chrome/1148"
+          curl -fsSL "https://playwright.azureedge.net/builds/chromium/1148/chromium-headless-shell-linux.zip" -o /tmp/chromium-headless-shell.zip
+          unzip -q /tmp/chromium-headless-shell.zip -d "$HOME/.cache/umami-wire-chrome/1148"
+          rm -f /tmp/chromium-headless-shell.zip
+
+      - name: Build @umami/web
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm exec turbo run build --filter=@umami/web
+
+      - name: Run wire-byte budget check
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm --filter @umami/web run check:wire-budget -- --chrome "$HOME/.cache/umami-wire-chrome/1148/chrome-linux/headless_shell" --report wire-budget-report.json
+
+      - name: Upload wire-byte report
+        if: always() && steps.affected.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wire-budget-report
+          if-no-files-found: ignore
+          path: apps/web/wire-budget-report.json
