@@ -4,7 +4,7 @@
     "clean": "rimraf dist .turbo",
     "check-circular-deps": "madge --extensions ts --circular src/*",
     "check-types:watch": "pnpm check-types --watch",
-    "check-types": "tsc",
+    "check-types": "node ../../node_modules/typescript/bin/tsc",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
     "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",

@@ -9,7 +9,7 @@
     "clean": "rimraf dist .turbo",
     "check-circular-deps": "madge --circular src/main.tsx",
     "check-types:watch": "pnpm check-types --watch",
-    "check-types": "tsc",
+    "check-types": "node ../../node_modules/typescript/bin/tsc",
     "dev": "vite --host 127.0.0.1 --open",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
