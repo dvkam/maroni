@@ -167,20 +167,38 @@ function checkToolVersions() {
   assert(nodeSteps && pnpmSteps, "Expected workflows to set up Node and pnpm");
 }
 
-const comment = /(?:^\s*(\*|#|<!--)|(\/\/|\/\*+))\s*(?:TODO|FIXME)\b/i;
-const markupComment = /(<!--)\s*(?:TODO|FIXME)\b/i;
+const todo = /^\s*(?:TODO|FIXME)\b/i;
 const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
-const quoted = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
+const quoted = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|`(?:\\.|[^`\\])*`/;
+const markupComment = /<!--(?<markup>[\s\S]*?)-->/g;
+const blockComment = /\/\*(?<block>[\s\S]*?)\*\//;
+const lineComments = /(?<lineRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*|^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
+const sourceComments = new RegExp(
+  [quoted, markupComment, blockComment, lineComments].map(pattern => pattern.source).join("|"),
+  "gm"
+);
 const todoSource = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson|html|xml)$/;
 
-function hasUnlinkedTodo(file, text) {
-  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : comment;
-  const match = pattern.exec(text.replace(quoted, value => " ".repeat(value.length)));
-  if (!match) return false;
-  const marker = match[1] ?? match[2];
-  const body = text.slice(match.index + match[0].length);
-  const end = marker === "<!--" ? "-->" : marker.includes("*") ? "*/" : null;
-  return !task.test(end ? body.split(end, 1)[0] : body);
+function* unlinkedTodoLines(file) {
+  const text = read(file);
+  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : sourceComments;
+  let offset = 0;
+  let line = 1;
+  for (const match of text.matchAll(pattern)) {
+    const { markup, block, lineRun } = match.groups;
+    const body = markup ?? block ?? lineRun;
+    if (body === undefined) continue;
+    const prefix = lineRun !== undefined ? /^[ \t]*(?:\/\/|#)/ : /^[ \t]*\*+/;
+    const lines = body
+      .split(/\r?\n/)
+      .map(value => (markup !== undefined ? value : value.replace(prefix, "")));
+    if (lines.some(value => task.test(value.replace(todo, "")))) continue;
+    line += text.slice(offset, match.index).split("\n").length - 1;
+    offset = match.index;
+    for (const [index, value] of lines.entries()) {
+      if (todo.test(value)) yield line + index;
+    }
+  }
 }
 
 function checkTodoReferences() {
@@ -190,29 +208,34 @@ function checkTodoReferences() {
     "diff", "--diff-filter=AMR", "--no-ext-diff", "--find-renames", "--unified=0", "--no-color",
     base, "--", ":!pnpm-lock.yaml"
   );
-  const problems = [];
-  let file;
-  let source;
+  const addedLines = new Map();
+  let added;
   let line = 0;
   for (const entry of baselineDiff.split("\n")) {
     if (entry.startsWith("+++ b/")) {
-      file = entry.slice(6).trimEnd();
-      source = todoSource.test(file);
+      const file = entry.slice(6).trimEnd();
+      added = undefined;
+      if (todoSource.test(file)) {
+        added = new Set();
+        addedLines.set(file, added);
+      }
     } else if (entry.startsWith("@@")) {
       line = Number(entry.match(/ \+(\d+)/)?.[1]);
     } else if (entry.startsWith("+")) {
-      if (source && hasUnlinkedTodo(file, entry.slice(1))) {
-        problems.push(`${file}:${line}`);
-      }
+      added?.add(line);
       line++;
+    }
+  }
+  const problems = [];
+  for (const [file, added] of addedLines) {
+    for (const line of unlinkedTodoLines(file)) {
+      if (added.has(line)) problems.push(`${file}:${line}`);
     }
   }
   if (!process.env.CI) {
     for (const file of git("ls-files", "--others", "--exclude-standard", "-z").split("\0")) {
       if (!todoSource.test(file)) continue;
-      read(file).split(/\r?\n/).forEach((text, index) => {
-        if (hasUnlinkedTodo(file, text)) problems.push(`${file}:${index + 1}`);
-      });
+      for (const line of unlinkedTodoLines(file)) problems.push(`${file}:${line}`);
     }
   }
   assert.equal(problems.length, 0, `Link new TODO/FIXME comments to a task:\n${problems.join("\n")}`);
