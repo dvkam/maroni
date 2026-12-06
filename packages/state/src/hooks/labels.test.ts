@@ -113,6 +113,19 @@ describe("labelsHooks", () => {
           "Name must be unique across all accounts and contacts"
         );
       });
+
+      it("rejects a label taken by a multisig on another network", () => {
+        store.dispatch(renameAccount(mockMultisigAccount(0), "Other Network Multisig"));
+        store.dispatch(networksActions.setCurrent(MAINNET));
+
+        const {
+          result: { current: validateName },
+        } = renderHook(() => useValidateName(), { store, queryClient });
+
+        expect(validateName("Other Network Multisig")).toEqual(
+          "Name must be unique across all accounts and contacts"
+        );
+      });
     });
   });
 
