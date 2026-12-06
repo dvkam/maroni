@@ -51,6 +51,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["json-summary", "text", "lcov"],
+      reportOnFailure: true,
       exclude: ["**/dist/**", "**/testUtils.ts", "**/index.ts", "**/src/assets/icons/**"],
       thresholds: { branches: 70, functions: 70, lines: 70, statements: 70 },
     },
