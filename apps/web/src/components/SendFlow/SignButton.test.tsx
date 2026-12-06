@@ -19,11 +19,17 @@ const TZ5_ACCOUNT: SecretKeyAccount = {
   pk: "mdpk1test",
 };
 
-const Wrapper = ({ signer }: { signer: SecretKeyAccount }) => {
+const Wrapper = ({
+  signer,
+  isOffChainSign = false,
+}: {
+  signer: SecretKeyAccount;
+  isOffChainSign?: boolean;
+}) => {
   const form = useForm({ mode: "onChange" });
   return (
     <FormProvider {...form}>
-      <SignButton onSubmit={vi.fn()} signer={signer} />
+      <SignButton isOffChainSign={isOffChainSign} onSubmit={vi.fn()} signer={signer} />
     </FormProvider>
   );
 };
@@ -63,6 +69,24 @@ describe("<SignButton /> tz5 guard", () => {
     });
 
     render(<Wrapper signer={TZ5_ACCOUNT} />, { store, queryClient });
+
+    await act(() => user.type(screen.getByTestId("password"), "12345678"));
+    await act(() => user.tab());
+
+    expect(screen.queryByTestId("tz5-disabled-notice")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm transaction" })).toBeEnabled();
+  });
+
+  it("allows off-chain payload signing for tz5 even when tz5_account_enable is false", async () => {
+    const user = userEvent.setup();
+    const queryClient = makeQueryClient();
+    setProtocolSettingsData(queryClient, MAINNET, {
+      unstakeFinalizationDelay: 4,
+      consensusRightsDelay: 2,
+      tz5AccountEnable: false,
+    });
+
+    render(<Wrapper isOffChainSign signer={TZ5_ACCOUNT} />, { store, queryClient });
 
     await act(() => user.type(screen.getByTestId("password"), "12345678"));
     await act(() => user.tab());

@@ -33,6 +33,7 @@ export const SignButton = ({
   onSubmit,
   isLoading: externalIsLoading,
   isDisabled,
+  isOffChainSign = false,
   text = "Confirm Transaction",
   network: preferredNetwork,
 }: {
@@ -40,6 +41,7 @@ export const SignButton = ({
   signer: ImplicitAccount;
   isLoading?: boolean;
   isDisabled?: boolean;
+  isOffChainSign?: boolean;
   text?: string; // TODO: after FillStep migration change to the header value from SignPage
   network?: Network;
 }) => {
@@ -53,7 +55,8 @@ export const SignButton = ({
     network = preferredNetwork;
   }
   const { tz5AccountEnable } = useGetProtocolSettings(network);
-  const isTz5BroadcastDisabled = isTz5Address(signer.address.pkh) && !tz5AccountEnable;
+  const isTz5BroadcastDisabled =
+    !isOffChainSign && isTz5Address(signer.address.pkh) && !tz5AccountEnable;
 
   const {
     formState: { isValid: isOuterFormValid },
