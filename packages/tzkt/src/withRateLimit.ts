@@ -1,5 +1,7 @@
 import { CustomError } from "@maroni/utils";
 
+export type SemaphoreLease = Disposable & { release: () => void };
+
 export class AsyncSemaphore {
   private readonly maxConcurrency: number;
   private activeCount = 0;
@@ -12,16 +14,18 @@ export class AsyncSemaphore {
     this.maxConcurrency = maxConcurrency;
   }
 
-  acquire(): Promise<Disposable> {
-    const createLease = (): Disposable => {
+  acquire(): Promise<SemaphoreLease> {
+    const createLease = (): SemaphoreLease => {
       let released = false;
+      const release = (): void => {
+        if (!released) {
+          released = true;
+          this.release();
+        }
+      };
       return {
-        [Symbol.dispose]: () => {
-          if (!released) {
-            released = true;
-            this.release();
-          }
-        },
+        release,
+        [Symbol.dispose]: release,
       };
     };
 
@@ -30,7 +34,7 @@ export class AsyncSemaphore {
       return Promise.resolve(createLease());
     }
 
-    return new Promise<Disposable>(resolve => {
+    return new Promise<SemaphoreLease>(resolve => {
       this.queue.push(() => {
         this.activeCount++;
         resolve(createLease());
@@ -105,7 +109,7 @@ const shouldRetryTzktError = (error: unknown): boolean =>
   !(isTzktHttpError(error) && error.status >= 400 && error.status < 500 && error.status !== 429);
 
 export const withRateLimit = async <T>(fn: () => Promise<T>): Promise<T> => {
-  using _lease = await tzktRateLimiter.acquire();
+  const lease = await tzktRateLimiter.acquire();
   try {
     return await retryWithBackoff(fn, {
       retries: 3,
@@ -121,5 +125,7 @@ export const withRateLimit = async <T>(fn: () => Promise<T>): Promise<T> => {
       );
     }
     throw error;
+  } finally {
+    lease.release();
   }
 };
