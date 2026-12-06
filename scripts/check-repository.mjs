@@ -101,6 +101,17 @@ async function checkDesktopWindow() {
   }
 }
 
+function nodeSelectorFromFile(file) {
+  const contents = read(file).trim();
+  let manifest;
+  try {
+    manifest = JSON.parse(contents);
+  } catch {
+    return contents.match(/^(?:node(?:js)?\s+)?v?([^\s]+)$/m)?.[1] ?? contents;
+  }
+  return typeof manifest === "object" ? manifest?.volta?.node ?? manifest?.engines?.node : contents;
+}
+
 function checkToolVersions() {
   const { engines, packageManager } = json("package.json");
   const [, pnpm] = /^pnpm@(\d+\.\d+\.\d+)(?:\+\S+)?$/.exec(packageManager) ?? [];
@@ -117,6 +128,18 @@ function checkToolVersions() {
       (actualMajor === major &&
         (actualMinor > minor || (actualMinor === minor && actualPatch >= patch))));
   const nodeRange = parse(engines.node, "Node");
+  const lowestNode = selector => {
+    const fixed = /^v?(\d+)(?:\.(?:(\d+)(?:\.(\d+|x))?|x))?$/i.exec(selector);
+    if (fixed) {
+      const [, major, minor = "0", patch = "0"] = fixed;
+      return [Number(major), Number(minor), Number(patch.toLowerCase() === "x" ? 0 : patch)];
+    }
+    if (version.test(selector)) {
+      const [major, minor, patch, upper] = parse(selector, "Node");
+      if (upper === undefined || major < upper) return [major, minor, patch];
+    }
+    return undefined;
+  };
   assert(
     supports(parse(engines.pnpm, "pnpm"), pnpm.split(".").map(Number)),
     "packageManager does not satisfy engines.pnpm"
@@ -144,12 +167,15 @@ function checkToolVersions() {
     for (const step of steps) {
       if (/actions\/setup-node@/.test(step)) {
         nodeSteps++;
-        const node = step.match(/^\s*node-version:\s*["']?([\d.x]+)["']?\s*(?:#.*)?$/m)?.[1];
-        const selected = node?.replace(/\.x$/, "").split(".").map(Number) ?? [];
-        const candidate = selected.length === 1 ? [selected[0], ...nodeRange.slice(1, 3)] : selected;
+        const input = name => {
+          const value = step.match(new RegExp(`^[ \\t]*${name}:[ \\t]*([^\\r\\n#]+)`, "m"))?.[1];
+          return value?.trim().replace(/^["']|["']$/g, "");
+        };
+        const versionFile = input("node-version-file");
+        const selector = input("node-version") || (versionFile && nodeSelectorFromFile(versionFile));
+        const minimum = selector && lowestNode(selector);
         assert(
-          node && /^\d+(?:\.x|\.\d+\.\d+)?$/.test(node) &&
-            supports(nodeRange, candidate),
+          minimum && supports(nodeRange, minimum),
           `${file}: setup-node must select a version supported by engines.node`
         );
       }
