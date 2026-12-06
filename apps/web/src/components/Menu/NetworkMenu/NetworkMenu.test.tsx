@@ -1,5 +1,6 @@
 import { type UmamiStore, makeStore, networksActions } from "@umami/state";
-import { GHOSTNET, MAINNET } from "@umami/tezos";
+import type * as UmamiState from "@umami/state";
+import { MAINNET, SHADOWNET } from "@umami/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { NetworkMenu } from "./NetworkMenu";
@@ -12,7 +13,7 @@ import {
 } from "../../../testUtils";
 
 vi.mock("@umami/state", async () => {
-  const actual = await vi.importActual<typeof import("@umami/state")>("@umami/state");
+  const actual = await vi.importActual<typeof UmamiState>("@umami/state");
   return {
     ...actual,
     useAppDispatch: () => vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("@umami/state", async () => {
 });
 
 describe("<NetworkMenu />", () => {
-  const customNetwork = { ...GHOSTNET, name: "custom" };
+  const customNetwork = { ...SHADOWNET, name: "custom" };
   let store: UmamiStore;
 
   beforeEach(() => {
@@ -32,7 +33,7 @@ describe("<NetworkMenu />", () => {
     store.dispatch(networksActions.upsertNetwork(customNetwork));
   });
 
-  it.each([MAINNET, GHOSTNET, customNetwork])("renders $name network", async network => {
+  it.each([MAINNET, SHADOWNET, customNetwork])("renders $name network", async network => {
     await renderInDrawer(<NetworkMenu />, store);
 
     expect(screen.getByTestId(`network-${network.name}`)).toHaveTextContent(network.name);
@@ -51,7 +52,7 @@ describe("<NetworkMenu />", () => {
     expect(screen.getByTestId("popover-content")).toHaveTextContent("Edit");
     expect(screen.getByTestId("popover-content")).toHaveTextContent("Remove");
 
-    [MAINNET, GHOSTNET].forEach(network => {
+    [MAINNET, SHADOWNET].forEach(network => {
       const element = screen.getByTestId(`network-${network.name}`);
       expect(within(element).queryByTestId("popover-menu")).not.toBeInTheDocument();
     });

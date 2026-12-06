@@ -113,7 +113,7 @@ describe("<AccountSelectorModal />", () => {
     );
 
     it("removes mnemonic accounts when confirmed", async () => {
-      vi.spyOn(RemoveAccountModal, "handleRemoveDefaultAccount");
+      vi.spyOn(RemoveAccountModal, "handleRemoveDefaultAccount").mockResolvedValue(undefined);
       const user = userEvent.setup();
       await renderInModal(<AccountSelectorModal />, store);
       const account = mockMnemonicAccount(0);

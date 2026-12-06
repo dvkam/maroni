@@ -74,6 +74,7 @@ describe("<PermissionRequestModal />", () => {
 
   it("saves new connection to beaconSlice", async () => {
     const user = userEvent.setup();
+    vi.spyOn(WalletClient, "respond").mockResolvedValue(undefined);
 
     await renderInModal(<PermissionRequestModal request={request} />, store);
 

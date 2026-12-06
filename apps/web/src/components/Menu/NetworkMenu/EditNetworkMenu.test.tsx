@@ -1,10 +1,10 @@
 import { type UmamiStore, makeStore, networksActions } from "@umami/state";
-import { GHOSTNET, MAINNET } from "@umami/tezos";
+import { MAINNET, SHADOWNET } from "@umami/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { act, fireEvent, renderInDrawer, screen, userEvent, waitFor } from "../../../testUtils";
 
-const customNetwork = { ...GHOSTNET, name: "custom" };
+const customNetwork = { ...SHADOWNET, name: "custom" };
 
 let store: UmamiStore;
 beforeEach(() => {
@@ -50,7 +50,7 @@ describe("<EditNetworkMenu />", () => {
       });
 
       await act(() => user.click(screen.getByText("Save changes")));
-      expect(store.getState().networks.available).toEqual([MAINNET, GHOSTNET, updatedNetwork]);
+      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, updatedNetwork]);
     });
 
     it("ignores trailing slashes", async () => {
@@ -75,7 +75,7 @@ describe("<EditNetworkMenu />", () => {
       expect(screen.getByText("Save changes")).toBeEnabled();
 
       await act(() => user.click(screen.getByText("Save changes")));
-      expect(store.getState().networks.available).toEqual([MAINNET, GHOSTNET, updatedNetwork]);
+      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, updatedNetwork]);
     });
   });
 
@@ -188,7 +188,7 @@ describe("<EditNetworkMenu />", () => {
 
       await user.click(screen.getByRole("button", { name: "Add network" }));
       await waitFor(() => {
-        expect(store.getState().networks.available).toEqual([MAINNET, GHOSTNET, customNetwork]);
+        expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, customNetwork]);
       });
     });
   });

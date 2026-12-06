@@ -60,7 +60,8 @@ const LogoIcon = ({ idp, props }: { idp: IDP; props: SVGProps<SVGSVGElement> }) 
       return <TwitterIcon {...props} />;
     case "reddit":
       return <RedditIcon {...props} />;
-    default:
+    case "apple":
+    case "email":
       return null;
   }
 };
@@ -75,7 +76,8 @@ const socialLabel = (idp: IDP) => {
       return "X";
     case "reddit":
       return "Reddit";
-    default:
+    case "apple":
+    case "email":
       return "";
   }
 };

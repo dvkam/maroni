@@ -1,23 +1,31 @@
-export const mockLocalStorage = () => {
-  Object.defineProperty(window, "localStorage", {
+const MOCK_STORAGE_RESET = Symbol("mockStorageReset");
+
+const installMockStorage = (key: "localStorage" | "sessionStorage") => {
+  const existing = window[key] as (Storage & { [MOCK_STORAGE_RESET]?: () => void }) | undefined;
+  if (existing && typeof existing[MOCK_STORAGE_RESET] === "function") {
+    existing[MOCK_STORAGE_RESET]();
+    return;
+  }
+
+  Object.defineProperty(window, key, {
     value: mockStorage(),
     configurable: true,
     writable: true,
   });
 };
 
+export const mockLocalStorage = () => {
+  installMockStorage("localStorage");
+};
+
 export const mockSessionStorage = () => {
-  Object.defineProperty(window, "sessionStorage", {
-    value: mockStorage(),
-    configurable: true,
-    writable: true,
-  });
+  installMockStorage("sessionStorage");
 };
 
 const mockStorage = () => {
   let store: { [key: string]: string } = {};
 
-  return {
+  const methods = {
     getItem: vi.fn((key: string) => store[key] || null),
     setItem: vi.fn((key: string, value: string) => {
       store[key] = value.toString();
@@ -28,5 +36,38 @@ const mockStorage = () => {
     clear: vi.fn(() => {
       store = {};
     }),
+    key: vi.fn((index: number) => Object.keys(store)[index] ?? null),
+    get length() {
+      return Object.keys(store).length;
+    },
+    [MOCK_STORAGE_RESET]: () => {
+      store = {};
+      methods.getItem.mockClear();
+      methods.setItem.mockClear();
+      methods.removeItem.mockClear();
+      methods.clear.mockClear();
+      methods.key.mockClear();
+    },
   };
+
+  return new Proxy(methods, {
+    get(target, prop, receiver) {
+      if (prop in target) {
+        return Reflect.get(target, prop, receiver);
+      }
+      if (typeof prop === "string" && prop in store) {
+        return store[prop];
+      }
+      return undefined;
+    },
+    ownKeys() {
+      return Object.keys(store);
+    },
+    getOwnPropertyDescriptor(_target, prop) {
+      if (typeof prop === "string" && prop in store) {
+        return { configurable: true, enumerable: true, value: store[prop] };
+      }
+      return undefined;
+    },
+  });
 };

@@ -254,7 +254,7 @@ describe("<SetupPassword />", () => {
         await renderInModal(<SetupPassword mode={mode} />);
 
         if (mode === "new_mnemonic") {
-          expect(screen.getByTestId("advanced-section")).toBeVisible();
+          await waitFor(() => expect(screen.getByTestId("advanced-section")).toBeVisible());
         } else {
           expect(screen.queryByTestId("advanced-section")).not.toBeInTheDocument();
         }
