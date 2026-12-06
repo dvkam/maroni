@@ -24,6 +24,7 @@ jest.mock("@umami/state", () => {
         icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
       },
       on: jest.fn().mockReturnValue(mockedEmitter),
+      off: jest.fn(),
     },
     createWalletKit: jest.fn(),
   };

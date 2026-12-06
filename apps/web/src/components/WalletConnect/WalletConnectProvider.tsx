@@ -1,5 +1,3 @@
-import type EventEmitter from "events";
-
 import { type NetworkType } from "@airgap/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
 import { useDynamicModalContext } from "@umami/components";
@@ -20,20 +18,41 @@ import {
 } from "@umami/utils";
 import { formatJsonRpcError } from "@walletconnect/jsonrpc-utils";
 import { type SessionTypes } from "@walletconnect/types";
-import { type PropsWithChildren, useCallback, useEffect, useRef } from "react";
+import {
+  type PropsWithChildren,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 
-import { SessionProposalModal } from "./SessionProposalModal";
 import { useHandleWcRequest } from "./useHandleWcRequest";
 
-enum WalletKitState {
-  NOT_INITIALIZED,
-  INITIALIZING,
-  READY,
-}
+const WalletConnectContext = createContext<(() => Promise<void>) | undefined>(undefined);
+
+const hasWalletConnectStorage = async () => {
+  try {
+    if (
+      Object.keys(localStorage).some(key => key.startsWith("wc@") || key.includes("walletconnect"))
+    ) {
+      return true;
+    }
+    if (typeof indexedDB.databases !== "function") {
+      return true;
+    }
+    const databases = await indexedDB.databases();
+    return databases.some(database => database.name === "WALLET_CONNECT_V2_INDEXED_DB");
+  } catch {
+    return true;
+  }
+};
 
 export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
-  const walletKitState = useRef<WalletKitState>(WalletKitState.NOT_INITIALIZED);
-  const eventEmitters = useRef<EventEmitter[]>([]);
+  const initialization = useRef<Promise<void>>();
+  const unsubscribe = useRef<() => void>();
+  const mounted = useRef(false);
+  const { handleAsyncAction } = useAsyncActionHandler();
   const { handleAsyncActionUnsafe } = useAsyncActionHandler();
   const { openWith, isOpen, canBeOverridden } = useDynamicModalContext();
   const toggleWcPeerListUpdated = useToggleWcPeerListUpdated();
@@ -80,6 +99,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
           throwBusyWalletError(proposal.params.proposer.metadata.name, "session proposal");
         }
 
+        const { SessionProposalModal } = await import("./SessionProposalModal");
         await openWith(<SessionProposalModal network={network} proposal={proposal} />, {});
       }).catch(async error => {
         // dApp is waiting so we need to notify it
@@ -135,56 +155,83 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
     [handleAsyncActionUnsafe, handleWcRequest, isOpen, canBeOverridden, toast]
   );
 
+  const handlers = useRef({
+    onSessionProposal,
+    onSessionRequest,
+    onSessionDelete,
+    toggleWcPeerListUpdated,
+    handleAsyncAction,
+  });
   useEffect(() => {
-    const session_proposal_listener = (event: WalletKitTypes.SessionProposal) =>
-      void onSessionProposal(event);
-    const session_request_listener = (event: WalletKitTypes.SessionRequest) =>
-      void onSessionRequest(event);
-    const session_delete_listener = (event: WalletKitTypes.SessionDelete) =>
-      void onSessionDelete(event);
-
-    const addListeners = () => {
-      const emitters = [
-        walletKit.on("session_proposal", session_proposal_listener),
-        walletKit.on("session_request", session_request_listener),
-        walletKit.on("session_delete", session_delete_listener),
-      ].filter(Boolean) as EventEmitter[];
-      eventEmitters.current.push(...emitters);
+    handlers.current = {
+      onSessionProposal,
+      onSessionRequest,
+      onSessionDelete,
+      toggleWcPeerListUpdated,
+      handleAsyncAction,
     };
-    const removeListeners = () => {
-      eventEmitters.current.forEach(emitter => {
-        emitter.removeAllListeners();
+  });
+
+  const ensureWalletKit = useCallback(async () => {
+    initialization.current ??= Promise.resolve()
+      .then(createWalletKit)
+      .catch(error => {
+        initialization.current = undefined;
+        throw error;
       });
-      eventEmitters.current = [];
-    };
+    await initialization.current;
 
-    const initializeWallet = async () => {
-      // create the wallet just once
-      if (walletKitState.current === WalletKitState.NOT_INITIALIZED) {
-        // setting the flag now prevents subsequent render cycles from triggering
-        // another createWalletKit call during the first execution
-        walletKitState.current = WalletKitState.INITIALIZING;
-        await createWalletKit();
-        walletKitState.current = WalletKitState.READY;
-      }
-      if (walletKitState.current === WalletKitState.READY) {
-        addListeners();
-      }
-      // subscribe after the wallet is created
-    };
-    void initializeWallet();
+    if (!mounted.current || unsubscribe.current) {
+      return;
+    }
 
+    const kit = walletKit;
+    const proposal = (event: WalletKitTypes.SessionProposal) =>
+      void handlers.current.onSessionProposal(event);
+    const request = (event: WalletKitTypes.SessionRequest) =>
+      void handlers.current.onSessionRequest(event);
+    const deleteSession = (event: WalletKitTypes.SessionDelete) =>
+      void handlers.current.onSessionDelete(event);
+    kit.on("session_proposal", proposal);
+    kit.on("session_request", request);
+    kit.on("session_delete", deleteSession);
+    unsubscribe.current = () => {
+      kit.off("session_proposal", proposal);
+      kit.off("session_request", request);
+      kit.off("session_delete", deleteSession);
+    };
+    handlers.current.toggleWcPeerListUpdated();
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    let cancelled = false;
+    void hasWalletConnectStorage().then(hasStorage => {
+      if (hasStorage && !cancelled) {
+        void handlers.current.handleAsyncAction(ensureWalletKit);
+      }
+    });
     return () => {
-      if (walletKitState.current === WalletKitState.READY) {
-        removeListeners();
-      }
+      cancelled = true;
+      mounted.current = false;
+      unsubscribe.current?.();
+      unsubscribe.current = undefined;
     };
-  }, [onSessionProposal, onSessionRequest, onSessionDelete]);
+  }, [ensureWalletKit]);
 
-  return children;
+  return (
+    <WalletConnectContext.Provider value={ensureWalletKit}>
+      {children}
+    </WalletConnectContext.Provider>
+  );
 };
 
 export const useOnWalletConnect = () => {
   const { handleAsyncAction } = useAsyncActionHandler();
-  return (uri: string) => handleAsyncAction(() => walletKit.pair({ uri }));
+  const ensureWalletKit = useContext(WalletConnectContext);
+  return (uri: string) =>
+    handleAsyncAction(async () => {
+      await ensureWalletKit?.();
+      await walletKit.pair({ uri });
+    });
 };
