@@ -167,42 +167,52 @@ function checkToolVersions() {
   assert(nodeSteps && pnpmSteps, "Expected workflows to set up Node and pnpm");
 }
 
-const comment = /(?:^\s*(?:\*|#|<!--)|\/\/|\/\*+)\s*(?:TODO|FIXME)\b/i;
+const comment = /(?:^\s*(\*|#|<!--)|(\/\/|\/\*+))\s*(?:TODO|FIXME)\b/i;
+const markupComment = /(<!--)\s*(?:TODO|FIXME)\b/i;
 const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
-const commentLine = /^\s*(?:\/\/|\/\*|\*|#|<!--|\{\s*\/\*)/;
 const quoted = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
-const hasTodo = text => comment.test(text.replace(quoted, ""));
+const todoSource = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson|html|xml)$/;
+
+function hasUnlinkedTodo(file, text) {
+  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : comment;
+  const match = pattern.exec(text.replace(quoted, value => " ".repeat(value.length)));
+  if (!match) return false;
+  const marker = match[1] ?? match[2];
+  const body = text.slice(match.index + match[0].length);
+  const end = marker === "<!--" ? "-->" : marker.includes("*") ? "*/" : null;
+  return !task.test(end ? body.split(end, 1)[0] : body);
+}
 
 function checkTodoReferences() {
   const ref = process.env.TODO_BASE || "origin/main";
   const base = git("merge-base", ref, "HEAD");
   const baselineDiff = git(
-    "diff", "--diff-filter=AM", "--no-ext-diff", "--no-renames", "--unified=0", "--no-color",
+    "diff", "--diff-filter=AMR", "--no-ext-diff", "--find-renames", "--unified=0", "--no-color",
     base, "--", ":!pnpm-lock.yaml"
   );
   const problems = [];
   let file;
-  let lines;
+  let source;
   let line = 0;
   for (const entry of baselineDiff.split("\n")) {
     if (entry.startsWith("+++ b/")) {
       file = entry.slice(6).trimEnd();
-      const source = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson)$/.test(file);
-      lines = source
-        ? read(file).split(/\r?\n/)
-        : undefined;
+      source = todoSource.test(file);
     } else if (entry.startsWith("@@")) {
       line = Number(entry.match(/ \+(\d+)/)?.[1]);
-    } else if (lines && entry.startsWith("+") && hasTodo(entry.slice(1))) {
-      const adjacent = [lines[line - 2], lines[line]].filter(
-        text => text && commentLine.test(text) && !hasTodo(text)
-      );
-      if (!task.test(entry.slice(1)) && !adjacent.some(text => task.test(text))) {
+    } else if (entry.startsWith("+")) {
+      if (source && hasUnlinkedTodo(file, entry.slice(1))) {
         problems.push(`${file}:${line}`);
       }
       line++;
-    } else if (entry.startsWith("+")) {
-      line++;
+    }
+  }
+  if (!process.env.CI) {
+    for (const file of git("ls-files", "--others", "--exclude-standard", "-z").split("\0")) {
+      if (!todoSource.test(file)) continue;
+      read(file).split(/\r?\n/).forEach((text, index) => {
+        if (hasUnlinkedTodo(file, text)) problems.push(`${file}:${index + 1}`);
+      });
     }
   }
   assert.equal(problems.length, 0, `Link new TODO/FIXME comments to a task:\n${problems.join("\n")}`);
