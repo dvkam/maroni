@@ -52,8 +52,8 @@ defaultConfig.resolver = {
     process: require.resolve("process"),
     crypto: require.resolve("crypto-browserify"),
   },
-  disableHierarchicalLookup: true,
   unstable_enableSymlinks: true,
+  unstable_applyBrowserSpecAfterExports: true,
 };
 
 module.exports = defaultConfig;

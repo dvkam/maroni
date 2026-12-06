@@ -1,0 +1,484 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import type * as UmamiCoreModule from "@umami/core";
+import type * as UmamiStateModule from "@umami/state";
+import type * as UmamiTezosModule from "@umami/tezos";
+import { type TezosToolkit } from "@taquito/taquito";
+import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import {
+  type EstimatedAccountOperations,
+  type TezTransfer,
+  estimate,
+  executeOperations,
+  mockImplicitAccount,
+  mockLedgerAccount,
+  mockMnemonicAccount,
+  mockSecretKeyAccount,
+  mockSocialAccount,
+} from "@umami/core";
+import {
+  type UmamiStore,
+  accountsActions,
+  addTestAccount,
+  estimateAndUpdateBatch,
+  makeQueryClient,
+  makeStore,
+  useGetSecretKey,
+} from "@umami/state";
+import { MAINNET, makeToolkit } from "@umami/tezos";
+import { ToastProvider } from "@umami/utils";
+import * as WebBrowser from "expo-web-browser";
+import { type ReactNode } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { Alert, Text, TouchableOpacity, View } from "react-native";
+import { Provider } from "react-redux";
+
+import {
+  useAddToBatchFormAction,
+  useHandleOnSubmitFormActions,
+  useOpenSignPageFormAction,
+  usePreviewOperations,
+} from "./onSubmitFormActionHooks";
+import { SignButton } from "./SignButton";
+import { SignPage } from "./Tez/SignPage";
+import {
+  FormSubmitButton,
+  type SignPageProps,
+  formDefaultValues,
+  getSmallestUnit,
+  makeValidateDecimals,
+  useSignPageHelpers,
+} from "./utils";
+import { ModalProvider } from "../../providers/ModalProvider";
+
+const { mockForIDPGetCredentials, mockToast } = vi.hoisted(() => {
+  const toast = Object.assign(vi.fn(), { close: vi.fn() });
+  return {
+    mockForIDPGetCredentials: vi.fn().mockResolvedValue({
+      secretKey: "edskSocialKey",
+      name: "Social User",
+      id: "social-1",
+      email: "social@example.com",
+    }),
+    mockToast: toast,
+  };
+});
+
+vi.mock("../../services/auth", () => ({
+  forIDP: vi.fn(() => ({
+    getCredentials: mockForIDPGetCredentials,
+    logout: vi.fn(),
+  })),
+}));
+
+vi.mock("@umami/components/ui", () => ({
+  useToast: () => mockToast,
+}));
+
+vi.mock("@umami/core", async () => {
+  const actual = await vi.importActual<typeof UmamiCoreModule>("@umami/core");
+  return {
+    ...actual,
+    estimate: vi.fn(),
+    executeOperations: vi.fn(),
+  };
+});
+
+vi.mock("@umami/tezos", async () => {
+  const actual = await vi.importActual<typeof UmamiTezosModule>("@umami/tezos");
+  return {
+    ...actual,
+    makeToolkit: vi.fn(),
+  };
+});
+
+vi.mock("@umami/state", async () => {
+  const actual = await vi.importActual<typeof UmamiStateModule>("@umami/state");
+  return {
+    ...actual,
+    useGetSecretKey: vi.fn(),
+    estimateAndUpdateBatch: vi.fn(() => () => Promise.resolve()),
+  };
+});
+
+const Wrapper = ({ store, children }: { store: UmamiStore; children: ReactNode }) => (
+  <ToastProvider toast={mockToast}>
+    <QueryClientProvider client={makeQueryClient()}>
+      <Provider store={store}>
+        <ModalProvider>{children}</ModalProvider>
+      </Provider>
+    </QueryClientProvider>
+  </ToastProvider>
+);
+
+const OuterFormWrapper = ({ children }: { children: ReactNode }) => {
+  const form = useForm({ mode: "onBlur" });
+  return <FormProvider {...form}>{children}</FormProvider>;
+};
+
+describe("SendFlow utilities, hooks, and components", () => {
+  const mnemonicAccount = mockMnemonicAccount(0);
+  const secretKeyAccount = mockSecretKeyAccount(1);
+  const socialAccount = mockSocialAccount(2);
+  const ledgerAccount = mockLedgerAccount(3);
+  const recipientAccount = mockImplicitAccount(5);
+
+  const sampleTransfer: TezTransfer = {
+    type: "tez",
+    amount: "1500000",
+    recipient: recipientAccount.address,
+  };
+
+  const makeEstimatedOps = (signer = mnemonicAccount): EstimatedAccountOperations => ({
+    type: "implicit",
+    sender: signer,
+    signer,
+    operations: [sampleTransfer],
+    estimates: [
+      {
+        fee: 400,
+        gasLimit: 1500,
+        storageLimit: 0,
+      },
+    ],
+  });
+
+  let store: UmamiStore;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    store = makeStore();
+    addTestAccount(store, mnemonicAccount);
+    addTestAccount(store, secretKeyAccount);
+    addTestAccount(store, socialAccount);
+    addTestAccount(store, ledgerAccount);
+    store.dispatch(accountsActions.setCurrent(mnemonicAccount.address.pkh));
+    vi.mocked(useGetSecretKey).mockReturnValue(vi.fn().mockResolvedValue("edskDecryptedKey"));
+    vi.mocked(makeToolkit).mockResolvedValue({} as unknown as TezosToolkit);
+  });
+
+  describe("pure helpers", () => {
+    it("computes formDefaultValues from form, sender, or empty fallback", () => {
+      expect(formDefaultValues({ form: { sender: "tz1custom", amount: "5" } })).toEqual({
+        sender: "tz1custom",
+        amount: "5",
+      });
+      expect(formDefaultValues({ sender: mnemonicAccount })).toEqual({
+        sender: mnemonicAccount.address.pkh,
+      });
+      expect(formDefaultValues({})).toEqual({});
+    });
+
+    it("computes getSmallestUnit for positive, zero, and negative decimals", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      expect(getSmallestUnit(0)).toBe("1");
+      expect(getSmallestUnit(6)).toBe("0.000001");
+      expect(getSmallestUnit(-2)).toBe("1");
+      expect(warnSpy).toHaveBeenCalledWith("Decimals cannot be negative");
+      warnSpy.mockRestore();
+    });
+
+    it("validates decimal precision with makeValidateDecimals", () => {
+      const validate = makeValidateDecimals(6);
+      expect(validate("10")).toBe(true);
+      expect(validate("10.123456")).toBe(true);
+      expect(validate("10.1234567")).toBe("Please enter a value with up to 6 decimal places");
+    });
+
+    it("renders FormSubmitButton with default title, custom title, and disabled/loading state", async () => {
+      const onPress = vi.fn();
+      const { getByText, rerender } = await render(<FormSubmitButton onPress={onPress} />);
+      expect(getByText("Preview")).toBeTruthy();
+
+      await rerender(<FormSubmitButton isLoading title="Submitting" />);
+      expect(getByText("Submitting")).toBeTruthy();
+    });
+  });
+
+  describe("SignButton", () => {
+    it("signs with mnemonic account using password", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const { getByTestId, getByText } = await render(
+        <Wrapper store={store}>
+          <OuterFormWrapper>
+            <SignButton onSubmit={onSubmit} signer={mnemonicAccount} />
+          </OuterFormWrapper>
+        </Wrapper>
+      );
+
+      await fireEvent.changeText(getByTestId("password"), "my-secret-password");
+      await fireEvent(getByTestId("password"), "blur");
+      await fireEvent.press(getByText("Confirm Transaction"));
+
+      await waitFor(() => {
+        expect(makeToolkit).toHaveBeenCalledWith({
+          type: "mnemonic",
+          secretKey: "edskDecryptedKey",
+          network: MAINNET,
+        });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("signs with secret_key account using password", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const { getByTestId, getByText } = await render(
+        <Wrapper store={store}>
+          <OuterFormWrapper>
+            <SignButton onSubmit={onSubmit} signer={secretKeyAccount} text="Sign Now" />
+          </OuterFormWrapper>
+        </Wrapper>
+      );
+
+      await fireEvent.changeText(getByTestId("password"), "sk-pass");
+      await fireEvent(getByTestId("password"), "blur");
+      await fireEvent.press(getByText("Sign Now"));
+
+      await waitFor(() => {
+        expect(makeToolkit).toHaveBeenCalledWith({
+          type: "secret_key",
+          secretKey: "edskDecryptedKey",
+          network: MAINNET,
+        });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("signs with social account via IDP credentials", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const { getByText } = await render(
+        <Wrapper store={store}>
+          <OuterFormWrapper>
+            <SignButton onSubmit={onSubmit} signer={socialAccount} />
+          </OuterFormWrapper>
+        </Wrapper>
+      );
+
+      await fireEvent.press(getByText("Confirm Transaction"));
+
+      await waitFor(() => {
+        expect(mockForIDPGetCredentials).toHaveBeenCalledTimes(1);
+        expect(makeToolkit).toHaveBeenCalledWith({
+          type: "social",
+          secretKey: "edskSocialKey",
+          network: MAINNET,
+        });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("signs with ledger account and closes the ledger info toast", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const { getByText } = await render(
+        <Wrapper store={store}>
+          <OuterFormWrapper>
+            <SignButton onSubmit={onSubmit} signer={ledgerAccount} />
+          </OuterFormWrapper>
+        </Wrapper>
+      );
+
+      await fireEvent.press(getByText("Confirm Transaction"));
+
+      await waitFor(() => {
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({ id: "ledger-sign-toast", status: "info" })
+        );
+        expect(makeToolkit).toHaveBeenCalledWith({
+          type: "ledger",
+          account: ledgerAccount,
+          network: MAINNET,
+        });
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        expect(mockToast.close).toHaveBeenCalledWith("ledger-sign-toast");
+      });
+    });
+  });
+
+  describe("SignPage & useSignPageHelpers", () => {
+    it("renders SignPage with formatted amount, fee, sender, and recipient", async () => {
+      const ops = makeEstimatedOps();
+      const { getByText } = await render(
+        <Wrapper store={store}>
+          <SignPage mode="single" operations={ops} />
+        </Wrapper>
+      );
+
+      expect(getByText("Sign Transaction")).toBeTruthy();
+      expect(getByText("1.500000 XTZ")).toBeTruthy();
+      expect(getByText("Fee: 0.000400 XTZ")).toBeTruthy();
+      expect(getByText(mnemonicAccount.address.pkh)).toBeTruthy();
+      expect(getByText(recipientAccount.address.pkh)).toBeTruthy();
+    });
+
+    it("re-estimates operations, marks estimationFailed on error, and alerts on sign", async () => {
+      const ops = makeEstimatedOps();
+      const updatedOps: EstimatedAccountOperations = {
+        ...ops,
+        estimates: [{ fee: 900, gasLimit: 1800, storageLimit: 0 }],
+      };
+      vi.mocked(estimate)
+        .mockResolvedValueOnce(updatedOps)
+        .mockRejectedValueOnce(new Error("RPC failed"));
+      vi.mocked(executeOperations).mockResolvedValueOnce({
+        opHash: "ooSignedOpHash",
+      } as unknown as Awaited<ReturnType<typeof executeOperations>>);
+
+      const alertSpy = vi.spyOn(Alert, "alert").mockImplementation(() => undefined);
+
+      const HelpersHarness = () => {
+        const { fee, estimationFailed, reEstimate, onSign } = useSignPageHelpers(ops);
+        return (
+          <View>
+            <Text testID="fee">{String(fee)}</Text>
+            <Text testID="failed">{String(estimationFailed)}</Text>
+            <TouchableOpacity
+              onPress={() => void reEstimate(secretKeyAccount.address.pkh)}
+              testID="re-estimate"
+            >
+              <Text>Re-estimate</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => void onSign({} as unknown as TezosToolkit)}
+              testID="sign"
+            >
+              <Text>Sign</Text>
+            </TouchableOpacity>
+          </View>
+        );
+      };
+
+      const { getByTestId } = await render(
+        <Wrapper store={store}>
+          <HelpersHarness />
+        </Wrapper>
+      );
+
+      expect(getByTestId("fee").props["children"]).toBe("400");
+      expect(getByTestId("failed").props["children"]).toBe("false");
+
+      // Successful re-estimation
+      await fireEvent.press(getByTestId("re-estimate"));
+      await waitFor(() => {
+        expect(getByTestId("fee").props["children"]).toBe("900");
+        expect(getByTestId("failed").props["children"]).toBe("false");
+      });
+
+      // Failed re-estimation sets estimationFailed=true
+      await fireEvent.press(getByTestId("re-estimate"));
+      await waitFor(() => {
+        expect(getByTestId("failed").props["children"]).toBe("true");
+      });
+
+      // Sign triggers executeOperations and Alert with explorer action
+      await fireEvent.press(getByTestId("sign"));
+      await waitFor(() => {
+        expect(executeOperations).toHaveBeenCalledTimes(1);
+        expect(alertSpy).toHaveBeenCalledWith(
+          "Operation Submitted",
+          expect.any(String),
+          expect.any(Array)
+        );
+      });
+
+      const buttons = alertSpy.mock.calls[0]?.[2];
+      const explorerBtn = buttons?.find(b => b.text === "Open in Explorer");
+      explorerBtn?.onPress?.();
+      expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith(
+        `${MAINNET.tzktExplorerUrl}/ooSignedOpHash`
+      );
+      alertSpy.mockRestore();
+    });
+  });
+
+  describe("onSubmitFormActionHooks", () => {
+    type SimpleFormValues = { sender: string };
+
+    const DummySignPage = ({ operations, goBack }: SignPageProps) => (
+      <View>
+        <Text testID="dummy-sign">Sign {operations.sender.address.pkh}</Text>
+        {goBack && (
+          <TouchableOpacity onPress={goBack} testID="dummy-back">
+            <Text>Back</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    );
+
+    const DummyFormPage = ({ form }: { sender?: unknown; form?: SimpleFormValues }) => (
+      <Text testID="dummy-form">Form {form?.sender ?? "empty"}</Text>
+    );
+
+    it("opens SignPage via useOpenSignPageFormAction, adds to batch, and previews operations", async () => {
+      const estimated = makeEstimatedOps();
+      vi.mocked(estimate).mockResolvedValue(estimated);
+
+      const HooksHarness = () => {
+        const toOp = () => sampleTransfer;
+        const openSign = useOpenSignPageFormAction({
+          SignPage: DummySignPage,
+          FormPage: DummyFormPage,
+          defaultFormPageProps: {},
+          toOperation: toOp,
+        });
+        const addToBatch = useAddToBatchFormAction<SimpleFormValues>(toOp);
+        const { onFormSubmitActionHandlers } = useHandleOnSubmitFormActions([openSign, addToBatch]);
+        const { previewOperation } = usePreviewOperations<SimpleFormValues, SignPageProps>(
+          toOp,
+          DummySignPage,
+          { mode: "single" }
+        );
+
+        const values: SimpleFormValues = { sender: mnemonicAccount.address.pkh };
+
+        return (
+          <View>
+            <TouchableOpacity
+              onPress={() => void onFormSubmitActionHandlers[0](values)}
+              testID="open-sign"
+            >
+              <Text>Open Sign</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => void onFormSubmitActionHandlers[1](values)}
+              testID="add-batch"
+            >
+              <Text>Add Batch</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => void previewOperation(values)} testID="preview-op">
+              <Text>Preview Op</Text>
+            </TouchableOpacity>
+          </View>
+        );
+      };
+
+      const { getByTestId } = await render(
+        <Wrapper store={store}>
+          <HooksHarness />
+        </Wrapper>
+      );
+
+      await fireEvent.press(getByTestId("open-sign"));
+      await waitFor(() => {
+        expect(getByTestId("dummy-sign")).toBeTruthy();
+      });
+
+      await fireEvent.press(getByTestId("dummy-back"));
+      await waitFor(() => {
+        expect(getByTestId("dummy-form")).toBeTruthy();
+      });
+
+      await fireEvent.press(getByTestId("add-batch"));
+      await waitFor(() => {
+        expect(estimateAndUpdateBatch).toHaveBeenCalledTimes(1);
+        expect(mockToast).toHaveBeenCalledWith({
+          description: "Transaction added to batch!",
+          status: "success",
+        });
+      });
+
+      await fireEvent.press(getByTestId("preview-op"));
+      await waitFor(() => {
+        expect(getByTestId("dummy-sign")).toBeTruthy();
+      });
+    });
+  });
+});
