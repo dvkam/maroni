@@ -19,15 +19,13 @@ jobs:
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9.9.0
 
       - uses: actions/setup-node@v4
         with:
           node-version-file: package.json
           cache: "pnpm"
 
-      - run: pnpm install
+      - run: pnpm ci
 
       - name: Install Playwright browser
         run: pnpm --filter=./apps/desktop-e2e exec playwright install chromium --with-deps
