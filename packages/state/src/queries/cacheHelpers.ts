@@ -134,12 +134,21 @@ export const setPendingOperationsData = (
   );
 };
 
+const setPersistentQueryData = <T>(
+  queryClient: QueryClient,
+  queryKey: readonly unknown[],
+  updater: T | ((prev: T | undefined) => T)
+) => {
+  queryClient.setQueryDefaults(queryKey, { gcTime: Infinity });
+  queryClient.setQueryData<T>(queryKey, updater);
+};
+
 export const mergeTokensData = (
   queryClient: QueryClient,
   network: Pick<Network, "name">,
   rawTokens: RawTzktTokenInfo[]
 ) => {
-  queryClient.setQueryData<TokensMap>(queryKeys.tokens(network), prev =>
+  setPersistentQueryData<TokensMap>(queryClient, queryKeys.tokens(network), prev =>
     mergeTokensMap(prev, rawTokens)
   );
 };
@@ -149,7 +158,7 @@ export const mergeTokenTransfersData = (
   network: Pick<Network, "name">,
   transfers: RawTzktTokenTransfer[]
 ) => {
-  queryClient.setQueryData<TokenTransfersMap>(queryKeys.tokenTransfers(network), prev =>
+  setPersistentQueryData<TokenTransfersMap>(queryClient, queryKeys.tokenTransfers(network), prev =>
     mergeTokenTransfersMap(prev, transfers)
   );
 };
@@ -158,7 +167,7 @@ export const setPollingStatusData = (
   queryClient: QueryClient,
   updater: PollingStatus | ((prev: PollingStatus | undefined) => PollingStatus)
 ) => {
-  queryClient.setQueryData<PollingStatus>(queryKeys.pollingStatus(), updater);
+  setPersistentQueryData<PollingStatus>(queryClient, queryKeys.pollingStatus(), updater);
 };
 
 export const removeAccountsFromCache = (
@@ -209,7 +218,7 @@ export const removePendingOperationsFromCache = (
 };
 
 export const refetchAllPolling = (queryClient: QueryClient) => {
-  queryClient.setQueryData<number>(queryKeys.refetchTrigger(), prev => (prev ?? 0) + 1);
+  setPersistentQueryData<number>(queryClient, queryKeys.refetchTrigger(), prev => (prev ?? 0) + 1);
   void queryClient.refetchQueries({
     predicate: query =>
       isPollingQueryKey(query.queryKey) &&

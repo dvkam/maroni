@@ -242,4 +242,36 @@ describe("cacheHelpers", () => {
     expect(queryClient.getQueryData(queryKeys.pendingOperations(MAINNET))).not.toHaveProperty("0");
     expect(queryClient.getQueryData(queryKeys.pendingOperations(MAINNET))).toHaveProperty("1");
   });
+
+  it("keeps observerless cache-only entries (tokens, tokenTransfers, pollingStatus) past default 5-minute gcTime", () => {
+    vi.useFakeTimers();
+    try {
+      const queryClient = makeQueryClient();
+      const tb = hedgehoge(mockImplicitAddress(0));
+
+      mergeTokensData(queryClient, MAINNET, [tb.token]);
+      mergeTokenTransfersData(queryClient, MAINNET, [
+        {
+          id: 1,
+          level: 1,
+          timestamp: "2024-01-01T00:00:00Z",
+          transactionId: 10,
+          token: tb.token,
+          amount: "5",
+        },
+      ]);
+      setPollingStatusData(queryClient, { isLoading: false, lastTimeUpdated: "12:00:00" });
+
+      vi.advanceTimersByTime(10 * 60 * 1000);
+
+      expect(queryClient.getQueryData(queryKeys.tokens(MAINNET))).toBeDefined();
+      expect(queryClient.getQueryData(queryKeys.tokenTransfers(MAINNET))).toHaveProperty("10");
+      expect(queryClient.getQueryData(queryKeys.pollingStatus())).toEqual({
+        isLoading: false,
+        lastTimeUpdated: "12:00:00",
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
