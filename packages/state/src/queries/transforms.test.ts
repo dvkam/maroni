@@ -135,6 +135,7 @@ describe("query transforms", () => {
       ).toEqual({
         unstakeFinalizationDelay: 4,
         consensusRightsDelay: 2,
+        tz5AccountEnable: false,
       });
     });
 
@@ -144,10 +145,12 @@ describe("query transforms", () => {
           consensus_rights_delay: 2,
           denunciation_period: 1,
           slashing_delay: 1,
+          tz5_account_enable: true,
         })
       ).toEqual({
         unstakeFinalizationDelay: 4,
         consensusRightsDelay: 2,
+        tz5AccountEnable: true,
       });
     });
   });
@@ -210,6 +213,7 @@ describe("cacheHelpers", () => {
     setProtocolSettingsData(queryClient, MAINNET, {
       unstakeFinalizationDelay: 4,
       consensusRightsDelay: 2,
+      tz5AccountEnable: false,
     });
     setMultisigsData(queryClient, MAINNET, multisigsFixture);
     setPendingOperationsData(queryClient, MAINNET, [

@@ -94,6 +94,7 @@ describe("stakingHooks", () => {
     setProtocolSettingsData(queryClient, MAINNET, {
       unstakeFinalizationDelay: 16,
       consensusRightsDelay: 11,
+      tz5AccountEnable: false,
     });
 
     const {

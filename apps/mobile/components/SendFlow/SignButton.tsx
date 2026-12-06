@@ -7,8 +7,13 @@ import {
   type SecretKeyAccount,
   type SocialAccount,
 } from "@maroni/core";
-import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@maroni/state";
-import { type Network, makeToolkit } from "@maroni/tezos";
+import {
+  useAsyncActionHandler,
+  useGetProtocolSettings,
+  useGetSecretKey,
+  useSelectedNetwork,
+} from "@maroni/state";
+import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { Controller, FormProvider, useForm, useFormContext } from "react-hook-form";
 import {
@@ -47,12 +52,15 @@ export const SignButton = ({
   if (preferredNetwork) {
     network = preferredNetwork;
   }
+  const { tz5AccountEnable } = useGetProtocolSettings(network);
+  const isTz5BroadcastDisabled = isTz5Address(signer.address.pkh) && !tz5AccountEnable;
 
   const {
     formState: { isValid: isOuterFormValid },
   } = useFormContext();
 
-  const isButtonDisabled = isDisabled || !isPasswordValid || !isOuterFormValid;
+  const isButtonDisabled =
+    isDisabled || isTz5BroadcastDisabled || !isPasswordValid || !isOuterFormValid;
 
   const getSecretKey = useGetSecretKey();
   const toast = useCustomToast();
@@ -109,6 +117,14 @@ export const SignButton = ({
         <View style={styles.container}>
           <FormProvider {...form}>
             <View style={styles.stack}>
+              {isTz5BroadcastDisabled && (
+                <View style={styles.warningBox} testID="tz5-disabled-notice">
+                  <Text style={styles.warningText}>
+                    Post-quantum (tz5) accounts are not enabled on {network.name} yet. Switch to a
+                    testnet with tz5 enabled to broadcast operations.
+                  </Text>
+                </View>
+              )}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Password</Text>
                 <Controller
@@ -208,6 +224,19 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: fontSizes.xs,
     color: colors.danger,
+  },
+  warningBox: {
+    width: "100%",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surfaceMuted,
+  },
+  warningText: {
+    fontSize: fontSizes.xs,
+    color: colors.textSecondary,
   },
   button: {
     width: "100%",

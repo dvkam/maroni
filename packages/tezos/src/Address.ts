@@ -25,8 +25,29 @@ export const isAddressValid = (pkh: string) => validateAddress(pkh) === Validati
 
 export const isValidContractPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^KT1\w+/);
 
+export type AddressSchemeBadge = {
+  label: string;
+  kind: "bls" | "post_quantum";
+};
+
 export const isValidImplicitPkh = (pkh: string) =>
-  isAddressValid(pkh) && !!pkh.match(/^tz[1234]\w+/);
+  isAddressValid(pkh) && !!pkh.match(/^tz[1-5]\w+/);
+
+export const isTz4Address = (pkh: string): boolean =>
+  isValidImplicitPkh(pkh) && pkh.startsWith("tz4");
+
+export const isTz5Address = (pkh: string): boolean =>
+  isValidImplicitPkh(pkh) && pkh.startsWith("tz5");
+
+export const getAddressSchemeBadge = (pkh: string): AddressSchemeBadge | null => {
+  if (pkh.startsWith("tz4")) {
+    return { label: "BLS", kind: "bls" };
+  }
+  if (pkh.startsWith("tz5")) {
+    return { label: "Post-Quantum, Testnet", kind: "post_quantum" };
+  }
+  return null;
+};
 
 export const isValidSmartRollupPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^sr1\w+/);
 

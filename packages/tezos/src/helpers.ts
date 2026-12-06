@@ -5,10 +5,11 @@ import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
 import { Parser } from "@taquito/michel-codec";
 import { type Curves, InMemorySigner } from "@taquito/signer";
 import { TezosToolkit } from "@taquito/taquito";
+import { PrefixV2 } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 
 import { FakeSigner } from "./fakeSigner";
-import { type PublicKeyPair, type SignerConfig } from "./types";
+import { type AccountCurve, type PublicKeyPair, type SignerConfig } from "./types";
 
 export const generateHash = (): string => {
   const utf8 = new TextEncoder().encode(Date.now().toString());
@@ -17,7 +18,7 @@ export const generateHash = (): string => {
   return hash.slice(0, 8);
 };
 
-export const curveToDerivationType = (curve: Curves): DerivationType => {
+export const curveToDerivationType = (curve: AccountCurve): DerivationType => {
   switch (curve) {
     case "ed25519":
       return DerivationType.ED25519;
@@ -27,6 +28,10 @@ export const curveToDerivationType = (curve: Curves): DerivationType => {
       return DerivationType.P256;
     case "bip25519":
       throw new CustomError("bip25519 is not supported in Tezos");
+    case "bls":
+      throw new CustomError("bls (tz4) is not supported on Ledger");
+    case "mldsa44":
+      throw new CustomError("mldsa44 (tz5) is not supported on Ledger");
   }
 };
 
@@ -53,7 +58,7 @@ export const makeSigner = async (config: SignerConfig) => {
       return signer;
     }
     case "fake":
-      return new FakeSigner(config.signer.pk, config.signer.address.pkh);
+      return new FakeSigner(config.signer.pk, config.signer.address.pkh, config.signer.proof);
   }
 };
 
@@ -69,6 +74,15 @@ export const getPublicKeyPairFromSk = async (sk: string): Promise<PublicKeyPair>
   const signer = new InMemorySigner(sk);
 
   return { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
+};
+
+export const getProofOfPossessionFromSk = async (sk: string): Promise<string | undefined> => {
+  if (!sk.startsWith(PrefixV2.BLS12_381SecretKey)) {
+    return undefined;
+  }
+  const signer = new InMemorySigner(sk);
+  const { prefixSig } = await signer.provePossession();
+  return prefixSig;
 };
 
 export const derivePublicKeyPair = async (

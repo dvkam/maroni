@@ -13,17 +13,23 @@ describe("useGetProtocolSettings", () => {
     setProtocolSettingsData(queryClient, MAINNET, {
       unstakeFinalizationDelay: 6,
       consensusRightsDelay: 3,
+      tz5AccountEnable: false,
     });
     setProtocolSettingsData(queryClient, SHADOWNET, {
       unstakeFinalizationDelay: 2,
       consensusRightsDelay: 1,
+      tz5AccountEnable: true,
     });
 
     const {
       result: { current: protocolSettings },
     } = renderHook(() => useGetProtocolSettings(), { store, queryClient });
 
-    expect(protocolSettings).toEqual({ unstakeFinalizationDelay: 6, consensusRightsDelay: 3 });
+    expect(protocolSettings).toEqual({
+      unstakeFinalizationDelay: 6,
+      consensusRightsDelay: 3,
+      tz5AccountEnable: false,
+    });
   });
 
   it("falls back to default protocol settings when the selected network has none cached", () => {
@@ -37,6 +43,10 @@ describe("useGetProtocolSettings", () => {
       result: { current: protocolSettings },
     } = renderHook(() => useGetProtocolSettings(), { store, queryClient });
 
-    expect(protocolSettings).toEqual({ unstakeFinalizationDelay: 4, consensusRightsDelay: 2 });
+    expect(protocolSettings).toEqual({
+      unstakeFinalizationDelay: 4,
+      consensusRightsDelay: 2,
+      tz5AccountEnable: false,
+    });
   });
 });

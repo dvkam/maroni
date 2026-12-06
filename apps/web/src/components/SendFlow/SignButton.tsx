@@ -1,4 +1,6 @@
 import {
+  Alert,
+  AlertDescription,
   Box,
   Button,
   Divider,
@@ -18,8 +20,13 @@ import {
   type SocialAccount,
 } from "@maroni/core";
 import * as Auth from "@maroni/social-auth";
-import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@maroni/state";
-import { type Network, makeToolkit } from "@maroni/tezos";
+import {
+  useAsyncActionHandler,
+  useGetProtocolSettings,
+  useGetSecretKey,
+  useSelectedNetwork,
+} from "@maroni/state";
+import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 
@@ -47,12 +54,15 @@ export const SignButton = ({
   if (preferredNetwork) {
     network = preferredNetwork;
   }
+  const { tz5AccountEnable } = useGetProtocolSettings(network);
+  const isTz5BroadcastDisabled = isTz5Address(signer.address.pkh) && !tz5AccountEnable;
 
   const {
     formState: { isValid: isOuterFormValid },
   } = useFormContext();
 
-  const isButtonDisabled = isDisabled || !isPasswordValid || !isOuterFormValid;
+  const isButtonDisabled =
+    isDisabled || isTz5BroadcastDisabled || !isPasswordValid || !isOuterFormValid;
 
   const getSecretKey = useGetSecretKey();
   const toast = useCustomToast();
@@ -109,6 +119,20 @@ export const SignButton = ({
           <FormProvider {...form}>
             <VStack alignItems="start" spacing="30px">
               <Divider />
+              {isTz5BroadcastDisabled && (
+                <Alert
+                  width="full"
+                  borderRadius="8px"
+                  data-testid="tz5-disabled-notice"
+                  role="alert"
+                  status="warning"
+                >
+                  <AlertDescription fontSize="sm">
+                    Post-quantum (tz5) accounts are not enabled on {network.name} yet. Switch to a
+                    testnet with tz5 enabled to broadcast operations.
+                  </AlertDescription>
+                </Alert>
+              )}
               <FormControl isInvalid={!!errors.password}>
                 <FormLabel>Password</FormLabel>
                 <Input
