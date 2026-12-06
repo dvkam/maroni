@@ -1,9 +1,4 @@
 import {
-  BeaconMessageType,
-  type SignPayloadRequestOutput,
-  type SignPayloadResponseInput,
-} from "@airgap/beacon-wallet";
-import {
   Box,
   Flex,
   Heading,
@@ -16,6 +11,11 @@ import {
   Text,
   useToast,
 } from "@chakra-ui/react";
+import {
+  BeaconMessageType,
+  type SignPayloadRequestOutput,
+  type SignPayloadResponseInput,
+} from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import { decodeBeaconPayload } from "@umami/core";

@@ -23,7 +23,7 @@ export const usePollMultisigs = () => {
     queryKey: ["multisigs", network, addresses, refetchTrigger],
     queryFn: () => getRelevantMultisigContracts(new Set(addresses), network),
     retry: false, // retries are handled by the underlying functions
-    refetchInterval: BLOCK_TIME,
+    refetchInterval: query => (query.state.data?.length === 0 ? 3 * BLOCK_TIME : BLOCK_TIME),
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
   });

@@ -1,4 +1,4 @@
-import { SigningType } from "@airgap/beacon-wallet";
+import { SigningType } from "@ecadlabs/beacon-wallet";
 
 import { decodeBeaconPayload, getSigningTypeFromPayload } from "./decodeBeaconPayload";
 
@@ -80,10 +80,10 @@ describe("decodeBeaconPayload", () => {
     });
   });
 
-  it("can parse a message without a body", () => {
-    const invalidPayload = "0501000000";
-    expect(decodeBeaconPayload(invalidPayload, SigningType.RAW)).toEqual({
-      result: '{"branch":"JJhMAmr4o7mqnC","contents":[]}',
+  it("falls back to raw bytes when the operation branch is truncated", () => {
+    const truncatedPayload = "0501000000";
+    expect(decodeBeaconPayload(truncatedPayload, SigningType.RAW)).toEqual({
+      result: "\x05\x01\x00\x00\x00",
     });
   });
 

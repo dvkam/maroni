@@ -1,4 +1,8 @@
-import { BeaconMessageType, NetworkType, type OperationRequestOutput } from "@airgap/beacon-wallet";
+import {
+  BeaconMessageType,
+  NetworkType,
+  type OperationRequestOutput,
+} from "@ecadlabs/beacon-wallet";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import { executeOperations, mockImplicitAccount, mockTezOperation } from "@umami/core";
 import { WalletClient, makeStore, networksActions, useGetSecretKey } from "@umami/state";
@@ -32,6 +36,9 @@ jest.mock("@umami/state", () => ({
   useGetSecretKey: jest.fn(),
 }));
 
+// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+const legacyGhostnet = NetworkType.GHOSTNET;
+
 describe("<TezSignPage />", () => {
   it("uses correct network", async () => {
     const store = makeStore();
@@ -40,7 +47,7 @@ describe("<TezSignPage />", () => {
     const message = {
       id: "messageid",
       type: BeaconMessageType.OperationRequest,
-      network: { type: NetworkType.GHOSTNET },
+      network: { type: legacyGhostnet },
       appMetadata: {},
     } as OperationRequestOutput;
     const operation = {

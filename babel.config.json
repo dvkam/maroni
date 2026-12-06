@@ -4,5 +4,10 @@
     "@babel/preset-typescript",
     ["@babel/preset-react", { "runtime": "automatic" }]
   ],
-  "ignore": ["apps/mobile/*"]
+  "ignore": ["apps/mobile/*"],
+  "env": {
+    "test": {
+      "presets": [["@babel/preset-env", { "targets": { "node": "current" } }]]
+    }
+  }
 }

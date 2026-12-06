@@ -42,7 +42,6 @@ jest.mock("./env", () => ({ IS_DEV: false }));
 
 Object.defineProperties(global, {
   scrollTo: { value: jest.fn(), writable: true },
-  fetch: { value: jest.fn(), writable: true },
 });
 
 beforeEach(() => {
