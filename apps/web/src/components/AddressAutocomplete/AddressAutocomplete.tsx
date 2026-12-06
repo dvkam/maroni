@@ -193,11 +193,13 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
   );
 };
 
-const CrossButton = (props: IconProps) => (
+const CrossButton = ({ onClick, ...props }: IconProps) => (
   <Icon
     as={XMarkIcon}
     cursor="pointer"
     data-testid="clear-input-button"
+    data-umami-control={onClick ? "Clear address input" : undefined}
+    onClick={onClick}
     {...props}
     width="24px"
     height="auto"
