@@ -112,36 +112,45 @@ function nodeSelectorFromFile(file) {
   return typeof manifest === "object" ? manifest?.volta?.node ?? manifest?.engines?.node : contents;
 }
 
+const compareVersions = ([a, b, c], [x, y, z]) => a - x || b - y || c - z;
+
+function versionRange(selector) {
+  const interval = /^>=\s*(\d+(?:\.\d+){0,2})(?:\s+<\s*(\d+(?:\.\d+){0,2}))?$/.exec(selector);
+  if (interval) {
+    const tuple = value => [...value.split(".").map(Number), 0, 0].slice(0, 3);
+    const minimum = tuple(interval[1]);
+    const upper = interval[2] && tuple(interval[2]);
+    if (!upper || compareVersions(minimum, upper) < 0) return { minimum, upper };
+    return undefined;
+  }
+  const fixed = /^v?(\d+)(?:\.(?:(\d+)(?:\.(?:(\d+)|x))?|x))?$/i.exec(selector);
+  if (!fixed) return undefined;
+  const [, majorText, minorText, patchText] = fixed;
+  const minimum = [majorText, minorText ?? "0", patchText ?? "0"].map(Number);
+  const [major, minor, patch] = minimum;
+  const upper = patchText !== undefined
+    ? [major, minor, patch + 1]
+    : minorText !== undefined
+      ? [major, minor + 1, 0]
+      : [major + 1, 0, 0];
+  return { minimum, upper };
+}
+
+const containsRange = (outer, inner) =>
+  inner &&
+  compareVersions(inner.minimum, outer.minimum) >= 0 &&
+  (!outer.upper || (inner.upper && compareVersions(inner.upper, outer.upper) <= 0));
+
 function checkToolVersions() {
   const { engines, packageManager } = json("package.json");
   const [, pnpm] = /^pnpm@(\d+\.\d+\.\d+)(?:\+\S+)?$/.exec(packageManager) ?? [];
   assert(pnpm, "Expected packageManager to pin an exact pnpm version");
-  const version = /^>=\s*(\d+)(?:\.(\d+)\.(\d+))?(?:\s+<\s*(\d+)(?:\.0\.0)?)?$/;
-  const parse = (engine, name) => {
-    const [, major, minor = "0", patch = "0", upper] = version.exec(engine) ?? [];
-    assert(major, `Unsupported ${name} engine range: ${engine}`);
-    return [Number(major), Number(minor), Number(patch), upper && Number(upper)];
-  };
-  const supports = ([major, minor, patch, upper], [actualMajor, actualMinor = 0, actualPatch = 0]) =>
-    (!upper || actualMajor < upper) &&
-    (actualMajor > major ||
-      (actualMajor === major &&
-        (actualMinor > minor || (actualMinor === minor && actualPatch >= patch))));
-  const nodeRange = parse(engines.node, "Node");
-  const lowestNode = selector => {
-    const fixed = /^v?(\d+)(?:\.(?:(\d+)(?:\.(\d+|x))?|x))?$/i.exec(selector);
-    if (fixed) {
-      const [, major, minor = "0", patch = "0"] = fixed;
-      return [Number(major), Number(minor), Number(patch.toLowerCase() === "x" ? 0 : patch)];
-    }
-    if (version.test(selector)) {
-      const [major, minor, patch, upper] = parse(selector, "Node");
-      if (upper === undefined || major < upper) return [major, minor, patch];
-    }
-    return undefined;
-  };
+  const nodeRange = versionRange(engines.node);
+  const pnpmRange = versionRange(engines.pnpm);
+  assert(nodeRange, `Unsupported Node engine range: ${engines.node}`);
+  assert(pnpmRange, `Unsupported pnpm engine range: ${engines.pnpm}`);
   assert(
-    supports(parse(engines.pnpm, "pnpm"), pnpm.split(".").map(Number)),
+    containsRange(pnpmRange, versionRange(pnpm)),
     "packageManager does not satisfy engines.pnpm"
   );
   for (const dir of ["apps", "packages"]) {
@@ -173,9 +182,10 @@ function checkToolVersions() {
         };
         const versionFile = input("node-version-file");
         const selector = input("node-version") || (versionFile && nodeSelectorFromFile(versionFile));
-        const minimum = selector && lowestNode(selector);
+        const matches = selector?.split("||")
+          .every(part => containsRange(nodeRange, versionRange(part.trim())));
         assert(
-          minimum && supports(nodeRange, minimum),
+          matches,
           `${file}: setup-node must select a version supported by engines.node`
         );
       }
