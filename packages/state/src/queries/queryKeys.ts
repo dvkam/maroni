@@ -32,8 +32,8 @@ export const queryKeys = {
   unstakeRequests: (network: Pick<Network, "name">) => ["unstakeRequests", network.name] as const,
   tokens: (network: Pick<Network, "name">) => ["tokens", network.name] as const,
   tokenTransfers: (network: Pick<Network, "name">) => ["tokenTransfers", network.name] as const,
-  operations: (network: Pick<Network, "name">, addresses: RawPkh[]) =>
-    ["operations", network.name, addresses] as const,
+  operations: (network: Pick<Network, "name" | "tzktApiUrl">, addresses: RawPkh[]) =>
+    ["operations", network.name, network.tzktApiUrl, addresses] as const,
   pollingStatus: () => ["pollingStatus"] as const,
   refetchTrigger: () => ["refetchTrigger"] as const,
 } as const;

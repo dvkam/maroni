@@ -40,6 +40,18 @@ describe("queryKeys", () => {
     expect(isPollingQueryKey(queryKeys.operations(MAINNET, []))).toBe(false);
     expect(isPollingQueryKey([])).toBe(false);
   });
+
+  it("scopes operations query key by tzktApiUrl so network indexer edits reset pagination", () => {
+    const first = queryKeys.operations(
+      { name: "custom", tzktApiUrl: "https://api-a.tzkt.io" },
+      ["tz1abc"]
+    );
+    const second = queryKeys.operations(
+      { name: "custom", tzktApiUrl: "https://api-b.tzkt.io" },
+      ["tz1abc"]
+    );
+    expect(first).not.toEqual(second);
+  });
 });
 
 describe("query transforms", () => {
