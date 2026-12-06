@@ -231,6 +231,7 @@ export const getLatestBlock = async (network: Network): Promise<RawTzktBlock> =>
     const [block] = await blocksGet(
       {
         limit: 1,
+        select: { fields: ["level,cycle"] },
         sort: { desc: "id" },
       },
       {
