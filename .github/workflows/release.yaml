@@ -107,11 +107,11 @@ jobs:
           echo "%_gpg_name ${{ secrets.GPG_KEY_ID }}" > ~/.rpmmacros
           rpm --addsign ./dist/*.rpm
 
-      - name: Upload deb and rpm files
+      - name: Upload deb, rpm, and auto-updater metadata files
         working-directory: apps/desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload ${{  github.ref_name }} ./dist/*.deb ./dist/*.rpm
+        run: gh release upload ${{ github.ref_name }} ./dist/*.deb ./dist/*.rpm ./dist/latest-linux.yml --clobber
 
   create-release-mac:
     runs-on: macos-latest

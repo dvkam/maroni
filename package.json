@@ -4,7 +4,7 @@
   "homepage": "https://umamiwallet.com",
   "license": "MIT",
   "author": "Trilitech <umami-admin@trili.tech>",
-  "repository": "https://github.com/trilitech/umami-v2",
+  "repository": "https://github.com/dvkam/umami-v2",
   "scripts": {
     "build": "turbo build",
     "build:watch": "turbo watch build:quick --filter=./packages/\\*",

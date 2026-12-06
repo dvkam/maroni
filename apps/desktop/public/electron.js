@@ -338,8 +338,14 @@ function start() {
   }
 
   // Check for app updates, download and notify UI if update is available to be installed.
+  autoUpdater.logger = log;
+  autoUpdater.on("error", () => {
+    // Already logged by autoUpdater.logger; listener prevents unhandled EventEmitter error events.
+  });
   try {
-    autoUpdater.checkForUpdatesAndNotify();
+    Promise.resolve(autoUpdater.checkForUpdatesAndNotify()).catch(() => {
+      // Already logged by autoUpdater.logger; prevents unhandled promise rejections.
+    });
   } catch (e) {
     log.error(e);
   }
@@ -403,8 +409,10 @@ function start() {
   // Send event to UI when app update is ready to be installed.
   // If the update installation won't be triggered by the user, it will be applied the next time the app starts.
   autoUpdater.on("update-downloaded", event => {
-    log.info(`Umami update ${event.version} downloaded and ready to be installed`, url);
-    return mainWindow.webContents.send("app-update-downloaded");
+    log.info(`Umami update ${event.version} downloaded and ready to be installed`);
+    if (mainWindow) {
+      mainWindow.webContents.send("app-update-downloaded");
+    }
   });
 
   // Listen to install-app-update event from UI, start update on getting the event.
