@@ -15,9 +15,41 @@ import {
   TZEL_MIN_PROTOCOL_FEE_MUTEZ,
   TZEL_TESTNET_DISCLAIMER,
 } from "../constants";
+import { bytesToHex } from "../crypto";
 import { TzelProverClient } from "../proverClient";
 import { type TzelOperationKind } from "../types";
 import { TzelVaultController } from "../vaultController";
+
+const DEFAULT_SEED_STORAGE_KEY = "maroni:tzel:shadownet:seed:v1";
+
+const hexToBytes = (hex: string): Uint8Array | null => {
+  if (!/^[0-9a-f]{64}$/i.test(hex)) {
+    return null;
+  }
+  const bytes = new Uint8Array(32);
+  for (let i = 0; i < 32; i += 1) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+};
+
+const loadOrCreatePersistedSeed = (storageKey: string): Uint8Array => {
+  try {
+    const existing = globalThis.localStorage?.getItem(storageKey);
+    const parsed = existing ? hexToBytes(existing) : null;
+    if (parsed) {
+      return parsed;
+    }
+    const fresh = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(fresh);
+    globalThis.localStorage?.setItem(storageKey, bytesToHex(fresh));
+    return fresh;
+  } catch {
+    const fallback = new Uint8Array(32);
+    globalThis.crypto.getRandomValues(fallback);
+    return fallback;
+  }
+};
 
 export type TzelVaultCardProps = {
   networkName: string;
@@ -25,6 +57,7 @@ export type TzelVaultCardProps = {
   detectionServiceUrl?: string;
   controller?: TzelVaultController;
   allowSimulatedFallback?: boolean;
+  seedStorageKey?: string;
 };
 
 const MUTEZ_PER_TEZ = 1_000_000n;
@@ -54,6 +87,7 @@ export const TzelVaultCard = ({
   detectionServiceUrl = DEFAULT_TZEL_DETECTION_URL,
   controller: externalController,
   allowSimulatedFallback = false,
+  seedStorageKey = DEFAULT_SEED_STORAGE_KEY,
 }: TzelVaultCardProps) => {
   const idPrefix = useId();
   const [activeTab, setActiveTab] = useState<TzelOperationKind>("shield");
@@ -96,9 +130,12 @@ export const TzelVaultCard = ({
 
   useEffect(() => {
     if (networkName.toLowerCase() === TZEL_ALLOWED_NETWORK && !snapshot.initialized) {
-      void controller.initialize();
+      const persistedSeed = externalController
+        ? undefined
+        : loadOrCreatePersistedSeed(seedStorageKey);
+      void controller.initialize(persistedSeed);
     }
-  }, [controller, networkName, snapshot.initialized]);
+  }, [controller, externalController, networkName, seedStorageKey, snapshot.initialized]);
 
   useEffect(() => {
     if (!externalController) {
