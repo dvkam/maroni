@@ -109,7 +109,9 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
       ),
   });
 
-  handleError(error);
+  useEffect(() => {
+    handleError(error);
+  }, [handleError, error]);
 
   useEffect(() => {
     if (!isEnabled) {
