@@ -94,6 +94,8 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     retryDelay: retryCount => retryCount * 2000,
     staleTime: BLOCK_TIME,
     gcTime: OPERATIONS_GC_TIME_MS,
+    refetchOnMount: false,
+    refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     // next page here means the older operations
     // whilst previous page means the newer operations
@@ -136,12 +138,18 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
       return;
     }
 
+    const queryState = queryClient.getQueryState(queryKeys.operations(network, addresses));
+    if (queryState?.data !== undefined && Date.now() - queryState.dataUpdatedAt >= BLOCK_TIME) {
+      void fetchPreviousPage();
+    }
+
     const interval = setInterval(() => {
       void fetchPreviousPage();
     }, BLOCK_TIME);
 
     return () => clearInterval(interval);
-  }, [fetchPreviousPage, isEnabled]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchPreviousPage, isEnabled, network.name, addresses.join(",")]);
 
   useEffect(() => {
     if (prevRefetchTriggerRef.current === refetchTrigger) {

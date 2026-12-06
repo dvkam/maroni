@@ -77,15 +77,20 @@ const isConfirmedOperation = (entry: unknown): boolean => {
 
 const sanitizeQueryData = (queryKey: readonly unknown[], data: unknown): unknown => {
   if (queryKey[0] === "operations" && isInfiniteOperationsData(data)) {
-    const cappedPages = data.pages
-      .slice(0, MAX_PERSISTED_OPERATIONS_PAGES)
-      .map(page =>
-        Array.isArray(page) ? page.filter(isConfirmedOperation).map(stripSensitiveData) : page
-      );
-    const cappedParams = data.pageParams.slice(0, MAX_PERSISTED_OPERATIONS_PAGES);
+    const cleanedEntries = data.pages.map((page, index) => ({
+      page: Array.isArray(page) ? page.filter(isConfirmedOperation).map(stripSensitiveData) : page,
+      pageParam: data.pageParams[index],
+    }));
+    const nonEmptyEntries = cleanedEntries.filter(
+      entry => !Array.isArray(entry.page) || entry.page.length > 0
+    );
+    const keptEntries = (nonEmptyEntries.length > 0 ? nonEmptyEntries : cleanedEntries).slice(
+      0,
+      MAX_PERSISTED_OPERATIONS_PAGES
+    );
     return {
-      pages: cappedPages,
-      pageParams: cappedParams,
+      pages: keptEntries.map(entry => entry.page),
+      pageParams: keptEntries.map(entry => entry.pageParam),
     };
   }
 
