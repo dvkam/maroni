@@ -11,7 +11,7 @@ export const ClickableCard = ({
   ...props
 }: PropsWithChildren<
   {
-    onClick?: () => void;
+    onClick?: (() => void) | undefined;
     isSelected: boolean;
   } & CardProps
 >) => (
@@ -24,7 +24,7 @@ export const ClickableCard = ({
     borderColor={isSelected ? ` ${colors.orangeL}` : "transparent"}
     borderRadius="lg"
     _hover={{ border: `1px solid ${colors.gray[500]}`, bg: colors.gray[800] }}
-    cursor={onClick ? "pointer" : undefined}
+    {...(onClick ? { cursor: "pointer" } : {})}
     backgroundColor={colors.gray[900]}
     data-umami-control={onClick ? "Open card" : undefined}
     onClick={onClick}

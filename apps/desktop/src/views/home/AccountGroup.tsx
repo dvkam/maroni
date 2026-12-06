@@ -75,7 +75,16 @@ export const AccountGroup = ({
         </Heading>
 
         {!isMultisig && (
-          <AccountGroupPopover onCreate={isMnemonic ? onDerive : undefined} onRemove={onRemove} />
+          <AccountGroupPopover
+            {...(isMnemonic
+              ? {
+                  onCreate: () => {
+                    void onDerive();
+                  },
+                }
+              : {})}
+            onRemove={onRemove}
+          />
         )}
       </Center>
 

@@ -12,7 +12,7 @@ export const createWalletKit = async () => {
   });
 
   walletKit = await WalletKit.init({
-    core,
+    core: core as unknown as Parameters<typeof WalletKit.init>[0]["core"],
     metadata: {
       name: "Umami Wallet",
       description: "Umami Wallet with WalletConnect",

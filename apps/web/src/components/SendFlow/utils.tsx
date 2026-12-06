@@ -74,9 +74,9 @@ export type SignRequestId =
 export type SignHeaderProps = {
   network: Network;
   appName: string;
-  appIcon?: string;
-  isScam?: boolean;
-  validationStatus?: "VALID" | "INVALID" | "UNKNOWN";
+  appIcon?: string | undefined;
+  isScam?: boolean | undefined;
+  validationStatus?: "VALID" | "INVALID" | "UNKNOWN" | undefined;
   requestId: SignRequestId;
 };
 
@@ -88,10 +88,10 @@ export type SdkSignPageProps = {
 export type SignPayloadProps = {
   requestId: SignRequestId;
   appName: string;
-  appIcon?: string;
+  appIcon?: string | undefined;
   payload: string;
-  isScam?: boolean;
-  validationStatus?: "VALID" | "INVALID" | "UNKNOWN";
+  isScam?: boolean | undefined;
+  validationStatus?: "VALID" | "INVALID" | "UNKNOWN" | undefined;
   signer: ImplicitAccount;
   signingType: SigningType;
 };

@@ -17,10 +17,10 @@ export const IconButtonWithText = memo(({ icon, label, ...props }: IconButtonWit
     <Flex alignItems="center" justifyContent="space-between" flexDirection="column" gap="6px">
       <IconButton
         borderRadius="full"
-        aria-label={label}
         icon=<Icon as={icon} width="24px" height="24px" />
         size="lg"
         {...props}
+        aria-label={props["aria-label"] ?? label}
       />
       <Heading color={props.isDisabled ? color("300") : color("900")} size="sm">
         {label}

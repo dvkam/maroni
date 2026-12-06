@@ -18,7 +18,11 @@ const TestComponent = ({
   return (
     <FormProvider {...form}>
       <form>
-        <RadioButtons inputName="value" onSelect={onSelect} options={options} />
+        <RadioButtons
+          inputName="value"
+          {...(onSelect !== undefined ? { onSelect } : {})}
+          options={options}
+        />
         <Box data-testid="current-value">{form.watch("value")}</Box>
       </form>
     </FormProvider>

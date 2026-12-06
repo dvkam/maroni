@@ -13,24 +13,24 @@ export type TokenId = string;
 export type FA12Token = {
   type: "fa1.2";
   contract: string;
-  contractAlias?: string;
+  contractAlias?: string | undefined;
   tokenId: "0"; // TzKT uses "0" as the tokenId for FA1.2 tokens
-  metadata?: RawTzktTokenMetadata;
+  metadata?: RawTzktTokenMetadata | undefined;
 };
 
 export type FA2Token = {
   type: "fa2";
   contract: string;
-  contractAlias?: string;
+  contractAlias?: string | undefined;
   tokenId: string;
-  metadata?: RawTzktTokenMetadata;
+  metadata?: RawTzktTokenMetadata | undefined;
 };
 
 export type NFT = {
   id: number; // TODO: replace with contract + tokenId
   type: "nft";
   contract: string;
-  contractAlias?: string;
+  contractAlias?: string | undefined;
   tokenId: string;
   metadata: RawTzktTokenMetadata;
   displayUri: string;

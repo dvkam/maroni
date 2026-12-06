@@ -157,12 +157,15 @@ export const toLambda = (operation: Operation): MichelsonV1Expression[] => {
       // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
       switch (operation.recipient.type) {
         case "implicit":
-          return MANAGER_LAMBDA.transferImplicit(operation.recipient.pkh, Number(operation.amount));
+          return MANAGER_LAMBDA.transferImplicit(
+            operation.recipient.pkh,
+            Number(operation.amount)
+          ) as MichelsonV1Expression[];
         case "contract":
           return MANAGER_LAMBDA.transferToContract(
             operation.recipient.pkh,
             Number(operation.amount)
-          );
+          ) as MichelsonV1Expression[];
         default:
           throw new CustomError(`${operation.recipient.type} is not supported yet`);
       }
@@ -181,9 +184,9 @@ export const toLambda = (operation: Operation): MichelsonV1Expression[] => {
       );
     }
     case "delegation":
-      return MANAGER_LAMBDA.setDelegate(operation.recipient.pkh);
+      return MANAGER_LAMBDA.setDelegate(operation.recipient.pkh) as MichelsonV1Expression[];
     case "undelegation":
-      return MANAGER_LAMBDA.removeDelegate();
+      return MANAGER_LAMBDA.removeDelegate() as MichelsonV1Expression[];
     case "contract_origination":
     case "contract_call":
     case "stake":

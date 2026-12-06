@@ -81,7 +81,7 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
                 borderRadius="4px"
                 objectFit="cover"
                 fallback=<CodeSandboxIcon width="36px" height="36px" />
-                src={opts.appIcon}
+                {...(opts.appIcon !== undefined ? { src: opts.appIcon } : {})}
               />
             </AspectRatio>
             <Heading data-testid="app-name" size="sm">

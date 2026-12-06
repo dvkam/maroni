@@ -34,7 +34,7 @@ export class BeaconError extends CustomError {
 
 export class WalletConnectError extends CustomError {
   code: WcErrorCode;
-  context?: string | number;
+  context?: string | number | undefined;
   constructor(
     message: string,
     code: WcErrorCode,
@@ -223,10 +223,11 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
 
 export const getWcErrorResponse = (error: unknown): ErrorResponse => {
   const context = getErrorContext(error);
+  const data = context.technicalDetails as string | undefined;
   const response: ErrorResponse = {
     code: context.code,
     message: context.description,
-    data: context.technicalDetails as string | undefined,
+    ...(data !== undefined ? { data } : {}),
   };
   return response;
 };

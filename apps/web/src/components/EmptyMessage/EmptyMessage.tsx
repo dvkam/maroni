@@ -6,7 +6,7 @@ export type EmptyMessageProps = {
   title: string;
   subtitle?: string;
   cta?: string;
-  ctaUrl?: string;
+  ctaUrl?: string | undefined;
   onClick?: () => void;
 } & FlexProps;
 

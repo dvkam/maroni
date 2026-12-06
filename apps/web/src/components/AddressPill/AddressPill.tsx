@@ -104,7 +104,7 @@ export const AddressPill = memo(
                 color={textColor}
                 fontWeight="400"
                 addressKind={addressKind}
-                alias={addressAlias}
+                {...(addressAlias !== undefined ? { alias: addressAlias } : {})}
                 data-testid="address-pill-text"
                 showPkh={!showIcons}
                 size="sm"

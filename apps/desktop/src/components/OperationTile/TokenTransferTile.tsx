@@ -59,7 +59,10 @@ export const TokenTransferTile = ({
       data-testid="nft-tooltip"
       label={
         <AspectRatio width="170px" height="170px" ratio={1}>
-          <Image src={getIPFSurl(thumbnailUri(token))} />
+          {(() => {
+            const src = getIPFSurl(thumbnailUri(token));
+            return <Image {...(src !== undefined ? { src } : {})} />;
+          })()}
         </AspectRatio>
       }
       openDelay={300}

@@ -103,7 +103,7 @@ export const useRestoreRevealedMnemonicAccounts = () => {
     const pubKeyPairs = await restoreRevealedPublicKeyPairs({
       mnemonic,
       derivationPathTemplate,
-      derivationPath,
+      ...(derivationPath !== undefined ? { derivationPath } : {}),
       curve,
       network,
     });

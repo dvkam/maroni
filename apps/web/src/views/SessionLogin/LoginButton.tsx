@@ -19,7 +19,7 @@ export const LoginButton = ({ idp, prefix, onSubmit, isLoading }: LoginButtonPro
     border="none"
     borderRadius="100px"
     data-testid="social-login-button"
-    isLoading={isLoading}
+    isLoading={Boolean(isLoading)}
     onClick={onSubmit}
   >
     <Box position="absolute" top="50%" left="12px" transform="translateY(-50%)">

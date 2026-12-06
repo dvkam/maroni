@@ -121,7 +121,7 @@ export const SignButton = ({
               <Button
                 width="full"
                 isDisabled={isButtonDisabled}
-                isLoading={isLoading}
+                isLoading={Boolean(isLoading)}
                 onClick={handleSubmit(
                   signer.type === "mnemonic" ? onMnemonicSign : onSecretKeySign
                 )}
@@ -139,8 +139,8 @@ export const SignButton = ({
       return (
         <Button
           width="full"
-          isDisabled={isDisabled}
-          isLoading={isLoading}
+          isDisabled={Boolean(isDisabled)}
+          isLoading={Boolean(isLoading)}
           onClick={onSocialSign}
           size="lg"
           variant="primary"
@@ -152,8 +152,8 @@ export const SignButton = ({
       return (
         <Button
           width="full"
-          isDisabled={isDisabled}
-          isLoading={isLoading}
+          isDisabled={Boolean(isDisabled)}
+          isLoading={Boolean(isLoading)}
           onClick={onLedgerSign}
           size="lg"
           variant="primary"

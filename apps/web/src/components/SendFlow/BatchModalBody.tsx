@@ -19,9 +19,13 @@ export const BatchModalBody = ({
   transactionCount: number;
 }>) => {
   const color = useColor();
+  const modalSubTitle = subTitle(operation.signer);
   return (
     <>
-      <FormPageHeader subTitle={subTitle(operation.signer)} title={title} />
+      <FormPageHeader
+        {...(modalSubTitle !== undefined ? { subTitle: modalSubTitle } : {})}
+        title={title}
+      />
       <ModalBody>
         <FormLabel>From</FormLabel>
         <AddressTile address={operation.signer.address} />

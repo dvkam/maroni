@@ -18,7 +18,10 @@ export const SendNFTRecapTile = ({ nft }: { nft: NFT }) => {
         data-testid="nft-name"
       >
         <AspectRatio width="30px" height="30px" ratio={1}>
-          <Image fallbackSrc={fallbackUrl} src={url} />
+          <Image
+            {...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {})}
+            {...(url !== undefined ? { src: url } : {})}
+          />
         </AspectRatio>
         {nft.metadata.name && (
           <Heading marginLeft={4} size="sm">

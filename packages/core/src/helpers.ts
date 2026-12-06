@@ -60,7 +60,7 @@ export const operationToTaquitoOperation = (operation: Operation): ParamsWithKin
         kind: OpKind.DELEGATION,
         source: operation.sender.pkh,
         delegate: undefined,
-      };
+      } as unknown as ParamsWithKind;
     case "fa1.2":
       return {
         kind: OpKind.TRANSACTION,

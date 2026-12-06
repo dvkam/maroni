@@ -50,7 +50,7 @@ export const MasterPasswordModal = ({
       return (
         <LoginButton
           idp={(defaultAccount as SocialAccount).idp}
-          isLoading={isLoading}
+          isLoading={Boolean(isLoading)}
           onSubmit={handleSubmit}
           prefix="Confirm with"
         />
@@ -85,7 +85,7 @@ export const MasterPasswordModal = ({
           <ModalBody>{getPasswordField()}</ModalBody>
           {defaultAccount?.type !== "social" ? (
             <ModalFooter>
-              <Button width="full" isLoading={isLoading} type="submit" variant="primary">
+              <Button width="full" isLoading={Boolean(isLoading)} type="submit" variant="primary">
                 Submit
               </Button>
             </ModalFooter>

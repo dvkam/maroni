@@ -17,7 +17,7 @@ export const Header = ({
 
   return (
     <>
-      <SignPageHeader title={title}>
+      <SignPageHeader {...(title !== undefined ? { title } : {})}>
         <Flex alignItems="center" justifyContent="center" marginTop="10px">
           <Heading marginRight="4px" color={color("700")} size="sm">
             Network:
@@ -42,7 +42,7 @@ export const Header = ({
               borderRadius="4px"
               objectFit="cover"
               fallback=<CodeSandboxIcon width="36px" height="36px" />
-              src={headerProps.appIcon}
+              {...(headerProps.appIcon !== undefined ? { src: headerProps.appIcon } : {})}
             />
           </AspectRatio>
           <Heading data-testid="app-name" size="sm">

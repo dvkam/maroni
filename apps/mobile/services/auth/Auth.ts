@@ -37,13 +37,14 @@ export abstract class Auth {
       method: "private_key",
     })) as string;
 
+    const verifierId = userInfo?.verifierId || userInfo?.name;
     return {
       privateKey,
       userInfo: {
-        email: userInfo?.email,
-        name: userInfo?.name,
-        profileImage: userInfo?.profileImage,
-        verifierId: userInfo?.verifierId || userInfo?.name,
+        ...(userInfo?.email !== undefined ? { email: userInfo.email } : {}),
+        ...(userInfo?.name !== undefined ? { name: userInfo.name } : {}),
+        ...(userInfo?.profileImage !== undefined ? { profileImage: userInfo.profileImage } : {}),
+        ...(verifierId !== undefined ? { verifierId } : {}),
       },
     };
   }
@@ -75,9 +76,9 @@ export abstract class Auth {
     return {
       secretKey,
       id: userInfo.verifierId || userInfo.name || "",
-      name: userInfo.name,
-      email: userInfo.email,
-      imageUrl: userInfo.profileImage,
+      ...(userInfo.name !== undefined ? { name: userInfo.name } : {}),
+      ...(userInfo.email !== undefined ? { email: userInfo.email } : {}),
+      ...(userInfo.profileImage !== undefined ? { imageUrl: userInfo.profileImage } : {}),
     };
   }
 }

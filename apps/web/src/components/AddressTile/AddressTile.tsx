@@ -23,7 +23,7 @@ export const AddressTile = ({
   address,
   hideBalance = false,
   ...flexProps
-}: { address: Address; size?: "xs" | "sm"; hideBalance?: boolean } & FlexProps) => {
+}: { address: Address; size?: "xs" | "sm"; hideBalance?: boolean | undefined } & FlexProps) => {
   const addressKind = useAddressKind(address);
   const color = useColor();
 

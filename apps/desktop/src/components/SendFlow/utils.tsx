@@ -31,7 +31,7 @@ import { SuccessStep } from "./SuccessStep";
 // RequiredFields<A, "a"> === {a:number, b:string}
 type RequiredFields<T, K extends keyof T> = Omit<T, K> & Required<Pick<T, K>>;
 
-export type FormPageProps<T> = { sender?: Account; form?: T };
+export type FormPageProps<T> = { sender?: Account; form?: T | undefined };
 
 // FormPagePropsWithSender is the same as FormPageProps but with sender required,
 // Use this when we don't want to give the users options to select the sender

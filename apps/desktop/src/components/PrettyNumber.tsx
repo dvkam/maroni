@@ -11,7 +11,7 @@ export const PrettyNumber = ({
   ...props
 }: {
   number: string;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | undefined;
 } & FlexProps) => {
   const intSize = size === "md" ? "md" : "lg";
   const fractionSize = size === "md" ? "sm" : "md";

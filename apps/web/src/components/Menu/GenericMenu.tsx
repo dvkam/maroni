@@ -10,7 +10,7 @@ type GenericMenuProps = {
 };
 
 export const GenericMenu = ({ title, menuItems }: GenericMenuProps) => (
-  <DrawerContentWrapper title={title}>
+  <DrawerContentWrapper {...(title !== undefined ? { title } : {})}>
     <VStack
       gap={{ base: "18px", md: "24px" }}
       height="100%"

@@ -16,7 +16,7 @@ const MULTISIG_NAME = "Test Multisig Name";
 
 const fixture = (name?: string) => (
   <Modal isOpen={true} onClose={() => {}}>
-    <NameMultisigFormPage name={name} />
+    <NameMultisigFormPage {...(name !== undefined ? { name } : {})} />
   </Modal>
 );
 

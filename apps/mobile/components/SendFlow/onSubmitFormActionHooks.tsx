@@ -62,7 +62,7 @@ export const useOpenSignPageFormAction = <
 
     return showModal(
       <SignPage
-        data={signPageExtraData}
+        {...(signPageExtraData !== undefined ? { data: signPageExtraData } : {})}
         goBack={() => showModal(<FormPage {...defaultFormPageProps} form={formValues} />)}
         mode="single"
         operations={estimatedOperations}

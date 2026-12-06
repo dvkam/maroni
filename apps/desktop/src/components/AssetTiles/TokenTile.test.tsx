@@ -17,9 +17,11 @@ const fixture = (amount: string, token: FA12TokenBalance | FA2TokenBalance) => (
 describe("<TokenTile />", () => {
   describe("amount", () => {
     it("displays pretty token amount with 0 decimals", () => {
+      const metadata = { ...mockFAToken.metadata };
+      delete metadata.decimals;
       const token = {
         ...mockFAToken,
-        metadata: { ...mockFAToken.metadata, decimals: undefined },
+        metadata,
       };
       render(fixture("123456789", token));
       expect(screen.getByText("123,456,789")).toBeInTheDocument();
@@ -27,9 +29,11 @@ describe("<TokenTile />", () => {
     });
 
     it("displays pretty default token amount with no symbol", () => {
+      const metadata = { ...mockFAToken.metadata };
+      delete metadata.symbol;
       const token = {
         ...mockFAToken,
-        metadata: { ...mockFAToken.metadata, symbol: undefined },
+        metadata,
       };
       render(fixture("123456789", token));
       expect(screen.getByText("12,345")).toBeInTheDocument();

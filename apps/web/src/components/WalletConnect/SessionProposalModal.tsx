@@ -130,7 +130,10 @@ export const SessionProposalModal = ({
                 <Card marginLeft="8px">Beta version. Use with caution.</Card>
               </HStack>
             </VStack>
-            <VerifyInfobox isScam={isScam} validationStatus={validationStatus} />
+            <VerifyInfobox
+              {...(isScam !== undefined ? { isScam } : {})}
+              validationStatus={validationStatus}
+            />
             <Divider />
             <Box marginBottom="16px" fontSize="xl" fontWeight="semibold">
               Requested permissions
@@ -174,7 +177,7 @@ export const SessionProposalModal = ({
           </Button>
           <Button
             width="100%"
-            isDisabled={!isValid || isScam}
+            isDisabled={!isValid || Boolean(isScam)}
             isLoading={isLoading}
             loadingText="Approving..."
             onClick={onApprove}

@@ -33,7 +33,7 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
     handleSubmit,
   } = useForm<Network>({
     mode: "onBlur",
-    defaultValues: network,
+    ...(network !== undefined ? { defaultValues: network } : {}),
     resolver: zodResolver(getNetworkValidationScheme(availableNetworks, network)),
   });
 

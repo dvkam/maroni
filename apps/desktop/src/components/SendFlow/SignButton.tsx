@@ -29,7 +29,7 @@ export const SignButton = ({
   isLoading?: boolean;
   isDisabled?: boolean;
   text?: string; // TODO: after FillStep migration change to the header value from SignPage
-  network?: Network;
+  network?: Network | undefined;
 }) => {
   const form = useForm<{ password: string }>({ mode: "onBlur", defaultValues: { password: "" } });
   const {
@@ -108,7 +108,7 @@ export const SignButton = ({
               width="100%"
               marginTop="8px"
               isDisabled={isButtonDisabled}
-              isLoading={isLoading}
+              isLoading={Boolean(isLoading)}
               onClick={handleSubmit(signer.type === "mnemonic" ? onMnemonicSign : onSecretKeySign)}
               size="lg"
               type="submit"
@@ -122,8 +122,8 @@ export const SignButton = ({
       return (
         <Button
           width="100%"
-          isDisabled={isDisabled}
-          isLoading={isLoading}
+          isDisabled={Boolean(isDisabled)}
+          isLoading={Boolean(isLoading)}
           onClick={onSocialSign}
           size="lg"
         >
@@ -134,8 +134,8 @@ export const SignButton = ({
       return (
         <Button
           width="100%"
-          isDisabled={isDisabled}
-          isLoading={isLoading}
+          isDisabled={Boolean(isDisabled)}
+          isLoading={Boolean(isLoading)}
           onClick={onLedgerSign}
           size="lg"
         >

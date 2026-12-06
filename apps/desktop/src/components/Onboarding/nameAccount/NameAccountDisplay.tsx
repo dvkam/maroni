@@ -19,7 +19,11 @@ export const NameAccountDisplay = ({
     accountName: string;
   }>({ mode: "onChange" });
   return (
-    <ModalContentWrapper icon=<EditAccountIcon /> subtitle={subtitle} title={title}>
+    <ModalContentWrapper
+      icon=<EditAccountIcon />
+      {...(subtitle !== undefined ? { subtitle } : {})}
+      title={title}
+    >
       <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
         <FormControl>
           <FormLabel>Account name</FormLabel>

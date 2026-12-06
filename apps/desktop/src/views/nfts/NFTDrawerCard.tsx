@@ -47,7 +47,13 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
             {isVideo ? (
               <>
                 <Box position="absolute" zIndex={1} width="486px" height="486px">
-                  <ReactPlayer width="100%" height="100%" loop playing url={url} />
+                  <ReactPlayer
+                    width="100%"
+                    height="100%"
+                    loop
+                    playing
+                    {...(url !== undefined ? { url } : {})}
+                  />
                 </Box>
                 <Image
                   position="absolute"
@@ -59,7 +65,7 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
                   alt={name}
                   filter="blur(20px)"
                   // use the displayUri as the base for blurry effect
-                  src={fallbackUrl}
+                  {...(fallbackUrl !== undefined ? { src: fallbackUrl } : {})}
                 />
               </>
             ) : (
@@ -71,8 +77,8 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
                   height="486px"
                   objectFit="contain"
                   alt={name}
-                  fallbackSrc={fallbackUrl}
-                  src={url}
+                  {...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {})}
+                  {...(url !== undefined ? { src: url } : {})}
                 />
 
                 <Image
@@ -84,9 +90,9 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
                   objectFit="contain"
                   alt={name}
                   data-testid="nft-image"
-                  fallbackSrc={fallbackUrl}
+                  {...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {})}
                   filter="blur(20px)"
-                  src={url}
+                  {...(url !== undefined ? { src: url } : {})}
                 />
               </>
             )}

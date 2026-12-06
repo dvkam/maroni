@@ -8,7 +8,7 @@ import { render, screen, waitFor } from "../../mocks/testUtils";
 
 const fixture = (recipient?: RawPkh) => (
   <Modal isOpen={true} onClose={() => {}}>
-    <BuyTezForm recipient={recipient} />
+    <BuyTezForm {...(recipient !== undefined ? { recipient } : {})} />
   </Modal>
 );
 

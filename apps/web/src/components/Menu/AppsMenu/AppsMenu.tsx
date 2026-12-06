@@ -4,7 +4,6 @@ import { useAddPeer } from "@umami/state";
 import { GenericConnections } from "./GenericConnections";
 import hj from "../../../utils/hotjar";
 import { InfoMark } from "../../InfoMark";
-import { useOnWalletConnect } from "../../WalletConnect";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
 export const AppsMenu = ({

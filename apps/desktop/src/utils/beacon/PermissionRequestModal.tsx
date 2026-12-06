@@ -88,7 +88,10 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
           backgroundColor={colors.gray[800]}
         >
           <AspectRatio width="60px" marginRight="12px" ratio={1}>
-            <Image borderRadius="4px" src={request.appMetadata.icon} />
+            <Image
+              borderRadius="4px"
+              {...(request.appMetadata.icon !== undefined ? { src: request.appMetadata.icon } : {})}
+            />
           </AspectRatio>
           <Heading size="sm">{request.appMetadata.name}</Heading>
         </Flex>

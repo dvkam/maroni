@@ -76,7 +76,7 @@ export const UpsertContactModal: FC<{
     reset,
   } = useForm<Contact>({
     mode: "onBlur",
-    defaultValues: contact,
+    ...(contact !== undefined ? { defaultValues: contact } : {}),
   });
 
   const onSubmit = ({ name, pkh }: Contact) => {
@@ -124,7 +124,7 @@ export const UpsertContactModal: FC<{
               })}
               disabled={isEdit}
               placeholder="Enter contact's tz address"
-              variant={isEdit ? "filled" : undefined}
+              {...(isEdit ? { variant: "filled" } : {})}
             />
             {errors.pkh && (
               <FormErrorMessage data-testid="address-error">{errors.pkh.message}</FormErrorMessage>

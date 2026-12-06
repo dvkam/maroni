@@ -37,15 +37,22 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
             size="full"
           >
             {isVideo ? (
-              <ReactPlayer controls data-testid="nft-video" loop playing playsinline url={url} />
+              <ReactPlayer
+                controls
+                data-testid="nft-video"
+                loop
+                playing
+                playsinline
+                {...(url !== undefined ? { url } : {})}
+              />
             ) : (
               <Image
                 maxHeight={{ base: "366px", md: "446px" }}
                 borderRadius="6px"
                 objectFit="contain"
                 data-testid="nft-image"
-                fallbackSrc={fallbackUrl}
-                src={url}
+                {...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {})}
+                {...(url !== undefined ? { src: url } : {})}
               />
             )}
 

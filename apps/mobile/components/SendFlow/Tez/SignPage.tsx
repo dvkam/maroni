@@ -19,7 +19,7 @@ export const SignPage = (props: SignPageProps) => {
     <FormProvider {...form}>
       <Form>
         <ModalCloseButton />
-        <ModalBackButton goBack={props.goBack} />
+        <ModalBackButton {...(props.goBack !== undefined ? { goBack: props.goBack } : {})} />
         <YStack padding="$4" paddingTop="$10" gap="$4">
           <Text fontSize="$6" fontWeight="bold">
             Sign Transaction

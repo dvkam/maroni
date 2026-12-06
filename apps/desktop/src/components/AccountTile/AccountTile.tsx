@@ -195,7 +195,7 @@ export const AccountTile = ({ account }: { account: Account }) => {
               return (
                 <Link key={fullId(nft)} data-testid="nft-link" to={`/home/${pkh}/${fullId(nft)}`}>
                   <AspectRatio width="32px" height="32px" marginLeft={i > 0 ? "4px" : 0} ratio={1}>
-                    <Image borderRadius="4px" src={url} />
+                    <Image borderRadius="4px" {...(url !== undefined ? { src: url } : {})} />
                   </AspectRatio>
                 </Link>
               );
