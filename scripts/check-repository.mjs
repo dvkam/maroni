@@ -71,7 +71,9 @@ async function checkDesktopWindow() {
         ipcMain: { handle: noop, on: noop },
         protocol: { handle: noop, registerSchemesAsPrivileged: noop },
       },
-      "electron-updater": { autoUpdater: { checkForUpdatesAndNotify: noop, on: noop } },
+      "electron-updater": {
+        autoUpdater: { checkForUpdates: noop, checkForUpdatesAndNotify: noop, on: noop },
+      },
       "electron-log": { transports: { file: {} }, error: noop },
       fs: { existsSync: () => false },
       level: {},

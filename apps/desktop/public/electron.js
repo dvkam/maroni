@@ -343,9 +343,11 @@ function start() {
     // Already logged by autoUpdater.logger; listener prevents unhandled EventEmitter error events.
   });
   try {
-    Promise.resolve(autoUpdater.checkForUpdatesAndNotify()).catch(() => {
-      // Already logged by autoUpdater.logger; prevents unhandled promise rejections.
-    });
+    Promise.resolve(autoUpdater.checkForUpdates())
+      .then(result => result?.downloadPromise?.catch(() => {}))
+      .catch(() => {
+        // Already logged by autoUpdater.logger; prevents unhandled promise rejections.
+      });
   } catch (e) {
     log.error(e);
   }
