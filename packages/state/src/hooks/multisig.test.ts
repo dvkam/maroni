@@ -1,25 +1,29 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { multisigOperationFixture, multisigsFixture } from "@umami/multisig";
+import { MAINNET } from "@umami/tezos";
 
 import { useGetPendingMultisigOperations } from "./multisig";
-import { multisigsActions } from "../slices";
+import { makeQueryClient, setPendingOperationsData } from "../queries";
 import { type UmamiStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("useGetPendingMultisigOperations", () => {
   it("sorts operations by id", () => {
     const operation1 = multisigOperationFixture;
     const operation2 = { ...multisigOperationFixture, id: "2" };
-    addTestAccounts(store, multisigsFixture);
-    store.dispatch(multisigsActions.setPendingOperations([operation1, operation2]));
+    addTestAccounts(store, multisigsFixture, queryClient);
+    setPendingOperationsData(queryClient, MAINNET, [operation1, operation2]);
 
     const {
       result: { current: getMultisigOperations },
-    } = renderHook(() => useGetPendingMultisigOperations(), { store });
+    } = renderHook(() => useGetPendingMultisigOperations(), { store, queryClient });
 
     expect(getMultisigOperations(multisigsFixture[0]!)).toEqual([
       {

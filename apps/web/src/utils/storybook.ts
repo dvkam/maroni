@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   type ImplicitAccount,
   mockImplicitAccount,
@@ -5,7 +6,8 @@ import {
   rawAccountFixture,
 } from "@umami/core";
 import { type IDP } from "@umami/social-auth";
-import { type UmamiStore, addTestAccount, assetsActions } from "@umami/state";
+import { type UmamiStore, addTestAccount, setAccountStatesData } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 
 export const mockAccountTypes = [
   "mnemonic",
@@ -23,10 +25,12 @@ export const mockAccount = ({
   label,
   balance,
   store,
+  queryClient,
   accountType,
 }: {
   label: string;
   store: UmamiStore;
+  queryClient?: QueryClient;
   balance: number;
   accountType: MockAccountType;
 }): ImplicitAccount => {
@@ -41,15 +45,13 @@ export const mockAccount = ({
 
   addTestAccount(store, account);
 
-  if (balance > -1) {
-    store.dispatch(
-      assetsActions.updateAccountStates([
-        rawAccountFixture({
-          address: account.address.pkh,
-          balance,
-        }),
-      ])
-    );
+  if (balance > -1 && queryClient) {
+    setAccountStatesData(queryClient, MAINNET, [
+      rawAccountFixture({
+        address: account.address.pkh,
+        balance,
+      }),
+    ]);
   }
   return account;
 };

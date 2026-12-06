@@ -31,7 +31,7 @@
     "@tamagui/babel-plugin": "1.144.4",
     "@tamagui/config": "1.144.4",
     "@tamagui/lucide-icons": "1.144.4",
-    "@tanstack/react-query": "^5.62.11",
+    "@tanstack/react-query": "^5.108.6",
     "@taquito/utils": "25.2.0",
     "@umami/core": "workspace:^",
     "@umami/crypto": "workspace:^",

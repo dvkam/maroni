@@ -1,37 +1,38 @@
-import { makeStore } from "@umami/state";
-import { getProtocolSettings } from "@umami/tezos";
+import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
+import { MAINNET, getProtocolSettings } from "@umami/tezos";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollProtocolSettings } from "./usePollProtocolSettings";
 
-vi.mock("@umami/tezos");
+vi.mock("@umami/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+  getProtocolSettings: vi.fn(),
+}));
 
 describe("usePollProtocolSettings", () => {
   it("derives the unstake finalization delay from pre-Rio constants", async () => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     vi.mocked(getProtocolSettings).mockResolvedValue({
       max_slashing_period: 5,
       consensus_rights_delay: 123,
       adaptive_issuance_activation_vote_enable: false,
     } as unknown as Awaited<ReturnType<typeof getProtocolSettings>>);
 
-    renderHook(() => usePollProtocolSettings(), { store });
+    renderHook(() => usePollProtocolSettings(), { store, queryClient });
 
-    await waitFor(() => expect(getProtocolSettings).toHaveBeenCalled());
-    expect(store.getState().protocolSettings).toEqual({
-      mainnet: {
-        unstakeFinalizationDelay: 128,
-        consensusRightsDelay: 123,
-      },
-      shadownet: {
-        unstakeFinalizationDelay: 4,
-        consensusRightsDelay: 2,
-      },
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.protocolSettings(MAINNET))).toBeDefined()
+    );
+    expect(queryClient.getQueryData(queryKeys.protocolSettings(MAINNET))).toEqual({
+      unstakeFinalizationDelay: 128,
+      consensusRightsDelay: 123,
     });
   });
 
   it("uses the unstake_finalization_delay constant exposed since Rio (022)", async () => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     type ProtocolSettingsResponse = Awaited<ReturnType<typeof getProtocolSettings>>;
     vi.mocked(getProtocolSettings).mockResolvedValue({
       denunciation_period: 1,
@@ -40,18 +41,14 @@ describe("usePollProtocolSettings", () => {
       consensus_rights_delay: 2,
     } as unknown as ProtocolSettingsResponse);
 
-    renderHook(() => usePollProtocolSettings(), { store });
+    renderHook(() => usePollProtocolSettings(), { store, queryClient });
 
-    await waitFor(() => expect(getProtocolSettings).toHaveBeenCalled());
-    expect(store.getState().protocolSettings).toEqual({
-      mainnet: {
-        unstakeFinalizationDelay: 3,
-        consensusRightsDelay: 2,
-      },
-      shadownet: {
-        unstakeFinalizationDelay: 4,
-        consensusRightsDelay: 2,
-      },
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.protocolSettings(MAINNET))).toBeDefined()
+    );
+    expect(queryClient.getQueryData(queryKeys.protocolSettings(MAINNET))).toEqual({
+      unstakeFinalizationDelay: 3,
+      consensusRightsDelay: 2,
     });
   });
 });

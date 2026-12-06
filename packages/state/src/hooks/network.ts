@@ -1,7 +1,7 @@
 import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";
-import { assetsActions, networksActions } from "../slices";
+import { networksActions } from "../slices";
 
 export const useSelectedNetwork = () => useAppSelector(s => s.networks.current);
 
@@ -26,8 +26,9 @@ export const useFindNetwork = () => {
 };
 
 /**
- * Changes network
- * Also cleans accounts state (such as balance, staked balance, etc.)
+ * Changes network.
+ * Network-scoped server state in TanStack Query is keyed by network name,
+ * so switching networks automatically switches to the target network's cache.
  */
 export const useSelectNetwork = () => {
   const availableNetworks = useAvailableNetworks();
@@ -39,6 +40,5 @@ export const useSelectNetwork = () => {
       return;
     }
     dispatch(networksActions.setCurrent(network));
-    dispatch(assetsActions.cleanAccountStates());
   };
 };

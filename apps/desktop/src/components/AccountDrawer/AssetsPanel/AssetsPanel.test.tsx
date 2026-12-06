@@ -1,7 +1,15 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { estimate, mockImplicitAccount, mockMultisigAccount } from "@umami/core";
 import { multisigPendingOpsFixtures } from "@umami/multisig";
-import { type UmamiStore, makeStore, multisigsActions } from "@umami/state";
+import {
+  type UmamiStore,
+  makeQueryClient,
+  makeStore,
+  setMultisigsData,
+  setPendingOperationsData,
+} from "@umami/state";
 import { executeParams } from "@umami/test-utils";
+import { MAINNET } from "@umami/tezos";
 import { getCombinedOperations, getRelatedTokenTransfers } from "@umami/tzkt";
 
 import { AssetsPanel } from "./AssetsPanel";
@@ -19,9 +27,11 @@ vi.mock("@umami/tzkt", async () => ({
 }));
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<AssetsPanel />", () => {
@@ -31,7 +41,10 @@ describe("<AssetsPanel />", () => {
       vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
 
       const multisigAccount = mockMultisigAccount(0);
-      render(<AssetsPanel account={multisigAccount} nfts={[]} tokens={[]} />, { store });
+      render(<AssetsPanel account={multisigAccount} nfts={[]} tokens={[]} />, {
+        store,
+        queryClient,
+      });
       await screen.findByTestId("account-card-operations-tab");
 
       expect(screen.queryByTestId("account-card-pending-tab-panel")).not.toBeInTheDocument();
@@ -52,10 +65,10 @@ describe("<AssetsPanel />", () => {
         ...mockMultisigAccount(0),
         pendingOperationsBigmapId: 3,
       };
-      store.dispatch(multisigsActions.setMultisigs([multisig]));
-      store.dispatch(multisigsActions.setPendingOperations(multisigPendingOpsFixtures));
+      setMultisigsData(queryClient, MAINNET, [multisig]);
+      setPendingOperationsData(queryClient, MAINNET, multisigPendingOpsFixtures);
 
-      render(<AssetsPanel account={multisig} nfts={[]} tokens={[]} />, { store });
+      render(<AssetsPanel account={multisig} nfts={[]} tokens={[]} />, { store, queryClient });
       await screen.findByTestId("account-card-operations-tab");
 
       expect(screen.getByTestId("account-card-pending-tab-panel")).toBeInTheDocument();

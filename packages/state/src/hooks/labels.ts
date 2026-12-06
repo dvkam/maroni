@@ -1,5 +1,6 @@
 import { useAllContacts } from "./contacts";
 import { useAllAccounts } from "./getAccountData";
+import { useAppSelector } from "./useAppSelector";
 
 export const PROHIBITED_CHARACTERS = "/\\\"'<>:{}$#|`\t\r\n".split("");
 
@@ -46,7 +47,8 @@ export const useGetNextAvailableAccountLabels = () => {
 
 const useIsUniqueLabel = () => {
   const accountLabels = useAllAccounts().map(account => account.label);
+  const multisigLabels = useAppSelector(s => Object.values(s.multisigs.labelsMap));
   const contactNames = Object.values(useAllContacts()).map(contact => contact.name);
 
-  return (label: string) => ![...accountLabels, ...contactNames].includes(label);
+  return (label: string) => ![...accountLabels, ...multisigLabels, ...contactNames].includes(label);
 };

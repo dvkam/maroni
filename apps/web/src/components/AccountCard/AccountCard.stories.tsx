@@ -1,6 +1,7 @@
 import { Box } from "@chakra-ui/react";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
-import { accountsActions, assetsActions, makeStore } from "@umami/state";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { accountsActions, makeQueryClient, makeStore, setConversionRateData } from "@umami/state";
 import { Provider } from "react-redux";
 
 import { AccountCard } from "./AccountCard";
@@ -36,18 +37,21 @@ const meta: Meta<StoryProps> = {
   args: defaultArgs,
   render: ({ label, balance, accountType }) => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
 
-    const account = mockAccount({ label, balance, accountType, store });
+    const account = mockAccount({ label, balance, accountType, store, queryClient });
 
     store.dispatch(accountsActions.setCurrent(account.address.pkh));
-    store.dispatch(assetsActions.updateConversionRate(2.44));
+    setConversionRateData(queryClient, 2.44);
 
     return (
-      <Provider store={store}>
-        <Box width="100%" maxWidth={{ md: "600px" }}>
-          <AccountCard />
-        </Box>
-      </Provider>
+      <QueryClientProvider client={queryClient}>
+        <Provider store={store}>
+          <Box width="100%" maxWidth={{ md: "600px" }}>
+            <AccountCard />
+          </Box>
+        </Provider>
+      </QueryClientProvider>
     );
   },
 };

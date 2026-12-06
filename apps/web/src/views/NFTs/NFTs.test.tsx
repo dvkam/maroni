@@ -1,12 +1,14 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { mockImplicitAccount, mockNFTRaw } from "@umami/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
-  tokensActions,
+  mergeTokensData,
+  setTokenBalancesData,
 } from "@umami/state";
 import { MAINNET, mockContractAddress, mockImplicitAddress } from "@umami/tezos";
 
@@ -14,16 +16,18 @@ import { NFTs } from "./NFTs";
 import { act, render, screen, userEvent } from "../../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 const account = mockImplicitAccount(0);
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   addTestAccount(store, account);
   store.dispatch(accountsActions.setCurrent(account.address.pkh));
 });
 
 describe("<NFTs />", () => {
   it("renders an empty message if the account has no NFTs", () => {
-    render(<NFTs />, { store });
+    render(<NFTs />, { store, queryClient });
 
     const emptyMessage = screen.getByTestId("empty-state-message");
 
@@ -38,12 +42,14 @@ describe("<NFTs />", () => {
       mockNFTRaw(0, account.address.pkh, { balance: 1 }),
       mockNFTRaw(1, account.address.pkh, { balance: 5 }),
     ];
-    store.dispatch(assetsActions.updateTokenBalance(nftBalances));
-    store.dispatch(
-      tokensActions.addTokens({ network: MAINNET, tokens: nftBalances.map(b => b.token) })
+    setTokenBalancesData(queryClient, MAINNET, nftBalances);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nftBalances.map(b => b.token)
     );
 
-    render(<NFTs />, { store });
+    render(<NFTs />, { store, queryClient });
 
     expect(screen.getByTestId("total-count")).toHaveTextContent("6");
   });
@@ -54,12 +60,14 @@ describe("<NFTs />", () => {
       mockNFTRaw(1, account.address.pkh, { balance: 5 }),
       mockNFTRaw(2, mockImplicitAddress(2).pkh, { balance: 100 }),
     ];
-    store.dispatch(assetsActions.updateTokenBalance(nftBalances));
-    store.dispatch(
-      tokensActions.addTokens({ network: MAINNET, tokens: nftBalances.map(b => b.token) })
+    setTokenBalancesData(queryClient, MAINNET, nftBalances);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nftBalances.map(b => b.token)
     );
 
-    render(<NFTs />, { store });
+    render(<NFTs />, { store, queryClient });
 
     expect(screen.getAllByTestId("nft-card")).toHaveLength(2);
   });
@@ -75,21 +83,23 @@ describe("<NFTs />", () => {
     const nftBalances = [nft1, nft2];
 
     beforeEach(() => {
-      store.dispatch(assetsActions.updateTokenBalance(nftBalances));
-      store.dispatch(
-        tokensActions.addTokens({ network: MAINNET, tokens: nftBalances.map(b => b.token) })
+      setTokenBalancesData(queryClient, MAINNET, nftBalances);
+      mergeTokensData(
+        queryClient,
+        MAINNET,
+        nftBalances.map(b => b.token)
       );
     });
 
     it("displays all NFTs by default", () => {
-      render(<NFTs />, { store });
+      render(<NFTs />, { store, queryClient });
 
       expect(screen.getAllByTestId("nft-card")).toHaveLength(2);
     });
 
     it("renders only filtered NFTs", async () => {
       const user = userEvent.setup();
-      render(<NFTs />, { store });
+      render(<NFTs />, { store, queryClient });
 
       await act(() => user.click(screen.getByTestId("nft-filter-trigger")));
 

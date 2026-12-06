@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   type MnemonicAccount,
   mockAccountLabel,
@@ -12,6 +13,7 @@ import {
   WalletClient,
   accountsActions,
   addTestAccount,
+  makeQueryClient,
   makeStore,
 } from "@umami/state";
 import { formatPkh, mockImplicitAddress, mockPk } from "@umami/tezos";
@@ -25,9 +27,11 @@ const MOCK_FINGERPRINT1 = "mockFin1";
 const MOCK_FINGERPRINT2 = "mockFin2";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
 });
 
@@ -135,7 +139,7 @@ describe("<AccountsList />", () => {
 
   it("displays accounts by group (case mnemonic social and multisig)", () => {
     restore();
-    render(<AccountsList />, { store });
+    render(<AccountsList />, { store, queryClient });
     expect(screen.getAllByTestId("account-tile-container")).toHaveLength(7);
     expect(screen.getAllByTestId(/group-title/)).toHaveLength(4);
 
@@ -200,6 +204,6 @@ const restore = () => {
     label: GOOGLE_ACCOUNT_LABEL2,
   });
 
-  addTestAccount(store, mockMultisigWithOperations(0));
-  addTestAccount(store, mockMultisigWithOperations(1));
+  addTestAccount(store, mockMultisigWithOperations(0), queryClient);
+  addTestAccount(store, mockMultisigWithOperations(1), queryClient);
 };

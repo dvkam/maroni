@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   mockContractContact,
   mockImplicitContact,
@@ -11,10 +12,11 @@ import {
   type UmamiStore,
   addTestAccount,
   contactsActions,
+  makeQueryClient,
   makeStore,
-  multisigsActions,
   networksActions,
   renameAccount,
+  setMultisigsData,
 } from "@umami/state";
 import { mnemonic1 } from "@umami/test-utils";
 import { MAINNET } from "@umami/tezos";
@@ -121,12 +123,11 @@ describe("<NameAccount />", () => {
 
       it("among multisig accounts sets group label", async () => {
         const user = userEvent.setup();
-        store.dispatch(
-          multisigsActions.setMultisigs([mockMultisigAccount(0), mockMultisigAccount(1)])
-        );
+        const queryClient: QueryClient = makeQueryClient();
+        setMultisigsData(queryClient, MAINNET, [mockMultisigAccount(0), mockMultisigAccount(1)]);
         store.dispatch(renameAccount(mockMultisigAccount(0), labelBase));
         store.dispatch(renameAccount(mockMultisigAccount(1), `${labelBase} 3`));
-        render(fixture(account), { store });
+        render(fixture(account), { store, queryClient });
 
         if (label.withNameProvided) {
           await act(() => user.type(getNameInput(), labelBase));
@@ -183,12 +184,11 @@ describe("<NameAccount />", () => {
 
       it("among multisig accounts sets unique default label", async () => {
         const user = userEvent.setup();
-        store.dispatch(
-          multisigsActions.setMultisigs([mockMultisigAccount(0), mockMultisigAccount(1)])
-        );
+        const queryClient: QueryClient = makeQueryClient();
+        setMultisigsData(queryClient, MAINNET, [mockMultisigAccount(0), mockMultisigAccount(1)]);
         store.dispatch(renameAccount(mockMultisigAccount(0), labelBase));
         store.dispatch(renameAccount(mockMultisigAccount(1), `${labelBase} 3`));
-        render(fixture(account), { store });
+        render(fixture(account), { store, queryClient });
 
         if (label.withNameProvided) {
           await act(() => user.type(getNameInput(), labelBase));

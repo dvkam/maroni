@@ -1,33 +1,40 @@
 import { useQuery } from "@tanstack/react-query";
-import { assetsActions, useAllAccounts, useAppDispatch, useSelectedNetwork } from "@umami/state";
+import {
+  queryKeys,
+  transformUnstakeRequests,
+  useAllAccounts,
+  useSelectedNetwork,
+} from "@umami/state";
 import { BLOCK_TIME } from "@umami/tezos";
 import { getPendingUnstakeRequests } from "@umami/tzkt";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
-import { useRefetchTrigger } from "./useRefetchTrigger";
 
 export const usePollUnstakeRequests = () => {
-  const dispatch = useAppDispatch();
   const handleError = useReactQueryErrorHandler();
   const network = useSelectedNetwork();
-  const refetchTrigger = useRefetchTrigger();
   const addresses = useAllAccounts().map(account => account.address.pkh);
+  const addressesKey = addresses.join(",");
+  const prevAddressesKeyRef = useRef(addressesKey);
 
   const query = useQuery({
-    queryKey: ["unstakeRequests", dispatch, network, addresses, refetchTrigger],
-    queryFn: () => getPendingUnstakeRequests(network, addresses),
+    queryKey: queryKeys.unstakeRequests(network),
+    queryFn: async () =>
+      transformUnstakeRequests(await getPendingUnstakeRequests(network, addresses)),
     retry: false, // retries are handled by the underlying functions
     refetchInterval: BLOCK_TIME,
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
+    gcTime: Infinity,
   });
 
-  const unstakeRequests = query.data;
-
   useEffect(() => {
-    unstakeRequests && dispatch(assetsActions.updateUnstakeRequests(unstakeRequests));
-  }, [dispatch, unstakeRequests]);
+    if (prevAddressesKeyRef.current !== addressesKey) {
+      prevAddressesKeyRef.current = addressesKey;
+      void query.refetch();
+    }
+  }, [addressesKey, query]);
 
   useEffect(() => {
     handleError(query.error);

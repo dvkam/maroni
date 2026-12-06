@@ -1,11 +1,13 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { mockImplicitAccount, mockNFTToken } from "@umami/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
-  tokensActions,
+  mergeTokensData,
+  setTokenBalancesData,
 } from "@umami/state";
 import { MAINNET } from "@umami/tezos";
 
@@ -13,12 +15,14 @@ import { useNFTFilter } from "./useNFTFilter";
 import { act, renderHook } from "../../../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 const account = mockImplicitAccount(0);
 const address = account.address.pkh;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   addTestAccount(store, account);
   store.dispatch(accountsActions.setCurrent(address));
 });
@@ -30,16 +34,18 @@ describe("useNFTFilter", () => {
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
     ] as const;
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
     const {
       result: {
         current: { nfts: sortedNfts },
       },
-    } = renderHook(() => useNFTFilter(), { store });
+    } = renderHook(() => useNFTFilter(), { store, queryClient });
 
     expect(sortedNfts).toEqual([
       expect.objectContaining({ contract: nfts[0].token.contract.address }),
@@ -55,16 +61,18 @@ describe("useNFTFilter", () => {
       mockNFTToken(1, address, { lastLevel: 1 }),
     ] as const;
     nfts[1].token.contract.alias = "Contract NAME";
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
     const {
       result: {
         current: { options },
       },
-    } = renderHook(() => useNFTFilter(), { store });
+    } = renderHook(() => useNFTFilter(), { store, queryClient });
 
     expect(options).toEqual([
       ["Contract NAME", nfts[1].token.contract.address],
@@ -80,12 +88,14 @@ describe("useNFTFilter", () => {
     ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
-    store.dispatch(
-      tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
+    setTokenBalancesData(queryClient, MAINNET, [...nfts]);
+    mergeTokensData(
+      queryClient,
+      MAINNET,
+      nfts.map(nft => nft.token)
     );
 
-    const { result } = renderHook(() => useNFTFilter(), { store });
+    const { result } = renderHook(() => useNFTFilter(), { store, queryClient });
 
     expect(result.current.selected).toEqual([]);
 

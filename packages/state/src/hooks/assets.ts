@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   type Delegate,
   type FA12TokenBalance,
@@ -8,28 +9,81 @@ import {
 import { type RawPkh, mutezToTez } from "@umami/tezos";
 import { type TokenTransferOperation } from "@umami/tzkt";
 import { BigNumber } from "bignumber.js";
+import { useCallback } from "react";
 
+import { useSelectedNetwork } from "./network";
 import { useGetToken } from "./tokens";
-import { useAppSelector } from "./useAppSelector";
+import {
+  type AccountState,
+  type AccountStatesMap,
+  type AccountTokenBalancesMap,
+  type AccountUnstakeRequestsMap,
+  type BlockInfo,
+  DEFAULT_POLLING_STATUS,
+  type PollingStatus,
+  type TokenTransfersMap,
+  queryKeys,
+  refetchAllPolling,
+  useQueryCacheData,
+} from "../queries";
 
-const useGetAccountStates = () => useAppSelector(s => s.assets.accountStates);
+const EMPTY_ACCOUNT_STATES: AccountStatesMap = {};
+const EMPTY_TOKEN_BALANCES: AccountTokenBalancesMap = {};
+const EMPTY_UNSTAKE_REQUESTS: AccountUnstakeRequestsMap = {};
+const EMPTY_TOKEN_TRANSFERS: TokenTransfersMap = {};
+const EMPTY_BAKERS: Delegate[] = [];
+
+const useAccountStatesMap = (): AccountStatesMap => {
+  const network = useSelectedNetwork();
+  const data = useQueryCacheData<AccountStatesMap>(queryKeys.accountStates(network));
+  return data ?? EMPTY_ACCOUNT_STATES;
+};
+
+const useTokenBalancesMap = (): AccountTokenBalancesMap => {
+  const network = useSelectedNetwork();
+  const data = useQueryCacheData<AccountTokenBalancesMap>(queryKeys.tokenBalances(network));
+  return data ?? EMPTY_TOKEN_BALANCES;
+};
+
+export const useUnstakeRequestsMap = (): AccountUnstakeRequestsMap => {
+  const network = useSelectedNetwork();
+  const data = useQueryCacheData<AccountUnstakeRequestsMap>(queryKeys.unstakeRequests(network));
+  return data ?? EMPTY_UNSTAKE_REQUESTS;
+};
 
 export const useGetAccountState = () => {
-  const accountStates = useGetAccountStates();
-  return (pkh: string) => accountStates[pkh];
+  const accountStates = useAccountStatesMap();
+  const tokenBalances = useTokenBalancesMap();
+  const unstakeRequests = useUnstakeRequestsMap();
+
+  return (pkh: string): AccountState | undefined => {
+    const balanceInfo = accountStates[pkh];
+    const tokens = tokenBalances[pkh];
+    const requests = unstakeRequests[pkh];
+
+    if (balanceInfo === undefined && tokens === undefined && requests === undefined) {
+      return undefined;
+    }
+
+    return {
+      ...balanceInfo,
+      ...(tokens !== undefined ? { tokens } : {}),
+      ...(requests !== undefined ? { unstakeRequests: requests } : {}),
+    };
+  };
 };
 
 export const useGetAccountDelegate = () => {
-  const getAccountState = useGetAccountState();
-  return (pkh: string) => getAccountState(pkh)?.delegate;
+  const accountStates = useAccountStatesMap();
+  return (pkh: string) => accountStates[pkh]?.delegate;
 };
 
 // returns spendable balance
 export const useGetAccountBalance = () => {
-  const getAccountState = useGetAccountState();
+  const accountStates = useAccountStatesMap();
 
   return (pkh: string) => {
-    const state = getAccountState(pkh);
+    const state = accountStates[pkh];
     if (!state) {
       return undefined;
     }
@@ -39,28 +93,31 @@ export const useGetAccountBalance = () => {
 
 // Tenderbake guarantees block finality after 2 confirmations
 export const useIsBlockFinalised = (level: number) => {
-  const currentLevel = useAppSelector(s => s.assets.block.level);
+  const network = useSelectedNetwork();
+  const data = useQueryCacheData<BlockInfo>(queryKeys.latestBlock(network));
+  const currentLevel = data?.level;
 
   return currentLevel ? currentLevel - level >= 2 : null;
 };
 
 export const useAllNfts = (): Record<RawPkh, NFTBalance[] | undefined> => {
   const getAccountNFTs = useGetAccountNFTs();
-  const accountStates = useGetAccountStates();
+  const accountStates = useAccountStatesMap();
+  const tokenBalances = useTokenBalancesMap();
 
-  return Object.fromEntries(
-    Object.keys(accountStates).map(address => [address, getAccountNFTs(address)])
-  );
+  const addresses = new Set([...Object.keys(accountStates), ...Object.keys(tokenBalances)]);
+
+  return Object.fromEntries([...addresses].map(address => [address, getAccountNFTs(address)]));
 };
 
 const useGetAccountAssets = () => {
   const getToken = useGetToken();
-  const getAccountState = useGetAccountState();
+  const tokenBalances = useTokenBalancesMap();
 
   return (pkh: string): TokenBalanceWithToken[] => {
-    const tokenBalances = getAccountState(pkh)?.tokens || [];
+    const balances = tokenBalances[pkh] || [];
 
-    return tokenBalances
+    return balances
       .map(({ contract, tokenId, ...rest }) => {
         const token = getToken(contract, tokenId);
         return token && { ...token, ...rest };
@@ -98,14 +155,17 @@ export const useGetAccountNFTs = () => {
 };
 
 export const useGetTokenTransfer = () => {
-  const tokenTransfers = useAppSelector(s => s.assets.transfers.tokens);
+  const network = useSelectedNetwork();
+  const data = useQueryCacheData<TokenTransfersMap>(queryKeys.tokenTransfers(network));
+  const tokenTransfers = data ?? EMPTY_TOKEN_TRANSFERS;
+
   return (transactionId: number): TokenTransferOperation | undefined => {
     const transfer = tokenTransfers[transactionId];
     return transfer && { ...transfer, type: "token_transfer" };
   };
 };
 
-const useConversionRate = () => useAppSelector(s => s.assets.conversionRate);
+const useConversionRate = () => useQueryCacheData<number | undefined>(queryKeys.conversionRate());
 
 export const useTezToDollar = () => {
   const rate = useConversionRate();
@@ -142,7 +202,7 @@ export const useGetDollarBalance = () => {
  *          or null if there are no balances (not fetched yet, for example)
  */
 export const useSpendableBalanceOfAllAccounts = () => {
-  const accountStates = useGetAccountStates();
+  const accountStates = useAccountStatesMap();
   const tezToDollar = useTezToDollar();
 
   const balances = Object.values(accountStates);
@@ -158,13 +218,34 @@ export const useSpendableBalanceOfAllAccounts = () => {
   return { mutez: totalBalance.toFixed(), usd: usdBalance };
 };
 
-export const useBakerList = (): Delegate[] => useAppSelector(state => state.assets.bakers);
+export const useBakerList = (): Delegate[] => {
+  const network = useSelectedNetwork();
+  const data = useQueryCacheData<Delegate[]>(queryKeys.bakers(network));
+  return data ?? EMPTY_BAKERS;
+};
 
 export const useGetBaker = () => {
   const bakers = useBakerList();
   return (rawPkh: string) => bakers.find(baker => baker.address === rawPkh);
 };
 
-export const useIsLoading = () => useAppSelector(state => state.assets.isLoading);
+const usePollingStatus = (): PollingStatus => {
+  const data = useQueryCacheData<PollingStatus>(queryKeys.pollingStatus());
+  return data ?? DEFAULT_POLLING_STATUS;
+};
 
-export const useLastTimeUpdated = () => useAppSelector(state => state.assets.lastTimeUpdated);
+export const useIsLoading = () => usePollingStatus().isLoading;
+
+export const useLastTimeUpdated = () => usePollingStatus().lastTimeUpdated;
+
+export const useRefetchTrigger = (): number => {
+  const data = useQueryCacheData<number>(queryKeys.refetchTrigger());
+  return data ?? 0;
+};
+
+export const useRefetchPolling = () => {
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    refetchAllPolling(queryClient);
+  }, [queryClient]);
+};

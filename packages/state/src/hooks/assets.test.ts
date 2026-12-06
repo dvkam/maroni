@@ -1,27 +1,41 @@
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { mockBaker, rawAccountFixture } from "@umami/core";
-import { mockImplicitAddress } from "@umami/tezos";
+import { MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { BigNumber } from "bignumber.js";
 
 import {
   useBakerList,
+  useGetAccountBalance,
   useGetAccountDelegate,
   useIsBlockFinalised,
   useSpendableBalanceOfAllAccounts,
 } from "./assets";
-import { assetsActions } from "../slices";
+import {
+  type AccountStatesMap,
+  makeQueryClient,
+  queryKeys,
+  refetchAllPolling,
+  setAccountStatesData,
+  setBakersData,
+  setConversionRateData,
+  setLatestBlockData,
+  transformAccountStates,
+} from "../queries";
 import { type UmamiStore, makeStore } from "../store";
-import { renderHook } from "../testUtils";
+import { act, renderHook, waitFor } from "../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("useBakerList", () => {
-  it("should return bakers in store", () => {
-    store.dispatch(assetsActions.updateBakers([mockBaker(1), mockBaker(2)]));
+  it("should return bakers in cache", () => {
+    setBakersData(queryClient, MAINNET, [mockBaker(1), mockBaker(2)]);
 
-    const { result } = renderHook(useBakerList, { store });
+    const { result } = renderHook(useBakerList, { store, queryClient });
 
     expect(result.current).toEqual([mockBaker(1), mockBaker(2)]);
   });
@@ -29,20 +43,18 @@ describe("useBakerList", () => {
 
 describe("useSpendableBalanceOfAllAccounts", () => {
   it("returns null if there are no balances", () => {
-    const { result } = renderHook(() => useSpendableBalanceOfAllAccounts(), { store });
+    const { result } = renderHook(() => useSpendableBalanceOfAllAccounts(), { store, queryClient });
 
     expect(result.current).toBeNull();
   });
 
   it("returns total balance in both mutez and USD", () => {
-    store.dispatch(assetsActions.updateConversionRate(0.5));
-    store.dispatch(
-      assetsActions.updateAccountStates([
-        rawAccountFixture({ address: mockImplicitAddress(0).pkh, balance: 1000000 }),
-      ])
-    );
+    setConversionRateData(queryClient, 0.5);
+    setAccountStatesData(queryClient, MAINNET, [
+      rawAccountFixture({ address: mockImplicitAddress(0).pkh, balance: 1000000 }),
+    ]);
 
-    const { result } = renderHook(() => useSpendableBalanceOfAllAccounts(), { store });
+    const { result } = renderHook(() => useSpendableBalanceOfAllAccounts(), { store, queryClient });
 
     expect(result.current).toEqual({ mutez: "1000000", usd: BigNumber("0.5") });
   });
@@ -50,21 +62,21 @@ describe("useSpendableBalanceOfAllAccounts", () => {
 
 describe("useIsBlockFinalised", () => {
   it.each([0, 1])("returns false %d block(s) away", diff => {
-    store.dispatch(assetsActions.updateBlock({ level: 10, cycle: 1 }));
+    setLatestBlockData(queryClient, MAINNET, { level: 10, cycle: 1 });
 
     const {
       result: { current: isFinalized },
-    } = renderHook(() => useIsBlockFinalised(10 - diff), { store });
+    } = renderHook(() => useIsBlockFinalised(10 - diff), { store, queryClient });
 
     expect(isFinalized).toEqual(false);
   });
 
   it("returns true 2 blocks away", () => {
-    store.dispatch(assetsActions.updateBlock({ level: 10, cycle: 1 }));
+    setLatestBlockData(queryClient, MAINNET, { level: 10, cycle: 1 });
 
     const {
       result: { current: isFinalized },
-    } = renderHook(() => useIsBlockFinalised(8), { store });
+    } = renderHook(() => useIsBlockFinalised(8), { store, queryClient });
 
     expect(isFinalized).toEqual(true);
   });
@@ -72,7 +84,7 @@ describe("useIsBlockFinalised", () => {
   it("returns null if current level is not available", () => {
     const {
       result: { current: isFinalized },
-    } = renderHook(() => useIsBlockFinalised(8), { store });
+    } = renderHook(() => useIsBlockFinalised(8), { store, queryClient });
 
     expect(isFinalized).toBeNull();
   });
@@ -82,7 +94,7 @@ describe("useGetAccountDelegate", () => {
   it("returns undefined if the delegate is not set", () => {
     const {
       result: { current: getDelegate },
-    } = renderHook(() => useGetAccountDelegate(), { store });
+    } = renderHook(() => useGetAccountDelegate(), { store, queryClient });
 
     expect(getDelegate(mockImplicitAddress(0).pkh)).toBeUndefined();
   });
@@ -90,17 +102,48 @@ describe("useGetAccountDelegate", () => {
   it("returns account's delegate", () => {
     const address = mockImplicitAddress(0).pkh;
     const delegateAddress = mockImplicitAddress(1).pkh;
-    store.dispatch(
-      assetsActions.updateAccountStates([
-        { address, delegate: delegateAddress } as unknown as Parameters<
-          typeof assetsActions.updateAccountStates
-        >[0][number],
-      ])
-    );
+    setAccountStatesData(queryClient, MAINNET, [
+      rawAccountFixture({ address, delegate: { address: delegateAddress } }),
+    ]);
     const {
       result: { current: getDelegate },
-    } = renderHook(() => useGetAccountDelegate(), { store });
+    } = renderHook(() => useGetAccountDelegate(), { store, queryClient });
 
-    expect(getDelegate(address)).toEqual(delegateAddress);
+    expect(getDelegate(address)).toEqual({ address: delegateAddress });
+  });
+});
+
+describe("refetchAllPolling", () => {
+  it("refetches polling queries even after a read-only subscriber mounts", async () => {
+    const address = mockImplicitAddress(0).pkh;
+    let callCount = 0;
+    const queryFn = vi.fn((): Promise<AccountStatesMap> => {
+      callCount += 1;
+      return Promise.resolve(
+        transformAccountStates([rawAccountFixture({ address, balance: callCount * 1000 })])
+      );
+    });
+
+    const { result } = renderHook(
+      () => {
+        useQuery({
+          queryKey: queryKeys.accountStates(MAINNET),
+          queryFn,
+          gcTime: Infinity,
+        });
+        return useGetAccountBalance();
+      },
+      { store, queryClient }
+    );
+
+    await waitFor(() => expect(result.current(address)).toBe(1000));
+    expect(queryFn).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      refetchAllPolling(queryClient);
+    });
+
+    await waitFor(() => expect(result.current(address)).toBe(2000));
+    expect(queryFn).toHaveBeenCalledTimes(2);
   });
 });

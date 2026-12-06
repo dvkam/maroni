@@ -6,9 +6,15 @@ import {
   mockMultisigAccount,
 } from "@umami/core";
 import { multisigPendingOpsFixtures } from "@umami/multisig";
-import { addTestAccount, makeStore, multisigsActions } from "@umami/state";
+import {
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  setMultisigsData,
+  setPendingOperationsData,
+} from "@umami/state";
 import { executeParams } from "@umami/test-utils";
-import { mockImplicitAddress } from "@umami/tezos";
+import { MAINNET, mockImplicitAddress } from "@umami/tezos";
 
 import { fireEvent, render, screen, within } from "../../../../mocks/testUtils";
 
@@ -22,6 +28,7 @@ vi.mock("@umami/core", async () => ({
 describe("<MultisigPendingOperations />", () => {
   it("displays multisig executable tez operations", async () => {
     const store = makeStore();
+    const queryClient = makeQueryClient();
     vi.mocked(estimate).mockResolvedValueOnce({
       type: "implicit",
       operations: [],
@@ -33,8 +40,8 @@ describe("<MultisigPendingOperations />", () => {
       ...mockMultisigAccount(0),
       pendingOperationsBigmapId: 3,
     };
-    store.dispatch(multisigsActions.setMultisigs([multisig]));
-    store.dispatch(multisigsActions.setPendingOperations(multisigPendingOpsFixtures));
+    setMultisigsData(queryClient, MAINNET, [multisig]);
+    setPendingOperationsData(queryClient, MAINNET, multisigPendingOpsFixtures);
 
     const mockAccount: MnemonicAccount = mockMnemonicAccount(0, {
       address: mockImplicitAddress(0),
@@ -42,7 +49,7 @@ describe("<MultisigPendingOperations />", () => {
 
     addTestAccount(store, mockAccount);
 
-    render(<MultisigPendingOperations account={multisig} />, { store });
+    render(<MultisigPendingOperations account={multisig} />, { store, queryClient });
 
     const allPending = screen.getAllByTestId(/multisig-pending-operation/);
     expect(allPending).toHaveLength(2);

@@ -2,18 +2,18 @@ import { type Token } from "@umami/core";
 import { type Network, type RawPkh } from "@umami/tezos";
 
 import { useSelectedNetwork } from "./network";
-import { useAppSelector } from "./useAppSelector";
+import { type TokensMap, queryKeys, useQueryCacheData } from "../queries";
 
 export type TokenLookup = (contract: RawPkh, tokenId: string) => Token | undefined;
 
 export const useGetToken = (): TokenLookup => {
   const network = useSelectedNetwork();
-  const tokens = useAppSelector(s => s.tokens[network.name]);
+  const tokens = useQueryCacheData<TokensMap>(queryKeys.tokens(network));
   return (contract, tokenId) => tokens?.[contract]?.[tokenId];
 };
 
 export const useGetTokenType = (network: Network) => {
-  const tokens = useAppSelector(s => s.tokens[network.name]);
+  const tokens = useQueryCacheData<TokensMap>(queryKeys.tokens(network));
 
   return (contract: RawPkh): Token["type"] | undefined => {
     const contractTokens = tokens?.[contract];

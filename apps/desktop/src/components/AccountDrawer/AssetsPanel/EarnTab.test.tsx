@@ -1,23 +1,32 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { mockMnemonicAccount, rawAccountFixture } from "@umami/core";
-import { type UmamiStore, addTestAccount, assetsSlice, makeStore } from "@umami/state";
-import { mockImplicitAddress } from "@umami/tezos";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  setAccountStatesData,
+  setBakersData,
+} from "@umami/state";
+import { MAINNET, mockImplicitAddress } from "@umami/tezos";
 
 import { EarnTab } from "./EarnTab";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-const { updateAccountStates, updateBakers } = assetsSlice.actions;
 const account = mockMnemonicAccount(0);
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<EarnTab />", () => {
   describe("when not delegating", () => {
     it("shows an empty state", () => {
-      render(<EarnTab account={account} />, { store });
+      render(<EarnTab account={account} />, { store, queryClient });
 
       expect(screen.getByTestId("delegation-status")).toHaveTextContent("Inactive");
       expect(screen.getByTestId("staked-balance")).toHaveTextContent("0.000000 XTZ");
@@ -38,7 +47,7 @@ describe("<EarnTab />", () => {
 
     it('opens delegation form on "Delegate" button click', async () => {
       const user = userEvent.setup();
-      render(<EarnTab account={account} />, { store });
+      render(<EarnTab account={account} />, { store, queryClient });
 
       await act(() => user.click(screen.getByRole("button", { name: "Delegate" })));
 
@@ -66,10 +75,10 @@ describe("<EarnTab />", () => {
     beforeEach(() => addTestAccount(store, account));
 
     it("displays delegation data", () => {
-      store.dispatch(updateAccountStates([accountState]));
-      store.dispatch(updateBakers([baker]));
+      setAccountStatesData(queryClient, MAINNET, [accountState]);
+      setBakersData(queryClient, MAINNET, [baker]);
 
-      render(<EarnTab account={account} />, { store });
+      render(<EarnTab account={account} />, { store, queryClient });
 
       expect(screen.getByTestId("delegation-status")).toHaveTextContent("Active");
       expect(screen.getByTestId("staked-balance")).toHaveTextContent("0.001234 XTZ");
@@ -89,20 +98,20 @@ describe("<EarnTab />", () => {
     });
 
     it("disables the unstake button when the account has no staked balance", () => {
-      store.dispatch(updateAccountStates([{ ...accountState, stakedBalance: 0 }]));
-      store.dispatch(updateBakers([baker]));
+      setAccountStatesData(queryClient, MAINNET, [{ ...accountState, stakedBalance: 0 }]);
+      setBakersData(queryClient, MAINNET, [baker]);
 
-      render(<EarnTab account={account} />, { store });
+      render(<EarnTab account={account} />, { store, queryClient });
 
       expect(screen.getByRole("button", { name: "Unstake" })).toBeDisabled();
     });
 
     it('opens undelegation form on "End Delegation" button click', async () => {
-      store.dispatch(updateAccountStates([rawAccountFixture(accountState)]));
-      store.dispatch(updateBakers([baker]));
+      setAccountStatesData(queryClient, MAINNET, [rawAccountFixture(accountState)]);
+      setBakersData(queryClient, MAINNET, [baker]);
       const user = userEvent.setup();
 
-      render(<EarnTab account={account} />, { store });
+      render(<EarnTab account={account} />, { store, queryClient });
 
       await act(() => user.click(screen.getByTestId("end-delegation-button")));
 
@@ -110,11 +119,11 @@ describe("<EarnTab />", () => {
     });
 
     it('opens delegation form on "Change Baker" button click', async () => {
-      store.dispatch(updateAccountStates([accountState]));
-      store.dispatch(updateBakers([baker]));
+      setAccountStatesData(queryClient, MAINNET, [accountState]);
+      setBakersData(queryClient, MAINNET, [baker]);
 
       const user = userEvent.setup();
-      render(<EarnTab account={account} />, { store });
+      render(<EarnTab account={account} />, { store, queryClient });
 
       await act(() => user.click(screen.getByTestId("change-delegation-button")));
 
