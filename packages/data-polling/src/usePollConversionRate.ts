@@ -26,7 +26,9 @@ export const usePollConversionRate = () => {
     dispatch(assetsActions.updateConversionRate(rate));
   }, [dispatch, rate]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

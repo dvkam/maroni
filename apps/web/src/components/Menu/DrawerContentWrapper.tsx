@@ -56,6 +56,7 @@ export const DrawerContentWrapper = ({
         position="relative"
         flexDirection="column"
         overflowX="hidden"
+        data-umami-control="Drawer content"
         onScroll={handleScroll}
         paddingX={{ base: "24px", md: "40px" }}
       >

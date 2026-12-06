@@ -245,7 +245,7 @@ describe("<SetupPassword />", () => {
 
     beforeEach(() => {
       jest.mocked(useRestoreFromMnemonic).mockReturnValue(mockRestoreFromMnemonic);
-      jest.mocked(generate24WordMnemonic).mockReturnValue(mnemonic1);
+      jest.mocked(generate24WordMnemonic).mockResolvedValue(mnemonic1);
     });
 
     it.each(["new_mnemonic", "add_account"] as const)(

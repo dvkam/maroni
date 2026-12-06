@@ -1,7 +1,8 @@
 import { getRelevantMultisigContracts, multisigsFixture } from "@umami/multisig";
 import { makeStore } from "@umami/state";
+import { BLOCK_TIME } from "@umami/tezos";
 
-import { renderHook, waitFor } from "./testUtils";
+import { act, renderHook, waitFor } from "./testUtils";
 import { usePollMultisigs } from "./usePollMultisigs";
 
 jest.mock("@umami/multisig", () => ({
@@ -25,5 +26,25 @@ describe("usePollMultisigs", () => {
     ];
 
     expect(store.getState().multisigs.items).toEqual(expected);
+  });
+
+  it.each([
+    { multisigs: [], blocks: 3 },
+    { multisigs: multisigsFixture, blocks: 1 },
+  ])("refetches after $blocks blocks", async ({ multisigs, blocks }) => {
+    jest.useFakeTimers();
+    try {
+      jest.mocked(getRelevantMultisigContracts).mockReset().mockResolvedValue(multisigs);
+      const { result } = renderHook(() => usePollMultisigs());
+      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+      await act(() => jest.advanceTimersByTimeAsync((blocks - 1) * BLOCK_TIME));
+      expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(1);
+
+      await act(() => jest.advanceTimersByTimeAsync(BLOCK_TIME));
+      expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

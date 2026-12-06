@@ -2,6 +2,7 @@ import { useDynamicModalContext } from "@umami/components";
 import { type LedgerAccount, type SecretKeyAccount, type SocialAccount } from "@umami/core";
 import { logout, useAppSelector, useRemoveAccount } from "@umami/state";
 
+import { ANALYTICS_CONSENT_KEY } from "../../utils/analyticsConsent";
 import { persistor } from "../../utils/persistor";
 import { ConfirmationModal } from "../ConfirmationModal";
 
@@ -10,7 +11,7 @@ type RemoveAccountModalProps = {
 };
 
 export const handleRemoveDefaultAccount = async () => {
-  persistor && (await logout(persistor));
+  persistor && (await logout(persistor, [ANALYTICS_CONSENT_KEY]));
 };
 
 export const getRemoveDefaultAccountDescription = (type: string): string => {

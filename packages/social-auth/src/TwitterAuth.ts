@@ -8,15 +8,15 @@ export class TwitterAuth extends Auth {
   clientId = "3aCoxh3pw8g8JeFsdlJNUGwdgtLwdwgE";
 
   override async login() {
-    const client = await this.getTorusClient();
-
-    return client.triggerLogin({
-      verifier: "tezos-twitter",
-      clientId: this.clientId,
-      typeOfLogin: "twitter",
-      jwtParams: {
-        domain: JWT_AUTH_DOMAIN,
-      },
-    });
+    return this.withTorusClient(client =>
+      client.triggerLogin({
+        verifier: "tezos-twitter",
+        clientId: this.clientId,
+        typeOfLogin: "twitter",
+        jwtParams: {
+          domain: JWT_AUTH_DOMAIN,
+        },
+      })
+    );
   }
 }

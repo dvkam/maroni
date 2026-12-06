@@ -30,7 +30,9 @@ export const usePollAccountStates = () => {
     accountStates && dispatch(assetsActions.updateAccountStates(accountStates));
   }, [dispatch, accountStates]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

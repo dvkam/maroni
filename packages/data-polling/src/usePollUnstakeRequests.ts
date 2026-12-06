@@ -29,7 +29,9 @@ export const usePollUnstakeRequests = () => {
     unstakeRequests && dispatch(assetsActions.updateUnstakeRequests(unstakeRequests));
   }, [dispatch, unstakeRequests]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

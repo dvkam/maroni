@@ -42,7 +42,9 @@ export const usePollTokenBalances = () => {
     dispatch(assetsActions.updateTokenBalance(tokenBalances));
   }, [dispatch, tokenBalances, network]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

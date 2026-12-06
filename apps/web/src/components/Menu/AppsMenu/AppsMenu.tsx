@@ -1,7 +1,7 @@
 import { Box, Button, Flex } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useAddPeer } from "@umami/state";
 
+import hj from "../../../utils/hotjar";
 import { useOnWalletConnect } from "../../WalletConnect";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 import { GenericConnections } from "./GenericConnections";

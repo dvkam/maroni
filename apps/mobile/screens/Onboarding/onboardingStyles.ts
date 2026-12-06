@@ -1,5 +1,5 @@
 import { Image, SafeAreaView } from "react-native";
-// @ts-ignore styled components will be removed in the future in favor of tamagui
+// @ts-expect-error styled components will be removed in the future in favor of tamagui
 // eslint-disable-next-line
 import styled from "styled-components/native";
 
