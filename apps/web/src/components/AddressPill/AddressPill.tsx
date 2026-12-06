@@ -73,6 +73,7 @@ export const AddressPill = memo(
         textOverflow="ellipsis"
         cursor="pointer"
         data-testid="address-pill"
+        data-umami-control="Address actions"
         onMouseEnter={() => setIsMouseHover(true)}
         onMouseLeave={() => setIsMouseHover(false)}
         paddingY="3px"

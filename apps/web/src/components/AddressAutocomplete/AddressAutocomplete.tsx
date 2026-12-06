@@ -120,6 +120,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
           borderColor={color("300")}
           borderRadius="4px"
           data-testid={`selected-address-tile-${currentRealValue}`}
+          data-umami-control="Clear address"
           onClick={clearInput}
           paddingY={0}
         >
@@ -172,6 +173,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
             ) : (
               <ChevronDownIcon
                 data-testid="chevron-icon"
+                data-umami-control="Show address suggestions"
                 onClick={() => setHideSuggestions(false)}
               />
             )}

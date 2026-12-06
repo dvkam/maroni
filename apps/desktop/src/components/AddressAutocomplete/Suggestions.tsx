@@ -40,6 +40,7 @@ export const Suggestions = ({
             marginBottom={i === contacts.length - 1 ? "5px" : 0}
             padding="5px 15px 0 5px"
             data-testid={`suggestion-${contact.pkh}`}
+            data-umami-control={contact.name || contact.pkh}
             onMouseDown={() => {
               // onMouseDown is the only way for this to fire before the onBlur callback of the Input
               // https://stackoverflow.com/a/28963938/6797267

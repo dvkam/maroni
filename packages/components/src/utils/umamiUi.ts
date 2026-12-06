@@ -1,0 +1,142 @@
+const controlAttribute = "data-umami-control-id";
+const controlSelector = [
+  "a[href]",
+  "area[href]",
+  "button",
+  "input:not([type=hidden])",
+  "select",
+  "textarea",
+  "summary",
+  "form",
+  "audio[controls]",
+  "video[controls]",
+  '[contenteditable]:not([contenteditable="false"])',
+  "[tabindex]",
+  "[data-umami-control]",
+  ...[
+    "button",
+    "link",
+    "checkbox",
+    "combobox",
+    "listbox",
+    "menuitem",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "option",
+    "radio",
+    "searchbox",
+    "slider",
+    "spinbutton",
+    "switch",
+    "tab",
+    "textbox",
+    "treeitem",
+  ].map(role => `[role~="${role}"]`),
+].join(",");
+
+export type UmamiControl = {
+  id: string;
+  label: string;
+  role: string;
+  visible: boolean;
+  enabled: boolean;
+};
+
+export type UmamiUi = {
+  list(): UmamiControl[];
+  target(id: string): string | null;
+};
+
+const getRole = (element: Element): string => {
+  const role = element.getAttribute("role");
+  if (role) {
+    return role;
+  }
+
+  if (element.localName === "input") {
+    return (element as HTMLInputElement).type;
+  }
+
+  return element.localName;
+};
+
+const getLabel = (element: Element): string => {
+  const labelledBy = element.getAttribute("aria-labelledby");
+  if (labelledBy) {
+    const label = labelledBy
+      .split(/\s+/)
+      .map(id => element.ownerDocument.getElementById(id)?.textContent?.trim())
+      .filter(Boolean)
+      .join(" ");
+    if (label) {
+      return label;
+    }
+  }
+
+  const explicitLabel =
+    element.getAttribute("data-umami-control") || element.getAttribute("aria-label");
+  if (explicitLabel) {
+    return explicitLabel;
+  }
+
+  if ("labels" in element) {
+    const label = [...((element as HTMLInputElement).labels ?? [])]
+      .map(item => item.textContent?.trim())
+      .join(" ");
+    if (label) {
+      return label;
+    }
+  }
+
+  const role = element.getAttribute("role");
+  const hasTextLabel =
+    element.matches("a,button,summary,[data-umami-control]") ||
+    (role !== null && ["button", "link", "menuitem", "option", "tab"].includes(role));
+  return (
+    element.getAttribute("title") ||
+    element.getAttribute("placeholder") ||
+    element.getAttribute("name") ||
+    (hasTextLabel ? (element.textContent?.trim() ?? "") : "")
+  );
+};
+
+export const installUmamiUi = (host: Window): void => {
+  const { document } = host;
+  const ids = new WeakMap<Element, string>();
+  let nextId = 0;
+
+  const list = (): UmamiControl[] =>
+    [...document.querySelectorAll(controlSelector)].map(element => {
+      let id = ids.get(element);
+      if (id === undefined) {
+        id = `control-${++nextId}`;
+        ids.set(element, id);
+        element.setAttribute(controlAttribute, id);
+      }
+
+      return {
+        id,
+        label: getLabel(element),
+        role: getRole(element),
+        visible:
+          !element.closest('[hidden],[aria-hidden="true"],[inert]') &&
+          element.getClientRects().length !== 0 &&
+          host.getComputedStyle(element).visibility === "visible",
+        enabled: !element.closest(':disabled,[aria-disabled="true"],[inert]'),
+      };
+    });
+
+  Object.defineProperty(host, "umamiApi", {
+    value: Object.freeze({
+      list,
+      target: (id: string) => {
+        if (!/^control-[1-9]\d*$/.test(id)) {
+          return null;
+        }
+        const selector = `[${controlAttribute}="${id}"]`;
+        const element = document.querySelector(selector);
+        return element?.matches(controlSelector) && ids.get(element) === id ? selector : null;
+      },
+    } satisfies UmamiUi),
+  });
+};

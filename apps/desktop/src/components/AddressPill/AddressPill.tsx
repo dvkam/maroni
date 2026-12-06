@@ -65,6 +65,7 @@ export const AddressPill = memo(
           alignItems="center"
           background={bgColor}
           borderRadius="full"
+          data-umami-control="Address actions"
           onMouseEnter={() => setIsMouseHover(true)}
           onMouseLeave={() => setIsMouseHover(false)}
           paddingX="4px"
