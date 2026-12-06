@@ -31,11 +31,16 @@ export const estimate = async (
       revealEstimate = estimateToEstimation(estimates.shift()!);
     }
 
-    return {
+    const result: EstimatedAccountOperations = {
       ...operations,
       estimates: estimates.map(estimateToEstimation),
-      ...(revealEstimate !== undefined ? { revealEstimate } : {}),
     };
+    if (revealEstimate !== undefined) {
+      result.revealEstimate = revealEstimate;
+    } else {
+      delete result.revealEstimate;
+    }
+    return result;
   } catch (err: unknown) {
     const isRevealed = await isAccountRevealed(operations.signer.address.pkh, network);
 
