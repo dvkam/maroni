@@ -171,7 +171,7 @@ const StoredPeerInfo = ({ peerInfo }: { peerInfo: ExtendedPeerSession }) => {
         data-testid="dapp-connection-network"
         size="sm"
       >
-        {connectionInfo.networkType[0].toUpperCase() +
+        {connectionInfo.networkType.slice(0, 1).toUpperCase() +
           connectionInfo.networkType.slice(1).toLowerCase()}
       </Text>
     </Flex>
