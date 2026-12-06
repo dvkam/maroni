@@ -1,3 +1,26 @@
 packages:
   - "packages/**"
   - "apps/**"
+
+nodeLinker: hoisted
+
+allowBuilds:
+  "@react-native-google-signin/google-signin@https://codeload.github.com/react-native-google-signin/google-signin/tar.gz/27bf08cee1a75c49a7f5e016357c5fbe9e94de3a": true
+  "@swc/core": true
+  "@taquito/taquito": true
+  classic-level: true
+  electron: true
+  esbuild: true
+
+overrides:
+  "@typescript-eslint/utils": ^7.15.0
+  esbuild: ^0.23.0
+  rollup: ^4.22.4
+  body-parser: ^1.20.3
+  path-to-regexp: ^0.1.11
+  send: ^0.19.0
+  serve-static: ^1.16.0
+  express: ^4.20.0
+  micromatch: ^4.0.8
+  cookie: ^0.7.2
+  elliptic: ^6.6.1
