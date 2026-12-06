@@ -88,32 +88,53 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
       ts.ScriptTarget.Latest,
       true
     );
+    const isCataloged = (node: ts.JsxOpeningLikeElement) => {
+      const attributes = new Map(
+        node.attributes.properties
+          .filter(ts.isJsxAttribute)
+          .map(attribute => [attribute.name.getText(source), attribute.initializer])
+      );
+      const value = (name: string) => {
+        const initial = attributes.get(name);
+        return initial && ts.isStringLiteral(initial) ? initial.text : undefined;
+      };
+      const tag = node.tagName.getText(source);
+      const nativeTag = value("as") ?? tag;
+      const hasNativeTarget =
+        nativeControls.has(nativeTag) && (nativeTag !== "a" || attributes.has("href"));
+      const isChakra =
+        (chakraControls.has(tag) && !attributes.has("as")) ||
+        (tag === "Link" && attributes.has("href"));
+      const role = value("role");
+      const hasTarget =
+        hasNativeTarget ||
+        isChakra ||
+        composedControls.has(tag) ||
+        attributes.has("data-umami-control") ||
+        attributes.has("tabIndex") ||
+        (role !== undefined && roleControls.has(role));
+      return { attributes, tag, hasTarget };
+    };
     const visit = (node: ts.Node) => {
+      if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === "PopoverTrigger") {
+        for (const child of node.children) {
+          const trigger = ts.isJsxElement(child)
+            ? child.openingElement
+            : ts.isJsxSelfClosingElement(child)
+              ? child
+              : null;
+          if (!trigger) {
+            continue;
+          }
+          const { tag, hasTarget } = isCataloged(trigger);
+          if (!hasTarget) {
+            const { line } = source.getLineAndCharacterOfPosition(trigger.getStart());
+            unlisted.push(`${relative(root, file)}:${line + 1} <PopoverTrigger><${tag}>`);
+          }
+        }
+      }
       if (ts.isJsxOpeningLikeElement(node)) {
-        const attributes = new Map(
-          node.attributes.properties
-            .filter(ts.isJsxAttribute)
-            .map(attribute => [attribute.name.getText(source), attribute.initializer])
-        );
-        const value = (name: string) => {
-          const initial = attributes.get(name);
-          return initial && ts.isStringLiteral(initial) ? initial.text : undefined;
-        };
-        const tag = node.tagName.getText(source);
-        const nativeTag = value("as") ?? tag;
-        const hasNativeTarget =
-          nativeControls.has(nativeTag) && (nativeTag !== "a" || attributes.has("href"));
-        const isChakra =
-          (chakraControls.has(tag) && !attributes.has("as")) ||
-          (tag === "Link" && attributes.has("href"));
-        const role = value("role");
-        const hasTarget =
-          hasNativeTarget ||
-          isChakra ||
-          composedControls.has(tag) ||
-          attributes.has("data-umami-control") ||
-          attributes.has("tabIndex") ||
-          (role !== undefined && roleControls.has(role));
+        const { attributes, tag, hasTarget } = isCataloged(node);
 
         for (const [name, initializer] of attributes) {
           if (

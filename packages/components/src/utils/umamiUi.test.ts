@@ -29,6 +29,9 @@ test("catalogs native, ARIA, and custom controls without returning input values"
   expect(JSON.stringify(controls)).not.toContain("not catalog metadata");
   expect(ui.list()).toEqual(controls);
   expect(ui.target('"] *')).toBeNull();
+  expect(ui.target(undefined as unknown as string)).toBeNull();
+  installUmamiUi(host);
+  expect((host as Window & { umamiApi: UmamiUi }).umamiApi).toBe(ui);
   const id = controls[1].id;
   expect(host.document.querySelector(ui.target(id)!)).toBe(button);
   button.remove();

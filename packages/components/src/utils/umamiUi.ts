@@ -101,6 +101,9 @@ const getLabel = (element: Element): string => {
 };
 
 export const installUmamiUi = (host: Window): void => {
+  if (Object.prototype.hasOwnProperty.call(host, "umamiApi")) {
+    return;
+  }
   const { document } = host;
   const ids = new WeakMap<Element, string>();
   const nonce = Array.from(host.crypto.getRandomValues(new Uint8Array(16)), byte =>
@@ -134,7 +137,11 @@ export const installUmamiUi = (host: Window): void => {
     value: Object.freeze({
       list,
       target: (id: string) => {
-        if (!id.startsWith(prefix) || !/^[1-9]\d*$/.test(id.slice(prefix.length))) {
+        if (
+          typeof id !== "string" ||
+          !id.startsWith(prefix) ||
+          !/^[1-9]\d*$/.test(id.slice(prefix.length))
+        ) {
           return null;
         }
         const selector = `[${controlAttribute}="${id}"]`;
