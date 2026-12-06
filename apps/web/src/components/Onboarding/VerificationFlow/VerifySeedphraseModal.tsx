@@ -108,6 +108,7 @@ export const VerifySeedphraseModal = ({ seedPhrase }: VerifySeedphraseModalProps
                           if (_value !== value) {
                             return "Word doesn't match";
                           }
+                          return undefined;
                         },
                       }}
                       index={index}

@@ -3,10 +3,8 @@ import { type IDP } from "@umami/social-auth";
 import { type SVGProps } from "react";
 
 import { FacebookIcon, GoogleIcon, RedditIcon, TwitterIcon } from "../../assets/icons";
-type LoginType = Omit<IDP, "email" | "apple">;
-
 type LoginButtonProps = {
-  idp: LoginType;
+  idp: IDP;
   prefix?: string;
   onSubmit: () => Promise<void>;
   isLoading?: boolean;
@@ -33,7 +31,7 @@ export const LoginButton = ({ idp, prefix, onSubmit, isLoading }: LoginButtonPro
   </Button>
 );
 
-const LogoIconWithBackground = ({ idp }: { idp: LoginType }) => (
+const LogoIconWithBackground = ({ idp }: { idp: IDP }) => (
   <Flex
     alignItems="center"
     justifyContent="center"
@@ -52,7 +50,7 @@ const LogoIconWithBackground = ({ idp }: { idp: LoginType }) => (
   </Flex>
 );
 
-const LogoIcon = ({ idp, props }: { idp: LoginType; props: SVGProps<SVGSVGElement> }) => {
+const LogoIcon = ({ idp, props }: { idp: IDP; props: SVGProps<SVGSVGElement> }) => {
   switch (idp) {
     case "facebook":
       return <FacebookIcon {...props} />;
@@ -62,10 +60,12 @@ const LogoIcon = ({ idp, props }: { idp: LoginType; props: SVGProps<SVGSVGElemen
       return <TwitterIcon {...props} />;
     case "reddit":
       return <RedditIcon {...props} />;
+    default:
+      return null;
   }
 };
 
-const socialLabel = (idp: LoginType) => {
+const socialLabel = (idp: IDP) => {
   switch (idp) {
     case "facebook":
       return "Facebook";
@@ -75,5 +75,7 @@ const socialLabel = (idp: LoginType) => {
       return "X";
     case "reddit":
       return "Reddit";
+    default:
+      return "";
   }
 };

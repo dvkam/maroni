@@ -36,6 +36,7 @@ describe("<MnemonicAutocomplete />", () => {
         if (word.length < 5) {
           return "Too short";
         }
+        return undefined;
       };
       render(<Fixture validate={validate} />);
 

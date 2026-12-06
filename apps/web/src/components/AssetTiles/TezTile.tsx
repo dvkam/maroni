@@ -23,6 +23,7 @@ export const TezTile = ({ address, mutezAmount }: TezTileProps) => {
     if (address) {
       return getBalance(address);
     }
+    return undefined;
   };
 
   const getDollarBalance = () => {

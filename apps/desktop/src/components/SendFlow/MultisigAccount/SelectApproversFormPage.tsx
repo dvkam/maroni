@@ -123,6 +123,7 @@ export const SelectApproversFormPage = (
                       if (addresses.length > new Set(addresses).size) {
                         return "Duplicate approver";
                       }
+                      return undefined;
                     }}
                   />
                   {signersCount > 1 && (

@@ -7,6 +7,7 @@ const loadHotjar = async () => {
     Hotjar.init(HOTJAR_SITE_ID, 6);
     return Hotjar;
   }
+  return undefined;
 };
 
 let hotjar: Promise<Awaited<ReturnType<typeof loadHotjar>> | undefined> | undefined;
@@ -16,6 +17,7 @@ export const startHotjar = () => {
     hotjar ??= loadHotjar().catch(() => undefined);
     return hotjar;
   }
+  return undefined;
 };
 
 export default {
