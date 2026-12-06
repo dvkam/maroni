@@ -136,7 +136,7 @@ export const AccountTile = ({ account }: { account: Account }) => {
       }}
       cursor="pointer"
       data-testid="account-tile-container"
-      data-umami-control="Select account"
+      data-umami-control={`Select account: ${account.label} (${pkh})`}
       onClick={() => selectAccount(account)}
       paddingX="21px"
     >
