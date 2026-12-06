@@ -42,7 +42,7 @@
     "serve-static": "^1.16.0"
   },
   "engines": {
-    "node": ">=20 <21.0.0",
+    "node": ">=20.19.0 <21.0.0",
     "pnpm": ">=9.7.0"
   },
   "packageManager": "pnpm@9.9.0"
