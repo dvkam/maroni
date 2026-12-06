@@ -33,10 +33,15 @@ jobs:
         id: affected
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
+            run="true"
           else
-            echo "run=$(node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" --check-package @umami/web)" >> "$GITHUB_OUTPUT"
+            run=$(node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" --check-package @umami/web)
           fi
+          if [ "$run" != "true" ] && [ "$run" != "false" ]; then
+            echo "Unexpected affected result: '$run'" >&2
+            exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
 
       - name: Install Playwright Chromium
         if: steps.affected.outputs.run == 'true'
