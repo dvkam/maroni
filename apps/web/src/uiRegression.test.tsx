@@ -284,7 +284,7 @@ describe("Web UI regression baseline", () => {
 
     it("validates Send Tez form fields inside modal", async () => {
       const user = userEvent.setup();
-      await renderInModal(<SendTezFormPage sender={account0} />, store, queryClient);
+      await renderInModal(<SendTezFormPage sender={account0} />, store, undefined, queryClient);
 
       await waitFor(() => {
         expect(screen.getByTestId("available-balance")).toBeVisible();

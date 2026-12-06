@@ -215,8 +215,8 @@ describe("Mobile React Native Testing Library UI regression baseline", () => {
       });
       expect(getByText("Current network: shadownet")).toBeTruthy();
 
-      // Toggle back to mainnet
-      await fireEvent.press(getByTestId("network-switch"));
+      // Toggle back to mainnet by pressing the label
+      await fireEvent.press(getByText("Current network"));
       await waitFor(() => {
         expect(store.getState().networks.current.name).toBe("mainnet");
       });

@@ -10,17 +10,14 @@ interface NetworkSwitchProps {
 
 export const NetworkSwitch: React.FC<NetworkSwitchProps> = ({ network, selectNetwork }) => {
   const isMainnet = network.name === "mainnet";
+  const handleChange = (checked: boolean) => selectNetwork(checked ? "mainnet" : "shadownet");
 
   return (
     <View style={styles.container}>
-      <Pressable onPress={() => selectNetwork(isMainnet ? "shadownet" : "mainnet")}>
+      <Pressable onPress={() => handleChange(!isMainnet)}>
         <Text>Current network</Text>
       </Pressable>
-      <Switch
-        onValueChange={checked => selectNetwork(checked ? "mainnet" : "shadownet")}
-        testID="network-switch"
-        value={isMainnet}
-      />
+      <Switch onValueChange={handleChange} testID="network-switch" value={isMainnet} />
     </View>
   );
 };
