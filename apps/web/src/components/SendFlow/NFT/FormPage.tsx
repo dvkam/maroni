@@ -14,7 +14,6 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useMultiForm } from "@umami/components";
 import { type FA2Transfer, type NFTBalance } from "@umami/core";
 import { useCurrentAccount } from "@umami/state";
@@ -25,6 +24,7 @@ import { NFTTile } from "./NFTTile";
 import { SignPage } from "./SignPage";
 import { ChevronDownIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { FormPageHeader } from "../FormPageHeader";
 import { usePreviewOperation } from "../onSubmitFormActionHooks";

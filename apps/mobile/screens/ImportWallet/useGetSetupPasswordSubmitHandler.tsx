@@ -39,7 +39,7 @@ const useGetMnemonicHandler = () => {
     isNewMnemonic: boolean
   ) => {
     const mnemonic = isNewMnemonic
-      ? generate24WordMnemonic()
+      ? await generate24WordMnemonic()
       : allFormValues.mnemonic.map(({ val }: { val: string }) => val).join(" ");
 
     const accounts = await restoreFromMnemonic({

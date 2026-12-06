@@ -1,6 +1,6 @@
 import { Link, type LinkProps } from "@chakra-ui/react";
 import { useSelectedNetwork } from "@umami/state";
-import { compact } from "lodash";
+import compact from "lodash/compact";
 import { type PropsWithChildren } from "react";
 
 // Following types prevent passing both hash and id props
