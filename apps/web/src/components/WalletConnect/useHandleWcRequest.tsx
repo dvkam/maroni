@@ -26,6 +26,24 @@ import {
   type SignHeaderProps,
   type SignPayloadProps,
 } from "../SendFlow/utils";
+export type WalletConnectAlgo = "ed25519" | "secp256k1" | "p256" | "bls" | "mldsa44";
+
+export const getWalletConnectAlgo = (pkh: string): WalletConnectAlgo => {
+  if (pkh.startsWith("tz2")) {
+    return "secp256k1";
+  }
+  if (pkh.startsWith("tz3")) {
+    return "p256";
+  }
+  if (pkh.startsWith("tz4")) {
+    return "bls";
+  }
+  if (pkh.startsWith("tz5")) {
+    return "mldsa44";
+  }
+  return "ed25519";
+};
+
 /**
  * @returns a function that handles a beacon message and opens a modal with the appropriate content
  *
@@ -107,7 +125,7 @@ export const useHandleWcRequest = () => {
           const publicKey = signer.pk;
           const response = formatJsonRpcResult(id, [
             {
-              algo: "ed25519", // the only supported curve
+              algo: getWalletConnectAlgo(accountPkh),
               address: accountPkh,
               pubkey: publicKey,
             },
