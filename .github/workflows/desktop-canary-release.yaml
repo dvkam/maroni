@@ -164,28 +164,23 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
           '
 
-      - name: Package unsigned macOS installers and update metadata
+      - name: Package unsigned macOS DMG installers
         env:
           CI: "false"
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           pnpm --filter @umami/desktop exec electron-builder \
-            --mac \
+            --mac dmg \
             --publish never \
             -c.publish.channel=beta \
             -c.publish.releaseType=prerelease
 
-      - name: Upload macOS artifacts to GitHub prerelease
+      - name: Upload macOS installers to GitHub prerelease
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
         run: |
           shopt -s nullglob
-          test -f apps/desktop/dist/beta-mac.yml
-          files=(
-            apps/desktop/dist/*.dmg
-            apps/desktop/dist/*.zip
-            apps/desktop/dist/*.blockmap
-            apps/desktop/dist/beta-mac.yml
-          )
+          files=(apps/desktop/dist/*.dmg)
+          test "${#files[@]}" -gt 0
           gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
