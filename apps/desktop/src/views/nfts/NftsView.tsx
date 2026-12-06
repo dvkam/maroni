@@ -45,9 +45,7 @@ export const NFTsView = () => {
       {noNFTs ? (
         <NoNFTs size="lg" />
       ) : (
-        <SelectedNFTContext.Provider
-          value={{ setSelectedNFT: setDrawerNFT, selectedNFT: drawerNFT }}
-        >
+        <SelectedNFTContext value={{ setSelectedNFT: setDrawerNFT, selectedNFT: drawerNFT }}>
           <Box overflowY="scroll">
             <NFTGallery nftsByOwner={selectedNFTs} />
           </Box>
@@ -68,7 +66,7 @@ export const NFTsView = () => {
               </DrawerBody>
             </DrawerContent>
           </Drawer>
-        </SelectedNFTContext.Provider>
+        </SelectedNFTContext>
       )}
     </Flex>
   );

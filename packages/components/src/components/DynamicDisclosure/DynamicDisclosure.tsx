@@ -206,12 +206,12 @@ export const DynamicDisclosureProvider = ({ children }: PropsWithChildren) => {
   const drawerDisclosure = useDynamicDrawer();
 
   return (
-    <DynamicModalContext.Provider value={modalDisclosure}>
-      <DynamicDrawerContext.Provider value={drawerDisclosure}>
+    <DynamicModalContext value={modalDisclosure}>
+      <DynamicDrawerContext value={drawerDisclosure}>
         {children}
         {drawerDisclosure.content}
         {modalDisclosure.content}
-      </DynamicDrawerContext.Provider>
-    </DynamicModalContext.Provider>
+      </DynamicDrawerContext>
+    </DynamicModalContext>
   );
 };

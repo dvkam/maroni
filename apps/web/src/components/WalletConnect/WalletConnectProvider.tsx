@@ -117,8 +117,7 @@ const hasStoredWalletConnectSessions = async () => {
     }
     const entries = await readIndexedDbEntries([sessionStorageKey, pairingStorageKey]);
     return (
-      hasActiveSessions(entries[sessionStorageKey]) ||
-      hasActivePairings(entries[pairingStorageKey])
+      hasActiveSessions(entries[sessionStorageKey]) || hasActivePairings(entries[pairingStorageKey])
     );
   } catch {
     return false;
@@ -126,8 +125,8 @@ const hasStoredWalletConnectSessions = async () => {
 };
 
 export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
-  const initialization = useRef<Promise<void>>();
-  const unsubscribe = useRef<() => void>();
+  const initialization = useRef<Promise<void> | undefined>(undefined);
+  const unsubscribe = useRef<(() => void) | undefined>(undefined);
   const mounted = useRef(false);
   const { handleAsyncAction } = useAsyncActionHandler();
   const { handleAsyncActionUnsafe } = useAsyncActionHandler();
@@ -306,11 +305,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
     };
   }, [ensureWalletKit]);
 
-  return (
-    <WalletConnectContext.Provider value={ensureWalletKit}>
-      {children}
-    </WalletConnectContext.Provider>
-  );
+  return <WalletConnectContext value={ensureWalletKit}>{children}</WalletConnectContext>;
 };
 
 export const useOnWalletConnect = () => {

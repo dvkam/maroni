@@ -25,6 +25,12 @@ overrides:
   micromatch: ^4.0.8
   cookie: ^0.7.2
   elliptic: ^6.6.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-test-renderer: 19.3.1
+  "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
+  "@types/react-test-renderer": ^19.3.1
 
 minimumReleaseAgeExclude:
   - "@tsrs/darwin-arm64@7.1.0-rc.1"

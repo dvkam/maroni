@@ -6,15 +6,13 @@ import { useShowAddress } from "./useShowAddress";
 import { renderHook } from "../../mocks/testUtils";
 
 const PageWrapper = ({ children }: PropsWithChildren) => (
-  <OperationTileContext.Provider value={{ mode: "page" }}>{children}</OperationTileContext.Provider>
+  <OperationTileContext value={{ mode: "page" }}>{children}</OperationTileContext>
 );
 
 const DrawerWrapper = ({ children }: PropsWithChildren) => (
-  <OperationTileContext.Provider
-    value={{ mode: "drawer", selectedAddress: mockImplicitAddress(0) }}
-  >
+  <OperationTileContext value={{ mode: "drawer", selectedAddress: mockImplicitAddress(0) }}>
     {children}
-  </OperationTileContext.Provider>
+  </OperationTileContext>
 );
 
 describe("useShowAddress", () => {

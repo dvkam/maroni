@@ -57,7 +57,7 @@ const LoggedInRouterWithPolling = () => {
 
   return (
     <HashRouter>
-      <DynamicModalContext.Provider value={modalDisclosure}>
+      <DynamicModalContext value={modalDisclosure}>
         <BeaconProvider>
           <AnnouncementBanner />
           <Routes>
@@ -74,7 +74,7 @@ const LoggedInRouterWithPolling = () => {
           </Routes>
           {modalDisclosure.content}
         </BeaconProvider>
-      </DynamicModalContext.Provider>
+      </DynamicModalContext>
     </HashRouter>
   );
 };

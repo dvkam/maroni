@@ -34,7 +34,7 @@ type UseGetOperationsResult = {
   isFirstLoad: boolean;
   isLoading: boolean;
   hasMore: boolean;
-  triggerRef: React.RefObject<HTMLDivElement>;
+  triggerRef: React.RefObject<HTMLDivElement | null>;
   loadMore: InfiniteQueryObserverBaseResult["fetchNextPage"];
 };
 

@@ -126,9 +126,7 @@ export const AssetsPanel = ({
           data-testid="account-card-operations-tab-panel"
           paddingX="0"
         >
-          <OperationTileContext.Provider
-            value={{ mode: "drawer", selectedAddress: account.address }}
-          >
+          <OperationTileContext value={{ mode: "drawer", selectedAddress: account.address }}>
             <Center display={isLoading ? "flex" : "none"} height="50px">
               <Image width="150px" height="75px" src="./static/media/loading-wheel.gif" />
             </Center>
@@ -136,7 +134,7 @@ export const AssetsPanel = ({
             {!isLoading && (
               <OperationListDisplay operations={operations} owner={account.address.pkh} />
             )}
-          </OperationTileContext.Provider>
+          </OperationTileContext>
         </TabPanel>
 
         <TabPanel

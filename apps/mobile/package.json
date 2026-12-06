@@ -69,8 +69,8 @@
     "node-libs-react-native": "^1.2.1",
     "pako": "^2.1.0",
     "process": "^0.11.10",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-hook-form": "^7.54.2",
     "react-native": "0.76.3",
     "react-native-auth0": "^4.0.0",
@@ -95,14 +95,14 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/jest": "^29.5.12",
-    "@types/react": "~18.3.12",
-    "@types/react-test-renderer": "^18.3.0",
+    "@types/react": "~19.3.3",
+    "@types/react-test-renderer": "^19.3.1",
     "@umami/typescript-config": "workspace:^",
     "babel-jest": "^29.7.0",
     "jest": "^29.6.3",
     "jest-expo": "~52.0.2",
     "patch-package": "^8.0.0",
-    "react-test-renderer": "18.3.1",
+    "react-test-renderer": "19.3.1",
     "typescript": "^5.7.3"
   },
   "jest": {

@@ -22,7 +22,7 @@ export const OperationModalProvider = ({ children }: PropsWithChildren) => {
   );
 
   return (
-    <OperationModalContext.Provider
+    <OperationModalContext
       value={{
         isOpen,
         onOpen,
@@ -34,7 +34,7 @@ export const OperationModalProvider = ({ children }: PropsWithChildren) => {
       }}
     >
       {children}
-    </OperationModalContext.Provider>
+    </OperationModalContext>
   );
 };
 
