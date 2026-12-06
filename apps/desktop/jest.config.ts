@@ -7,5 +7,4 @@ export default {
   bail: false,
   setupFiles: ["<rootDir>/src/setupTestsGlobal.ts"],
   setupFilesAfterEnv: ["<rootDir>/src/setupTests.tsx"],
-  transformIgnorePatterns: ["node_modules/(?!(redux-persist-transform-encrypt)/)"],
 };

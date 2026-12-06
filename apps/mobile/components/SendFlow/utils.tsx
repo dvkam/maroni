@@ -1,4 +1,4 @@
-import { type SigningType } from "@airgap/beacon-wallet";
+import { type SigningType } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import {
   type Account,

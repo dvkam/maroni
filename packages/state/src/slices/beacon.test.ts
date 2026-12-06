@@ -1,9 +1,12 @@
-import { NetworkType } from "@airgap/beacon-wallet";
+import { NetworkType } from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount, mockSecretKeyAccount, mockSocialAccount } from "@umami/core";
 import { type RawPkh } from "@umami/tezos";
 
 import { beaconActions } from "./beacon";
 import { type UmamiStore, makeStore } from "../store";
+
+// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+const legacyGhostnet = NetworkType.GHOSTNET;
 
 let store: UmamiStore;
 beforeEach(() => {
@@ -42,42 +45,42 @@ describe("Beacon slice", () => {
       beaconActions.addConnection({
         dAppId: dAppId2,
         accountPkh: pkh2,
-        networkType: NetworkType.GHOSTNET,
+        networkType: legacyGhostnet,
       })
     );
 
     expect(store.getState().beacon).toEqual({
       [dAppId1]: connectionInfo(pkh1, NetworkType.MAINNET),
-      [dAppId2]: connectionInfo(pkh2, NetworkType.GHOSTNET),
+      [dAppId2]: connectionInfo(pkh2, legacyGhostnet),
     });
   });
 
   it("removes connections for a given dAppId", () => {
     addConnection(dAppId1, pkh1, NetworkType.MAINNET);
-    addConnection(dAppId2, pkh2, NetworkType.GHOSTNET);
+    addConnection(dAppId2, pkh2, legacyGhostnet);
 
     store.dispatch(beaconActions.removeConnection(dAppId1));
 
     expect(store.getState().beacon).toEqual({
-      [dAppId2]: connectionInfo(pkh2, NetworkType.GHOSTNET),
+      [dAppId2]: connectionInfo(pkh2, legacyGhostnet),
     });
   });
 
   it("removes connections for given accounts", () => {
     addConnection(dAppId1, pkh1, NetworkType.MAINNET);
-    addConnection(dAppId2, pkh2, NetworkType.GHOSTNET);
-    addConnection(dAppId2, pkh3, NetworkType.GHOSTNET);
+    addConnection(dAppId2, pkh2, legacyGhostnet);
+    addConnection(dAppId2, pkh3, legacyGhostnet);
 
     store.dispatch(beaconActions.removeConnections([pkh1, pkh2]));
 
     expect(store.getState().beacon).toEqual({
-      [dAppId2]: connectionInfo(pkh3, NetworkType.GHOSTNET),
+      [dAppId2]: connectionInfo(pkh3, legacyGhostnet),
     });
   });
 
   it("replaces connections with the same dAppId", () => {
     addConnection(dAppId1, pkh1, NetworkType.MAINNET);
-    addConnection(dAppId2, pkh2, NetworkType.GHOSTNET);
+    addConnection(dAppId2, pkh2, legacyGhostnet);
 
     store.dispatch(
       beaconActions.addConnection({
@@ -89,13 +92,13 @@ describe("Beacon slice", () => {
 
     expect(store.getState().beacon).toEqual({
       [dAppId1]: connectionInfo(pkh3, NetworkType.CUSTOM),
-      [dAppId2]: connectionInfo(pkh2, NetworkType.GHOSTNET),
+      [dAppId2]: connectionInfo(pkh2, legacyGhostnet),
     });
   });
 
   it("resets the state", () => {
     addConnection(dAppId1, pkh1, NetworkType.MAINNET);
-    addConnection(dAppId2, pkh2, NetworkType.GHOSTNET);
+    addConnection(dAppId2, pkh2, legacyGhostnet);
 
     store.dispatch(beaconActions.reset());
 
