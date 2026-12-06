@@ -1,16 +1,15 @@
 import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
 import {
   type ButtonHTMLAttributes,
-  Children,
   type ElementType,
   type HTMLAttributes,
   type ReactNode,
-  cloneElement,
   createContext,
   forwardRef,
-  isValidElement,
   useCallback,
   useContext,
+  useId,
+  useRef,
   useState,
 } from "react";
 
@@ -27,10 +26,12 @@ import {
 type AccordionContextValue = {
   openIndices: number[];
   variant?: string | undefined;
+  getItemIndex: (id: string) => number;
 };
 
 const AccordionContext = createContext<AccordionContextValue>({
   openIndices: [],
+  getItemIndex: () => 0,
 });
 
 const toIndexArray = (value: number | number[] | undefined): number[] => {
@@ -89,21 +90,21 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
     [isControlled, onChange, allowMultiple]
   );
 
+  const itemIndexMapRef = useRef<Map<string, number>>(new Map());
+  const getItemIndex = useCallback((id: string): number => {
+    const existing = itemIndexMapRef.current.get(id);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const next = itemIndexMapRef.current.size;
+    itemIndexMapRef.current.set(id, next);
+    return next;
+  }, []);
+
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
 
-  let itemIdx = 0;
-  const indexedChildren = Children.map(children, child => {
-    if (isValidElement(child) && child.type === AccordionItem) {
-      const idx = itemIdx++;
-      return cloneElement(child as React.ReactElement<{ __itemIndex?: number }>, {
-        __itemIndex: idx,
-      });
-    }
-    return child;
-  });
-
   return (
-    <AccordionContext value={{ openIndices, variant }}>
+    <AccordionContext value={{ openIndices, variant, getItemIndex }}>
       <BaseAccordion.Root
         ref={ref}
         className={withStyledClass(
@@ -118,7 +119,7 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
         {...dataAttrs}
         {...(rest as Omit<HTMLAttributes<HTMLDivElement>, "defaultValue">)}
       >
-        {indexedChildren}
+        {children}
       </BaseAccordion.Root>
     </AccordionContext>
   );
@@ -132,11 +133,13 @@ export type AccordionItemProps = Omit<HTMLAttributes<HTMLDivElement>, "color" | 
   };
 
 export const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>(function AccordionItem(
-  { isDisabled = false, __itemIndex = 0, className, children, ...props },
+  { isDisabled = false, __itemIndex, className, children, ...props },
   ref
 ) {
-  const { openIndices } = useContext(AccordionContext);
-  const isExpanded = openIndices.includes(__itemIndex);
+  const { openIndices, getItemIndex } = useContext(AccordionContext);
+  const autoId = useId();
+  const resolvedIndex = __itemIndex ?? getItemIndex(autoId);
+  const isExpanded = openIndices.includes(resolvedIndex);
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
 
   return (
@@ -145,7 +148,7 @@ export const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>(func
       className={withStyledClass(styles["accordionItem"] ?? "", hasStyledClass, className)}
       disabled={isDisabled}
       style={style}
-      value={__itemIndex}
+      value={resolvedIndex}
       {...dataAttrs}
       {...(rest as HTMLAttributes<HTMLDivElement>)}
     >

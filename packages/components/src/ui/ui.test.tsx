@@ -1011,4 +1011,42 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(el.style.right).toBe("16px");
     expect(el.style.width).toBe("40px");
   });
+
+  it("toggles wrapped and direct AccordionItems independently", () => {
+    const WrappedItem = ({ title, content }: { title: string; content: string }) => (
+      <AccordionItem>
+        <AccordionButton>{title}</AccordionButton>
+        <AccordionPanel>{content}</AccordionPanel>
+      </AccordionItem>
+    );
+
+    render(
+      <Accordion allowMultiple>
+        <WrappedItem content="Attr Body" title="Attributes" />
+        <WrappedItem content="Prop Body" title="Properties" />
+        <AccordionItem>
+          <AccordionButton>JSON</AccordionButton>
+          <AccordionPanel>JSON Body</AccordionPanel>
+        </AccordionItem>
+      </Accordion>
+    );
+
+    const attrBtn = screen.getByRole("button", { name: "Attributes" });
+    const propBtn = screen.getByRole("button", { name: "Properties" });
+    const jsonBtn = screen.getByRole("button", { name: "JSON" });
+
+    expect(attrBtn).toHaveAttribute("aria-expanded", "false");
+    expect(propBtn).toHaveAttribute("aria-expanded", "false");
+    expect(jsonBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(propBtn);
+    expect(attrBtn).toHaveAttribute("aria-expanded", "false");
+    expect(propBtn).toHaveAttribute("aria-expanded", "true");
+    expect(jsonBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(jsonBtn);
+    expect(attrBtn).toHaveAttribute("aria-expanded", "false");
+    expect(propBtn).toHaveAttribute("aria-expanded", "true");
+    expect(jsonBtn).toHaveAttribute("aria-expanded", "true");
+  });
 });
