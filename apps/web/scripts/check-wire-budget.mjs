@@ -76,10 +76,25 @@ const preview = spawn(
   [viteBin, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
   {
     cwd: webDir,
-    detached: process.platform !== "win32",
     stdio: ["ignore", "pipe", "pipe"],
   }
 );
+
+function stopPreview() {
+  if (!preview.killed) {
+    preview.kill("SIGTERM");
+  }
+  preview.stdout?.destroy();
+  preview.stderr?.destroy();
+  preview.unref();
+}
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, () => {
+    stopPreview();
+    process.exit(signal === "SIGINT" ? 130 : 143);
+  });
+}
 
 let previewStderr = "";
 preview.stderr.on("data", chunk => {
@@ -171,18 +186,5 @@ try {
   }
   throw error;
 } finally {
-  if (preview.pid) {
-    try {
-      if (process.platform !== "win32") {
-        process.kill(-preview.pid, "SIGTERM");
-      } else {
-        preview.kill("SIGTERM");
-      }
-    } catch {
-      // Preview server already exited
-    }
-  }
-  preview.stdout?.destroy();
-  preview.stderr?.destroy();
-  preview.unref();
+  stopPreview();
 }
