@@ -93,7 +93,7 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
                 onChange={event => handleMnemonicSizeChange(event.target.value)}
                 value={mnemonicSize}
               >
-                {mnemonicSizes.reverse().map(value => (
+                {[...mnemonicSizes].reverse().map(value => (
                   <option key={value} value={value}>
                     {value} Words
                   </option>

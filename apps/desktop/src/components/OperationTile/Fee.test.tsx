@@ -69,7 +69,7 @@ describe("<Fee />", () => {
     addTestAccount(store, mockMnemonicAccount(0));
 
     render(
-      <OperationTileContext.Provider value={{ mode: "drawer" } as OperationTileContextType}>
+      <OperationTileContext value={{ mode: "drawer" } as OperationTileContextType}>
         <Fee
           operation={
             {
@@ -80,7 +80,7 @@ describe("<Fee />", () => {
             } as TransactionOperation
           }
         />
-      </OperationTileContext.Provider>,
+      </OperationTileContext>,
       { store }
     );
     expect(screen.queryByTestId("fee")).not.toBeInTheDocument();

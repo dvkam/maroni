@@ -46,7 +46,7 @@ export const EmbedAppProvider = ({ children }: PropsWithChildren) => {
   const setDAppOrigin = (origin: string) => (dAppOrigin.current = origin);
 
   return (
-    <EmbedAppContext.Provider
+    <EmbedAppContext
       value={{
         getUserData,
         getNetwork,
@@ -59,7 +59,7 @@ export const EmbedAppProvider = ({ children }: PropsWithChildren) => {
       }}
     >
       {children}
-    </EmbedAppContext.Provider>
+    </EmbedAppContext>
   );
 };
 

@@ -16,9 +16,9 @@ export const LoginModalProvider = ({ children }: PropsWithChildren) => {
   const [isLoading, setIsLoading] = useState(false);
 
   return (
-    <LoginModalContext.Provider value={{ isOpen, onOpen, onClose, isLoading, setIsLoading }}>
+    <LoginModalContext value={{ isOpen, onOpen, onClose, isLoading, setIsLoading }}>
       {children}
-    </LoginModalContext.Provider>
+    </LoginModalContext>
   );
 };
 

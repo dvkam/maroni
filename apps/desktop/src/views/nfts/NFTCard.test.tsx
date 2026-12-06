@@ -10,9 +10,7 @@ const TestWrapper = ({ nft, children }: PropsWithChildren<{ nft?: NFTBalanceWith
   const [selectedNFT, setSelectedNFT] = useState<NFTBalanceWithOwner | undefined>(nft);
 
   return (
-    <SelectedNFTContext.Provider value={{ selectedNFT, setSelectedNFT }}>
-      {children}
-    </SelectedNFTContext.Provider>
+    <SelectedNFTContext value={{ selectedNFT, setSelectedNFT }}>{children}</SelectedNFTContext>
   );
 };
 

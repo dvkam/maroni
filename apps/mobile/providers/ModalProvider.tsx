@@ -44,7 +44,7 @@ export const ModalProvider: React.FC<ModalProviderProps> = ({ children }) => {
   };
 
   return (
-    <ModalContext.Provider value={{ showModal, hideModal }}>
+    <ModalContext value={{ showModal, hideModal }}>
       {children}
       <Dialog onOpenChange={open => !open && hideModal()} open={isVisible}>
         <Dialog.Overlay key="overlay" />
@@ -77,6 +77,6 @@ export const ModalProvider: React.FC<ModalProviderProps> = ({ children }) => {
           </Dialog.Sheet>
         </Dialog.Adapt>
       </Dialog>
-    </ModalContext.Provider>
+    </ModalContext>
   );
 };
