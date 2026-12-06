@@ -6,12 +6,20 @@ const projects = new Map();
 function cucumberExprToRegex(expr) {
   const escaped = expr
     .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    .replace(/\\\{string\\\}/g, '"[^"]*"')
+    .replace(/\\\{string\\\}/g, "(?:\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*')")
     .replace(/\\\{int\\\}/g, "-?\\d+")
     .replace(/\\\{float\\\}/g, "-?\\d+(?:\\.\\d+)?")
     .replace(/\\\{word\\\}/g, "\\S+")
     .replace(/\\\(\\s\?([^)]+)\\\)/g, "(?:$1)?");
   return new RegExp(`^${escaped}$`);
+}
+
+function stripJsComments(src) {
+  // Preserve double/single/template strings and regex literals while stripping // and /* */ comments
+  return src.replace(
+    /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    match => (match.startsWith("//") || match.startsWith("/*") ? "" : match)
+  );
 }
 
 function loadStepMatchers(stepsDir) {
@@ -24,7 +32,7 @@ function loadStepMatchers(stepsDir) {
   }
 
   for (const file of files) {
-    const src = readFileSync(join(stepsDir, file), "utf8");
+    const src = stripJsComments(readFileSync(join(stepsDir, file), "utf8"));
     const callRe = /\b(?:Given|When|Then)\(\s*(?:"([^"]+)"|'([^']+)'|\/((?:\\\/|[^/])+)\/([gimsuy]*))/g;
     let m;
     while ((m = callRe.exec(src)) !== null) {
