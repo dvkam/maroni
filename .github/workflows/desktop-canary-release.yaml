@@ -183,3 +183,254 @@ jobs:
           files=(apps/desktop/dist/*.dmg)
           test "${#files[@]}" -gt 0
           gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+
+  publish-windows:
+    needs: prepare-release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Ensure yarn is available for git-hosted dependencies
+        run: command -v yarn >/dev/null 2>&1 || npm install -g yarn
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build desktop renderer
+        run: pnpm exec turbo run build --filter=@maroni/desktop
+
+      - name: Set canary/beta desktop version
+        env:
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = "apps/desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(path, "utf8"));
+            pkg.version = process.env.RELEASE_VERSION;
+            fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Package unsigned Windows NSIS installer
+        env:
+          CI: "false"
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          pnpm --filter @maroni/desktop exec electron-builder \
+            --win nsis \
+            --x64 \
+            --publish never \
+            -c.win.certificateSubjectName="" \
+            -c.forceCodeSigning=false \
+            -c.publish.channel=beta \
+            -c.publish.releaseType=prerelease
+
+      - name: Upload Windows installer to GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          shopt -s nullglob
+          files=(apps/desktop/dist/*.exe)
+          test "${#files[@]}" -gt 0
+          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+
+  publish-android:
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages for mobile
+        run: pnpm exec turbo run build --filter=@maroni/mobile...
+
+      - name: Set canary/beta Android version
+        env:
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const version = process.env.RELEASE_VERSION;
+            const buildNumber = Number(process.env.BUILD_NUMBER);
+
+            const pkgPath = "apps/mobile/package.json";
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            pkg.version = version;
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+
+            const appJsonPath = "apps/mobile/app.json";
+            const appJson = JSON.parse(fs.readFileSync(appJsonPath, "utf8"));
+            appJson.expo.version = version;
+            fs.writeFileSync(appJsonPath, JSON.stringify(appJson, null, 2) + "\n");
+
+            const gradlePath = "apps/mobile/android/app/build.gradle";
+            const gradle = fs
+              .readFileSync(gradlePath, "utf8")
+              .replace(/versionCode\s+\d+/, `versionCode ${buildNumber}`)
+              .replace(/versionName\s+"[^"]+"/, `versionName "${version}"`);
+            fs.writeFileSync(gradlePath, gradle);
+          '
+
+      - name: Build Android release APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease
+
+      - name: Upload Android APK to GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+        run: |
+          APK_SRC="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          APK_OUT="apps/mobile/android/app/build/outputs/apk/release/maroni-${RELEASE_VERSION}-android.apk"
+          test -f "${APK_SRC}"
+          cp "${APK_SRC}" "${APK_OUT}"
+          gh release upload "${RELEASE_TAG}" "${APK_OUT}" --clobber
+
+  publish-ios:
+    needs: prepare-release
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Ensure yarn is available for git-hosted dependencies
+        run: command -v yarn >/dev/null 2>&1 || npm install -g yarn
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages for mobile
+        run: pnpm exec turbo run build --filter=@maroni/mobile...
+
+      - name: Set canary/beta iOS version
+        env:
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const version = process.env.RELEASE_VERSION;
+
+            const pkgPath = "apps/mobile/package.json";
+            const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+            pkg.version = version;
+            fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
+
+            const appJsonPath = "apps/mobile/app.json";
+            const appJson = JSON.parse(fs.readFileSync(appJsonPath, "utf8"));
+            appJson.expo.version = version;
+            fs.writeFileSync(appJsonPath, JSON.stringify(appJson, null, 2) + "\n");
+          '
+          BASE_VERSION="${RELEASE_VERSION%%-*}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${BASE_VERSION}" apps/mobile/ios/mobile/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" apps/mobile/ios/mobile/Info.plist
+
+      - name: Check Apple signing secrets
+        id: signing
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          if [ -n "${IOS_CERTIFICATE_BASE64}" ] && [ -n "${IOS_CERTIFICATE_PASSWORD}" ] && [ -n "${IOS_PROVISIONING_PROFILE_BASE64}" ]; then
+            echo "has_signing=true" >> "$GITHUB_OUTPUT"
+            echo "Apple signing secrets detected."
+          else
+            echo "has_signing=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Unsigned iOS build::Apple signing secrets (IOS_CERTIFICATE_BASE64, IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE_BASE64) are not configured. Building an unsigned .xcarchive artifact instead of a signed .ipa."
+            {
+              echo "### iOS beta build (unsigned)"
+              echo ""
+              echo "Apple signing secrets (\`IOS_CERTIFICATE_BASE64\`, \`IOS_CERTIFICATE_PASSWORD\`, \`IOS_PROVISIONING_PROFILE_BASE64\`) are not configured, so this job built an unsigned \`.xcarchive.zip\` artifact."
+              echo "An unsigned archive must be re-signed with an Apple Developer certificate and provisioning profile before installation on a physical iOS device."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Install CocoaPods dependencies
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      - name: Build unsigned iOS archive
+        working-directory: apps/mobile/ios
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
+            echo "::notice title=Unsigned archive mode::Signed .ipa export is not configured in this beta workflow; building an unsigned .xcarchive artifact."
+          fi
+          xcodebuild \
+            -workspace mobile.xcworkspace \
+            -scheme mobile \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -archivePath build/Maroni.xcarchive \
+            CURRENT_PROJECT_VERSION="${BUILD_NUMBER}" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            DEVELOPMENT_TEAM="" \
+            archive
+
+      - name: Package and upload unsigned iOS archive to GitHub prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+        run: |
+          ARCHIVE_DIR="apps/mobile/ios/build/Maroni.xcarchive"
+          ARCHIVE_ZIP="apps/mobile/ios/build/maroni-${RELEASE_VERSION}-ios-unsigned.xcarchive.zip"
+          test -d "${ARCHIVE_DIR}"
+          ditto -c -k --sequesterRsrc --keepParent "${ARCHIVE_DIR}" "${ARCHIVE_ZIP}"
+          gh release upload "${RELEASE_TAG}" "${ARCHIVE_ZIP}" --clobber
