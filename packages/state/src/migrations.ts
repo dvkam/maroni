@@ -85,8 +85,20 @@ export const mainStoreMigrations = {
   // shadownet and the tzbeta mainnet RPC
   11: (state: {
     networks: {
-      current: { name: string; rpcUrl?: string };
-      available: { name: string; rpcUrl?: string }[];
+      current: {
+        name: string;
+        rpcUrl?: string;
+        tzktApiUrl?: string;
+        tzktExplorerUrl?: string;
+        buyTezUrl?: string;
+      };
+      available: {
+        name: string;
+        rpcUrl?: string;
+        tzktApiUrl?: string;
+        tzktExplorerUrl?: string;
+        buyTezUrl?: string;
+      }[];
     };
     assets?: {
       accountStates?: Record<string, unknown>;
@@ -101,26 +113,51 @@ export const mainStoreMigrations = {
     >;
   }) =>
     produce(state, draft => {
-      const fixMainnetRpc = (network: { name: string; rpcUrl?: string }) => {
+      type MigrationNetwork = (typeof draft.networks.available)[number];
+      const fixMainnetRpc = (network: MigrationNetwork) => {
         if (network.name === "mainnet" && network.rpcUrl?.includes("ecadinfra")) {
           network.rpcUrl = "https://rpc.tzbeta.net";
         }
       };
 
-      const hasShadownet = draft.networks.available.some(n => n.name === "shadownet");
+      const isOfficialShadownet = (network: MigrationNetwork) =>
+        network.rpcUrl === SHADOWNET.rpcUrl &&
+        network.tzktApiUrl === SHADOWNET.tzktApiUrl &&
+        network.tzktExplorerUrl === SHADOWNET.tzktExplorerUrl &&
+        network.buyTezUrl === SHADOWNET.buyTezUrl;
+
+      const existingShadownet = draft.networks.available.find(n => n.name === "shadownet");
+      let customShadownetName: string | undefined;
+      if (existingShadownet && !isOfficialShadownet(existingShadownet)) {
+        const existingNames = new Set(draft.networks.available.map(n => n.name));
+        let candidate = "shadownet (custom)";
+        let suffix = 2;
+        while (existingNames.has(candidate)) {
+          candidate = `shadownet (custom ${suffix++})`;
+        }
+        customShadownetName = candidate;
+        existingShadownet.name = customShadownetName;
+      }
+
+      const hasOfficialShadownet = draft.networks.available.some(n => n.name === "shadownet");
       draft.networks.available = draft.networks.available.flatMap(network => {
         if (network.name === "ghostnet") {
-          return hasShadownet ? [] : [SHADOWNET];
+          return hasOfficialShadownet ? [] : [SHADOWNET];
         }
         fixMainnetRpc(network);
         return [network];
       });
+      if (customShadownetName && !draft.networks.available.some(n => n.name === "shadownet")) {
+        draft.networks.available.push(SHADOWNET);
+      }
 
       if (draft.networks.current.name === "ghostnet") {
         draft.networks.current = SHADOWNET;
         if (draft.assets) {
           draft.assets.accountStates = {};
         }
+      } else if (draft.networks.current.name === "shadownet" && customShadownetName) {
+        draft.networks.current.name = customShadownetName;
       } else {
         fixMainnetRpc(draft.networks.current);
       }
@@ -139,10 +176,12 @@ export const mainStoreMigrations = {
             consensusRightsDelay,
           };
         }
-        draft.protocolSettings.shadownet ??= {
-          unstakeFinalizationDelay: 4,
-          consensusRightsDelay: 2,
-        };
+        if (!("shadownet" in draft.protocolSettings)) {
+          draft.protocolSettings.shadownet = {
+            unstakeFinalizationDelay: 4,
+            consensusRightsDelay: 2,
+          };
+        }
       }
     }),
 } as any;

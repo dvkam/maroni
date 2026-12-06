@@ -263,6 +263,38 @@ describe("migrations", () => {
           shadownet: { unstakeFinalizationDelay: 4, consensusRightsDelay: 2 },
         });
       });
+
+      it("renames a user-defined shadownet profile so it stays editable alongside built-in shadownet", () => {
+        const customShadownet = {
+          name: "shadownet",
+          rpcUrl: "https://my-shadownet-rpc.example.com",
+          tzktApiUrl: "https://my-shadownet-tzkt.example.com",
+          tzktExplorerUrl: "https://shadownet.tzkt.io",
+          buyTezUrl: "https://faucet.shadownet.teztnets.com/",
+        };
+        const initialState: Migration11State = {
+          networks: {
+            current: customShadownet,
+            available: [
+              { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+              customShadownet,
+              { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            ],
+          },
+        };
+
+        const migratedState = migration(initialState);
+
+        expect(migratedState.networks.current).toEqual({
+          ...customShadownet,
+          name: "shadownet (custom)",
+        });
+        expect(migratedState.networks.available).toEqual([
+          { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+          { ...customShadownet, name: "shadownet (custom)" },
+          SHADOWNET,
+        ]);
+      });
     });
   });
 
