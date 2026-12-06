@@ -11,13 +11,7 @@ import {
   walletKit,
 } from "@umami/state";
 import { type Network } from "@umami/tezos";
-import {
-  CustomError,
-  WalletConnectError,
-  WcErrorCode,
-  getWcErrorResponse,
-  useCustomToast,
-} from "@umami/utils";
+import { WalletConnectError, WcErrorCode, getWcErrorResponse, useCustomToast } from "@umami/utils";
 import { formatJsonRpcError } from "@walletconnect/jsonrpc-utils";
 import { type SessionTypes } from "@walletconnect/types";
 import { type PropsWithChildren, useCallback, useEffect, useRef } from "react";
@@ -61,18 +55,27 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
           .map(([key, values]) => (key.includes(":") ? key : (values.chains ?? [])))
           .flat()
           .filter(Boolean);
+        const optionalNetworks = Object.entries(proposal.params.optionalNamespaces)
+          .map(([key, values]) => (key.includes(":") ? key : (values.chains ?? [])))
+          .flat()
+          .filter(Boolean);
 
         if (requiredNetworks.length !== 1) {
-          throw new CustomError(
-            `Umami supports only one network per request, got required networks: ${requiredNetworks}`
+          throw new WalletConnectError(
+            `Umami supports only one network per request, got required networks: ${requiredNetworks}, optional networks: ${optionalNetworks}`,
+            WcErrorCode.UNSUPPORTED_CHAINS,
+            null
           );
         }
         const network = requiredNetworks[0] as NetworkType;
         const availablenetworks = availableNetworks.map(network => network.name);
         // the network contains a namespace, e.g. tezos:mainnet
         if (!availablenetworks.includes(network.split(":")[1])) {
-          throw new CustomError(
-            `The requested required network "${network}" is not supported. Available: ${availablenetworks}`
+          const availableNetworkNames = availableNetworks.map(network => `tezos:${network.name}`);
+          throw new WalletConnectError(
+            `The requested required network "${network}" is not supported. Available: ${availableNetworkNames}`,
+            WcErrorCode.UNSUPPORTED_CHAINS,
+            null
           );
         }
 
@@ -84,6 +87,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
       }).catch(async error => {
         // dApp is waiting so we need to notify it
         const errorContext = getWcErrorResponse(error);
+        console.warn("WC session proposal failed", errorContext, error, proposal);
         await walletKit.rejectSession({
           id: proposal.id,
           reason: {
