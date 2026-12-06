@@ -36,7 +36,8 @@ describe("usePollMultisigs", () => {
     try {
       vi.mocked(getRelevantMultisigContracts).mockReset().mockResolvedValue(multisigs);
       const { result } = renderHook(() => usePollMultisigs());
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(result.current.isSuccess).toBe(true);
 
       await act(() => vi.advanceTimersByTimeAsync((blocks - 1) * BLOCK_TIME));
       expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(1);

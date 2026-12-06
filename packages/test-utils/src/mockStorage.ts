@@ -1,12 +1,16 @@
 export const mockLocalStorage = () => {
   Object.defineProperty(window, "localStorage", {
     value: mockStorage(),
+    configurable: true,
+    writable: true,
   });
 };
 
 export const mockSessionStorage = () => {
   Object.defineProperty(window, "sessionStorage", {
     value: mockStorage(),
+    configurable: true,
+    writable: true,
   });
 };
 
