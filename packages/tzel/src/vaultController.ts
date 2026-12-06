@@ -172,19 +172,24 @@ export class TzelVaultController {
     if (!this.masterSeed || !this.snapshot.activeAddress) {
       await this.initialize();
     }
-    const active = this.diversifiedAddresses[this.activeAddressIndex]!;
-    const memos = await this.proverClient.fetchDetectedNotes(active.viewingTag, this.network);
     let added = 0;
     const knownCommitments = new Set(this.notes.map(note => note.commitment));
-    for (const memo of memos) {
-      if (knownCommitments.has(memo.commitment)) {
-        continue;
-      }
-      const decrypted = await this.cryptoBackend.decryptMemo(this.masterSeed!, memo);
-      if (decrypted) {
-        this.notes = [...this.notes, decrypted];
-        knownCommitments.add(decrypted.commitment);
-        added += 1;
+    for (const address of this.diversifiedAddresses) {
+      const memos = await this.proverClient.fetchDetectedNotes(address.viewingTag, this.network);
+      for (const memo of memos) {
+        if (knownCommitments.has(memo.commitment)) {
+          continue;
+        }
+        const memoWithIndex =
+          memo.diversificationIndex === undefined
+            ? { ...memo, diversificationIndex: address.diversificationIndex }
+            : memo;
+        const decrypted = await this.cryptoBackend.decryptMemo(this.masterSeed!, memoWithIndex);
+        if (decrypted) {
+          this.notes = [...this.notes, decrypted];
+          knownCommitments.add(decrypted.commitment);
+          added += 1;
+        }
       }
     }
     if (added > 0) {

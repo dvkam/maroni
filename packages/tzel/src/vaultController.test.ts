@@ -148,6 +148,8 @@ describe("TzelVaultController", () => {
       proverClient: new TzelProverClient({ fetchImpl: fetchMock }),
     });
     await scanController.initialize(seed);
+    // Rotate to a new diversified address; scanning must still detect notes sent to index 0
+    await scanController.rotateDiversifiedAddress();
     const added = await scanController.scanNotes();
     expect(added).toBe(1);
     expect(scanController.getSnapshot().balanceMutez).toBe(2_000_000n);
