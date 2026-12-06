@@ -1,13 +1,13 @@
 import { type Config } from "jest";
 
-process.env.DEBUG_PRINT_LIMIT ||= "40000";
+process.env["DEBUG_PRINT_LIMIT"] ||= "40000";
 
 const config: Config = {
   bail: 1,
 
   clearMocks: true,
 
-  collectCoverage: process.env.DEV !== "true",
+  collectCoverage: process.env["DEV"] !== "true",
 
   coverageDirectory: "coverage",
 

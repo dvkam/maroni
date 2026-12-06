@@ -25,8 +25,8 @@ const useGetSecretKeyHandler = () => {
 
   return async (password: string) => {
     const secretKey = await decryptSecretKey(
-      allFormValues.current?.secretKey as string,
-      allFormValues.current?.secretKeyPassword as string
+      allFormValues.current?.["secretKey"] as string,
+      allFormValues.current?.["secretKeyPassword"] as string
     );
     await restoreFromSecretKey(secretKey, password, DEFAULT_ACCOUNT_LABEL);
     setupPersistence(secretKey);
@@ -44,7 +44,7 @@ const useGetMnemonicHandler = () => {
   return async ({ password, curve, derivationPath }: FormFields, isNewMnemonic: boolean) => {
     const mnemonic = isNewMnemonic
       ? await generate24WordMnemonic()
-      : ((allFormValues.current?.mnemonic as { val: string }[] | undefined) ?? [])
+      : ((allFormValues.current?.["mnemonic"] as { val: string }[] | undefined) ?? [])
           .map(({ val }) => val)
           .join(" ");
 
@@ -53,7 +53,7 @@ const useGetMnemonicHandler = () => {
       password,
       derivationPath,
       derivationPathTemplate: defaultDerivationPathTemplate,
-      label: (allFormValues.current?.accountName as string | undefined) || label,
+      label: (allFormValues.current?.["accountName"] as string | undefined) || label,
       curve,
       isVerified: !isNewMnemonic,
     });

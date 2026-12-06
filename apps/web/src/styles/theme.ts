@@ -308,7 +308,7 @@ const theme = extendTheme({
       baseStyle: (props: StyleFunctionProps) => {
         let accentColor;
 
-        switch (props.status) {
+        switch (props["status"]) {
           case "success":
             accentColor = light.green;
             break;

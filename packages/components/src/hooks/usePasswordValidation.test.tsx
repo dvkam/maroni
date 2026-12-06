@@ -18,7 +18,7 @@ const TestComponent = () => {
         })}
       />
       {PasswordStrengthBar}
-      <span data-testid="password-error">{formState.errors.password?.message as string}</span>
+      <span data-testid="password-error">{formState.errors["password"]?.message as string}</span>
     </>
   );
 };

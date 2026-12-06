@@ -153,13 +153,13 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
   const errorMessage =
     typeof error === "string"
       ? error
-      : typeof errorRecord?.message === "string"
-        ? errorRecord.message
+      : typeof errorRecord?.["message"] === "string"
+        ? errorRecord["message"]
         : "";
 
   let stacktrace = "";
-  if (errorRecord && typeof errorRecord.stack === "string") {
-    stacktrace = errorRecord.stack;
+  if (errorRecord && typeof errorRecord["stack"] === "string") {
+    stacktrace = errorRecord["stack"];
   } else if (typeof error === "string") {
     technicalDetails = error;
   }
@@ -188,18 +188,18 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
     }
   } else if (
     errorRecord !== null &&
-    typeof errorRecord.status === "number" &&
-    typeof errorRecord.url === "string"
+    typeof errorRecord["status"] === "number" &&
+    typeof errorRecord["url"] === "string"
   ) {
     // HttpErrorResponse exception has these fields. Since we need the fields only, we can use them directly.
-    const httpError = getHttpErrorMessage(errorRecord.status);
+    const httpError = getHttpErrorMessage(errorRecord["status"]);
     const plainMessage = stripHtmlTags(errorMessage);
-    description = `HTTP request failed for ${errorRecord.url} (${errorRecord.status}) ${httpError}`;
-    code = errorRecord.status;
+    description = `HTTP request failed for ${errorRecord["url"]} (${errorRecord["status"]}) ${httpError}`;
+    code = errorRecord["status"];
     if (code === 500) {
       description = `${description}\nDetails: ${plainMessage}`;
     }
-    technicalDetails = [errorRecord.status, httpError, errorRecord.url, plainMessage];
+    technicalDetails = [errorRecord["status"], httpError, errorRecord["url"], plainMessage];
   } else if (
     error instanceof Error ||
     (errorRecord !== null && Object.prototype.hasOwnProperty.call(errorRecord, "message"))

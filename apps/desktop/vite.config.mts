@@ -13,7 +13,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
   // Note: you need to put those variables into a .env file in the root of the project
   // in order to control the checker behaviour
   const enableChecker =
-    env.VITE_DISABLE_DEV_CHECKS !== "true" && env.VITE_DISABLE_TYPESCRIPT_CHECK !== "true";
+    env["VITE_DISABLE_DEV_CHECKS"] !== "true" && env["VITE_DISABLE_TYPESCRIPT_CHECK"] !== "true";
 
   return defineConfig({
     base: "./",
@@ -31,7 +31,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
       enableChecker &&
         checker({
           enableBuild: false,
-          overlay: env.VITE_ENABLE_CHECKS_OVERLAY === "true",
+          overlay: env["VITE_ENABLE_CHECKS_OVERLAY"] === "true",
           terminal: true,
           typescript: true,
         }),
@@ -40,7 +40,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
     build: {
       outDir: "build",
       chunkSizeWarningLimit: 5 * 1024, // 5MB
-      sourcemap: env.DEBUG === "true",
+      sourcemap: env["DEBUG"] === "true",
     },
   });
 };

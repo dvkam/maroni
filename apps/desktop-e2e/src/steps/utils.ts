@@ -26,7 +26,7 @@ Given(/I have accounts?/, async function (this: CustomWorld, table: DataTable) {
   };
 
   for (const data of table.hashes()) {
-    if (data.type === "secret_key") {
+    if (data["type"] === "secret_key") {
       const { account, encryptedSecretKey } = await makeSecretKeyAccount(
         data as unknown as Parameters<typeof makeSecretKeyAccount>[0]
       );
@@ -34,7 +34,7 @@ Given(/I have accounts?/, async function (this: CustomWorld, table: DataTable) {
       accounts.items.push(account);
       accounts.secretKeys[account.address.pkh] = encryptedSecretKey;
     } else {
-      throw new CustomError(`${data.type} account is not supported yet`);
+      throw new CustomError(`${data["type"]} account is not supported yet`);
     }
   }
   this.setReduxState({ accounts });

@@ -10,7 +10,7 @@ export const UmamiTheme = ({ children }: PropsWithChildren) => {
   return (
     <ToastProvider toast={toast}>
       <ChakraProvider theme={theme}>
-        <ColorModeScript initialColorMode={theme.config.initialColorMode} />
+        <ColorModeScript initialColorMode={theme["config"].initialColorMode} />
         {children}
       </ChakraProvider>
     </ToastProvider>
