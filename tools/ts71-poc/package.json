@@ -1,0 +1,15 @@
+{
+  "name": "@umami/ts71-poc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "audit:ui-handlers": "node src/audit-ui-handlers.mjs",
+    "check:content-mappers": "tsc --noEmit --runExternalCode -p tsconfig.content-mapper.json",
+    "check:content-mappers:broken": "tsc --noEmit --runExternalCode -p tsconfig.broken-feature.json",
+    "check:es2026": "tsc --noEmit -p tsconfig.es2026.json"
+  },
+  "devDependencies": {
+    "@umami/gherkin-content-mapper": "file:./gherkin-content-mapper",
+    "typescript": "7.1.1-rc"
+  }
+}

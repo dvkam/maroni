@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true
+  },
+  "contentMappers": [
+    {
+      "package": "@umami/gherkin-content-mapper",
+      "extensions": [".feature"],
+      "options": {
+        "stepsDir": "../../apps/desktop-e2e/src/steps"
+      }
+    }
+  ],
+  "include": ["../../apps/desktop-e2e/src/features/*.feature", "src/check-features.ts"]
+}
