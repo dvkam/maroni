@@ -46,7 +46,7 @@ describe("NameAccountModal", () => {
   it("renders advanced settings when enabled", async () => {
     await renderInModal(<NameAccountModal onSubmit={mockOnSubmit} withAdvancedSettings />);
 
-    expect(screen.getByTestId("advanced-section")).toBeVisible();
+    await waitFor(() => expect(screen.getByTestId("advanced-section")).toBeVisible());
   });
 
   it("submits the form with advanced settings when enabled", async () => {
@@ -64,7 +64,8 @@ describe("NameAccountModal", () => {
         accountName: "My Advanced Account",
         derivationPath: defaultDerivationPathTemplate,
         curve: "ed25519",
-      })
+      }),
+      expect.anything()
     );
   });
 });

@@ -1,18 +1,25 @@
-import type { Preview } from "@storybook/react";
+import type { Preview, ReactRenderer } from "@storybook/react";
+import type { PartialStoryFn, StoryContext } from "@storybook/types";
 import { dark, light } from "../src/styles/colors";
 import theme from "../src/styles/theme";
 import { UmamiTheme } from "../src/providers/UmamiTheme";
 import { useColorMode } from "@chakra-ui/system";
 import { useEffect } from "react";
 
-const ThemeToggleSync = ({ story, context }: any) => {
+const ThemeToggleSync = ({
+  story,
+  context,
+}: {
+  story: PartialStoryFn<ReactRenderer>;
+  context: StoryContext<ReactRenderer>;
+}) => {
   const { colorMode, toggleColorMode } = useColorMode();
 
   useEffect(() => {
-    if (context.globals.theme !== colorMode) {
+    if (context.globals["theme"] !== colorMode) {
       toggleColorMode();
     }
-  }, [context.globals.theme, colorMode, toggleColorMode]);
+  }, [context.globals["theme"], colorMode, toggleColorMode]);
 
   return story();
 };

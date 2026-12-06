@@ -61,7 +61,7 @@ const mockIntersectionObserver = class MockIntersectionObserver {
   }
 };
 
-vi.mock("./env", () => ({ IS_DEV: false }));
+vi.mock("./env", () => ({ IS_DEV: false, HOTJAR_SITE_ID: 5317317, SENTRY_DSN_KEY: "" }));
 
 vi.doMock("@chakra-ui/react", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
@@ -76,7 +76,8 @@ vi.mock("@umami/utils", async () => ({
 }));
 
 vi.mock("./utils/persistor", () => ({
-  pause: vi.fn(),
+  persistor: { pause: vi.fn() },
+  setupPersistor: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -96,7 +97,10 @@ afterEach(() => {
 const originalError = console.error;
 vi.spyOn(console, "error").mockImplementation((...args) => {
   // suppress act warnings temporarily
-  if (args[0].includes("Warning: An update to %s inside a test was not wrapped in act")) {
+  if (
+    typeof args[0] === "string" &&
+    args[0].includes("Warning: An update to %s inside a test was not wrapped in act")
+  ) {
     return;
   }
   originalError(...args);
