@@ -14,7 +14,7 @@ describe("<BeaconProvider />", () => {
     vi.clearAllMocks();
   });
 
-  it("connects once on mount, uses the latest handler on rerender, and destroys on unmount", async () => {
+  it("connects once on mount, uses the latest handler on rerender, and preserves pairings on unmount", async () => {
     const firstHandler = vi.fn();
     const secondHandler = vi.fn();
     vi.mocked(useHandleBeaconMessage).mockReturnValue(firstHandler);
@@ -54,7 +54,10 @@ describe("<BeaconProvider />", () => {
     expect(secondHandler).toHaveBeenCalledWith(fakeMessage);
 
     unmount();
-    expect(destroySpy).toHaveBeenCalledTimes(1);
+    expect(destroySpy).not.toHaveBeenCalled();
+
+    registeredCallback?.({ id: "msg-after-unmount" } as unknown as WalletRequestOutputMessage);
+    expect(secondHandler).toHaveBeenCalledTimes(1);
   });
 
   it("reconnects cleanly after logged-out destroy() and across unmount/remount", async () => {
@@ -94,8 +97,9 @@ describe("<BeaconProvider />", () => {
       expect(handler).toHaveBeenCalledTimes(1);
     });
 
+    // Transient unmount (e.g., removing one of multiple accounts) must not wipe pairings
     firstRender.unmount();
-    expect(destroySpy).toHaveBeenCalledTimes(2);
+    expect(destroySpy).toHaveBeenCalledTimes(1);
 
     const secondRender = render(
       <BeaconProvider>
@@ -110,7 +114,7 @@ describe("<BeaconProvider />", () => {
     });
 
     secondRender.unmount();
-    expect(destroySpy).toHaveBeenCalledTimes(3);
+    expect(destroySpy).toHaveBeenCalledTimes(1);
   });
 
   it("does not call connect() when unmounted before init() resolves", async () => {
@@ -138,7 +142,7 @@ describe("<BeaconProvider />", () => {
     });
 
     unmount();
-    expect(destroySpy).toHaveBeenCalledTimes(1);
+    expect(destroySpy).not.toHaveBeenCalled();
 
     resolveInit?.();
     await Promise.resolve();

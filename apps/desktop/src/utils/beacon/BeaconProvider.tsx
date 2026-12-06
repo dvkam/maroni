@@ -23,7 +23,12 @@ export const BeaconProvider = ({ children }: PropsWithChildren) => {
         if (cancelled) {
           return;
         }
-        return WalletClient.connect(message => handleBeaconMessageRef.current(message));
+        return WalletClient.connect(message => {
+          if (cancelled) {
+            return;
+          }
+          return handleBeaconMessageRef.current(message);
+        });
       })
       .catch((error: unknown) => {
         if (!cancelled) {
@@ -36,7 +41,6 @@ export const BeaconProvider = ({ children }: PropsWithChildren) => {
 
     return () => {
       cancelled = true;
-      WalletClient.destroy().catch(() => {});
     };
   }, []);
 
