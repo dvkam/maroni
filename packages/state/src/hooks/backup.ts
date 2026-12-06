@@ -10,13 +10,25 @@ export type Backup = {
 
 export type AccountsBackup = Record<keyof AccountsState, string>;
 
-const isBackupValid = (backup: any) => {
+const isBackupValid = (backup: unknown): backup is Backup => {
+  if (typeof backup !== "object" || backup === null) {
+    return false;
+  }
   const hasRequiredKeys = ["persist:accounts", "persist:root", "user_requirements_nonce"].every(
     key => key in backup
   );
-  const hasDefaultAccount = JSON.parse(backup["persist:accounts"]).defaultAccount;
+  if (!hasRequiredKeys) {
+    return false;
+  }
+  const persistAccounts = (backup as Record<string, unknown>)["persist:accounts"];
+  if (typeof persistAccounts !== "string") {
+    return false;
+  }
+  const hasDefaultAccount = Boolean(
+    (JSON.parse(persistAccounts) as { defaultAccount?: unknown }).defaultAccount
+  );
 
-  return hasRequiredKeys && hasDefaultAccount;
+  return hasDefaultAccount;
 };
 
 export const useRestoreBackup = () => (backup: Backup) => {

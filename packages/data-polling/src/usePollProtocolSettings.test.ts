@@ -13,7 +13,7 @@ describe("usePollProtocolSettings", () => {
       max_slashing_period: 5,
       consensus_rights_delay: 123,
       adaptive_issuance_activation_vote_enable: false,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof getProtocolSettings>>);
 
     renderHook(() => usePollProtocolSettings(), { store });
 

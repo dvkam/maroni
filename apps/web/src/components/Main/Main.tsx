@@ -28,13 +28,13 @@ export const Main = () => (
           md: "40px",
         }}
       >
-        <Suspense fallback={<Spinner />}>
+        <Suspense fallback=<Spinner />>
           <Routes>
-            <Route element={<Tokens />} path="/tokens" />
-            <Route element={<NFTs />} path="/nfts" />
-            <Route element={<Earn />} path="/earn" />
-            <Route element={<Activity />} path="/activity" />
-            <Route element={<Navigate to="/tokens" />} path="/*" />
+            <Route element=<Tokens /> path="/tokens" />
+            <Route element=<NFTs /> path="/nfts" />
+            <Route element=<Earn /> path="/earn" />
+            <Route element=<Activity /> path="/activity" />
+            <Route element=<Navigate to="/tokens" /> path="/*" />
           </Routes>
         </Suspense>
       </CardBody>

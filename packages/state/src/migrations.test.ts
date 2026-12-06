@@ -125,7 +125,10 @@ describe("migrations", () => {
           },
         };
 
-        const migratedState = produce(initialState, (draft: any) => migration(draft));
+        const migratedState = produce(
+          initialState,
+          draft => migration(draft) as typeof initialState
+        );
 
         expect(migratedState).toEqual(expectedState);
       });
@@ -153,7 +156,10 @@ describe("migrations", () => {
           },
         };
 
-        const migratedState = produce(initialState, (draft: any) => migration(draft));
+        const migratedState = produce(
+          initialState,
+          draft => migration(draft) as typeof initialState
+        );
 
         expect(migratedState).toEqual(expectedState);
       });
@@ -177,7 +183,9 @@ describe("migrations", () => {
           }
         >;
       };
-      const migration = mainStoreMigrations[11] as (state: Migration11State) => Migration11State;
+      const migration = mainStoreMigrations[11] as unknown as (
+        state: Migration11State
+      ) => Migration11State;
 
       it("replaces ghostnet with shadownet and fixes the mainnet RPC", () => {
         const initialState: Migration11State = {

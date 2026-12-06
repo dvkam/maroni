@@ -3,7 +3,7 @@ import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
 import { type TransactionOperation } from "@umami/tzkt";
 
 import { Fee } from "./Fee";
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { render, screen } from "../../mocks/testUtils";
 
 let store: UmamiStore;
@@ -69,7 +69,7 @@ describe("<Fee />", () => {
     addTestAccount(store, mockMnemonicAccount(0));
 
     render(
-      <OperationTileContext.Provider value={{ mode: "drawer" } as any}>
+      <OperationTileContext.Provider value={{ mode: "drawer" } as OperationTileContextType}>
         <Fee
           operation={
             {

@@ -32,7 +32,7 @@ export const EnterAndConfirmPassword = ({
 
   return (
     <ModalContentWrapper
-      icon={<LockIcon />}
+      icon=<LockIcon />
       subtitle="Please choose a master password for Umami. You will need to use this password in order to perform any operations within Umami."
       title="Umami Master Password"
     >

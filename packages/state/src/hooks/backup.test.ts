@@ -1,7 +1,7 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
 import MockDate from "mockdate";
 
-import { useDownloadBackupFile, useRestoreBackup } from "./backup";
+import { type Backup, useDownloadBackupFile, useRestoreBackup } from "./backup";
 import { type UmamiStore, makeStore } from "../store";
 import { act, addTestAccounts, renderHook } from "../testUtils";
 
@@ -13,11 +13,16 @@ const invalidBackup = {
 const originalWindowLocation = window.location;
 
 beforeAll(() => {
-  delete (window as any).location;
-  window.location = { reload: jest.fn() } as any;
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { reload: jest.fn() },
+  });
 });
 afterAll(() => {
-  window.location = originalWindowLocation;
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: originalWindowLocation,
+  });
 });
 
 const backup = {
@@ -38,7 +43,15 @@ describe("<RestoreBackupFile />", () => {
       result: { current: restoreBackup },
     } = renderHook(() => useRestoreBackup(), { store });
 
-    expect(() => restoreBackup(invalidBackup as any)).toThrow("Invalid backup file.");
+    expect(() => restoreBackup(invalidBackup as unknown as Backup)).toThrow("Invalid backup file.");
+    expect(() => restoreBackup(null as unknown as Backup)).toThrow("Invalid backup file.");
+    expect(() =>
+      restoreBackup({
+        "persist:accounts": 123,
+        "persist:root": "{}",
+        user_requirements_nonce: "1",
+      } as unknown as Backup)
+    ).toThrow("Invalid backup file.");
   });
 
   describe("correctly restores backup", () => {
@@ -79,7 +92,7 @@ describe("useDownloadBackupFile", () => {
   });
 
   it("fetches an encrypted state backup", () => {
-    const linkMock: any = { click: jest.fn() };
+    const linkMock = { click: jest.fn(), download: "", href: "" };
 
     localStorage.setItem("persist:accounts", backup["persist:accounts"]);
     localStorage.setItem("persist:root", backup["persist:root"]);
@@ -91,7 +104,9 @@ describe("useDownloadBackupFile", () => {
       store,
     });
 
-    jest.spyOn(document, "createElement").mockReturnValueOnce(linkMock as any);
+    jest
+      .spyOn(document, "createElement")
+      .mockReturnValueOnce(linkMock as unknown as HTMLAnchorElement);
 
     downloadBackupFile();
 

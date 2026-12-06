@@ -1,4 +1,4 @@
-import { Icon, IconProps } from "@chakra-ui/react";
+import { Icon, type IconProps } from "@chakra-ui/react";
 import { useColor } from "../../imported/style/useColor";
 import { motion } from "framer-motion";
 

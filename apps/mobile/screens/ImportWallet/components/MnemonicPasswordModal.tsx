@@ -41,7 +41,7 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
   };
 
   return (
-    <YStack padding="$4" space="$4">
+    <YStack padding="$4" gap="$4">
       <ModalCloseButton />
       <Text fontSize="$8" fontWeight="bold">
         Enter Password
@@ -49,7 +49,7 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
       <Text color="$gray11" fontSize="$4">
         Enter the password you used to backup your recovery phrase to the cloud.
       </Text>
-      <YStack space="$2">
+      <YStack gap="$2">
         <Text fontSize="$4" fontWeight="bold">
           Password
         </Text>

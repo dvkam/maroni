@@ -99,7 +99,7 @@ export const SignButton = ({
       return (
         <View width="100%">
           <FormProvider {...form}>
-            <YStack alignItems="flex-start" space="$4">
+            <YStack alignItems="flex-start" gap="$4">
               <YStack>
                 <Label>Password</Label>
                 <Controller

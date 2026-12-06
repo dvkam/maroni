@@ -70,7 +70,7 @@ const LoggedInRouterWithPolling = () => {
             <Route element={withSideMenu(<SettingsView />)} path="/settings" />
             <Route element={withSideMenu(<HelpView />)} path="/help" />
             <Route element={withSideMenu(<BatchPage />)} path="/batch" />
-            <Route element={<Navigate to="/home" />} path="/*" />
+            <Route element=<Navigate to="/home" /> path="/*" />
           </Routes>
           {modalDisclosure.content}
         </BeaconProvider>
@@ -119,8 +119,8 @@ const LoggedOutRouter = () => {
   return (
     <HashRouter>
       <Routes>
-        <Route element={<Navigate to="/welcome" />} path="/*" />
-        <Route element={<WelcomeScreen />} path="/welcome" />
+        <Route element=<Navigate to="/welcome" /> path="/*" />
+        <Route element=<WelcomeScreen /> path="/welcome" />
       </Routes>
     </HashRouter>
   );

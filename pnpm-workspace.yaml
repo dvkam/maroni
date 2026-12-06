@@ -25,3 +25,14 @@ overrides:
   micromatch: ^4.0.8
   cookie: ^0.7.2
   elliptic: ^6.6.1
+
+minimumReleaseAgeExclude:
+  - "@tsrs/darwin-arm64@7.1.0-rc.1"
+  - "@tsrs/darwin-x64@7.1.0-rc.1"
+  - "@tsrs/linux-arm64-gnu@7.1.0-rc.1"
+  - "@tsrs/linux-arm64-musl@7.1.0-rc.1"
+  - "@tsrs/linux-x64-gnu@7.1.0-rc.1"
+  - "@tsrs/linux-x64-musl@7.1.0-rc.1"
+  - "@tsrs/win32-arm64@7.1.0-rc.1"
+  - "@tsrs/win32-x64@7.1.0-rc.1"
+  - tsrs@7.1.0-rc.1

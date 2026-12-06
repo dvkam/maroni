@@ -16,7 +16,6 @@ export const batchesSlice = createSlice({
   reducers: {
     reset: () => batchesInitialState,
     // Don't use this action directly. Use thunk estimateAndUpdateBatch
-    // @ts-ignore: TS2589 Type instantiation is excessively deep and possibly infinite
     add: (
       state,
       {

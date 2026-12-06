@@ -4,10 +4,10 @@ import { DefaultNetworks, TEZ, formatPkh, mockContractAddress } from "@umami/tez
 import { type TransactionOperation } from "@umami/tzkt";
 
 import { ContractCallTile } from "./ContractCallTile";
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { render, screen } from "../../mocks/testUtils";
 
-const fixture = (context: any, operation: TransactionOperation) => (
+const fixture = (context: OperationTileContextType, operation: TransactionOperation) => (
   <OperationTileContext.Provider value={context}>
     <ContractCallTile operation={operation} />
   </OperationTileContext.Provider>
@@ -110,7 +110,7 @@ describe("<ContractCallTile />", () => {
   });
 
   describe("drawer mode", () => {
-    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address };
+    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address } as const;
     beforeEach(() => addTestAccount(store, mockLedgerAccount(0)));
 
     it("hides the fee", () => {

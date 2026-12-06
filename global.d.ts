@@ -12,4 +12,4 @@ declare namespace NodeJS {
   }
 }
 
-declare module 'vite-plugin-sri';
+declare module "vite-plugin-sri";

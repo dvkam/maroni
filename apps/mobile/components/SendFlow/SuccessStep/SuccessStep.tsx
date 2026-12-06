@@ -38,7 +38,7 @@ export const SuccessStep = ({ open, onOpenChange, hash }: SuccessStepProps) => {
           enterStyle={{ opacity: 0, scale: 0.95 }}
           exitStyle={{ opacity: 0, scale: 0.95 }}
         >
-          <YStack alignItems="center" space="$4">
+          <YStack alignItems="center" gap="$4">
             <Check color="$green10" size={24} />
 
             <Dialog.Title textAlign="center" size="$8">
@@ -50,7 +50,7 @@ export const SuccessStep = ({ open, onOpenChange, hash }: SuccessStepProps) => {
               It may take up to 30 seconds to appear.
             </Text>
 
-            <YStack width="100%" space="$3">
+            <YStack width="100%" gap="$3">
               <Button onPress={handleViewOperations} size="$4" theme="active">
                 See all Operations
               </Button>

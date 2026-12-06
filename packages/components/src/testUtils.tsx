@@ -4,6 +4,7 @@ import { type PropsWithChildren, type ReactNode, act } from "react";
 import { Provider } from "react-redux";
 
 import { DynamicModalContext, useDynamicModal } from "./components/DynamicDisclosure";
+// oxlint-disable-next-line import/export
 export * from "@testing-library/user-event";
 
 const makeWrapper =

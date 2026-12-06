@@ -85,9 +85,9 @@ export const deriveSecretKey = (mnemonic: string, derivationPath: string, curve:
     curve,
   }).secretKey();
 
-export const isValidMichelson = (object: any): boolean => {
+export const isValidMichelson = (object: unknown): boolean => {
   try {
-    new Parser().parseJSON(object);
+    new Parser().parseJSON(object as object);
 
     return true;
   } catch {
@@ -122,8 +122,8 @@ export const decryptSecretKey = async (secretKey: string, password: string) => {
     const signer = await InMemorySigner.fromSecretKey(secretKey.trim(), password);
 
     return await signer.secretKey();
-  } catch (error: any) {
-    const message = error.message || "";
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "";
 
     // if the password doesn't match taquito throws this error
     if (message.includes("can't decrypt secret key")) {
@@ -134,6 +134,6 @@ export const decryptSecretKey = async (secretKey: string, password: string) => {
       throw new CustomError("Invalid secret key: checksum doesn't match");
     }
 
-    throw new CustomError(error.message);
+    throw new CustomError(message);
   }
 };

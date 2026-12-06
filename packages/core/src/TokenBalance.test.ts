@@ -19,7 +19,11 @@ describe("TokenBalance", () => {
     });
 
     it("returns null if token is invalid", () => {
-      expect(fromRawTokenBalance({ token: {}, balance: "1" } as any)).toEqual(null);
+      expect(
+        fromRawTokenBalance({ token: {}, balance: "1" } as unknown as Parameters<
+          typeof fromRawTokenBalance
+        >[0])
+      ).toEqual(null);
     });
   });
 
@@ -51,7 +55,7 @@ describe("TokenBalance", () => {
         { id: 22, lastLevel: 2 },
         { id: 23, lastLevel: 2 },
         { id: 14, lastLevel: 4 },
-      ] as any;
+      ] as unknown as NFTBalanceWithOwner[];
 
       expect(sortedByLastUpdate(nfts)).toEqual([
         { id: 14, lastLevel: 4 },

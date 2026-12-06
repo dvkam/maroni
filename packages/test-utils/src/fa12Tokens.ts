@@ -1,4 +1,4 @@
-export const tzBtsc: any = (owner: { pkh: string }) => ({
+export const tzBtsc = (owner: { pkh: string }) => ({
   id: 25018298793985,
   account: {
     address: owner.pkh,

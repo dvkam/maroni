@@ -26,7 +26,7 @@ export abstract class Auth {
       redirectPathName: "redirect.html",
       // Hack to enable reusing of the single redirect.html across different surfaces (e.g., desktop, mobile, embed).
       // The 'redirectToOpener' is originally designed to accept a boolean value to control redirect behavior.
-      redirectToOpener: window.location.origin as any as boolean,
+      redirectToOpener: window.location.origin as unknown as boolean,
       uxMode: "popup",
       network: "mainnet",
     });

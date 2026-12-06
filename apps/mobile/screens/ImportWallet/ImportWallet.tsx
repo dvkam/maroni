@@ -16,7 +16,7 @@ export const ImportWallet = () => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
-      <YStack flex={1} paddingTop="$4" backgroundColor="white" paddingHorizontal="$4" space="$4">
+      <YStack flex={1} paddingTop="$4" backgroundColor="white" paddingHorizontal="$4" gap="$4">
         <TouchableOpacity onPress={() => router.back()}>
           <ArrowLeftCircle size="$2" />
         </TouchableOpacity>
@@ -26,7 +26,7 @@ export const ImportWallet = () => {
             How would you like to import your wallet?
           </Text>
 
-          <YStack justifyContent="flex-end" flex={1} space="12px">
+          <YStack justifyContent="flex-end" flex={1} gap="12px">
             <PrimaryButton onPress={() => router.push("/seed-phrase")}>
               <PrimaryButtonLabel>Seed Phrase</PrimaryButtonLabel>
             </PrimaryButton>

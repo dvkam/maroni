@@ -18,7 +18,7 @@ export const IconButtonWithText = memo(({ icon, label, ...props }: IconButtonWit
       <IconButton
         borderRadius="full"
         aria-label={label}
-        icon={<Icon as={icon} width="24px" height="24px" />}
+        icon=<Icon as={icon} width="24px" height="24px" />
         size="lg"
         {...props}
       />

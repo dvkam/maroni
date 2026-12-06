@@ -62,7 +62,7 @@ export const SeedPhrase = () => {
   return (
     <FormProvider {...form}>
       <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
-        <YStack flex={1} paddingTop="$4" backgroundColor="white" paddingHorizontal="$4" space="$4">
+        <YStack flex={1} paddingTop="$4" backgroundColor="white" paddingHorizontal="$4" gap="$4">
           <TouchableOpacity onPress={() => router.back()}>
             <ArrowLeftCircle size="$2" />
           </TouchableOpacity>
@@ -87,7 +87,7 @@ export const SeedPhrase = () => {
                 flex={1}
                 height={48}
                 borderRadius="$10"
-                icon={<ClipboardPaste size={24} />}
+                icon=<ClipboardPaste size={24} />
                 onPress={pasteMnemonic}
                 variant="outlined"
               >
@@ -97,7 +97,7 @@ export const SeedPhrase = () => {
                 flex={1}
                 height={48}
                 borderRadius="$10"
-                icon={<Trash2 size={24} />}
+                icon=<Trash2 size={24} />
                 onPress={clearAll}
                 variant="outlined"
               >

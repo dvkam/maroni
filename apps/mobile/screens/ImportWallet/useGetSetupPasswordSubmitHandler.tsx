@@ -27,7 +27,6 @@ export type SetupPasswordAllFormValues = {
   mnemonic?: { val: string }[];
   accountName?: string;
 };
-
 const useGetSecretKeyHandler = () => {
   const restoreFromSecretKey = useRestoreFromSecretKey();
 

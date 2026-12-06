@@ -95,7 +95,7 @@ export const DerivationPath = ({
 
   return (
     <ModalContentWrapper
-      icon={<SlashIcon />}
+      icon=<SlashIcon />
       subtitle="Choose a custom derivation path or select the default derivation path and use the default key."
       title="Derivation Path"
     >

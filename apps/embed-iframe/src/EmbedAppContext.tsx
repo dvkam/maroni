@@ -1,6 +1,6 @@
-import { createContext, PropsWithChildren, useContext, useRef } from "react";
+import { type PropsWithChildren, createContext, useContext, useRef } from "react";
 
-import { Network, TypeOfLogin, UserData } from "@trilitech-umami/umami-embed";
+import { type Network, type TypeOfLogin, type UserData } from "@trilitech-umami/umami-embed";
 
 const USER_DATA_KEY = "umami-embed-user-data";
 

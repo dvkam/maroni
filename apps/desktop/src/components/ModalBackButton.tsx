@@ -8,7 +8,7 @@ export const ModalBackButton = ({ onClick }: { onClick: () => void }) => (
     {...backButtonStyle}
     aria-label="Back"
     data-testid="back-button"
-    icon={<ArrowBackIcon width="24px" height="20px" />}
+    icon=<ArrowBackIcon width="24px" height="20px" />
     onClick={onClick}
     size="sm"
     variant="ghost"
