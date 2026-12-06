@@ -10,7 +10,7 @@ export const OnboardWithFacebookButton = ({ onAuth }: { onAuth: () => void }) =>
     <IconButton
       aria-label="Facebook SSO"
       data-testid="login-button-facebook"
-      icon={<FacebookIcon />}
+      icon=<FacebookIcon />
       isLoading={isLoading}
       onClick={onboard}
       variant="socialLogin"

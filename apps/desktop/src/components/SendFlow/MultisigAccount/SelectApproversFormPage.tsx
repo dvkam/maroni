@@ -134,7 +134,7 @@ export const SelectApproversFormPage = (
                       background={colors.gray[500]}
                       aria-label="Remove"
                       data-testid={`remove-signer-${index}`}
-                      icon={<TrashIcon width="12px" height="14px" stroke={colors.gray[300]} />}
+                      icon=<TrashIcon width="12px" height="14px" stroke={colors.gray[300]} />
                       isRound
                       onClick={() => signersArray.remove(index)}
                       size="xs"

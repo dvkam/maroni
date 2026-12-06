@@ -9,18 +9,19 @@ import colors from "../style/colors";
  */
 export const UpdateAppButton = () => {
   const [isAppUpdateAvailable, setIsAppUpdateAvailable] = useState(false);
-  const appWindow = window as any;
 
   // Listen to event from electron on having update available.
   useEffect(() => {
-    if (appWindow && appWindow.electronAPI) {
-      appWindow.electronAPI.onAppUpdateDownloaded((_event: any) => setIsAppUpdateAvailable(true));
+    const electronAPI = (window as { electronAPI?: Window["electronAPI"] }).electronAPI;
+    if (electronAPI) {
+      electronAPI.onAppUpdateDownloaded(() => setIsAppUpdateAvailable(true));
     }
-  }, [appWindow]);
+  }, []);
 
   const startUpdate = () => {
-    if (appWindow && appWindow.electronAPI) {
-      appWindow.electronAPI.installAppUpdateAndQuit();
+    const electronAPI = (window as { electronAPI?: Window["electronAPI"] }).electronAPI;
+    if (electronAPI) {
+      electronAPI.installAppUpdateAndQuit();
     }
   };
 

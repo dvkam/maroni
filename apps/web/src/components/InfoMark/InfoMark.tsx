@@ -9,7 +9,7 @@ export const InfoMark = ({ label }: { label: string }) => (
         boxSize="22px"
         minWidth="auto"
         aria-label="Help"
-        icon={<OutlineQuestionCircleIcon />}
+        icon=<OutlineQuestionCircleIcon />
         size="sm"
         variant="outline"
       />

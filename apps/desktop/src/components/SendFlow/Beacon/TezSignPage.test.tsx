@@ -36,7 +36,7 @@ jest.mock("@umami/state", () => ({
   useGetSecretKey: jest.fn(),
 }));
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 describe("<TezSignPage />", () => {

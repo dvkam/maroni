@@ -70,8 +70,8 @@ export const decrypt = async (
     await setAttemptsCount(0);
     await AsyncStorage.removeItem("failedDecryptTime");
     return Buffer.from(decrypted).toString("utf-8");
-  } catch (err: any) {
-    if (err?.message === TOO_MANY_ATTEMPTS_ERROR) {
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message === TOO_MANY_ATTEMPTS_ERROR) {
       throw err;
     }
     await setAttemptsCount((await getAttemptsCount()) + 1);

@@ -13,8 +13,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
   // Note: you need to put those variables into a .env file in the root of the project
   // in order to control the checker behaviour
   const enableChecker =
-    env.VITE_DISABLE_DEV_CHECKS !== "true" &&
-    (env.VITE_DISABLE_TYPESCRIPT_CHECK !== "true" || env.VITE_DISABLE_ESLINT_CHECK !== "true");
+    env.VITE_DISABLE_DEV_CHECKS !== "true" && env.VITE_DISABLE_TYPESCRIPT_CHECK !== "true";
 
   return defineConfig({
     base: "./",
@@ -34,11 +33,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
           enableBuild: false,
           overlay: env.VITE_ENABLE_CHECKS_OVERLAY === "true",
           terminal: true,
-          typescript: env.VITE_DISABLE_TYPESCRIPT_CHECK !== "true",
-          eslint: env.VITE_DISABLE_ESLINT_CHECK !== "true" && {
-            lintCommand: "eslint src --ext .js,.jsx,.ts,.tsx",
-            useFlatConfig: false,
-          },
+          typescript: true,
         }),
       sri(),
     ].filter(Boolean),

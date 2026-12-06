@@ -96,7 +96,7 @@ export const AccountSelectorPopover = ({ account }: AccountSelectorPopoverProps)
         color={color("500")}
         background="transparent"
         aria-label="Account actions"
-        icon={<ThreeDotsIcon />}
+        icon=<ThreeDotsIcon />
         onClick={event => event.stopPropagation()}
         size="xs"
         variant="ghost"

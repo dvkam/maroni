@@ -27,7 +27,7 @@ describe("<OperationEstimationStatus />", () => {
   });
 
   it("renders nothing if estimationResult schema is malformed", () => {
-    render(<OperationEstimationStatus estimationResult={{} as any} />);
+    render(<OperationEstimationStatus estimationResult={{} as OperationContentsAndResult} />);
 
     expect(screen.queryByTestId("estimation-status")).not.toBeInTheDocument();
   });

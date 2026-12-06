@@ -8,7 +8,7 @@ import { type OnboardingStep } from "../OnboardingStep";
 export const ConnectOptions = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
   const accountsExist = useImplicitAccounts().length > 0;
   return (
-    <ModalContentWrapper icon={<LinkIcon />} title="Connect or Import Account">
+    <ModalContentWrapper icon=<LinkIcon /> title="Connect or Import Account">
       <VStack width="100%" spacing="16px">
         <Button width="100%" onClick={_ => goToStep({ type: "restoreMnemonic" })} size="lg">
           Import with Seed Phrase

@@ -46,7 +46,7 @@ export const useHandleBeaconMessage = () => {
   const respondWithError = async (
     messageId: string,
     errorType: BeaconErrorType,
-    errorData?: any
+    errorData?: Array<Record<string, unknown>>
   ) => {
     if (messageId !== lastProcessedMessageId) {
       lastProcessedMessageId = messageId;
@@ -169,9 +169,12 @@ export const useHandleBeaconMessage = () => {
 
         return openWith(modal, { onClose });
       },
-      (error: any) => {
+      error => {
         const context = getErrorContext(error);
-        const errorType = error.errorType || BeaconErrorType.UNKNOWN_ERROR;
+        const errorType =
+          ("errorType" in error
+            ? (error as { errorType?: BeaconErrorType }).errorType
+            : undefined) || BeaconErrorType.UNKNOWN_ERROR;
 
         void respondWithError(message.id, errorType);
         return { description: `Error while processing Beacon request: ${context.description}` };

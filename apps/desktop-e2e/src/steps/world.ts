@@ -15,7 +15,7 @@ export class CustomWorld extends World {
     this.context = options.context;
     this._page = options.page;
 
-    this.reduxStatePromise = new Promise<Record<string, any>>(resolve => {
+    this.reduxStatePromise = new Promise<Record<string, unknown>>(resolve => {
       this.reduxStateResolve = resolve;
     });
 
@@ -31,8 +31,8 @@ export class CustomWorld extends World {
    *
    * The promise resolves once the redux state has been set up.
    */
-  private reduxStatePromise: Promise<Record<string, any>>;
-  private reduxStateResolve: undefined | ((val: Record<string, any>) => void);
+  private reduxStatePromise: Promise<Record<string, unknown>>;
+  private reduxStateResolve: undefined | ((val: Record<string, unknown>) => void);
 
   /**
    * Promise that resolves once the page has been opened and is ready to be used.
@@ -65,7 +65,7 @@ export class CustomWorld extends World {
   }
 
   /** Returns promise that resolves once the redux state has been set up. */
-  getReduxState(): Promise<Record<string, any>> {
+  getReduxState(): Promise<Record<string, unknown>> {
     return this.reduxStatePromise;
   }
 
@@ -83,7 +83,7 @@ export class CustomWorld extends World {
    *
    * Either this or {@link setEmptyReduxState} should be called in the first step definition.
    */
-  setReduxState(state: Record<string, any>): void {
+  setReduxState(state: Record<string, unknown>): void {
     this.reduxStateResolve!(state);
   }
 }

@@ -22,7 +22,7 @@ export const Notice = ({ goToStep }: { goToStep: (step: OnboardingStep) => void 
   ];
   return (
     <ModalContentWrapper
-      icon={<NoticeIcon />}
+      icon=<NoticeIcon />
       subtitle="Please read the following before you continue to see your secret Seed Phrase."
       title="Important Notice"
     >

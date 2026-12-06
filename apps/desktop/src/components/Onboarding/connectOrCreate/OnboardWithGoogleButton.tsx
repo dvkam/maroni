@@ -10,7 +10,7 @@ export const OnboardWithGoogleButton = ({ onAuth }: { onAuth: () => void }) => {
     <IconButton
       aria-label="Google SSO"
       data-testid="login-button-google"
-      icon={<GoogleIcon />}
+      icon=<GoogleIcon />
       isLoading={isLoading}
       onClick={onboard}
       variant="socialLogin"

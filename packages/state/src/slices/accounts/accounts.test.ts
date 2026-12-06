@@ -6,6 +6,7 @@ import {
   mockSecretKeyAccount,
   mockSocialAccount,
 } from "@umami/core";
+import { type EncryptedData } from "@umami/crypto";
 
 import { accountsActions } from "./accounts";
 import { type UmamiStore, makeStore } from "../../store";
@@ -40,7 +41,7 @@ describe("accountsSlice", () => {
             mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
             mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
           ],
-          encryptedMnemonic: {} as any,
+          encryptedMnemonic: {} as unknown as EncryptedData,
         })
       );
 
@@ -48,7 +49,7 @@ describe("accountsSlice", () => {
         accountsActions.addMnemonicAccounts({
           seedFingerprint: "mockPrint2",
           accounts: [mockImplicitAccount(2, undefined, "mockPrint2") as MnemonicAccount],
-          encryptedMnemonic: {} as any,
+          encryptedMnemonic: {} as unknown as EncryptedData,
         })
       );
 
@@ -100,13 +101,13 @@ describe("accountsSlice", () => {
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKey1.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey1" as any,
+          encryptedSecretKey: "encryptedSecretKey1" as unknown as EncryptedData,
         })
       );
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKey2.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey2" as any,
+          encryptedSecretKey: "encryptedSecretKey2" as unknown as EncryptedData,
         })
       );
     });
@@ -187,13 +188,13 @@ describe("accountsSlice", () => {
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKey.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey" as any,
+          encryptedSecretKey: "encryptedSecretKey" as unknown as EncryptedData,
         })
       );
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKeyAccount2.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey2" as any,
+          encryptedSecretKey: "encryptedSecretKey2" as unknown as EncryptedData,
         })
       );
 
@@ -219,7 +220,7 @@ describe("accountsSlice", () => {
         accountsActions.addMnemonicAccounts({
           seedFingerprint,
           accounts: restoredAccounts,
-          encryptedMnemonic: mockEncrypted as any,
+          encryptedMnemonic: mockEncrypted as unknown as EncryptedData,
         })
       );
 

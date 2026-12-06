@@ -148,7 +148,7 @@ export type TransactionOperation = CommonOperationFields & {
   type: "transaction";
   target?: TzktAlias | null;
   amount: number;
-  parameter?: { entrypoint: string; value?: any };
+  parameter?: { entrypoint: string; value?: unknown };
 };
 
 export type OriginationOperation = CommonOperationFields & {

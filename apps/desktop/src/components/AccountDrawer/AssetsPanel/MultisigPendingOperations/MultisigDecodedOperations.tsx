@@ -41,13 +41,13 @@ export const MultisigDecodedOperations = ({
         ))}
       </Box>
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
     if (err instanceof UnrecognizedMichelsonError) {
       return <UnrecognizedOperation rawMichelson={rawMichelson} />;
     } else {
       return (
         <Box height="50px" padding="10px" background={colors.gray[900]} borderRadius="8px">
-          Invalid michelson code: {err.message}
+          Invalid michelson code: {err instanceof Error ? err.message : String(err)}
         </Box>
       );
     }

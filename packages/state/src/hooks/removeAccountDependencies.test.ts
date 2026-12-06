@@ -14,7 +14,7 @@ import { assetsActions, batchesActions, beaconActions, multisigsActions } from "
 import { type UmamiStore, makeStore } from "../store";
 import { act, addTestAccount, renderHook } from "../testUtils";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 let store: UmamiStore;

@@ -51,7 +51,7 @@ const RightHeader = ({
         borderRadius="4px"
         aria-label="remove-batch"
         data-testid="remove-batch"
-        icon={<TrashIcon stroke={colors.gray[300]} />}
+        icon=<TrashIcon stroke={colors.gray[300]} />
         onClick={() => openWith(<ClearBatchConfirmationModal sender={sender} />, { size: "sm" })}
         variant="circle"
       />
@@ -128,7 +128,7 @@ export const BatchView = ({ operations: accountOperations }: { operations: Accou
         setOperationsEstimationResults(operations.map(_ => SUCCESSFUL_ESTIMATION_RESULT));
 
         return openWith(<SignPage initialOperations={estimatedOperations} />);
-      } catch (error: any) {
+      } catch (error: unknown) {
         // This exception contains per-operation info on its estimation status and errors if any
         // It's thrown if there were any errors during the estimation
         if (error instanceof TezosOperationError) {
@@ -215,7 +215,7 @@ export const BatchView = ({ operations: accountOperations }: { operations: Accou
                       marginLeft="12px"
                       borderRadius="full"
                       aria-label="Remove"
-                      icon={<TrashIcon stroke={colors.gray[300]} />}
+                      icon=<TrashIcon stroke={colors.gray[300]} />
                       onClick={() => removeItem(sender, index)}
                       size="xs"
                       variant="circle"

@@ -26,9 +26,11 @@ Given(/I have accounts?/, async function (this: CustomWorld, table: DataTable) {
     },
   };
 
-  for (const data of table.hashes() as any[]) {
+  for (const data of table.hashes()) {
     if (data.type === "secret_key") {
-      const { account, encryptedSecretKey } = await makeSecretKeyAccount(data);
+      const { account, encryptedSecretKey } = await makeSecretKeyAccount(
+        data as unknown as Parameters<typeof makeSecretKeyAccount>[0]
+      );
 
       accounts.items.push(account);
       accounts.secretKeys[account.address.pkh] = encryptedSecretKey;
@@ -91,12 +93,15 @@ When(
   { timeout: minutesToMilliseconds(1) },
   async function (this: CustomWorld) {
     if (this.lastOperationHash) {
-      let operations: any[] = [];
+      let operations: Awaited<ReturnType<typeof getOperationsByHash>> = [];
       do {
         // eslint-disable-next-line playwright/no-wait-for-timeout
         await this.page.waitForTimeout(1000);
         operations = await getOperationsByHash(this.lastOperationHash, TEST_NETWORK);
-      } while (operations.length === 0 || some(operations, op => op.status !== "applied"));
+      } while (
+        operations.length === 0 ||
+        some(operations, op => "status" in op && op.status !== "applied")
+      );
 
       return;
     }
@@ -134,10 +139,10 @@ When(
 When(
   "{string} is topped-up with {string}",
   async function (this: CustomWorld, accountLabel, amount) {
-    const pkh = ((await this.getReduxState()) as any).accounts.items.find(
+    const pkh = ((await this.getReduxState()) as { accounts: AccountsState }).accounts.items.find(
       (acc: Account) => acc.label === accountLabel
     )?.address.pkh;
-    await topUpAccount(pkh, amount);
+    await topUpAccount(pkh!, amount);
   }
 );
 

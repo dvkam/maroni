@@ -1,4 +1,4 @@
-import { type SigningType } from "@ecadlabs/beacon-wallet";
+import { type PartialTezosOperation, type SigningType } from "@ecadlabs/beacon-wallet";
 import { useDynamicModalContext } from "@umami/components";
 import {
   type ImplicitAccount,
@@ -47,7 +47,11 @@ export const useHandleWcRequest = () => {
     } & SignClientTypes.BaseEventArgs<{
       request: {
         method: string;
-        params: any;
+        params: {
+          account?: string;
+          payload?: string;
+          operations?: PartialTezosOperation[];
+        };
         expiryTimestamp?: number;
       };
       chainId: string;
@@ -111,6 +115,13 @@ export const useHandleWcRequest = () => {
               session
             );
           }
+          if (!request.params.payload) {
+            throw new WalletConnectError(
+              "Missing payload in request",
+              WcErrorCode.INVALID_PARAMS,
+              session
+            );
+          }
           const signer = getImplicitAccount(request.params.account);
           const network = findNetwork(chainId.split(":")[1]);
           if (!network) {
@@ -158,7 +169,7 @@ export const useHandleWcRequest = () => {
             );
           }
           const operation = toAccountOperations(
-            request.params.operations,
+            request.params.operations ?? [],
             signer as ImplicitAccount
           );
           const network = findNetwork(chainId.split(":")[1]);

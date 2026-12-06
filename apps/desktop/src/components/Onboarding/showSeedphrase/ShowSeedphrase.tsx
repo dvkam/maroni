@@ -51,7 +51,7 @@ export const ShowSeedphrase = ({
 
   return (
     <ModalContentWrapper
-      icon={<KeyIcon width="24px" height="24px" />}
+      icon=<KeyIcon width="24px" height="24px" />
       subtitle="Please record the following 24 words in sequence in order to restore it in the future."
       title="Record Seed Phrase"
     >
@@ -102,7 +102,7 @@ export const ShowSeedphrase = ({
             <PopoverTrigger>
               <Button
                 width="100%"
-                leftIcon={<FileCopyIcon stroke={colors.gray[450]} />}
+                leftIcon=<FileCopyIcon stroke={colors.gray[450]} />
                 onClick={handleCopy}
                 variant="outline"
               >

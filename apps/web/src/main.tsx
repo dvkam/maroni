@@ -28,7 +28,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <UmamiTheme>
       <ReduxStore>
-        <ErrorBoundary fallback={<ErrorPage />} onError={logError}>
+        <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
           <ReactQueryProvider>
             <BrowserRouter>
               <DynamicDisclosureProvider>

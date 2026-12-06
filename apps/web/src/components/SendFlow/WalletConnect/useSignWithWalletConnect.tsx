@@ -30,7 +30,7 @@ export const useSignWithWalletConnect = ({
       fee: 0,
       isSigning: false,
       onSign: async () => {},
-      network: null,
+      network: headerProps.network,
     };
   }
 
@@ -50,18 +50,20 @@ export const useSignWithWalletConnect = ({
             operationHash: opHash,
           });
           await walletKit.respondSessionRequest({ topic: requestId.topic, response });
-        } catch (error: any) {
+        } catch (error: unknown) {
           const errorContext = getErrorContext(error);
           await openWith(
             <SuccessStep dAppNotificationError={errorContext.description} hash={opHash} />,
             { canBeOverridden: true }
           );
-          error.processed = true; // no toast for this error
+          if (typeof error === "object" && error !== null) {
+            (error as { processed?: boolean }).processed = true; // no toast for this error
+          }
           throw error;
         }
         return openWith(<SuccessStep hash={opHash} />, { canBeOverridden: true });
       },
-      (error: { message: any }) => ({
+      error => ({
         description: `Failed to perform WalletConnect operation: ${error.message}`,
       })
     );

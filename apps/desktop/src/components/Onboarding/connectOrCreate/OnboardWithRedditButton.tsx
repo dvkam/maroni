@@ -10,7 +10,7 @@ export const OnboardWithRedditButton = ({ onAuth }: { onAuth: () => void }) => {
     <IconButton
       aria-label="Reddit SSO"
       data-testid="login-button-reddit"
-      icon={<RedditIcon />}
+      icon=<RedditIcon />
       isLoading={isLoading}
       onClick={onboard}
       variant="socialLogin"

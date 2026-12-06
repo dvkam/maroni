@@ -74,7 +74,7 @@ export const operationToTaquitoOperation = (operation: Operation): ParamsWithKin
         return {
           kind: OpKind.ORIGINATION,
           code: operation.code,
-          init: operation.storage,
+          init: operation.storage as string | object,
         };
       }
       return {

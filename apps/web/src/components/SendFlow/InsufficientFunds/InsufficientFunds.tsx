@@ -44,7 +44,7 @@ export const InsufficientFunds = () => {
           data-umami-control="Buy Tez"
           href={buyTezUrl}
           isExternal
-          leftIcon={<ExternalLinkIcon />}
+          leftIcon=<ExternalLinkIcon />
           onClick={onClose}
           variant="primary"
         >
