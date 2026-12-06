@@ -1,0 +1,31 @@
+name: Build unsigned desktop Debian package
+
+on: push
+
+jobs:
+  desktop-deb:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: "pnpm"
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec turbo run build --filter=@umami/desktop
+
+      - name: Build unsigned Debian package
+        env:
+          CI: "false"
+          npm_config_python: /usr/bin/python3
+        run: pnpm --filter @umami/desktop exec electron-builder --linux deb --publish never
+
+      - name: Inspect Debian package metadata
+        run: dpkg-deb --info apps/desktop/dist/*.deb

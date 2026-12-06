@@ -6,10 +6,10 @@ export const truncate = (name: string, len: number) =>
   name.length > len ? name.slice(0, len - 3) + "..." : name;
 
 export const tezToMutez = (tez: string): BigNumber =>
-  format("tz", "mutez", tez) as unknown as BigNumber;
+  new BigNumber(format("tz", "mutez", tez).toString());
 
 export const mutezToTez = (mutez: BigNumber | string | number) =>
-  format("mutez", "tz", mutez) as unknown as BigNumber;
+  new BigNumber(format("mutez", "tz", mutez.toString()).toString());
 
 export const formatTezAmount = (
   mutez: BigNumber | string | number,

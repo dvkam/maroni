@@ -1,11 +1,12 @@
+import { Modal } from "@chakra-ui/react";
 import {
   BeaconMessageType,
   NetworkType,
   type PermissionRequestOutput,
   PermissionScope,
-} from "@airgap/beacon-wallet";
-import { Modal } from "@chakra-ui/react";
+} from "@ecadlabs/beacon-wallet";
 import { fireEvent } from "@testing-library/react";
+import { DynamicModalContext, useDynamicModal } from "@umami/components";
 import { mockMnemonicAccount } from "@umami/core";
 import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@umami/state";
 
@@ -17,6 +18,21 @@ const TestComponent = ({ request }: { request: PermissionRequestOutput }) => (
     <PermissionRequestModal request={request} />
   </Modal>
 );
+
+const TestPermissionDisclosure = ({
+  goBack,
+  onClose,
+}: {
+  goBack: () => void;
+  onClose: () => void;
+}) => {
+  const disclosure = useDynamicModal();
+  return (
+    <DynamicModalContext.Provider value={{ ...disclosure, goBack, onClose }}>
+      <TestComponent request={request} />
+    </DynamicModalContext.Provider>
+  );
+};
 
 const SENDER_ID = "mockSenderId";
 const DAPP_NAME = "mockDappName";
@@ -54,10 +70,12 @@ describe("<PermissionRequestModal />", () => {
 
   it("allows user to select account and grant permission", async () => {
     const user = userEvent.setup();
+    const goBack = jest.fn();
+    const onClose = jest.fn();
 
     jest.spyOn(WalletClient, "respond");
 
-    render(<TestComponent request={request} />, { store });
+    render(<TestPermissionDisclosure goBack={goBack} onClose={onClose} />, { store });
 
     // select account
     const account = mockMnemonicAccount(1);
@@ -77,6 +95,8 @@ describe("<PermissionRequestModal />", () => {
       type: "permission_response",
       walletType: "implicit",
     });
+    expect(goBack).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("saves new connection to beaconSlice", async () => {
