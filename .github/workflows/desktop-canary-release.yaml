@@ -317,6 +317,47 @@ jobs:
             fs.writeFileSync(gradlePath, gradle);
           '
 
+      - name: Prepare Android release signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD}" ] && [ -n "${ANDROID_KEY_ALIAS}" ] && [ -n "${ANDROID_KEY_PASSWORD}" ]; then
+            KEYSTORE_PATH="${RUNNER_TEMP}/maroni-release.keystore"
+            printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_PATH}"
+            echo "MARONI_ANDROID_KEYSTORE_FILE=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+            echo "MARONI_ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "MARONI_ANDROID_KEY_ALIAS=${ANDROID_KEY_ALIAS}" >> "$GITHUB_ENV"
+            echo "MARONI_ANDROID_KEY_PASSWORD=${ANDROID_KEY_PASSWORD}" >> "$GITHUB_ENV"
+          else
+            KEYSTORE_PATH="${RUNNER_TEMP}/maroni-ephemeral.keystore"
+            EPHEMERAL_PASSWORD="$(openssl rand -hex 32)"
+            echo "::add-mask::${EPHEMERAL_PASSWORD}"
+            keytool -genkeypair -v \
+              -keystore "${KEYSTORE_PATH}" \
+              -storetype PKCS12 \
+              -alias maroni-beta \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -storepass "${EPHEMERAL_PASSWORD}" \
+              -keypass "${EPHEMERAL_PASSWORD}" \
+              -dname "CN=Maroni Beta, O=Maroni"
+            echo "MARONI_ANDROID_KEYSTORE_FILE=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
+            echo "MARONI_ANDROID_KEYSTORE_PASSWORD=${EPHEMERAL_PASSWORD}" >> "$GITHUB_ENV"
+            echo "MARONI_ANDROID_KEY_ALIAS=maroni-beta" >> "$GITHUB_ENV"
+            echo "MARONI_ANDROID_KEY_PASSWORD=${EPHEMERAL_PASSWORD}" >> "$GITHUB_ENV"
+            echo "::notice title=Ephemeral Android signing key::Android signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) are not configured. Signed the beta APK with a one-time ephemeral keystore instead of the committed debug keystore."
+            {
+              echo "### Android beta build (ephemeral signing key)"
+              echo ""
+              echo "Android signing secrets (\`ANDROID_KEYSTORE_BASE64\`, \`ANDROID_KEYSTORE_PASSWORD\`, \`ANDROID_KEY_ALIAS\`, \`ANDROID_KEY_PASSWORD\`) are not configured, so this job signed the APK with a one-time ephemeral keystore rather than the public debug keystore."
+              echo "Upgrading to a later beta requires uninstalling the previous APK unless persistent Android signing secrets are configured."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Build Android release APK
         working-directory: apps/mobile/android
         run: ./gradlew assembleRelease

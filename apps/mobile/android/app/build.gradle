@@ -101,15 +101,22 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            if (System.getenv("MARONI_ANDROID_KEYSTORE_FILE")) {
+                storeFile file(System.getenv("MARONI_ANDROID_KEYSTORE_FILE"))
+                storePassword System.getenv("MARONI_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("MARONI_ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("MARONI_ANDROID_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Use MARONI_ANDROID_KEYSTORE_* env vars in CI; falls back to debug keystore for local builds.
+            signingConfig System.getenv("MARONI_ANDROID_KEYSTORE_FILE") ? signingConfigs.release : signingConfigs.debug
             shrinkResources (findProperty('android.enableShrinkResourcesInReleaseBuilds')?.toBoolean() ?: false)
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
