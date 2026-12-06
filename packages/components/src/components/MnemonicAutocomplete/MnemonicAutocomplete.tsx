@@ -1,4 +1,5 @@
 import { Input, type InputProps, ListItem, type ListProps, UnorderedList } from "@chakra-ui/react";
+import { wordlists } from "bip39";
 import { useState } from "react";
 import { type FieldValues, type Path, type RegisterOptions, useFormContext } from "react-hook-form";
 
@@ -26,22 +27,12 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
   listProps,
 }: MnemonicAutocompleteProps<T, U>) => {
   const [hidden, setHidden] = useState(true);
-  const [words, setWords] = useState<string[]>([]);
 
   const { register, setValue, watch } = useFormContext<T>();
 
   const value = watch(inputName);
 
-  const matching = words.filter(word => value && word.startsWith(value)).sort();
-
-  const showMatches = () => {
-    setHidden(false);
-    if (!words.length) {
-      void import("bip39/src/wordlists/english.json").then(({ default: english }) =>
-        setWords(english)
-      );
-    }
-  };
+  const matching = wordlists.EN.filter(word => value && word.startsWith(value)).sort();
 
   const showSuggestions =
     !hidden &&
@@ -55,12 +46,12 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
         height="full"
         autoComplete="off"
         data-testid="mnemonic-input"
-        onFocus={showMatches}
+        onFocus={() => setHidden(false)}
         placeholder="Type here..."
         {...register(inputName, {
           required: "Required",
           validate,
-          onChange: showMatches,
+          onChange: () => setHidden(false),
           onBlur: () => setHidden(true),
         })}
         {...inputProps}

@@ -8,15 +8,13 @@ import {
   isAccountRevealed,
   makeDerivationPath,
 } from "@umami/tezos";
+import { generateMnemonic } from "bip39";
 
 import { useGetNextAvailableAccountLabels } from "./labels";
 
 // This is put in a separate file for mocking purposes in tests
 // TODO: inline this function and remove it from here
-export const generate24WordMnemonic = async () => {
-  const { generateMnemonic } = await import("bip39");
-  return generateMnemonic(256);
-};
+export const generate24WordMnemonic = async () => Promise.resolve(generateMnemonic(256));
 
 /**
  * Finds revealed public key pairs matching the given {@link derivationPathTemplate}.
