@@ -35,6 +35,9 @@ export const validateEndpointUrl = (rawUrl: string, label: string): string => {
   if (!isHttps && !isLocalHttp) {
     throw new TzelValidationError(`${label} must use HTTPS (or http://localhost for local dev).`);
   }
+  if (parsed.search || parsed.hash) {
+    throw new TzelValidationError(`${label} must not include query parameters or fragments.`);
+  }
   return parsed.toString().replace(/\/$/, "");
 };
 
