@@ -85,7 +85,7 @@ describe("fromRaw", () => {
       const metadata = token.metadata as RawTzktTokenMetadata;
       metadata.decimals = "0";
       expect(fromRawToken(token)).toEqual(expected);
-      metadata.decimals = undefined;
+      Object.assign(metadata, { decimals: undefined });
       expect(fromRawToken(token)).toEqual(expected);
       delete metadata.decimals;
       expect(fromRawToken(token)).toEqual(expected);

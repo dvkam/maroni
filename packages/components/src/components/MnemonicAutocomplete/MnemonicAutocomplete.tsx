@@ -56,7 +56,7 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
         placeholder="Type here..."
         {...register(inputName, {
           required: "Required",
-          validate,
+          ...(validate !== undefined ? { validate } : {}),
           onChange: () => setHidden(false),
           onBlur: () => setHidden(true),
         })}

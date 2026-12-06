@@ -17,7 +17,12 @@ describe("<NFTDrawerCard />", () => {
 
     it("renders a video", () => {
       const nft = mockNFTBalance(0);
-      nft.metadata.formats = [{ uri: nft.metadata.displayUri, mimeType: "video/mp4" }];
+      nft.metadata.formats = [
+        {
+          ...(nft.metadata.displayUri !== undefined ? { uri: nft.metadata.displayUri } : {}),
+          mimeType: "video/mp4",
+        },
+      ];
 
       render(<NFTDrawerCard nft={nft} />);
 

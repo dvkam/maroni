@@ -41,8 +41,8 @@ export const NFTCard = ({ nft, onClick }: { nft: NFTBalance; onClick?: () => voi
             borderRadius="6px"
             objectFit="contain"
             aspectRatio="1"
-            fallbackSrc={fallbackUrl}
-            src={url}
+            {...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {})}
+            {...(url !== undefined ? { src: url } : {})}
           />
           <NFTBalancePill nft={nft} />
         </Center>

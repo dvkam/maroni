@@ -27,7 +27,7 @@ const argTypes: Partial<ArgTypes<StoryProps>> = {
 };
 
 const meta: Meta<StoryProps> = {
-  component: AccountCard as unknown as Meta<StoryProps>["component"],
+  component: AccountCard as unknown as NonNullable<Meta<StoryProps>["component"]>,
   title: "AccountCard",
   argTypes,
   parameters: {

@@ -43,8 +43,8 @@ export const DeriveMnemonicAccountModal = ({ account }: DeriveMnemonicAccountMod
             fingerPrint: account.seedFingerPrint,
             password: password || "",
             label: accountName.trim() || DEFAULT_ACCOUNT_LABEL,
-            derivationPath,
-            curve,
+            ...(derivationPath !== undefined ? { derivationPath } : {}),
+            ...(curve !== undefined ? { curve } : {}),
           });
 
           dispatch(accountsActions.setCurrent(newAccount.address.pkh));

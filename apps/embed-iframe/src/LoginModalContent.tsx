@@ -45,7 +45,15 @@ export const LoginModalContent = () => {
       const signer = new InMemorySigner(secretKey);
       const { pk, pkh } = { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
 
-      const userData = { pk, pkh, typeOfLogin: loginType, id, name, emailAddress: email, imageUrl };
+      const userData = {
+        pk,
+        pkh,
+        typeOfLogin: loginType,
+        id,
+        ...(name !== undefined ? { name } : {}),
+        ...(email !== undefined ? { emailAddress: email } : {}),
+        ...(imageUrl !== undefined ? { imageUrl } : {}),
+      };
       setUserData(userData);
       track("successful_login", { details: eventDetails, dAppOrigin: getDAppOrigin() });
       sendResponse({

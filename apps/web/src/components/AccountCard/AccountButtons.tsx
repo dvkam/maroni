@@ -28,7 +28,7 @@ export const AccountButtons = () => {
         <IconButtonWithText
           as={Link}
           pointerEvents={isVerified ? "auto" : "none"}
-          href={isVerified ? buyTezUrl : ""}
+          href={isVerified ? (buyTezUrl ?? "") : ""}
           icon={WalletIcon}
           isDisabled={!isVerified}
           isExternal

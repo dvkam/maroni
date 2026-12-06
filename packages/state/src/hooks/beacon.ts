@@ -1,9 +1,4 @@
-import {
-  type ExtendedP2PPairingResponse,
-  type ExtendedPeerInfo,
-  type NetworkType,
-  Serializer,
-} from "@ecadlabs/beacon-wallet";
+import { type ExtendedPeerInfo, type NetworkType, Serializer } from "@ecadlabs/beacon-wallet";
 import { useQuery } from "@tanstack/react-query";
 import { type RawPkh } from "@umami/tezos";
 import { useCustomToast } from "@umami/utils";
@@ -80,7 +75,10 @@ export const useRemoveBeaconPeer = () => {
   const removeConnectionFromBeaconSlice = useRemoveBeaconConnection();
 
   return (peerInfo: ExtendedPeerInfo) =>
-    WalletClient.removePeer(peerInfo as ExtendedP2PPairingResponse, true)
+    WalletClient.removePeer(
+      peerInfo as unknown as Parameters<typeof WalletClient.removePeer>[0],
+      true
+    )
       .then(() => removeConnectionFromBeaconSlice(peerInfo.senderId))
       .finally(() => void refresh());
 };

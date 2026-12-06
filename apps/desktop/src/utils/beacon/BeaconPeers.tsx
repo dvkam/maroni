@@ -62,7 +62,7 @@ const PeerRow = ({ peerInfo }: { peerInfo: ExtendedPeerInfo }) => {
     <Flex justifyContent="space-between" height="106px" data-testid="peer-row" paddingY="30px">
       <Flex>
         <AspectRatio width="48px" marginRight="16px" ratio={1}>
-          <Image width="100%" src={peerInfo.icon} />
+          <Image width="100%" {...(peerInfo.icon !== undefined ? { src: peerInfo.icon } : {})} />
         </AspectRatio>
         <Center alignItems="flex-start" flexDirection="column">
           <Heading marginBottom="6px" size="md">

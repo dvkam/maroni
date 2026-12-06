@@ -91,7 +91,7 @@ export const AddressPill = memo(
                   color={textColor}
                   cursor="pointer"
                   addressKind={addressKind}
-                  alias={addressAlias}
+                  {...(addressAlias !== undefined ? { alias: addressAlias } : {})}
                   data-testid="address-pill-text"
                   marginX="4px"
                   showPkh={!showIcons}
@@ -118,7 +118,7 @@ export const AddressPill = memo(
               cursor="pointer"
               addressKind={addressKind}
               data-testid="address-pill-right-icon"
-              onRemove={onRemove}
+              {...(onRemove !== undefined ? { onRemove } : {})}
             />
           )}
         </Flex>

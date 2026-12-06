@@ -3,7 +3,7 @@ import { type RawTzktTokenBalance } from "@umami/tzkt";
 
 import { type FA12Token, type FA2Token, type NFT, fromRawToken as fromRawToken } from "./Token";
 
-type Balance = { balance: string; lastLevel?: number };
+type Balance = { balance: string; lastLevel?: number | undefined };
 export type FA12TokenBalance = FA12Token & Balance;
 export type FA2TokenBalance = FA2Token & Balance;
 export type NFTBalance = NFT & Balance;

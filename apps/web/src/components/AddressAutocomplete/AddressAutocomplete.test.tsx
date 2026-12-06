@@ -36,7 +36,7 @@ const TestComponent = ({
         allowUnknown={allowUnknown}
         contacts={contacts}
         inputName="destination"
-        keepValid={keepValid}
+        {...(keepValid !== undefined ? { keepValid } : {})}
         label={label}
       />
     </FormProvider>

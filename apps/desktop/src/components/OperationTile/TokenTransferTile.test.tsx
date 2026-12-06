@@ -32,7 +32,7 @@ const fixture = (
 ) => (
   <OperationTileContext value={context}>
     <TokenTransferTile
-      operation={operation}
+      {...(operation !== undefined ? { operation } : {})}
       token={fromRawToken(tokenTransfer.token) as Token}
       tokenTransfer={tokenTransfer}
     />

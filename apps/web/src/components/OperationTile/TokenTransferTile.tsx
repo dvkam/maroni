@@ -82,9 +82,9 @@ export const TokenTransferTileTitle = ({
   token: Token;
   amount: string;
   destination: OperationDestination;
-  transactionId?: number;
-  originationId?: number;
-  migrationId?: number;
+  transactionId?: number | undefined;
+  originationId?: number | undefined;
+  migrationId?: number | undefined;
 }) => {
   const color = useColor();
   const titleColor = useOperationColor(destination);
@@ -103,7 +103,10 @@ export const TokenTransferTileTitle = ({
       data-testid="nft-tooltip"
       label={
         <AspectRatio width="170px" ratio={1}>
-          <Image src={getIPFSurl(thumbnailUri(token))} />
+          {(() => {
+            const src = getIPFSurl(thumbnailUri(token));
+            return <Image {...(src !== undefined ? { src } : {})} />;
+          })()}
         </AspectRatio>
       }
       openDelay={300}

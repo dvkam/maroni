@@ -13,18 +13,14 @@ export default function TabLayout() {
         name="home"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => (
-            <Wallet color={typeof color === "string" ? color : undefined} />
-          ),
+          tabBarIcon: ({ color }) => <Wallet {...(typeof color === "string" ? { color } : {})} />,
         }}
       />
       <Tabs.Screen
         name="explore"
         options={{
           title: "Explore",
-          tabBarIcon: ({ color }) => (
-            <Compass color={typeof color === "string" ? color : undefined} />
-          ),
+          tabBarIcon: ({ color }) => <Compass {...(typeof color === "string" ? { color } : {})} />,
         }}
       />
     </Tabs>

@@ -186,7 +186,9 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
   hj.stateChange(`single_sign_page/${operationType}`);
 
   const formFields = {
-    mutezAmount: TezTile({ mutezAmount: fields["mutezAmount"] }),
+    mutezAmount: TezTile(
+      fields["mutezAmount"] !== undefined ? { mutezAmount: fields["mutezAmount"] } : {}
+    ),
     from: AddressLabelAndTile("From", fields["from"]),
     to: AddressLabelAndTile("To", fields["to"]),
     contract: AddressLabelAndTile("Contract", fields["contract"]),

@@ -7,7 +7,7 @@ export type AccountsState = {
   //TODO: Rename to encryptedMnemonics
   seedPhrases: Record<string, EncryptedData | undefined>;
   secretKeys: Record<RawPkh, EncryptedData | undefined>;
-  current?: RawPkh;
+  current?: RawPkh | undefined;
   defaultAccount?: ImplicitAccount;
   password?: string;
   alerts: {

@@ -6,8 +6,8 @@ export type Network = {
   name: NetworkName;
   rpcUrl: string;
   tzktApiUrl: string;
-  tzktExplorerUrl?: string;
-  buyTezUrl?: string;
+  tzktExplorerUrl?: string | undefined;
+  buyTezUrl?: string | undefined;
 };
 
 export type RawPkh = string;

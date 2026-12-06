@@ -38,7 +38,7 @@ const defaultArgs = {
 };
 
 const meta: Meta<StoryProps> = {
-  component: AccountTile as unknown as Meta<StoryProps>["component"],
+  component: AccountTile as unknown as NonNullable<Meta<StoryProps>["component"]>,
   title: "AccountTile",
   argTypes,
   parameters: {
@@ -93,7 +93,7 @@ const meta: Meta<StoryProps> = {
         <AccountTile
           width="full"
           minWidth="300px"
-          background={highlighted ? color("50") : undefined}
+          {...(highlighted ? { background: color("50") } : {})}
           account={account}
           onClick={() => {}}
         >

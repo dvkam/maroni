@@ -19,8 +19,8 @@ export const NFTCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
     minHeight: "242px",
     objectFit: "contain" as const,
     aspectRatio: "1",
-    fallbackSrc: fallbackUrl,
-    src: url,
+    ...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {}),
+    ...(url !== undefined ? { src: url } : {}),
   };
 
   /**

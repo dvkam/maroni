@@ -114,7 +114,10 @@ export const mockImplicitAccount = (
 ): ImplicitAccount => {
   switch (type) {
     case "mnemonic":
-      return mockMnemonicAccount(index, { label, seedFingerPrint: fingerPrint });
+      return mockMnemonicAccount(index, {
+        ...(label !== undefined ? { label } : {}),
+        seedFingerPrint: fingerPrint,
+      });
     case "social":
       return mockSocialAccount(index, label);
     case "ledger":
@@ -475,43 +478,49 @@ export const contractCallFixture = (props?: Partial<TransactionOperation>) =>
     ...props,
   });
 
-export const originationFixture = (
-  props?: Partial<OriginationOperation>
-): OriginationOperation => ({
-  hash: "test-hash",
-  counter: 1234,
-  id: 56789,
-  level: 4321,
-  type: "origination",
-  sender: { address: mockLedgerAccount(0).address.pkh },
-  timestamp: "2021-01-02T00:00:00.000Z",
-  originatedContract: {
-    address: mockContractAddress(0).pkh,
-    typeHash: 1963879877,
-    codeHash: -1890025422,
-  },
-  status: "applied",
-  ...props,
-});
+type PartialWithUndefined<T> = { [K in keyof T]?: T[K] | undefined };
 
-export const delegationFixture = (props?: Partial<DelegationOperation>): DelegationOperation => ({
-  hash: "test-hash",
-  counter: 1234,
-  id: 56789,
-  level: 4321,
-  type: "delegation",
-  sender: { address: mockLedgerAccount(0).address.pkh },
-  timestamp: "2021-01-02T00:00:00.000Z",
-  newDelegate: {
-    address: mockImplicitAddress(1).pkh,
-  },
-  amount: 5,
-  status: "applied",
-  ...props,
-});
+export const originationFixture = (
+  props?: PartialWithUndefined<OriginationOperation>
+): OriginationOperation =>
+  ({
+    hash: "test-hash",
+    counter: 1234,
+    id: 56789,
+    level: 4321,
+    type: "origination",
+    sender: { address: mockLedgerAccount(0).address.pkh },
+    timestamp: "2021-01-02T00:00:00.000Z",
+    originatedContract: {
+      address: mockContractAddress(0).pkh,
+      typeHash: 1963879877,
+      codeHash: -1890025422,
+    },
+    status: "applied",
+    ...props,
+  }) as OriginationOperation;
+
+export const delegationFixture = (
+  props?: PartialWithUndefined<DelegationOperation>
+): DelegationOperation =>
+  ({
+    hash: "test-hash",
+    counter: 1234,
+    id: 56789,
+    level: 4321,
+    type: "delegation",
+    sender: { address: mockLedgerAccount(0).address.pkh },
+    timestamp: "2021-01-02T00:00:00.000Z",
+    newDelegate: {
+      address: mockImplicitAddress(1).pkh,
+    },
+    amount: 5,
+    status: "applied",
+    ...props,
+  }) as DelegationOperation;
 
 export const tokenTransferFixture = (
-  props?: Partial<RawTzktTokenTransfer>
+  props?: PartialWithUndefined<RawTzktTokenTransfer>
 ): TokenTransferOperation =>
   ({
     type: "token_transfer",

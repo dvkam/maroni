@@ -94,7 +94,7 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
               borderRadius="4px"
               objectFit="cover"
               fallback=<CodeSandboxIcon width="36px" height="36px" />
-              src={request.appMetadata.icon}
+              {...(request.appMetadata.icon !== undefined ? { src: request.appMetadata.icon } : {})}
             />
           </AspectRatio>
           <Heading size="sm">{request.appMetadata.name}</Heading>

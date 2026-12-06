@@ -21,7 +21,7 @@ export const CHAIN_CONFIG_MAINNET: CustomChainConfig = {
   chainId: "0x1",
   rpcTarget: MAINNET.rpcUrl,
   displayName: "Tezos Mainnet",
-  blockExplorerUrl: MAINNET.tzktExplorerUrl,
+  ...(MAINNET.tzktExplorerUrl !== undefined ? { blockExplorerUrl: MAINNET.tzktExplorerUrl } : {}),
   ticker: "XTZ",
   tickerName: "Tezos",
 };
@@ -31,7 +31,7 @@ export const CHAIN_CONFIG_GHOSTNET: CustomChainConfig = {
   chainId: "0x5",
   rpcTarget: GHOSTNET.rpcUrl,
   displayName: "Tezos Ghostnet",
-  blockExplorerUrl: GHOSTNET.tzktExplorerUrl,
+  ...(GHOSTNET.tzktExplorerUrl !== undefined ? { blockExplorerUrl: GHOSTNET.tzktExplorerUrl } : {}),
   ticker: "XTZ",
   tickerName: "Tezos",
   isTestnet: true,

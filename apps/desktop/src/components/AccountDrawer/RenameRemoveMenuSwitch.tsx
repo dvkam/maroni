@@ -50,7 +50,13 @@ export const RenameRemoveMenuSwitch = ({ account }: { account: Account }) => {
 
   return (
     <RenameRemoveMenu
-      onRemove={onRemove}
+      {...(onRemove !== undefined
+        ? {
+            onRemove: () => {
+              void onRemove();
+            },
+          }
+        : {})}
       onRename={() => openWith(<RenameAccountModal account={account} />)}
     />
   );

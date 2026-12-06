@@ -51,8 +51,8 @@ export const NFTsGrid: FC<{ owner: RawPkh; nfts: NFTBalance[] } & SimpleGridProp
           const nftImageCommonProps = {
             width: "100%",
             height: 40,
-            fallbackSrc: fallbackUrl,
-            src: url,
+            ...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {}),
+            ...(url !== undefined ? { src: url } : {}),
           };
 
           return (

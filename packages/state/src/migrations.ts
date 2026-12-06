@@ -11,7 +11,7 @@ const identity = <T>(value: T): T => value;
 export const VERSION = 11;
 
 type MigrationNetwork = Network & { buyTezUrl?: string; rpcUrl: string };
-type MigrationContact = { pkh: string; network?: string; [key: string]: unknown };
+type MigrationContact = { pkh: string; network?: string | undefined; [key: string]: unknown };
 type MainStoreMigrationState = NonNullable<PersistedState> & {
   multisigs: { labelsMap: Record<string, unknown> };
   announcement?: typeof announcementsInitialState;
@@ -39,7 +39,7 @@ type MigrationAccount = {
   type: string;
   curve?: string;
   derivationPath?: string;
-  derivationPathTemplate?: string;
+  derivationPathTemplate?: string | undefined;
   isVerified?: boolean;
 };
 
@@ -51,8 +51,8 @@ type Migration11Network = {
   name: string;
   rpcUrl?: string;
   tzktApiUrl?: string;
-  tzktExplorerUrl?: string;
-  buyTezUrl?: string;
+  tzktExplorerUrl?: string | undefined;
+  buyTezUrl?: string | undefined;
 };
 type Migration11State = NonNullable<PersistedState> & {
   networks: { current: Migration11Network; available: Migration11Network[] };

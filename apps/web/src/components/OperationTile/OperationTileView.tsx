@@ -15,8 +15,8 @@ type Props = {
   title: ReactNode;
   fee: number | string | null;
   destination: OperationDestination;
-  from?: TzktAlias | Address | null;
-  to?: TzktAlias | Address | null;
+  from?: TzktAlias | Address | null | undefined;
+  to?: TzktAlias | Address | null | undefined;
   timestamp: string;
   operationType: string;
   status: OperationStatus;

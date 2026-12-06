@@ -73,7 +73,7 @@ export const MultisigSignerTile = ({
     approvals: operation.approvals,
     signerAddress,
     operationIsExecutable,
-    signerAccount: signer,
+    ...(signer !== undefined ? { signerAccount: signer } : {}),
   });
 
   return (

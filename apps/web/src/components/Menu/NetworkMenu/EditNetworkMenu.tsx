@@ -27,7 +27,7 @@ export const EditNetworkMenu = ({ network }: EditNetworkMenuProps) => {
     handleSubmit,
   } = useForm<Network>({
     mode: "onBlur",
-    defaultValues: network,
+    ...(network !== undefined ? { defaultValues: network } : {}),
     resolver: zodResolver(getNetworkValidationScheme(availableNetworks, network)),
   });
 

@@ -14,9 +14,9 @@ type OperationHashProps = {
 type OperationIdProps = {
   hash?: never;
   counter?: never;
-  transactionId?: number;
-  originationId?: number;
-  migrationId?: number;
+  transactionId?: number | undefined;
+  originationId?: number | undefined;
+  migrationId?: number | undefined;
 };
 
 type Props = OperationHashProps | OperationIdProps;

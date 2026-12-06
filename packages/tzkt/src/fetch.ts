@@ -155,7 +155,7 @@ export const getCombinedOperations = async (
   const sort = options?.sort ?? "desc";
   const tzktRequestOptions = {
     limit,
-    offset: options?.lastId ? { cr: options.lastId } : undefined,
+    ...(options?.lastId ? { offset: { cr: options.lastId } } : {}),
     sort: { [sort]: "id" },
   };
 

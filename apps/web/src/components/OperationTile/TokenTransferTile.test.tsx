@@ -26,7 +26,7 @@ jest.mock("@umami/state", () => ({
 
 const fixture = (tokenTransfer: TokenTransferOperation, operation?: TransactionOperation) => (
   <TokenTransferTile
-    operation={operation}
+    {...(operation !== undefined ? { operation } : {})}
     token={fromRawToken(tokenTransfer.token) as Token}
     tokenTransfer={tokenTransfer}
   />

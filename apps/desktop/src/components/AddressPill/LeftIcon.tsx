@@ -11,11 +11,21 @@ export const LeftIcon = memo(
         return <KeyIcon data-testid={`${type}-icon`} {...props} />;
       case "fa1.2":
         return (
-          <FA12Icon data-testid={`${type}-icon`} {...props} fill={props.stroke} stroke="none" />
+          <FA12Icon
+            data-testid={`${type}-icon`}
+            {...props}
+            {...(props.stroke !== undefined ? { fill: props.stroke } : {})}
+            stroke="none"
+          />
         );
       case "fa2":
         return (
-          <FA2Icon data-testid={`${type}-icon`} {...props} fill={props.stroke} stroke="none" />
+          <FA2Icon
+            data-testid={`${type}-icon`}
+            {...props}
+            {...(props.stroke !== undefined ? { fill: props.stroke } : {})}
+            stroke="none"
+          />
         );
       case "baker":
         return <BakerIcon data-testid={`${type}-icon`} {...props} />;

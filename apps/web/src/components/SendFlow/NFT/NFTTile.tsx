@@ -20,7 +20,11 @@ export const NFTTile = ({ nft }: { nft: NFT }) => {
       data-testid="nft-name"
     >
       <AspectRatio width="42px" ratio={1}>
-        <Image borderRadius="4px" fallbackSrc={fallbackUrl} src={url} />
+        <Image
+          borderRadius="4px"
+          {...(fallbackUrl !== undefined ? { fallbackSrc: fallbackUrl } : {})}
+          {...(url !== undefined ? { src: url } : {})}
+        />
       </AspectRatio>
       <Heading marginLeft="16px" color={color("900")} size="md">
         {nft.metadata.name}

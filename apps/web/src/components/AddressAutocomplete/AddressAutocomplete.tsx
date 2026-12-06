@@ -193,7 +193,10 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
         </InputGroup>
       )}
       <Input
-        {...register<U>(inputName, { required: "Invalid address or contact name", validate })}
+        {...register<U>(inputName, {
+          required: "Invalid address or contact name",
+          ...(validate !== undefined ? { validate } : {}),
+        })}
         marginBottom={0}
         data-testid={`real-address-input-${inputName}`}
         name={inputName}

@@ -32,7 +32,7 @@ export const useMultiForm = <
     defaultValues: {
       ...props.defaultValues,
       ...formDefaultValues,
-    } as UseFormProps<TFieldValues, TContext>["defaultValues"],
+    } as NonNullable<UseFormProps<TFieldValues, TContext>["defaultValues"]>,
   });
 
   const handleSubmit: typeof form.handleSubmit = (onValid, onInvalid) =>

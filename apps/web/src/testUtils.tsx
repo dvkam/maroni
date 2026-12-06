@@ -132,7 +132,10 @@ const customRender = <
 };
 
 export const renderInDrawer = async (component: ReactElement, store?: UmamiStore) => {
-  const { result, store: _store } = customRenderHook(useDynamicDrawerContext, { store });
+  const { result, store: _store } = customRenderHook(
+    useDynamicDrawerContext,
+    store !== undefined ? { store } : undefined
+  );
 
   await act(() => result.current.openWith(component));
 
@@ -166,7 +169,10 @@ export const renderInModal = async (
   store?: UmamiStore,
   allFormValues?: Record<string, unknown>
 ) => {
-  const { result, store: _store } = customRenderHook(useDynamicModalContext, { store });
+  const { result, store: _store } = customRenderHook(
+    useDynamicModalContext,
+    store !== undefined ? { store } : undefined
+  );
 
   if (allFormValues) {
     await act(() =>

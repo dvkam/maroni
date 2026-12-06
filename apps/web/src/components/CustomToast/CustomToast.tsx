@@ -47,12 +47,18 @@ export const CustomToast = (props: CustomToastProps): ReactNode => {
         return <AlertOctagonIcon />;
       case "loading":
       case undefined:
+      default:
         return null;
     }
   };
 
   return (
-    <Alert alignItems="flex-start" addRole={false} id={ids?.root} status={status}>
+    <Alert
+      alignItems="flex-start"
+      addRole={false}
+      id={ids?.root}
+      {...(status !== undefined ? { status } : {})}
+    >
       <Icon as={AlertIcon} />
       <Flex flexDirection="column" width="full" marginLeft="6px">
         {title && <AlertTitle id={ids?.title}>{title}</AlertTitle>}

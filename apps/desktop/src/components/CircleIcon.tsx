@@ -11,8 +11,7 @@ type Props = {
 
 export const CircleIcon = ({ icon, size, onClick = () => {} }: Props) => (
   <Box
-    width={size}
-    height={size}
+    {...(size !== undefined ? { width: size, height: size } : {})}
     margin="auto"
     background={colors.gray[700]}
     borderRadius="full"

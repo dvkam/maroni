@@ -13,7 +13,11 @@ export const CopyAddressButton = memo(
     isLong = false,
     isCopyDisabled = false,
     ...props
-  }: { address: RawPkh; isLong?: boolean; isCopyDisabled?: boolean } & ButtonProps) => {
+  }: {
+    address: RawPkh;
+    isLong?: boolean | undefined;
+    isCopyDisabled?: boolean | undefined;
+  } & ButtonProps) => {
     const color = useColor();
 
     return (

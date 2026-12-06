@@ -18,7 +18,7 @@ export const CopyableAddress = ({
   iconColor?: string;
 } & FlexProps) => (
   <CopyableText
-    copyValue={copyable ? pkh : undefined}
+    {...(copyable ? { copyValue: pkh } : {})}
     displayText={formatAddress ? formatPkh(pkh) : pkh}
     toastMessage="Address copied to clipboard"
     {...rest}

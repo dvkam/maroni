@@ -62,7 +62,7 @@ export const EditContactMenu: FC<{
     register,
   } = useForm<Contact>({
     mode: "onBlur",
-    defaultValues: contact,
+    ...(contact !== undefined ? { defaultValues: contact } : {}),
   });
 
   const validatePkh = useValidateNewContactPkh();
@@ -96,7 +96,7 @@ export const EditContactMenu: FC<{
               })}
               disabled={isEdit}
               placeholder="Contact's tz address"
-              variant={isEdit ? "filled" : undefined}
+              {...(isEdit ? { variant: "filled" } : {})}
             />
             {errors.pkh && (
               <FormErrorMessage data-testid="address-error">{errors.pkh.message}</FormErrorMessage>

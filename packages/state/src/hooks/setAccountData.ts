@@ -69,7 +69,7 @@ export const useRestoreFromMnemonic = () => {
       mnemonic,
       network,
       derivationPathTemplate,
-      derivationPath,
+      ...(derivationPath !== undefined ? { derivationPath } : {}),
       label,
       curve,
       isVerified,

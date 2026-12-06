@@ -33,7 +33,10 @@ export const Header = ({
       backgroundColor={colors.gray[800]}
     >
       <AspectRatio width="30px" marginRight="12px" ratio={1}>
-        <Image borderRadius="4px" src={message.appMetadata.icon} />
+        <Image
+          borderRadius="4px"
+          {...(message.appMetadata.icon !== undefined ? { src: message.appMetadata.icon } : {})}
+        />
       </AspectRatio>
       <Heading size="sm">{message.appMetadata.name}</Heading>
     </Flex>
