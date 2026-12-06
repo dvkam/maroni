@@ -1,5 +1,5 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@umami/core";
-import { mockImplicitAddress } from "@umami/tezos";
+import { SHADOWNET, mockImplicitAddress } from "@umami/tezos";
 import { produce } from "immer";
 
 import { accountsMigrations, mainStoreMigrations } from "./migrations";
@@ -156,6 +156,144 @@ describe("migrations", () => {
         const migratedState = produce(initialState, (draft: any) => migration(draft));
 
         expect(migratedState).toEqual(expectedState);
+      });
+    });
+
+    describe("11", () => {
+      type Migration11State = {
+        networks: {
+          current: { name: string; rpcUrl?: string };
+          available: { name: string; rpcUrl?: string }[];
+        };
+        assets?: {
+          accountStates?: Record<string, unknown>;
+        };
+        protocolSettings?: Record<
+          string,
+          {
+            maxSlashingPeriod?: number;
+            unstakeFinalizationDelay?: number;
+            consensusRightsDelay?: number;
+          }
+        >;
+      };
+      const migration = mainStoreMigrations[11] as (state: Migration11State) => Migration11State;
+
+      it("replaces ghostnet with shadownet and fixes the mainnet RPC", () => {
+        const initialState: Migration11State = {
+          networks: {
+            current: { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            available: [
+              { name: "mainnet", rpcUrl: "https://mainnet.tezos.ecadinfra.com" },
+              { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+              { name: "testnet", rpcUrl: "" },
+            ],
+          },
+          assets: {
+            accountStates: { tz1Ghostnet: { balance: 1000000 } },
+          },
+        };
+
+        const migratedState = migration(initialState);
+
+        expect(migratedState.networks.current).toEqual(SHADOWNET);
+        expect(migratedState.assets?.accountStates).toEqual({});
+        expect(migratedState.networks.available).toEqual([
+          { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+          SHADOWNET,
+          { name: "testnet", rpcUrl: "" }, // Unchanged
+        ]);
+      });
+
+      it("keeps a custom mainnet RPC and non-ghostnet current network", () => {
+        const initialState: Migration11State = {
+          networks: {
+            current: { name: "mainnet", rpcUrl: "https://my-own-rpc.example.com" },
+            available: [{ name: "mainnet", rpcUrl: "https://my-own-rpc.example.com" }],
+          },
+        };
+
+        const migratedState = migration(initialState);
+
+        expect(migratedState.networks.current.rpcUrl).toEqual("https://my-own-rpc.example.com");
+        expect(migratedState.networks.available).toEqual([
+          { name: "mainnet", rpcUrl: "https://my-own-rpc.example.com" },
+        ]);
+      });
+
+      it("drops ghostnet instead of duplicating an existing shadownet", () => {
+        const initialState: Migration11State = {
+          networks: {
+            current: { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+            available: [
+              { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+              SHADOWNET,
+              { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            ],
+          },
+        };
+
+        const migratedState = migration(initialState);
+
+        expect(migratedState.networks.available).toEqual([
+          { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+          SHADOWNET,
+        ]);
+      });
+
+      it("migrates legacy protocolSettings and seeds shadownet defaults", () => {
+        const initialState: Migration11State = {
+          networks: {
+            current: { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            available: [
+              { name: "mainnet", rpcUrl: "https://mainnet.tezos.ecadinfra.com" },
+              { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            ],
+          },
+          protocolSettings: {
+            mainnet: { maxSlashingPeriod: 2, consensusRightsDelay: 2 },
+            ghostnet: { maxSlashingPeriod: 2, consensusRightsDelay: 2 },
+          },
+        };
+
+        const migratedState = migration(initialState);
+
+        expect(migratedState.protocolSettings).toEqual({
+          mainnet: { unstakeFinalizationDelay: 4, consensusRightsDelay: 2 },
+          shadownet: { unstakeFinalizationDelay: 4, consensusRightsDelay: 2 },
+        });
+      });
+
+      it("renames a user-defined shadownet profile so it stays editable alongside built-in shadownet", () => {
+        const customShadownet = {
+          name: "shadownet",
+          rpcUrl: "https://my-shadownet-rpc.example.com",
+          tzktApiUrl: "https://my-shadownet-tzkt.example.com",
+          tzktExplorerUrl: "https://shadownet.tzkt.io",
+          buyTezUrl: "https://faucet.shadownet.teztnets.com/",
+        };
+        const initialState: Migration11State = {
+          networks: {
+            current: customShadownet,
+            available: [
+              { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+              customShadownet,
+              { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            ],
+          },
+        };
+
+        const migratedState = migration(initialState);
+
+        expect(migratedState.networks.current).toEqual({
+          ...customShadownet,
+          name: "shadownet (custom)",
+        });
+        expect(migratedState.networks.available).toEqual([
+          { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
+          { ...customShadownet, name: "shadownet (custom)" },
+          SHADOWNET,
+        ]);
       });
     });
   });
