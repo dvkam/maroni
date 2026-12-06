@@ -1,8 +1,8 @@
-const key = "umami.analyticsConsent";
+export const ANALYTICS_CONSENT_KEY = "umami.analyticsConsent";
 
-export const getAnalyticsConsent = () => localStorage.getItem(key);
+export const getAnalyticsConsent = () => localStorage.getItem(ANALYTICS_CONSENT_KEY);
 export const hasAnalyticsConsent = () => getAnalyticsConsent() === "allowed";
 
 export const setAnalyticsConsent = (allowed: boolean) => {
-  localStorage.setItem(key, allowed ? "allowed" : "declined");
+  localStorage.setItem(ANALYTICS_CONSENT_KEY, allowed ? "allowed" : "declined");
 };

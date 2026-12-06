@@ -2,7 +2,11 @@ import { Button, Flex, Text } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 
 import { startGoogleAnalytics } from "../utils/analytics";
-import { getAnalyticsConsent, setAnalyticsConsent } from "../utils/analyticsConsent";
+import {
+  ANALYTICS_CONSENT_KEY,
+  getAnalyticsConsent,
+  setAnalyticsConsent,
+} from "../utils/analyticsConsent";
 import { startHotjar } from "../utils/hotjar";
 
 export const AnalyticsConsent = () => {
@@ -14,6 +18,23 @@ export const AnalyticsConsent = () => {
       startGoogleAnalytics();
       void startHotjar();
     }
+  }, [consent]);
+
+  useEffect(() => {
+    const syncConsent = (event: StorageEvent) => {
+      if (event.key !== ANALYTICS_CONSENT_KEY) {
+        return;
+      }
+      const nextConsent = getAnalyticsConsent();
+      if (nextConsent !== "allowed" && consent === "allowed") {
+        window.location.reload();
+        return;
+      }
+      setConsent(nextConsent);
+      setShowOptions(!nextConsent);
+    };
+    window.addEventListener("storage", syncConsent);
+    return () => window.removeEventListener("storage", syncConsent);
   }, [consent]);
 
   const choose = (allowed: boolean) => {

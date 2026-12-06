@@ -3,8 +3,10 @@ import { HOTJAR_SITE_ID } from "../env";
 
 const loadHotjar = async () => {
   const { default: Hotjar } = await import("@hotjar/browser");
-  Hotjar.init(HOTJAR_SITE_ID, 6);
-  return Hotjar;
+  if (hasAnalyticsConsent()) {
+    Hotjar.init(HOTJAR_SITE_ID, 6);
+    return Hotjar;
+  }
 };
 
 let hotjar: Promise<Awaited<ReturnType<typeof loadHotjar>> | undefined> | undefined;
@@ -18,6 +20,10 @@ export const startHotjar = () => {
 
 export default {
   stateChange: (path: string) => {
-    void startHotjar()?.then(Hotjar => Hotjar?.stateChange(path));
+    void startHotjar()?.then(Hotjar => {
+      if (hasAnalyticsConsent()) {
+        Hotjar?.stateChange(path);
+      }
+    });
   },
 };

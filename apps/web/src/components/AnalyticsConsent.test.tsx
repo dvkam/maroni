@@ -1,7 +1,13 @@
+import { mockWindowLocation, restoreOriginalWindowLocation } from "@umami/test-utils";
+
 import { AnalyticsConsent } from "./AnalyticsConsent";
 import { render, screen, userEvent, waitFor } from "../testUtils";
 import { trackButtonClick } from "../utils/analytics";
-import { getAnalyticsConsent, setAnalyticsConsent } from "../utils/analyticsConsent";
+import {
+  ANALYTICS_CONSENT_KEY,
+  getAnalyticsConsent,
+  setAnalyticsConsent,
+} from "../utils/analyticsConsent";
 import hotjar from "../utils/hotjar";
 
 const mockInit = jest.fn();
@@ -49,6 +55,25 @@ describe("AnalyticsConsent", () => {
     });
     await waitFor(() => expect(mockInit).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(mockStateChange).toHaveBeenCalledWith("onboardOptions"));
+  });
+
+  it("reloads a tab with running analytics when another tab declines", () => {
+    mockWindowLocation();
+    try {
+      setAnalyticsConsent(true);
+      render(<AnalyticsConsent />);
+      setAnalyticsConsent(false);
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: ANALYTICS_CONSENT_KEY,
+          oldValue: "allowed",
+          newValue: "declined",
+        })
+      );
+      expect(window.location.reload).toHaveBeenCalledTimes(1);
+    } finally {
+      restoreOriginalWindowLocation();
+    }
   });
 
   it("remembers a declined preference on later visits", () => {
