@@ -116,7 +116,10 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
       return { attributes, tag, hasTarget };
     };
     const visit = (node: ts.Node) => {
-      if (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === "PopoverTrigger") {
+      if (
+        ts.isJsxElement(node) &&
+        node.openingElement.tagName.getText(source) === "PopoverTrigger"
+      ) {
         for (const child of node.children) {
           const trigger = ts.isJsxElement(child)
             ? child.openingElement
