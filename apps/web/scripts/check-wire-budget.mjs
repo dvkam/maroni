@@ -1,5 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { dirname, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -68,11 +69,14 @@ if (!Number.isSafeInteger(idleMs) || idleMs < 0) {
 const port = await getFreePort();
 const previewUrl = `http://127.0.0.1:${port}/`;
 
+const require = createRequire(import.meta.url);
+const viteBin = resolve(dirname(require.resolve("vite/package.json")), "bin/vite.js");
 const preview = spawn(
-  "pnpm",
-  ["exec", "vite", "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
+  process.execPath,
+  [viteBin, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
   {
     cwd: webDir,
+    detached: process.platform !== "win32",
     stdio: ["ignore", "pipe", "pipe"],
   }
 );
@@ -167,5 +171,18 @@ try {
   }
   throw error;
 } finally {
-  preview.kill("SIGTERM");
+  if (preview.pid) {
+    try {
+      if (process.platform !== "win32") {
+        process.kill(-preview.pid, "SIGTERM");
+      } else {
+        preview.kill("SIGTERM");
+      }
+    } catch {
+      // Preview server already exited
+    }
+  }
+  preview.stdout?.destroy();
+  preview.stderr?.destroy();
+  preview.unref();
 }
