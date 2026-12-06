@@ -240,7 +240,7 @@ describe("optimisticUpdates", () => {
           recipient: recipient.address,
         },
       ],
-      estimates: [{ fee: 1000, gasLimit: 1000, storageLimit: 0, execute: () => Promise.resolve() }],
+      estimates: [{ fee: 1000, gasLimit: 1000, storageLimit: 0 }],
     };
 
     applyOptimisticOperations(queryClient, MAINNET, proposalOps, "opProposalHash", {

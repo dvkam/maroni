@@ -44,7 +44,10 @@ export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnv
   });
 };
 
-export const logout = async (persistor: Persistor, keepLocalStorageKeys: readonly string[] = []) => {
+export const logout = async (
+  persistor: Persistor,
+  keepLocalStorageKeys: readonly string[] = []
+) => {
   try {
     await WalletClient.destroy();
   } catch {
@@ -55,7 +58,7 @@ export const logout = async (persistor: Persistor, keepLocalStorageKeys: readonl
   const migrationCompleted = localStorage.getItem("migration_to_2_3_5_completed");
 
   if (keepLocalStorageKeys.length === 0) {
-    localStorage.clear(); // TODO: fix for react-native
+    localStorage.clear();
   } else {
     for (const key of Object.keys(localStorage)) {
       if (!keepLocalStorageKeys.includes(key)) {
@@ -70,5 +73,5 @@ export const logout = async (persistor: Persistor, keepLocalStorageKeys: readonl
 
   await clearAllPersistedQueryCaches();
 
-  window.location.replace("/"); // TODO: fix for react-native
+  window.location.replace("/");
 };
