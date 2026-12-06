@@ -1,5 +1,6 @@
-import { Compass, Wallet } from "@tamagui/lucide-icons";
 import { Tabs } from "expo-router";
+
+import { Compass, Wallet } from "../../../theme";
 
 export default function TabLayout() {
   return (

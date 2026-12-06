@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { type UmamiUi, installUmamiUi } from "@umami/components";
 import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
 import {
@@ -128,7 +129,7 @@ describe("Web UI regression baseline", () => {
   describe("Signed-in layout, navigation, modals, and drawers", () => {
     const account0 = mockMnemonicAccount(0, { label: "Primary Account" });
     const account1 = { ...mockImplicitAccount(1), label: "Secondary Account" };
-    let queryClient: ReturnType<typeof makeQueryClient>;
+    let queryClient: QueryClient;
 
     beforeEach(() => {
       queryClient = makeQueryClient();
@@ -153,7 +154,7 @@ describe("Web UI regression baseline", () => {
 
     it("renders signed-in shell with navbar tabs, account card, and switches accounts via AccountSelectorModal", async () => {
       const user = userEvent.setup();
-      render(<App />, { store, queryClient });
+      render(<App />, { store });
 
       expect(screen.getByTestId("signed-in-layout")).toBeVisible();
       expect(screen.getByRole("tab", { name: "Tokens" })).toBeVisible();
@@ -283,7 +284,7 @@ describe("Web UI regression baseline", () => {
 
     it("validates Send Tez form fields inside modal", async () => {
       const user = userEvent.setup();
-      await renderInModal(<SendTezFormPage sender={account0} />, store);
+      await renderInModal(<SendTezFormPage sender={account0} />, store, undefined, queryClient);
 
       await waitFor(() => {
         expect(screen.getByTestId("available-balance")).toBeVisible();

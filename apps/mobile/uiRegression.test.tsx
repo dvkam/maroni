@@ -2,6 +2,7 @@ import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockImplicitAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
 import {
+  type UmamiStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -20,8 +21,6 @@ import { FormPage as SendTezFormPage } from "./components/SendFlow/Tez/FormPage"
 import { ModalProvider, useModal } from "./providers/ModalProvider";
 import { Home } from "./screens/Home/Home";
 import { Onboarding } from "./screens/Onboarding/Onboarding";
-
-type UmamiStore = ReturnType<typeof makeStore>;
 
 const mockAuthHandlers = {
   onGoogleLogin: vi.fn().mockResolvedValue(undefined),
@@ -53,7 +52,7 @@ vi.mock("./components/SendFlow/Tez/SignPage", () => ({
 
 const MobileProviders = ({
   store,
-  queryClient,
+  queryClient = makeQueryClient(),
   children,
 }: {
   store: UmamiStore;
@@ -61,7 +60,7 @@ const MobileProviders = ({
   children: ReactNode;
 }) => (
   <ToastProvider toast={() => undefined}>
-    <QueryClientProvider client={queryClient ?? makeQueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <Provider store={store}>
         <ModalProvider>{children}</ModalProvider>
       </Provider>
@@ -195,7 +194,7 @@ describe("Mobile React Native Testing Library UI regression baseline", () => {
   describe("Home screen & Send modal sheet", () => {
     it("renders account balance, toggles network switch, logs out, and opens Send Tez sheet", async () => {
       const { getByText, getByTestId } = await render(
-        <MobileProviders store={store}>
+        <MobileProviders queryClient={queryClient} store={store}>
           <Home />
         </MobileProviders>
       );
@@ -216,8 +215,8 @@ describe("Mobile React Native Testing Library UI regression baseline", () => {
       });
       expect(getByText("Current network: shadownet")).toBeTruthy();
 
-      // Toggle back to mainnet
-      await fireEvent.press(getByTestId("network-switch"));
+      // Toggle back to mainnet by pressing the label
+      await fireEvent.press(getByText("Current network"));
       await waitFor(() => {
         expect(store.getState().networks.current.name).toBe("mainnet");
       });
@@ -258,7 +257,7 @@ describe("Mobile React Native Testing Library UI regression baseline", () => {
   describe("Send Tez flow form", () => {
     it("displays available balance, validates required fields, and normalizes decimal commas", async () => {
       const { getByPlaceholderText, getByText, getByTestId, queryByTestId } = await render(
-        <MobileProviders store={store}>
+        <MobileProviders queryClient={queryClient} store={store}>
           <SendTezFormPage sender={account0} />
         </MobileProviders>
       );

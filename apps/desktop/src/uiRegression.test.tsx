@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { type UmamiUi, installUmamiUi } from "@umami/components";
 import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
 import {
@@ -35,7 +36,7 @@ const queryControlElement = (ui: UmamiUi, label: string): HTMLElement => {
 
 describe("Desktop UI regression baseline", () => {
   let store: UmamiStore;
-  let queryClient: ReturnType<typeof makeQueryClient>;
+  let queryClient: QueryClient;
   const account0 = mockMnemonicAccount(0, { label: "Primary Account" });
   const account1 = { ...mockImplicitAccount(1), label: "Secondary Account" };
 
@@ -157,7 +158,7 @@ describe("Desktop UI regression baseline", () => {
     const user = userEvent.setup();
     render(
       <SendTezFormPage form={{ sender: account0.address.pkh, recipient: "", prettyAmount: "" }} />,
-      { store }
+      { store, queryClient }
     );
 
     const amountInput = screen.getByLabelText("Amount");

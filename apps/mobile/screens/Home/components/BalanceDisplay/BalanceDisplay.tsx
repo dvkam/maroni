@@ -1,7 +1,9 @@
 import { useGetAccountBalance, useGetDollarBalance } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";
 import type React from "react";
-import { Text, YStack } from "tamagui";
+import { StyleSheet, Text, View } from "react-native";
+
+import { fontSizes, fontWeights } from "../../../../theme";
 
 interface BalanceDisplayProps {
   address: string;
@@ -12,12 +14,24 @@ export const BalanceDisplay: React.FC<BalanceDisplayProps> = ({ address }) => {
   const balanceInUsd = useGetDollarBalance()(address);
 
   return (
-    <YStack alignItems="center">
-      <Text fontSize={12}>Balance</Text>
-      <Text marginTop={5} fontSize={18} fontWeight="bold">
-        {balance}
-      </Text>
-      <Text fontSize={12}>${balanceInUsd?.toString() ?? "0.00"}</Text>
-    </YStack>
+    <View style={styles.container}>
+      <Text style={styles.caption}>Balance</Text>
+      <Text style={styles.balance}>{balance}</Text>
+      <Text style={styles.caption}>${balanceInUsd?.toString() ?? "0.00"}</Text>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: "center",
+  },
+  caption: {
+    fontSize: fontSizes.xs,
+  },
+  balance: {
+    marginTop: 5,
+    fontSize: fontSizes.lg,
+    fontWeight: fontWeights.bold,
+  },
+});

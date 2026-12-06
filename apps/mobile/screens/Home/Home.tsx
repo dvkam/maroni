@@ -1,11 +1,21 @@
-import { ArrowDown, ArrowUpRight, Repeat, Wallet } from "@tamagui/lucide-icons";
 import { useCurrentAccount, useSelectNetwork, useSelectedNetwork } from "@umami/state";
-import { Button, Text, XStack, YStack } from "tamagui";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { ActionButton, BalanceDisplay, NetworkSwitch } from "./components";
 import { FormPage } from "../../components/SendFlow/Tez";
 import { useModal } from "../../providers/ModalProvider";
 import { useOnboardingAuth } from "../../services/auth";
+import {
+  ArrowDown,
+  ArrowUpRight,
+  Repeat,
+  Wallet,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  spacing,
+} from "../../theme";
 
 export const Home = () => {
   const currentAccount = useCurrentAccount()!;
@@ -22,9 +32,9 @@ export const Home = () => {
   };
 
   return (
-    <YStack alignItems="center" flex={1} paddingTop={20} backgroundColor="white">
+    <View style={styles.container}>
       <BalanceDisplay address={address} />
-      <XStack justifyContent="space-around" width="100%" marginVertical={20}>
+      <View style={styles.actionsRow}>
         <ActionButton icon=<Wallet /> title="Buy" />
         <ActionButton icon=<Repeat /> title="Swap" />
         <ActionButton icon=<ArrowDown /> title="Receive" />
@@ -33,24 +43,66 @@ export const Home = () => {
           onPress={() => showModal(<FormPage sender={currentAccount} />)}
           title="Send"
         />
-      </XStack>
+      </View>
 
-      <YStack alignItems="center" marginTop={50}>
-        <Text color="#333" fontSize={24} fontWeight="bold">
-          Welcome to the Home Screen!
-        </Text>
+      <View style={styles.welcomeSection}>
+        <Text style={styles.welcomeHeading}>Welcome to the Home Screen!</Text>
         <NetworkSwitch network={network} selectNetwork={selectNetwork} />
-      </YStack>
+      </View>
 
-      <YStack alignItems="center" marginTop={20}>
+      <View style={styles.accountDetails}>
         <Text>Current network: {network.name}</Text>
         <Text>Label: {currentAccount.label}</Text>
         <Text>Address: {address}</Text>
-      </YStack>
+      </View>
 
-      <Button marginTop={20} onPress={handleLogout} size="$4">
-        Logout
-      </Button>
-    </YStack>
+      <TouchableOpacity
+        accessibilityRole="button"
+        onPress={() => void handleLogout()}
+        style={styles.logoutButton}
+      >
+        <Text style={styles.logoutButtonText}>Logout</Text>
+      </TouchableOpacity>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: "center",
+    paddingTop: spacing.xl,
+    backgroundColor: colors.background,
+  },
+  actionsRow: {
+    flexDirection: "row",
+    justifyContent: "space-around",
+    width: "100%",
+    marginVertical: spacing.xl,
+  },
+  welcomeSection: {
+    alignItems: "center",
+    marginTop: 50,
+  },
+  welcomeHeading: {
+    color: colors.textSecondary,
+    fontSize: fontSizes.xxl,
+    fontWeight: fontWeights.bold,
+  },
+  accountDetails: {
+    alignItems: "center",
+    marginTop: spacing.xl,
+  },
+  logoutButton: {
+    marginTop: spacing.xl,
+    backgroundColor: colors.surfaceMuted,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+    borderRadius: radii.md,
+  },
+  logoutButtonText: {
+    color: colors.textPrimary,
+    fontSize: fontSizes.md,
+    fontWeight: fontWeights.semibold,
+  },
+});
