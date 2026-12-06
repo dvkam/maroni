@@ -1,10 +1,15 @@
-import { MAINNET, SHADOWNET } from "@maroni/tezos";
+import { MAINNET, SHADOWNET, getProtocolSettings } from "@maroni/tezos";
 
 import { useGetProtocolSettings } from "./protocolSettings";
 import { makeQueryClient, setProtocolSettingsData } from "../queries";
 import { networksActions } from "../slices";
 import { makeStore } from "../store";
-import { renderHook } from "../testUtils";
+import { renderHook, waitFor } from "../testUtils";
+
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual("@maroni/tezos")),
+  getProtocolSettings: vi.fn(),
+}));
 
 describe("useGetProtocolSettings", () => {
   it("returns the protocol settings for the selected network", () => {
@@ -48,5 +53,27 @@ describe("useGetProtocolSettings", () => {
       consensusRightsDelay: 2,
       tz5AccountEnable: false,
     });
+  });
+
+  it("fetches protocol settings when an uncached preferredNetwork differs from selected network", async () => {
+    const store = makeStore();
+    const queryClient = makeQueryClient();
+    type ProtocolSettingsResponse = Awaited<ReturnType<typeof getProtocolSettings>>;
+    vi.mocked(getProtocolSettings).mockResolvedValue({
+      consensus_rights_delay: 2,
+      unstake_finalization_delay: 3,
+      tz5_account_enable: true,
+    } as unknown as ProtocolSettingsResponse);
+
+    const { result } = renderHook(() => useGetProtocolSettings(SHADOWNET), { store, queryClient });
+
+    await waitFor(() =>
+      expect(result.current).toEqual({
+        unstakeFinalizationDelay: 3,
+        consensusRightsDelay: 2,
+        tz5AccountEnable: true,
+      })
+    );
+    expect(getProtocolSettings).toHaveBeenCalledWith(SHADOWNET);
   });
 });
