@@ -313,11 +313,14 @@ describe("migrations", () => {
           tokens: { mainnet: {} },
           multisigs: {
             items: [
-              { address: { pkh: "KT1a" }, label: "Custom Label" },
+              { address: { pkh: "KT1a" }, label: "Renamed Label" },
               { address: { pkh: "KT1b" }, label: "Other Label" },
             ],
             pendingOperations: { "0": [] },
-            labelsMap: { KT1a: "Existing Map Label" },
+            labelsMap: {
+              KT1a: "Original Creation Label",
+              KT1c: "Unpolled Map Label",
+            },
           },
           contacts: { tz1x: { name: "Alice", pkh: "tz1x" } },
         });
@@ -325,8 +328,9 @@ describe("migrations", () => {
         expect(migratedState).toEqual({
           multisigs: {
             labelsMap: {
-              KT1a: "Existing Map Label",
+              KT1a: "Renamed Label",
               KT1b: "Other Label",
+              KT1c: "Unpolled Map Label",
             },
           },
           contacts: { tz1x: { name: "Alice", pkh: "tz1x" } },

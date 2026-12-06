@@ -245,7 +245,7 @@ export const mainStoreMigrations: MigrationManifest = {
       if (draft.multisigs) {
         const labelsMap: Record<string, string> = { ...(draft.multisigs.labelsMap ?? {}) };
         for (const item of draft.multisigs.items ?? []) {
-          if (item.label && !labelsMap[item.address.pkh]) {
+          if (item.label) {
             labelsMap[item.address.pkh] = item.label;
           }
         }
