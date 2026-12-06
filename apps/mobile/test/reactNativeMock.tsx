@@ -37,9 +37,20 @@ export const TextInput = ({
 export const Image = makeHost("Image");
 export const ScrollView = makeHost("ScrollView");
 export const KeyboardAvoidingView = makeHost("KeyboardAvoidingView");
-export const Pressable = makeHost("View");
-export const TouchableOpacity = makeHost("View");
-export const TouchableHighlight = makeHost("View");
+const makeAccessibleHost = (name: string) => {
+  const Component = ({
+    children,
+    accessible = true,
+    ...props
+  }: HostProps & { accessible?: boolean }) =>
+    createElement(name, normalizeProps({ ...props, accessible }), children);
+  Component.displayName = name;
+  return Component;
+};
+
+export const Pressable = makeAccessibleHost("View");
+export const TouchableOpacity = makeAccessibleHost("View");
+export const TouchableHighlight = makeAccessibleHost("View");
 export const SafeAreaView = makeHost("View");
 export const ActivityIndicator = makeHost("View");
 
