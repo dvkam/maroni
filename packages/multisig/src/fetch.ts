@@ -58,7 +58,7 @@ export const getExistingContracts = (pkhs: RawPkh[], network: Network): Promise<
         baseUrl: network.tzktApiUrl,
       }
     )
-  ) as any as Promise<RawPkh[]>;
+  ) as unknown as Promise<RawPkh[]>;
 
 // get all pending operations for a multisig contract address specified by the big map id
 export const getPendingOperationsForMultisigs = async (

@@ -56,7 +56,7 @@ export type CalculatedSignProps = {
   fee: number;
   isSigning: boolean;
   onSign: (tezosToolkit: TezosToolkit) => Promise<void>;
-  network: any;
+  network: Network;
 };
 
 export type sdkType = "beacon" | "walletconnect";

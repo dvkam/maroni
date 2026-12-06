@@ -14,7 +14,7 @@ export const OnboardWithEmailButton = ({ onAuth }: { onAuth: () => void }) => {
       _hover={{ color: "white", background: colors.gray[600] }}
       aria-label="Email SSO"
       data-testid="login-button-email"
-      icon={<EmailIcon fill="currentColor" />}
+      icon=<EmailIcon fill="currentColor" />
       isLoading={isLoading}
       onClick={onboard}
       variant="socialLogin"

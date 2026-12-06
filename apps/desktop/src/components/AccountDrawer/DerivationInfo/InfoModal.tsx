@@ -38,7 +38,7 @@ export const InfoModal = ({ account }: { account: LedgerAccount | MnemonicAccoun
   return (
     <ModalContent>
       <ModalHeader>
-        <CircleIcon icon={<SlashIcon />} size="48px" />
+        <CircleIcon icon=<SlashIcon /> size="48px" />
         <Center marginBottom="8px">
           <Heading marginTop="16px">Derivation Info</Heading>
         </Center>

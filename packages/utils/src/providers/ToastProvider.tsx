@@ -1,12 +1,12 @@
 import { type PropsWithChildren, createContext, useContext } from "react";
 
 // TODO: fix this type when we have a better toast implementation
-export type ToastOptions = any;
+export type ToastOptions = Record<string, unknown>;
 
 export type Toast = {
   show?: (options: ToastOptions) => void;
-  [key: string]: any;
-} & ((options: ToastOptions) => void);
+  close?: (id: string | number) => void;
+} & ((options: ToastOptions) => unknown);
 
 type ToastContextType = {
   toast: Toast;

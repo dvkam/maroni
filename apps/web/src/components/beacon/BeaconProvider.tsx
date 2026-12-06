@@ -12,10 +12,10 @@ export const BeaconProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     WalletClient.init()
       .then(() => WalletClient.connect(handleBeaconMessage))
-      .catch((error: any) => {
+      .catch((error: unknown) => {
         toast({
-          status: error,
-          description: `Failed to connect to Beacon: ${error.message}`,
+          status: "error",
+          description: `Failed to connect to Beacon: ${error instanceof Error ? error.message : String(error)}`,
         });
       });
   });

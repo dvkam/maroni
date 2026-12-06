@@ -30,7 +30,7 @@ export const EnterPassword = ({
 
   return (
     <ModalContentWrapper
-      icon={<LockIcon />}
+      icon=<LockIcon />
       subtitle="Enter your master password for Umami."
       title="Umami Master Password"
     >

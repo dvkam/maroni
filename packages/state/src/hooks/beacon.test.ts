@@ -12,7 +12,7 @@ import { beaconActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { renderHook } from "../testUtils";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const dAppId1 = "test-dAppId-0";

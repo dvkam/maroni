@@ -14,7 +14,7 @@ import { type SessionTypes } from "@walletconnect/types";
 import { GenericConnections } from "./GenericConnections";
 import { act, render, screen, userEvent, within } from "../../../testUtils";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const mockDisconnectWalletConnectPeer = jest.fn();

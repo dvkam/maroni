@@ -3,14 +3,6 @@ import { FormProvider, useForm, useFormContext } from "react-hook-form";
 import { usePasswordValidation } from "./usePasswordValidation";
 import { act, render, screen, userEvent } from "../testUtils";
 
-const password = {
-  short: "123123",
-  noUppercase: "qwerty1231231",
-  noNumber: "Qwertykgjfdkjk!",
-  noSpecialChar: "Qwerty123123123",
-  strong: "Qwerty123123!23vcxz",
-};
-
 const TestComponent = () => {
   const { validatePasswordStrength, PasswordStrengthBar } = usePasswordValidation();
   const { formState, register } = useFormContext();

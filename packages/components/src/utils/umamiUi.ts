@@ -65,7 +65,7 @@ const getLabel = (element: Element): string => {
   if (labelledBy) {
     const label = labelledBy
       .split(/\s+/)
-      .map(id => element.ownerDocument.getElementById(id)?.textContent?.trim())
+      .map(id => (element.ownerDocument.getElementById(id)?.textContent || "").trim())
       .filter(Boolean)
       .join(" ");
     if (label) {
@@ -81,7 +81,7 @@ const getLabel = (element: Element): string => {
 
   if ("labels" in element) {
     const label = [...((element as HTMLInputElement).labels ?? [])]
-      .map(item => item.textContent?.trim())
+      .map(item => (item.textContent || "").trim())
       .join(" ");
     if (label) {
       return label;
@@ -96,7 +96,7 @@ const getLabel = (element: Element): string => {
     element.getAttribute("title") ||
     element.getAttribute("placeholder") ||
     element.getAttribute("name") ||
-    (hasTextLabel ? (element.textContent?.trim() ?? "") : "")
+    (hasTextLabel ? (element.textContent || "").trim() : "")
   );
 };
 

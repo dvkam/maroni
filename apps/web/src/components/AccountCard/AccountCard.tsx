@@ -37,7 +37,7 @@ export const AccountCard = () => {
           width="fit-content"
           marginLeft="auto"
           aria-label="Account Selector"
-          icon={<SelectorIcon color={color("400")} />}
+          icon=<SelectorIcon color={color("400")} />
           size="xs"
           variant="empty"
         />

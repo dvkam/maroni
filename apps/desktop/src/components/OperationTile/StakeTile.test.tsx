@@ -3,7 +3,7 @@ import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@um
 import { DefaultNetworks, TEZ, formatPkh } from "@umami/tezos";
 import { type StakeOperation } from "@umami/tzkt";
 
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { StakeTile } from "./StakeTile";
 import { render, screen } from "../../mocks/testUtils";
 
@@ -13,7 +13,7 @@ beforeEach(() => {
   store = makeStore();
 });
 
-const fixture = (context: any, operation: StakeOperation) => (
+const fixture = (context: OperationTileContextType, operation: StakeOperation) => (
   <OperationTileContext.Provider value={context}>
     <StakeTile operation={operation} />
   </OperationTileContext.Provider>
@@ -158,7 +158,7 @@ describe("<StakeTile />", () => {
   });
 
   describe("drawer mode", () => {
-    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address };
+    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address } as const;
 
     beforeEach(() => addTestAccount(store, mockLedgerAccount(0)));
 

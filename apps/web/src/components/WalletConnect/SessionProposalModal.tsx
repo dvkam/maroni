@@ -88,12 +88,12 @@ export const SessionProposalModal = ({
         });
         console.log("WC session approved", session);
         toggleWcPeerListUpdated();
-      } catch (error: any) {
+      } catch (error: unknown) {
         throw new WalletConnectError(
           "Failed to approve the session. Check the connection at dApp side and try again.",
           WcErrorCode.SESSION_NOT_FOUND,
           null,
-          error?.message
+          error instanceof Error ? error.message : undefined
         );
       }
     });

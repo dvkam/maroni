@@ -14,7 +14,7 @@ export const OnboardWithGoogleButton = ({
       boxSize="full"
       aria-label="Google SSO"
       data-testid="login-button-google"
-      icon={<GoogleIcon width="60px" height="60px" />}
+      icon=<GoogleIcon width="60px" height="60px" />
       isLoading={isLoading}
       onClick={onboard}
       variant="socialLogin"

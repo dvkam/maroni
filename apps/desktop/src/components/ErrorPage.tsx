@@ -34,7 +34,7 @@ export const ErrorPage = () => {
         boxShadow="0px 0px 30px rgba(0, 0, 0, 0.30)"
       >
         <ModalContentWrapper
-          icon={<NoticeIcon />}
+          icon=<NoticeIcon />
           subtitle="Please refresh the app or use one of the following options:"
           title="Oops! Something went wrong!"
         >

@@ -9,7 +9,7 @@ export const useOnboardingData = () => {
   const socialLoginHandlers = useOnboardingAuth();
 
   useEffect(() => {
-    const handleUrl = (event: any) => {
+    const handleUrl = (event: Linking.EventType) => {
       const { url } = event;
       console.log("Deep link received:", url);
     };

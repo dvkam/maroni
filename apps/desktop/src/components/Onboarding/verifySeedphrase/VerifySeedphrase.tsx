@@ -31,7 +31,7 @@ export const VerifySeedphrase = ({
 
   return (
     <ModalContentWrapper
-      icon={<DoubleCheckmarkIcon />}
+      icon=<DoubleCheckmarkIcon />
       subtitle="To verify, please type in the word that corresponds to each sequence number."
       title="Verify Seed Phrase"
     >
@@ -74,7 +74,7 @@ export const VerifySeedphrase = ({
                       }}
                     />
                   </Box>
-                  {error?.message && <FormErrorMessage>{(error as any).message}</FormErrorMessage>}
+                  {error?.message && <FormErrorMessage>{String(error.message)}</FormErrorMessage>}
                 </FormControl>
               );
             })}

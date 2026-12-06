@@ -1,4 +1,4 @@
-export const fa1Token: any = {
+export const fa1Token = {
   id: 10897662672897,
   account: {
     address: "tz1UNer1ijeE9ndjzSszRduR3CzX49hoBUB3",
@@ -20,7 +20,7 @@ export const fa1Token: any = {
   lastTime: "2022-10-20T13:36:35Z",
 };
 
-export const fa2Token: any = {
+export const fa2Token = {
   id: 10898310692865,
   account: {
     address: "tz1UNer1ijeE9ndjzSszRduR3CzX49hoBUB3",
@@ -47,7 +47,7 @@ export const fa2Token: any = {
   lastTime: "2022-10-20T13:36:35Z",
 };
 
-export const nft: any = {
+export const nft = {
   id: 10899466223618,
   account: {
     address: "tz1UNer1ijeE9ndjzSszRduR3CzX49hoBUB3",

@@ -60,7 +60,7 @@ export const TokenTransferTile = ({
       destination={destination}
       fee={fee}
       from={tokenTransfer.from}
-      icon={<TransactionDirectionIcon marginRight="8px" destination={destination} />}
+      icon=<TransactionDirectionIcon marginRight="8px" destination={destination} />
       operationType="Token transfer"
       status={status}
       timestamp={tokenTransfer.timestamp}

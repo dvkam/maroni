@@ -10,7 +10,7 @@ type ModalBackButtonProps = {
 export const ModalBackButton = ({ goBack }: ModalBackButtonProps) => {
   const { hideModal } = useModal();
 
-  return <BackButton icon={<ArrowLeft />} onPress={goBack ?? hideModal} />;
+  return <BackButton icon=<ArrowLeft /> onPress={goBack ?? hideModal} />;
 };
 
 const BackButton = styled(Button, {

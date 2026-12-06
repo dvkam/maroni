@@ -46,7 +46,7 @@ export const useAccountsFilter = () => {
               data-testid="account-filter"
               isDisabled={alreadySelectedAll}
               marginY="16px"
-              rightIcon={<ChevronDownIcon />}
+              rightIcon=<ChevronDownIcon />
               variant="ghost"
             >
               Filter by Account

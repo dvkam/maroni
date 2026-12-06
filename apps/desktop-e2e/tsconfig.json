@@ -22,5 +22,5 @@
       "module": "CommonJS"
     }
   },
-  "include": ["src", ".eslintrc.cjs", "cucumber.cjs"]
+  "include": ["src", "cucumber.cjs"]
 }

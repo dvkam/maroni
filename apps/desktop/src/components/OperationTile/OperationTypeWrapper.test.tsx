@@ -1,4 +1,4 @@
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { OperationTypeWrapper } from "./OperationTypeWrapper";
 import { render, screen } from "../../mocks/testUtils";
 
@@ -10,7 +10,7 @@ describe("<OperationTypeWrapper />", () => {
 
   it("doesn't render in drawer mode", () => {
     render(
-      <OperationTileContext.Provider value={{ mode: "drawer" } as any}>
+      <OperationTileContext.Provider value={{ mode: "drawer" } as OperationTileContextType}>
         <OperationTypeWrapper>Test text</OperationTypeWrapper>
       </OperationTileContext.Provider>
     );

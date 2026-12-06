@@ -5,6 +5,7 @@ import {
   mockMnemonicAccount,
   mockSocialAccount,
 } from "@umami/core";
+import { type EncryptedData } from "@umami/crypto";
 import { mockMultisigWithOperations } from "@umami/multisig";
 import {
   type UmamiStore,
@@ -170,7 +171,7 @@ const restore = () => {
         mockImplicitAccount(0, "mnemonic", MOCK_FINGERPRINT1, "Mnemonic 1.1"),
         mockImplicitAccount(1, "mnemonic", MOCK_FINGERPRINT1, "Mnemonic 1.2"),
       ] as MnemonicAccount[],
-      encryptedMnemonic: { mock: "encrypted 1" } as any,
+      encryptedMnemonic: { mock: "encrypted 1" } as unknown as EncryptedData,
     })
   );
   store.dispatch(
@@ -179,7 +180,7 @@ const restore = () => {
       accounts: [
         mockImplicitAccount(4, "mnemonic", MOCK_FINGERPRINT2, "Mnemonic 2"),
       ] as MnemonicAccount[],
-      encryptedMnemonic: { mock: "encrypted 2" } as any,
+      encryptedMnemonic: { mock: "encrypted 2" } as unknown as EncryptedData,
     })
   );
 

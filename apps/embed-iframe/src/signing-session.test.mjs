@@ -21,7 +21,7 @@ function requestSignature(userData) {
   let onMessage;
   const exports = {};
   const modules = {
-    "react/jsx-runtime": { jsx() {}, jsxs() {} },
+    "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
     react: { useEffect: effect => effects.push(effect) },
     "@chakra-ui/react": { useColorMode: () => ({}) },
     "@trilitech-umami/umami-embed": { toMatchingResponseType: () => "sign_response" },
@@ -39,7 +39,7 @@ function requestSignature(userData) {
       useEmbedApp: () => ({
         getNetwork: () => "mainnet",
         getUserData: () => userData,
-        setDAppOrigin() {},
+        setDAppOrigin: () => undefined,
       }),
     },
     "./env": { ENVIRONMENT: "mainnet" },
@@ -69,7 +69,7 @@ function requestSignature(userData) {
   return { responses, approvals };
 }
 
-test("rejects a signed-out mainnet signature request before opening approval", () => {
+void test("rejects a signed-out mainnet signature request before opening approval", () => {
   const { responses, approvals } = requestSignature(null);
   assert.equal(responses.length, 1);
   assert.equal(responses[0].type, "sign_response");
@@ -77,7 +77,7 @@ test("rejects a signed-out mainnet signature request before opening approval", (
   assert.deepEqual(approvals, []);
 });
 
-test("opens signature approval for a signed-in mainnet user", () => {
+void test("opens signature approval for a signed-in mainnet user", () => {
   const { responses, approvals } = requestSignature({});
   assert.deepEqual(responses, []);
   assert.deepEqual(approvals, [["raw", "0501"]]);

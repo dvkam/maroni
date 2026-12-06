@@ -35,8 +35,8 @@ interface DynamicDisclosureContextType {
   goToIndex: (index: number) => void;
   hasPrevious: boolean;
   canBeOverridden: boolean;
-  formValues: Record<string, any>;
-  allFormValues: RefObject<Record<string, any>>;
+  formValues: Record<string, unknown>;
+  allFormValues: RefObject<Record<string, unknown>>;
 }
 
 const defaultContextValue = {
@@ -72,7 +72,7 @@ type DisclosureStackItem = {
     closeOnOverlayClick?: boolean;
     canBeOverridden?: boolean; // protects WalletConnect and Beacon modals from being overriden
   };
-  formValues: Record<string, any>;
+  formValues: Record<string, unknown>;
 };
 
 /**

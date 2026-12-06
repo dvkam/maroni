@@ -40,7 +40,7 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
     });
 
   return (
-    <ModalContentWrapper icon={<KeyIcon width="24px" height="24px" />} title="Insert Secret Key">
+    <ModalContentWrapper icon=<KeyIcon width="24px" height="24px" /> title="Insert Secret Key">
       <FormProvider {...form}>
         <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
           <FormControl isInvalid={!!errors.secretKey}>

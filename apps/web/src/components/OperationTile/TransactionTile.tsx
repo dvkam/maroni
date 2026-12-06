@@ -29,18 +29,16 @@ export const TransactionTile = ({
       destination={destination}
       fee={fee}
       from={operation.sender}
-      icon={<TransactionDirectionIcon marginRight="8px" destination={destination} />}
+      icon=<TransactionDirectionIcon marginRight="8px" destination={destination} />
       operationType="Transaction"
       status={status}
       timestamp={operation.timestamp}
-      title={
-        <TransactionTileTitle
-          amount={operation.amount}
-          counter={operation.counter}
-          destination={destination}
-          hash={operation.hash}
-        />
-      }
+      title=<TransactionTileTitle
+        amount={operation.amount}
+        counter={operation.counter}
+        destination={destination}
+        hash={operation.hash}
+      />
       to={operation.target}
       {...props}
     />
