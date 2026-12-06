@@ -70,8 +70,8 @@ describe("<PermissionRequestModal />", () => {
 
   it("allows user to select account and grant permission", async () => {
     const user = userEvent.setup();
-    const goBack = jest.fn();
-    const onClose = jest.fn();
+    const goBack = vi.fn();
+    const onClose = vi.fn();
 
     vi.spyOn(WalletClient, "respond");
 

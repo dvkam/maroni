@@ -141,8 +141,8 @@ describe("<useHandleBeaconMessage />", () => {
   });
 
   it("rejects unsupported Beacon V3 requests without opening a modal", async () => {
-    const beaconId = jest.spyOn(WalletClient, "beaconId", "get").mockResolvedValue("01".repeat(32));
-    jest.mocked(WalletClient.respond).mockResolvedValueOnce(undefined);
+    const beaconId = vi.spyOn(WalletClient, "beaconId", "get").mockResolvedValue("01".repeat(32));
+    vi.mocked(WalletClient.respond).mockResolvedValueOnce(undefined);
     const message = {
       id: "mockMessageId",
       version: "3",
