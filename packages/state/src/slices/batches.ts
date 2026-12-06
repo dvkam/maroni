@@ -1,7 +1,6 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { type UnknownAction, createAction } from "@reduxjs/toolkit";
 import { type AccountOperations } from "@umami/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
-import findIndex from "lodash/findIndex";
 import fromPairs from "lodash/fromPairs";
 
 type State = Record<NetworkName, AccountOperations[] | undefined>;
@@ -10,71 +9,88 @@ export const batchesInitialState: State = fromPairs(
   DefaultNetworks.map(network => [network.name, []])
 );
 
-export const batchesSlice = createSlice({
-  name: "batches",
-  initialState: batchesInitialState,
-  reducers: {
-    reset: () => batchesInitialState,
-    // Don't use this action directly. Use thunk estimateAndUpdateBatch
-    add: (
-      state,
-      {
-        payload: { operations, network },
-      }: { payload: { operations: AccountOperations; network: Network } }
-    ) => {
-      if (!(network.name in state)) {
-        state[network.name] = [];
-      }
-      const batches = state[network.name] as AccountOperations[];
-      const existing = batches.find(
-        batch => batch.sender.address.pkh === operations.sender.address.pkh
-      );
-      if (existing) {
-        existing.operations.push(...operations.operations);
-        return;
-      }
-      batches.push(operations);
-    },
-    clear: (
-      state,
-      { payload: { pkh, network } }: { type: string; payload: { pkh: RawPkh; network: Network } }
-    ) => {
-      const batches = state[network.name] || [];
-      const index = findIndex(batches, batch => batch.sender.address.pkh === pkh);
-      if (index === -1) {
-        return;
-      }
-      batches.splice(index, 1);
-    },
-    removeItem: (
-      state,
-      {
-        payload: { pkh, index, network },
-      }: { payload: { pkh: RawPkh; index: number; network: Network } }
-    ) => {
-      const batches = state[network.name] || [];
-      const batchIndex = findIndex(batches, batch => batch.sender.address.pkh === pkh);
-      if (batchIndex === -1) {
-        return;
-      }
-      const existingBatch = batches[batchIndex];
-      if (index < existingBatch.operations.length) {
-        existingBatch.operations.splice(index, 1);
-      }
-      if (existingBatch.operations.length === 0) {
-        batches.splice(batchIndex, 1);
-      }
-    },
-    removeByAccounts: (state, { payload: pkhs }: { payload: RawPkh[] }) =>
-      fromPairs(
-        Object.entries(state).map(([networkName, batches]) => {
-          const newBatches = (batches || []).filter(
-            batch => !pkhs.includes(batch.sender.address.pkh)
-          );
-          return [networkName, newBatches];
-        })
-      ) as State,
-  },
-});
+export const batchesActions = {
+  reset: createAction("batches/reset"),
+  // Don't use this action directly. Use thunk estimateAndUpdateBatch
+  add: createAction<{ operations: AccountOperations; network: Network }>("batches/add"),
+  clear: createAction<{ pkh: RawPkh; network: Network }>("batches/clear"),
+  removeItem: createAction<{ pkh: RawPkh; index: number; network: Network }>("batches/removeItem"),
+  removeByAccounts: createAction<RawPkh[]>("batches/removeByAccounts"),
+};
 
-export const batchesActions = batchesSlice.actions;
+const batchesReducer = (state: State = batchesInitialState, action: UnknownAction): State => {
+  if (batchesActions.reset.match(action)) {
+    return batchesInitialState;
+  }
+
+  if (batchesActions.add.match(action)) {
+    const { operations, network } = action.payload;
+    const batches = state[network.name] ?? [];
+    const existingIndex = batches.findIndex(
+      batch => batch.sender.address.pkh === operations.sender.address.pkh
+    );
+    const nextBatches =
+      existingIndex === -1
+        ? [...batches, operations]
+        : batches.map((batch, idx) =>
+            idx === existingIndex
+              ? { ...batch, operations: [...batch.operations, ...operations.operations] }
+              : batch
+          );
+    return { ...state, [network.name]: nextBatches };
+  }
+
+  if (batchesActions.clear.match(action)) {
+    const { pkh, network } = action.payload;
+    const batches = state[network.name] ?? [];
+    const index = batches.findIndex(batch => batch.sender.address.pkh === pkh);
+    if (index === -1) {
+      return state;
+    }
+    return {
+      ...state,
+      [network.name]: batches.filter((_, idx) => idx !== index),
+    };
+  }
+
+  if (batchesActions.removeItem.match(action)) {
+    const { pkh, index, network } = action.payload;
+    const batches = state[network.name] ?? [];
+    const batchIndex = batches.findIndex(batch => batch.sender.address.pkh === pkh);
+    if (batchIndex === -1) {
+      return state;
+    }
+    const existingBatch = batches[batchIndex];
+    const nextOperations =
+      index < existingBatch.operations.length
+        ? existingBatch.operations.filter((_, idx) => idx !== index)
+        : existingBatch.operations;
+    const nextBatches =
+      nextOperations.length === 0
+        ? batches.filter((_, idx) => idx !== batchIndex)
+        : batches.map((batch, idx) =>
+            idx === batchIndex ? { ...batch, operations: nextOperations } : batch
+          );
+    return { ...state, [network.name]: nextBatches };
+  }
+
+  if (batchesActions.removeByAccounts.match(action)) {
+    const pkhs = action.payload;
+    return fromPairs(
+      Object.entries(state).map(([networkName, batches]) => {
+        const newBatches = (batches || []).filter(
+          batch => !pkhs.includes(batch.sender.address.pkh)
+        );
+        return [networkName, newBatches];
+      })
+    ) as State;
+  }
+
+  return state;
+};
+
+export const batchesSlice = {
+  name: "batches" as const,
+  reducer: batchesReducer,
+  actions: batchesActions,
+};

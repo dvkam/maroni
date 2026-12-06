@@ -16,7 +16,7 @@ export default defineConfig({
         Buffer: true,
       },
     }),
-    sri({ algorithm: "sha384" }),
+    sri(),
   ],
   optimizeDeps: {
     esbuildOptions: {
