@@ -7,7 +7,7 @@ import { getAnalyticsConsent, setAnalyticsConsent } from "../../utils/analyticsC
 import { handleRemoveDefaultAccount } from "../AccountSelectorModal/RemoveAccountModal";
 
 const browserStorage = window.localStorage;
-const actualLogout = jest.requireActual<typeof import("@umami/state")>("@umami/state").logout;
+const actualLogout = jest.requireActual<{ logout: typeof logout }>("@umami/state").logout;
 
 jest.mock("@umami/state", () => ({
   ...jest.requireActual("@umami/state"),
