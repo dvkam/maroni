@@ -97,6 +97,7 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
               name="prettyAmount"
               render={({ field }) => (
                 <TextInput
+                  ref={field.ref}
                   editable={!isLoading}
                   keyboardType="decimal-pad"
                   onBlur={field.onBlur}
@@ -124,6 +125,7 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
               name="recipient"
               render={({ field }) => (
                 <TextInput
+                  ref={field.ref}
                   onBlur={field.onBlur}
                   onChangeText={field.onChange}
                   placeholder="tz1..."

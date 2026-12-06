@@ -116,6 +116,7 @@ export const SignButton = ({
                   name="password"
                   render={({ field }) => (
                     <TextInput
+                      ref={field.ref}
                       onBlur={field.onBlur}
                       onChangeText={field.onChange}
                       secureTextEntry

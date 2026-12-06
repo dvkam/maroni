@@ -55,6 +55,7 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
           name="password"
           render={({ field }) => (
             <TextInput
+              ref={field.ref}
               autoCapitalize="none"
               onBlur={field.onBlur}
               onChangeText={field.onChange}
