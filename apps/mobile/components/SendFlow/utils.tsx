@@ -97,13 +97,16 @@ export type SignPayloadProps = {
   signingType: SigningType;
 };
 
-export const FormSubmitButton = ({ title = "Preview", ...props }: ButtonProps) => (
+export const FormSubmitButton = ({
+  title = "Preview",
+  isLoading,
+  ...props
+}: ButtonProps & { title?: string; isLoading?: boolean }) => (
   <Button
     width="100%"
-    disabled={props.isLoading}
-    icon={props.isLoading ? <Spinner color="white" size="small" /> : null}
-    type="submit"
-    variant="primary"
+    disabled={isLoading}
+    icon={isLoading ? <Spinner color="white" size="small" /> : null}
+    theme="active"
     {...props}
   >
     {title}
