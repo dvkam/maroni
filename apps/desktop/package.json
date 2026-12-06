@@ -1,11 +1,11 @@
 {
   "name": "@umami/desktop",
   "version": "2.3.8",
-  "description": "Tezos Desktop Wallet",
-  "homepage": "https://umamiwallet.com",
+  "description": "Maroni Tezos desktop wallet",
+  "homepage": "https://github.com/dvkam/maroni",
   "license": "MIT",
   "author": "Trilitech <umami-admin@trili.tech>",
-  "repository": "https://github.com/dvkam/umami-v2",
+  "repository": "https://github.com/dvkam/maroni",
   "type": "commonjs",
   "main": "build/electron.js",
   "scripts": {
@@ -127,5 +127,5 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "productName": "umami"
+  "productName": "Maroni"
 }

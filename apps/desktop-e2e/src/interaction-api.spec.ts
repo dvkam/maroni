@@ -45,7 +45,7 @@ test("desktop renderer installs the interaction API before wallet initialization
 test("web: import a secret key through the tabs and form via the API", async ({ page }) => {
   await page.goto("http://127.0.0.1:4173");
   const ui = new UmamiUiDriver(page);
-  await expect(page.getByRole("heading", { name: "Welcome to Umami" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome to Maroni" })).toBeVisible();
   await measure(page, ui, "Web welcome");
   await ui.click((await control(ui, "I already have a wallet")).id);
 
@@ -62,5 +62,5 @@ test("web: import a secret key through the tabs and form via the API", async ({ 
   await expect(page.getByRole("heading", { name: "Almost there" })).toBeVisible();
   await expect(ui.click(next.id)).rejects.toThrow("Unknown or stale Umami control");
   await ui.click((await control(ui, "Close")).id);
-  await expect(page.getByRole("heading", { name: "Welcome to Umami" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome to Maroni" })).toBeVisible();
 });

@@ -66,7 +66,7 @@ const PASSWORD = "Password";
 const ERROR_LOGS = "Error logs";
 const SAVE_BACKUP = "Save backup";
 const NETWORK = "Network";
-const LOCK_UMAMI = "Lock Umami";
+const LOCK_UMAMI = "Lock Maroni";
 
 const unverifiedUserMenuItems = [ADD_ACCOUNT, LIGHT_MODE, SIGN_OUT, PASSWORD, ERROR_LOGS];
 
@@ -161,7 +161,7 @@ describe("<Menu />", () => {
       expect(useColorMode().toggleColorMode).toHaveBeenCalled();
     });
 
-    it("it clears the session and reload the window when 'Lock Umami' is clicked", async () => {
+    it("it clears the session and reload the window when 'Lock Maroni' is clicked", async () => {
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
       await user.click(getButtonByName(LOCK_UMAMI));

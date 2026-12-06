@@ -86,7 +86,7 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
     hasArrow: true,
   };
   const lock = {
-    label: "Lock Umami",
+    label: "Lock Maroni",
     icon: <LockIcon />,
     onClick: handleLockOut,
   };

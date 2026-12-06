@@ -18,7 +18,7 @@ export const Footer = () => {
       }}
       lineHeight="1"
     >
-      <Text>© 2024 Umami</Text>
+      <Text>© 2026 Maroni</Text>
       <Link
         margin="0 8px"
         padding="0 8px"

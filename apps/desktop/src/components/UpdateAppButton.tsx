@@ -45,7 +45,7 @@ export const UpdateAppButton = () => {
       >
         <FlipForwardEnergy />
         <Text marginLeft="4px" size="sm">
-          Update Umami
+          Update Maroni
         </Text>
       </Button>
     </Box>

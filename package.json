@@ -1,10 +1,10 @@
 {
-  "name": "umami",
-  "description": "Tezos Wallet",
-  "homepage": "https://umamiwallet.com",
+  "name": "maroni",
+  "description": "Maroni Tezos wallet",
+  "homepage": "https://github.com/dvkam/maroni",
   "license": "MIT",
   "author": "Trilitech <umami-admin@trili.tech>",
-  "repository": "https://github.com/dvkam/umami-v2",
+  "repository": "https://github.com/dvkam/maroni",
   "scripts": {
     "build": "turbo build",
     "build:watch": "turbo watch build:quick --filter=./packages/\\*",

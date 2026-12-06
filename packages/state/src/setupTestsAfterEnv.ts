@@ -28,10 +28,10 @@ vi.mock("@reown/walletkit", () => {
     init: vi.fn().mockResolvedValue({
       core: {},
       metadata: {
-        name: "Umami Wallet",
-        description: "Umami Wallet with WalletConnect",
-        url: "https://umamiwallet.com",
-        icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
+        name: "Maroni Wallet",
+        description: "Maroni Wallet with WalletConnect",
+        url: "https://github.com/dvkam/maroni",
+        icons: ["https://raw.githubusercontent.com/dvkam/maroni/main/assets/maroni-logo.png"],
       },
       on: mockOn,
       off: mockOff,

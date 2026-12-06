@@ -26,9 +26,9 @@ const createWalletClient = (): WalletClientClass => {
   }
 
   return new WalletClientClass({
-    name: "Umami",
+    name: "Maroni",
     iconUrl: "",
-    appUrl: "https://umamiwallet.com/",
+    appUrl: "https://github.com/dvkam/maroni",
   });
 };
 

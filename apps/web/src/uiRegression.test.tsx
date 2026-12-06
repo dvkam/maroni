@@ -84,7 +84,7 @@ describe("Web UI regression baseline", () => {
       render(<App />, { store });
 
       expect(screen.getByTestId("welcome-view")).toBeVisible();
-      expect(screen.getByText("Welcome to Umami")).toBeVisible();
+      expect(screen.getByText("Welcome to Maroni")).toBeVisible();
       expect(screen.getByText("A powerful Tezos wallet")).toBeVisible();
 
       const ui = getUmamiApi();

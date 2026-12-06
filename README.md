@@ -1,6 +1,6 @@
-# Umami wallet
+<h1><img src="assets/maroni-logo.png" alt="Maroni logo" width="36" height="36" align="center" /> Maroni</h1>
 
-Umami is a Tezos wallet. The desktop app uses Electron, the web app uses Vite, and the mobile app uses Expo. The apps share wallet and Tezos code in `packages/`.
+Maroni is a Tezos wallet forked from Umami. The desktop app uses Electron, the web app uses Vite, and the mobile app uses Expo. The apps share wallet and Tezos code in `packages/`.
 
 Use the Node.js version range in [`package.json`](package.json). From the workspace root, run `pnpm install`, then start an app:
 

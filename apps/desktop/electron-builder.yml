@@ -1,5 +1,5 @@
 appId: com.trilitech.umami
-productName: Umami
+productName: Maroni
 files:
   - build/**
 extraResources:
@@ -15,7 +15,7 @@ afterPack: scripts/afterPack.js
 publish:
   provider: github
   owner: dvkam
-  repo: umami-v2
+  repo: maroni
   private: false
 mac:
   hardenedRuntime: true
@@ -41,7 +41,7 @@ appx:
   identityName: com.trilitech.umami
   electronUpdaterAware: true
 linux:
-  artifactName: umami-${version}.${arch}.${ext}
+  artifactName: maroni-${version}.${arch}.${ext}
   icon: icons/
   target:
     - deb
@@ -50,7 +50,7 @@ linux:
   mimeTypes:
     - x-scheme-handler/umami
 deb:
-  artifactName: umami_${version}_${arch}.${ext}
+  artifactName: maroni_${version}_${arch}.${ext}
   depends:
     - libasound2
     - libnotify4
