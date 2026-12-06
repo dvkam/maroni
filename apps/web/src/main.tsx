@@ -1,4 +1,4 @@
-import { DynamicDisclosureProvider } from "@umami/components";
+import { DynamicDisclosureProvider, installUmamiUi } from "@umami/components";
 import { errorsActions } from "@umami/state";
 import { getErrorContext } from "@umami/utils";
 import { StrictMode } from "react";
@@ -23,6 +23,7 @@ const logError = (error: Error, info: { componentStack?: string | null }) => {
   store.dispatch(errorsActions.add(errorContext));
 };
 
+installUmamiUi(window);
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <UmamiTheme>
