@@ -52,7 +52,9 @@ const config: Config = {
     "\\.svg$": "jest-transformer-svg",
   },
 
-  transformIgnorePatterns: ["/node_modules/"],
+  transformIgnorePatterns: [
+    "/node_modules/(?!(?:@noble|@scure|@stablelib|multiformats|redux-persist-transform-encrypt|uint8arrays)/)",
+  ],
 
   verbose: true,
 

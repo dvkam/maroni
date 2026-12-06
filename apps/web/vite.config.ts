@@ -1,12 +1,43 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import sri from "vite-plugin-sri";
 import svgr from "vite-plugin-svgr";
 
+const dedupeBnJs = (): Plugin => {
+  const canonical = new Map<string, string>();
+  const resolvedIds = new Map<string, string>();
+
+  return {
+    name: "dedupe-identical-bn-js",
+    apply: "build",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      if (source !== "bn.js") return;
+      const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (!resolved || resolved.external || !resolved.id.endsWith("/bn.js/lib/bn.js")) return;
+      const { id } = resolved;
+      if (!resolvedIds.has(id)) {
+        const key = createHash("sha256")
+          .update(readFileSync(id))
+          .update(readFileSync(resolve(id, "../../package.json")))
+          .digest("hex");
+        if (!canonical.has(key)) canonical.set(key, id);
+        resolvedIds.set(id, canonical.get(key)!);
+      }
+      return { ...resolved, id: resolvedIds.get(id)! };
+    },
+  };
+};
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
+    dedupeBnJs(),
     react(),
     svgr({
       include: "**/*.svg",

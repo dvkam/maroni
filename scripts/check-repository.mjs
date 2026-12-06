@@ -145,9 +145,11 @@ function checkToolVersions() {
       if (/actions\/setup-node@/.test(step)) {
         nodeSteps++;
         const node = step.match(/^\s*node-version:\s*["']?([\d.x]+)["']?\s*(?:#.*)?$/m)?.[1];
+        const selected = node?.replace(/\.x$/, "").split(".").map(Number) ?? [];
+        const candidate = selected.length === 1 ? [selected[0], ...nodeRange.slice(1, 3)] : selected;
         assert(
           node && /^\d+(?:\.x|\.\d+\.\d+)?$/.test(node) &&
-            supports(nodeRange, node.replace(".x", "").split(".").map(Number)),
+            supports(nodeRange, candidate),
           `${file}: setup-node must select a version supported by engines.node`
         );
       }

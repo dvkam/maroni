@@ -1,4 +1,4 @@
-import { type ExtendedPeerInfo, NetworkType } from "@airgap/beacon-wallet";
+import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
 import {
   makeAccountOperations,
   mockImplicitAccount,
@@ -13,6 +13,9 @@ import { WalletClient } from "../beacon/WalletClient";
 import { assetsActions, batchesActions, beaconActions, multisigsActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { act, addTestAccount, renderHook } from "../testUtils";
+
+// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+const legacyGhostnet = NetworkType.GHOSTNET;
 
 let store: UmamiStore;
 
@@ -88,7 +91,7 @@ describe("useRemoveDependenciesAndMultisigs", () => {
         {
           dAppId: peersData[1].senderId,
           accountPkh: account1.address.pkh,
-          networkType: NetworkType.GHOSTNET,
+          networkType: legacyGhostnet,
         },
         {
           dAppId: peersData[2].senderId,

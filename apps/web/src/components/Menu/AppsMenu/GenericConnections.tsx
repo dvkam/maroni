@@ -1,5 +1,5 @@
-import { type ExtendedPeerInfo, type NetworkType } from "@airgap/beacon-wallet";
 import { Center, Divider, Flex, Heading, IconButton, Image, Text, VStack } from "@chakra-ui/react";
+import { type ExtendedPeerInfo, type NetworkType } from "@ecadlabs/beacon-wallet";
 import { useQuery } from "@tanstack/react-query";
 import {
   useBeaconPeers,

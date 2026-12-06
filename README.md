@@ -2,7 +2,7 @@
 
 Umami is a Tezos wallet. The desktop app uses Electron, the web app uses Vite, and the mobile app uses Expo. The apps share wallet and Tezos code in `packages/`.
 
-From the workspace root, run `pnpm install`, then start an app:
+Use the Node.js version range in [`package.json`](package.json). From the workspace root, run `pnpm install`, then start an app:
 
 | App | Command |
 | --- | --- |

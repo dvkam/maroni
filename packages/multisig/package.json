@@ -14,7 +14,8 @@
     }
   },
   "scripts": {
-    "build": "tsup-node",
+    "build": "tsup-node --dts",
+    "build:quick": "tsup-node",
     "check-circular-deps": "madge --circular src/index.ts",
     "check-types": "tsc",
     "check-types:watch": "pnpm check-types --watch",
@@ -28,8 +29,8 @@
     "test:watch": "jest --watch"
   },
   "dependencies": {
-    "@taquito/rpc": "^23.0.0-beta.0",
-    "@taquito/utils": "^23.0.0-beta.0",
+    "@taquito/rpc": "25.2.0",
+    "@taquito/utils": "25.2.0",
     "@tzkt/sdk-api": "^2.2.1",
     "@umami/tezos": "workspace:^",
     "@umami/tzkt": "workspace:^",
