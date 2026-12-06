@@ -158,7 +158,7 @@ describe("<AddressAutocomplete />", () => {
     render(<TestComponent contacts={contacts} />, { store });
 
     fireEvent.focus(screen.getByLabelText("destination"));
-    fireEvent.mouseDown(screen.getByTestId(`suggestion-${contacts[1].pkh}`));
+    fireEvent.mouseDown(screen.getByTestId(`suggestion-${contacts[1]!.pkh}`));
 
     expect(screen.getByTestId("real-address-input-destination")).toHaveValue(
       mockImplicitContact(1).pkh

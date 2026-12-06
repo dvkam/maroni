@@ -47,7 +47,7 @@ describe("<MultisigPendingOperations />", () => {
     const allPending = screen.getAllByTestId(/multisig-pending-operation/);
     expect(allPending).toHaveLength(2);
     const { getByText } = within(
-      screen.getByTestId("multisig-pending-operation-" + multisigPendingOpsFixtures[0].id)
+      screen.getByTestId("multisig-pending-operation-" + multisigPendingOpsFixtures[0]!.id)
     );
     const executeBtn = getByText(/execute/i);
 

@@ -38,7 +38,7 @@ Then("their delegate is {string}", async function (this: CustomWorld, baker: str
   await expect(new AccountDrawerPage(this.page).delegationStatus).toHaveText(/Active/);
 
   const bakerPill = new AccountDrawerPage(this.page).baker;
-  await expect(new AddressPillPage(bakerPill).address).toHaveText(DEFAULT_ACCOUNTS[baker].pkh);
+  await expect(new AddressPillPage(bakerPill).address).toHaveText(DEFAULT_ACCOUNTS[baker]!.pkh);
 });
 
 Then("their delegate is not set", async function (this: CustomWorld) {
@@ -53,7 +53,7 @@ When(
   "I wait until {string} has no pending staking parameters",
   { timeout: minutesToMilliseconds(2) },
   async function (this: CustomWorld, baker: string) {
-    const bakerAddress = DEFAULT_ACCOUNTS[baker].pkh;
+    const bakerAddress = DEFAULT_ACCOUNTS[baker]!.pkh;
     const command =
       "exec -it tezos_node octez-client rpc get " +
       `chains/main/blocks/head/context/delegates/${bakerAddress}/pending_staking_parameters`;

@@ -36,7 +36,7 @@ export const tokensSlice = createSlice({
             ? (state[network.name] ?? (state[network.name] = {}))
             : (state[network.name] = {});
           const contractTokens = Object.hasOwn(networkTokens, token.contract)
-            ? networkTokens[token.contract]
+            ? (networkTokens[token.contract] ?? (networkTokens[token.contract] = {}))
             : (networkTokens[token.contract] = {});
           contractTokens[token.tokenId] = token;
         });

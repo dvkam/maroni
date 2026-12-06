@@ -34,6 +34,6 @@ export const getDerivationPathNextIndex = (
   const templateParts = derivationPathTemplate.split("/");
   const index = templateParts.findLastIndex(part => part.includes("?"));
 
-  const currentValueNumber = parseInt(currentPathParts[index]);
+  const currentValueNumber = parseInt(currentPathParts[index] ?? "");
   return currentValueNumber + 1;
 };

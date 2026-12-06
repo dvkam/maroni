@@ -131,8 +131,7 @@ const parse = (
     return acc;
   }
 
-  for (let i = 0; i < parsings.length; i++) {
-    const { schema, parsingFn } = parsings[i];
+  for (const { schema, parsingFn } of parsings) {
     const parseResult = schema.safeParse(michelson.slice(0, schema.items.length));
     if (!parseResult.success) {
       continue;

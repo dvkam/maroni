@@ -44,7 +44,7 @@ export const OriginationOperationSignPage = ({ operation, message }: BeaconSignP
                 Network:
               </Heading>
               <Text color={colors.gray[400]} size="sm">
-                {message.network.type[0].toUpperCase() +
+                {message.network.type.charAt(0).toUpperCase() +
                   message.network.type.slice(1).toLowerCase()}
               </Text>
             </Flex>

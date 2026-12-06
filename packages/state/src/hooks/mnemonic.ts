@@ -118,7 +118,7 @@ export const useRestoreRevealedMnemonicAccounts = () => {
       derivationPath: makeDerivationPath(derivationPathTemplate, accountIndex, derivationPath),
       derivationPathTemplate,
       seedFingerPrint,
-      label: accountLabels[accountIndex],
+      label: accountLabels[accountIndex] ?? label,
       isVerified,
     }));
   };

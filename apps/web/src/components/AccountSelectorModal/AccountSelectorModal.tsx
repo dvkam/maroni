@@ -66,7 +66,9 @@ export const AccountSelectorModal = () => {
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setShowShadow(!entry.isIntersecting);
+        if (entry) {
+          setShowShadow(!entry.isIntersecting);
+        }
       },
       {
         threshold: 1,
@@ -127,7 +129,7 @@ export const AccountSelectorModal = () => {
         onSubmit={async () => {
           if (isDefaultAccount) {
             await handleRemoveDefaultAccount();
-          } else {
+          } else if (account) {
             if (account.type === "mnemonic") {
               removeMnemonic(account.seedFingerPrint);
             } else if (account.type !== "multisig") {

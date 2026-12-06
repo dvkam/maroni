@@ -76,10 +76,10 @@ describe("usePasswordValidation", () => {
     await act(() => user.type(screen.getByLabelText("Password"), data.password));
 
     for (const passed of data.passed) {
-      expect(screen.getByTestId(`${passed}-passed`)).toHaveTextContent(errors[passed]);
+      expect(screen.getByTestId(`${passed}-passed`)).toHaveTextContent(errors[passed]!);
     }
     for (const failed of data.failed) {
-      expect(screen.getByTestId(`${failed}-failed`)).toHaveTextContent(errors[failed]);
+      expect(screen.getByTestId(`${failed}-failed`)).toHaveTextContent(errors[failed]!);
     }
   });
 });

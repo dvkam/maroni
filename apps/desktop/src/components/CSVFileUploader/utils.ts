@@ -23,12 +23,12 @@ export const parseOperation = (
     throw new CustomError("Invalid csv format");
   }
   const [recipientPkh, prettyAmount, contractPkh] = filteredRow;
-  if (!isAddressValid(recipientPkh)) {
+  if (!recipientPkh || !isAddressValid(recipientPkh)) {
     throw new CustomError("Invalid csv value: recipient");
   }
   const recipient = parsePkh(recipientPkh);
 
-  if (validateNonNegativeNumber(prettyAmount) === null) {
+  if (!prettyAmount || validateNonNegativeNumber(prettyAmount) === null) {
     throw new CustomError("Invalid csv value: amount");
   }
 
@@ -40,7 +40,7 @@ export const parseOperation = (
     };
   }
 
-  if (!isValidContractPkh(contractPkh)) {
+  if (!contractPkh || !isValidContractPkh(contractPkh)) {
     throw new CustomError("Invalid csv value: contract address");
   }
 

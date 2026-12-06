@@ -171,8 +171,9 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
         }
         const network = requiredNetworks[0] as NetworkType;
         const availablenetworks = availableNetworks.map(network => network.name);
+        const networkName = network.split(":")[1];
         // the network contains a namespace, e.g. tezos:mainnet
-        if (!availablenetworks.includes(network.split(":")[1])) {
+        if (!networkName || !availablenetworks.includes(networkName)) {
           const availableNetworkNames = availableNetworks.map(network => `tezos:${network.name}`);
           throw new WalletConnectError(
             `The requested required network "${network}" is not supported. Available: ${availableNetworkNames}`,
@@ -220,11 +221,10 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
     async (event: WalletKitTypes.SessionRequest) =>
       handleAsyncActionUnsafe(async () => {
         const activeSessions: Record<string, SessionTypes.Struct> = walletKit.getActiveSessions();
-        if (!(event.topic in activeSessions)) {
+        const session = activeSessions[event.topic];
+        if (!session) {
           throw new WalletConnectError("Session not found", WcErrorCode.SESSION_NOT_FOUND, null);
         }
-
-        const session = activeSessions[event.topic];
         if (isOpen && !canBeOverridden) {
           throwBusyWalletError(session.peer.metadata.name, "request");
         }

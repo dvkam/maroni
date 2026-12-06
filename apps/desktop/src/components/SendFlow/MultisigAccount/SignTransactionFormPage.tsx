@@ -68,8 +68,9 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
       }
 
       const pkh = (await operation.getOriginatedContractAddresses())[0];
-
-      dispatch(multisigsActions.addMultisigLabel({ pkh, label: name }));
+      if (pkh) {
+        dispatch(multisigsActions.addMultisigLabel({ pkh, label: name }));
+      }
     });
 
   return (

@@ -87,8 +87,22 @@ export const useHandleWcRequest = () => {
               null
             );
           }
-          const session = wcPeers[topic];
-          const accountPkh = session.namespaces["tezos"].accounts[0].split(":")[2];
+          const wcSession = wcPeers[topic];
+          if (!wcSession) {
+            throw new WalletConnectError(
+              `Unknown session ${topic}`,
+              WcErrorCode.SESSION_NOT_FOUND,
+              null
+            );
+          }
+          const accountPkh = wcSession.namespaces["tezos"]?.accounts[0]?.split(":")[2];
+          if (!accountPkh) {
+            throw new WalletConnectError(
+              "Missing account in session",
+              WcErrorCode.MISSING_ACCOUNT_IN_REQUEST,
+              wcSession
+            );
+          }
           const signer = getImplicitAccount(accountPkh);
           const publicKey = signer.pk;
           const response = formatJsonRpcResult(id, [
@@ -123,7 +137,8 @@ export const useHandleWcRequest = () => {
             );
           }
           const signer = getImplicitAccount(request.params.account);
-          const network = findNetwork(chainId.split(":")[1]);
+          const networkName = chainId.split(":")[1];
+          const network = networkName ? findNetwork(networkName) : undefined;
           if (!network) {
             throw new WalletConnectError(
               `Unsupported network ${chainId}`,
@@ -172,7 +187,8 @@ export const useHandleWcRequest = () => {
             request.params.operations ?? [],
             signer as ImplicitAccount
           );
-          const network = findNetwork(chainId.split(":")[1]);
+          const networkName = chainId.split(":")[1];
+          const network = networkName ? findNetwork(networkName) : undefined;
           if (!network) {
             throw new WalletConnectError(
               `Unsupported network ${chainId}`,

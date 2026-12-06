@@ -41,10 +41,10 @@ describe("NFTFilter", () => {
     const nfts = [
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
+    ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );
@@ -64,10 +64,10 @@ describe("NFTFilter", () => {
     const nfts = [
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
+    ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );
@@ -78,7 +78,7 @@ describe("NFTFilter", () => {
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);
 
-    const option = screen.getAllByTestId("nft-filter-option")[0];
+    const option = screen.getAllByTestId("nft-filter-option")[0]!;
     await user.click(option);
 
     expect(
@@ -90,10 +90,10 @@ describe("NFTFilter", () => {
     const nfts = [
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
+    ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );
@@ -108,7 +108,7 @@ describe("NFTFilter", () => {
       screen.queryByTestId(`nft-filter-tag-${nfts[0].token.contract.address}`)
     ).not.toBeInTheDocument();
 
-    const option = screen.getAllByTestId("nft-filter-option")[0];
+    const option = screen.getAllByTestId("nft-filter-option")[0]!;
     await user.click(option);
 
     expect(
@@ -120,10 +120,10 @@ describe("NFTFilter", () => {
     const nfts = [
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
+    ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );
@@ -134,7 +134,7 @@ describe("NFTFilter", () => {
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);
 
-    const option = screen.getAllByTestId("nft-filter-option")[0];
+    const option = screen.getAllByTestId("nft-filter-option")[0]!;
     await user.click(option);
 
     const tagButton = screen.getByTestId(`nft-filter-tag-${nfts[0].token.contract.address}`);
@@ -148,7 +148,7 @@ describe("NFTFilter", () => {
     await user.click(filterButton);
 
     const filterOptions = screen.getAllByTestId("nft-filter-option");
-    const firstCheckboxOption = filterOptions[0];
+    const firstCheckboxOption = filterOptions[0]!;
     const firstCheckbox = within(firstCheckboxOption).getByRole("checkbox");
     expect(firstCheckbox).not.toBeChecked();
   });
@@ -157,10 +157,10 @@ describe("NFTFilter", () => {
     const nfts = [
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
+    ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );
@@ -171,16 +171,16 @@ describe("NFTFilter", () => {
     const filterButton = screen.getByTestId("nft-filter-trigger");
     await user.click(filterButton);
 
-    const option = screen.getAllByTestId("nft-filter-option")[0];
+    const option = screen.getAllByTestId("nft-filter-option")[0]!;
     await user.click(option);
 
     const filterOptions = screen.getAllByTestId("nft-filter-option");
 
-    const firstCheckboxOption = filterOptions[0];
+    const firstCheckboxOption = filterOptions[0]!;
     const firstCheckbox = within(firstCheckboxOption).getByRole("checkbox");
     expect(firstCheckbox).toBeChecked();
 
-    const secondCheckboxOption = filterOptions[1];
+    const secondCheckboxOption = filterOptions[1]!;
     const secondCheckbox = within(secondCheckboxOption).getByRole("checkbox");
     expect(secondCheckbox).not.toBeChecked();
   });

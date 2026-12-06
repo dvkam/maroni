@@ -11,10 +11,10 @@ const fixture = (nftsByOwner: Record<RawPkh, NFTBalance[] | undefined>) => (
 
 describe("NFTGallery", () => {
   it("sorts the nft by lastLevel in descending order", () => {
-    const nft1 = mockNFTBalance(mockContractAddress(1).pkh, "nft1", 1);
-    const nft2 = mockNFTBalance(mockContractAddress(2).pkh, "nft2", 2);
-    const nft3 = mockNFTBalance(mockContractAddress(3).pkh, "nft3", 3);
-    const nft4 = mockNFTBalance(mockContractAddress(4).pkh, "nft4", 4);
+    const nft1 = mockNFTBalance(mockContractAddress(0).pkh, "nft1", 1);
+    const nft2 = mockNFTBalance(mockContractAddress(1).pkh, "nft2", 2);
+    const nft3 = mockNFTBalance(mockContractAddress(2).pkh, "nft3", 3);
+    const nft4 = mockNFTBalance(mockContractAddress(3).pkh, "nft4", 4);
     const nftsByOwner = {
       [mockImplicitAddress(1).pkh]: [nft1, nft3],
       [mockImplicitAddress(2).pkh]: [nft2, nft4],

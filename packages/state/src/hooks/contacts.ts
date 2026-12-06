@@ -32,7 +32,7 @@ export const useAddressExistsInContacts = () => {
 export const useGetContactName = () => {
   const contacts = useAllContacts();
 
-  return (pkh: string) => (pkh in contacts ? contacts[pkh].name : undefined);
+  return (pkh: string) => contacts[pkh]?.name;
 };
 
 export const useValidateNewContactPkh = () => {

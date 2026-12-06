@@ -44,14 +44,14 @@ When("I enter recorded seedphrase", async function (this: CustomWorld) {
     await this.page
       .getByRole("textbox")
       .nth(i)
-      .fill(accountGroupBuilder.getSeedPhrase()[wordIndex]);
+      .fill(accountGroupBuilder.getSeedPhrase()[wordIndex]!);
   }
 });
 
 When("I enter existing seedphrase", async function (this: CustomWorld) {
   accountGroupBuilder.setSeedPhrase(existingSeedphrase.split(" "));
   for (let i = 0; i < 24; i++) {
-    await this.page.getByRole("textbox").nth(i).fill(accountGroupBuilder.getSeedPhrase()[i]);
+    await this.page.getByRole("textbox").nth(i).fill(accountGroupBuilder.getSeedPhrase()[i]!);
   }
 });
 
@@ -111,7 +111,7 @@ When(
 );
 
 Then("I have {string} account group", async function (this: CustomWorld, groupName) {
-  const expectedGroup = await newGroups[groupName].build();
+  const expectedGroup = await newGroups[groupName]!.build();
   await new AccountsPage(this.page).checkAccountGroup(expectedGroup);
 });
 

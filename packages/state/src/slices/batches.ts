@@ -60,6 +60,9 @@ const batchesReducer = (state: State = batchesInitialState, action: UnknownActio
       return state;
     }
     const existingBatch = batches[batchIndex];
+    if (!existingBatch) {
+      return state;
+    }
     const nextOperations =
       index < existingBatch.operations.length
         ? existingBatch.operations.filter((_, idx) => idx !== index)

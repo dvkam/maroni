@@ -139,8 +139,9 @@ export const accountsSlice = createSlice({
       state.current = address;
     },
     setDefaultAccount: state => {
-      if (!state.defaultAccount) {
-        state.defaultAccount = hideConfidentialData(state.items[0]);
+      const firstAccount = state.items[0];
+      if (!state.defaultAccount && firstAccount) {
+        state.defaultAccount = hideConfidentialData(firstAccount);
       }
     },
     setIsVerified: (

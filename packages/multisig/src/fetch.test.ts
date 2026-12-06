@@ -190,10 +190,10 @@ describe("multisig fetch", () => {
 
     it("continues after a full page and stops at the first short page", async () => {
       const fullPage = Array.from({ length: 10000 }, (_, i) => ({
-        ...multisigContracts[0],
+        ...multisigContracts[0]!,
         id: i,
       }));
-      const lastPage = [{ ...multisigContracts[1], id: fullPage.length }];
+      const lastPage = [{ ...multisigContracts[1]!, id: fullPage.length }];
       mockedContractsGet.mockResolvedValueOnce(fullPage).mockResolvedValueOnce(lastPage);
 
       expect(await getAllMultisigContracts(GHOSTNET)).toEqual([...fullPage, ...lastPage]);

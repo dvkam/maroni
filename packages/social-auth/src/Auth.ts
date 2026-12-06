@@ -54,6 +54,10 @@ export abstract class Auth {
       ? loginResult.userInfo[0]
       : loginResult.userInfo;
 
+    if (!userInfo) {
+      throw new Error("Missing user info from social login");
+    }
+
     return {
       secretKey,
       id: userInfo.verifierId || userInfo.name,

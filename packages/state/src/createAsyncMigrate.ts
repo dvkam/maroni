@@ -56,7 +56,10 @@ export function createAsyncMigrate(
       if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: running migration for versionKey", versionKey);
       }
-      migratedState = await migrations[versionKey](migratedState);
+      const migration = migrations[versionKey];
+      if (migration) {
+        migratedState = await migration(migratedState);
+      }
     }
     return migratedState as PersistedState;
   };

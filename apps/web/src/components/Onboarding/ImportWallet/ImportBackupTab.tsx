@@ -53,7 +53,7 @@ export const ImportBackupTab = () => {
 
   useEffect(() => {
     const parseBackup = async () => {
-      const rawBackup = await fileData?.[0].text();
+      const rawBackup = await fileData?.[0]?.text();
 
       if (rawBackup) {
         const backup = JSON.parse(rawBackup);
@@ -134,7 +134,7 @@ export const ImportBackupTab = () => {
                   onClick={() => form.setValue("file", undefined)}
                   rightIcon=<Icon as={CloseIcon} color={color("400")} />
                 >
-                  {fileData[0].name}
+                  {fileData[0]?.name}
                 </Button>
               </>
             ) : (

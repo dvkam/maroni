@@ -15,7 +15,7 @@ import { act, render, screen, userEvent, waitFor, within } from "../../mocks/tes
 // oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
-const peersData: ExtendedPeerInfo[] = [
+const peersData: [ExtendedPeerInfo, ExtendedPeerInfo, ExtendedPeerInfo] = [
   {
     name: "dApp-1",
     publicKey: "e15835f5b7bb7fae5a3ddbe3c71b3cdd9ee0a5ea2586f04e7669e9040f61810c",
@@ -51,13 +51,13 @@ beforeEach(() => {
 });
 
 describe("<BeaconPeers />", () => {
-  const getPeerRows = async (): Promise<HTMLElement[]> => {
+  const getPeerRows = async (): Promise<[HTMLElement, HTMLElement, HTMLElement]> => {
     render(<BeaconPeers />, { store });
 
     const rows = await screen.findAllByTestId("peer-row");
     expect(rows).toHaveLength(3);
 
-    return rows;
+    return rows as [HTMLElement, HTMLElement, HTMLElement];
   };
 
   describe("list of paired dApps", () => {

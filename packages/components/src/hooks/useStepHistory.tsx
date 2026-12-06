@@ -27,7 +27,9 @@ export const useStepHistory = <S,>(initialStep: S) => {
       history.pop();
       const previous = history[history.length - 1];
       setHistory(history);
-      setStep(previous);
+      if (previous !== undefined) {
+        setStep(previous);
+      }
     },
     atInitialStep: atInitialStep,
     fullHistory: history,

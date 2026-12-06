@@ -40,7 +40,7 @@ vi.mock("@tzkt/sdk-api", () => ({
 }));
 
 describe("tezos utils fetch", () => {
-  describe.each([DefaultNetworks[0]])("on $name", network => {
+  describe.each([DefaultNetworks[0]!])("on $name", network => {
     test("getTezosPriceInUSD", async () => {
       vi.mocked(quotesGetLast).mockResolvedValue({ usd: 1000000 });
 

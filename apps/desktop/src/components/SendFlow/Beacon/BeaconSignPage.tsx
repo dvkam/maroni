@@ -11,7 +11,11 @@ import { UndelegationSignPage } from "./UndelegationSignPage";
 import { UnstakeSignPage } from "./UnstakeSignPage";
 
 export const BeaconSignPage = ({ operation, message }: BeaconSignPageProps) => {
-  const operationType = operation.operations[0].type;
+  const firstOperation = operation.operations[0];
+  if (!firstOperation) {
+    return null;
+  }
+  const operationType = firstOperation.type;
 
   switch (operationType) {
     case "tez": {

@@ -65,7 +65,7 @@ Then("I see {string} modal", async function (this: CustomWorld, modalTitle) {
     const lastOperationHash = await this.modal
       .getByRole("link", { name: "View in TzKT" })
       .getAttribute("href");
-    this.lastOperationHash = lastOperationHash!.split("/").reverse()[0];
+    this.lastOperationHash = lastOperationHash!.split("/").reverse()[0] ?? null;
   }
 });
 

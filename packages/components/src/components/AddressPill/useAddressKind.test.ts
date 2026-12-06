@@ -57,13 +57,13 @@ describe("useAddressKind", () => {
     store.dispatch(multisigsActions.setMultisigs(multisigsFixture));
 
     const { result: addressKindRef } = renderHook(
-      () => useAddressKind(multisigsFixture[0].address),
+      () => useAddressKind(multisigsFixture[0]!.address),
       { store }
     );
 
     expect(addressKindRef.current).toEqual({
       type: "multisig",
-      pkh: multisigsFixture[0].address.pkh,
+      pkh: multisigsFixture[0]!.address.pkh,
       label: "Multisig Account 0",
     });
   });
@@ -175,7 +175,7 @@ describe("useAddressKind", () => {
       { type: "social", address: mockSocialAccount(1).address.pkh },
       { type: "ledger", address: mockLedgerAccount(2).address.pkh },
       { type: "secret_key", address: mockSecretKeyAccount(3).address.pkh },
-      { type: "multisig", address: multisigsFixture[0].address.pkh },
+      { type: "multisig", address: multisigsFixture[0]!.address.pkh },
       {
         type: "fa1.2",
         address: hedgehoge(mockImplicitAddress(0)).token.contract.address,

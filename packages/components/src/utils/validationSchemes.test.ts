@@ -38,7 +38,7 @@ describe("getNetworkValidationScheme", () => {
     const result = schema.safeParse(invalidInput);
     expect(result.success).toBe(false);
 
-    expect(result.error!.issues[0].message).toBe("Network with this name already exists");
+    expect(result.error!.issues[0]!.message).toBe("Network with this name already exists");
   });
 
   it("should reject invalid URLs", () => {
@@ -110,6 +110,6 @@ describe("getNetworkValidationScheme", () => {
     const result = schema.safeParse(invalidInput);
     expect(result.success).toBe(false);
 
-    expect(result.error!.issues[0].message).toBe("Name is required");
+    expect(result.error!.issues[0]!.message).toBe("Name is required");
   });
 });

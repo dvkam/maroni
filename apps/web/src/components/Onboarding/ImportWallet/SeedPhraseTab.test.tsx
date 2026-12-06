@@ -48,7 +48,7 @@ describe("<SeedPhraseTab />", () => {
 
     for (let i = 0; i < 24; i++) {
       expect(submitButton).toBeDisabled();
-      await act(() => user.type(screen.getAllByTestId("mnemonic-input")[i], `word${i}`));
+      await act(() => user.type(screen.getAllByTestId("mnemonic-input")[i]!, `word${i}`));
     }
     expect(submitButton).toBeEnabled();
   });
@@ -58,7 +58,7 @@ describe("<SeedPhraseTab />", () => {
       const user = userEvent.setup();
       render(<SeedPhraseTab />);
 
-      const textbox = screen.getAllByTestId("mnemonic-input")[0];
+      const textbox = screen.getAllByTestId("mnemonic-input")[0]!;
       await act(() => user.click(textbox));
       await act(() => user.paste("asd lasd"));
 
@@ -79,7 +79,7 @@ describe("<SeedPhraseTab />", () => {
       expect(screen.getByText("24 word seed phrase")).toBeInTheDocument();
       expect(screen.queryByText("12 word seed phrase")).not.toBeInTheDocument();
 
-      const textbox = screen.getAllByTestId("mnemonic-input")[0];
+      const textbox = screen.getAllByTestId("mnemonic-input")[0]!;
       await act(() => user.click(textbox));
       await act(() => user.paste(`${mnemonic12} `));
 
@@ -95,7 +95,7 @@ describe("<SeedPhraseTab />", () => {
       const user = userEvent.setup({});
       render(<SeedPhraseTab />);
 
-      const textbox = screen.getAllByTestId("mnemonic-input")[0];
+      const textbox = screen.getAllByTestId("mnemonic-input")[0]!;
       await act(() => user.click(textbox));
 
       await act(() => user.paste(`${mnemonic1} `));
@@ -114,8 +114,8 @@ describe("<SeedPhraseTab />", () => {
 
       const textboxes = screen.getAllByTestId("mnemonic-input");
 
-      const textbox1 = textboxes[0];
-      const textbox2 = textboxes[15];
+      const textbox1 = textboxes[0]!;
+      const textbox2 = textboxes[15]!;
       await act(() => user.type(textbox1, "something1"));
       await act(() => user.type(textbox2, "something2"));
 

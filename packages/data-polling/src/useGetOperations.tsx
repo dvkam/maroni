@@ -88,12 +88,12 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     // that's done that way because react-query prepends
     // previous pages to the beginning of the pages list
     getNextPageParam: lastPage => {
-      if (lastPage.length === 0) {
+      const lastOperation = lastPage[lastPage.length - 1];
+      if (!lastOperation) {
         return null;
       }
 
-      const lastId = lastPage[lastPage.length - 1].id;
-      return { lastId };
+      return { lastId: lastOperation.id };
     },
     getPreviousPageParam: (_, pages) => {
       const lastId = pages
@@ -110,7 +110,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     },
     select: ({ pages }) =>
       filterDuplicatedTokenTransfers(
-        [[...pages[0]].sort((a, b) => (a.id < b.id ? 1 : -1)), ...pages.slice(1)].flat()
+        [[...(pages[0] ?? [])].sort((a, b) => (a.id < b.id ? 1 : -1)), ...pages.slice(1)].flat()
       ),
   });
 
@@ -145,7 +145,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
 
     const observer = new IntersectionObserver(
       entries => {
-        if (entries[0].isIntersecting && hasNextPage && !isLoading) {
+        if (entries[0]?.isIntersecting && hasNextPage && !isLoading) {
           void fetchNextPage();
         }
       },

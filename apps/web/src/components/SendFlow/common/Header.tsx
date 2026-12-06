@@ -24,7 +24,7 @@ export const Header = ({
           </Heading>
           <Text color={color("700")} fontWeight="400" size="sm">
             {headerProps.network.name
-              ? headerProps.network.name[0].toUpperCase() +
+              ? headerProps.network.name.charAt(0).toUpperCase() +
                 headerProps.network.name.slice(1).toLowerCase()
               : ""}
           </Text>

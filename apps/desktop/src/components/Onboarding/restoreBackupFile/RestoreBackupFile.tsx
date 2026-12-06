@@ -33,7 +33,11 @@ export const RestoreBackupFile = () => {
 
   const onSubmit = ({ file }: FormFields) =>
     handleAsyncAction(async () => {
-      const fileContent = await file[0].text();
+      const backupFile = file[0];
+      if (!backupFile) {
+        return;
+      }
+      const fileContent = await backupFile.text();
       const backup = JSON.parse(fileContent);
       restoreBackup(backup);
     });

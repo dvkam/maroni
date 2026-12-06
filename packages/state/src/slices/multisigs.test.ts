@@ -35,7 +35,7 @@ describe("Multisig reducer", () => {
     });
 
     it("should set default label for new multisigs", () => {
-      const oldMultisigs = [multisigsFixture[0], multisigsFixture[1]];
+      const oldMultisigs = [multisigsFixture[0]!, multisigsFixture[1]!];
       const newMultisigs = multisigsFixture;
       store.dispatch(multisigsActions.setMultisigs(oldMultisigs));
       store.dispatch(multisigsActions.setMultisigs(newMultisigs));
@@ -49,7 +49,7 @@ describe("Multisig reducer", () => {
     });
 
     it("sets the predefined label for new multisigs", () => {
-      const multisig = multisigsFixture[0];
+      const multisig = multisigsFixture[0]!;
 
       store.dispatch(
         multisigsActions.addMultisigLabel({ pkh: multisig.address.pkh, label: "test label" })

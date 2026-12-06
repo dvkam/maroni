@@ -5,13 +5,13 @@ import { useSearchParams } from "react-router-dom";
 import { useAccountsFilter } from "./useAccountsFilter";
 import { type UserEvent, act, render, renderHook, screen, userEvent } from "../mocks/testUtils";
 
-const accounts = [mockMnemonicAccount(0), mockMnemonicAccount(1), mockMnemonicAccount(2)];
+const accounts = [mockMnemonicAccount(0), mockMnemonicAccount(1), mockMnemonicAccount(2)] as const;
 
 let store: UmamiStore;
 
 beforeEach(() => {
   store = makeStore();
-  addTestAccounts(store, accounts);
+  addTestAccounts(store, [...accounts]);
 });
 
 const TestComponent = () => {
@@ -104,7 +104,7 @@ describe("AccountsFilter", () => {
 
       const listItems = getAccountListItems();
       for (const accountIndex of accountIndexes) {
-        await act(() => user.click(listItems[accountIndex]));
+        await act(() => user.click(listItems[accountIndex]!));
       }
 
       expect(screen.getAllByTestId("account-pill")).toHaveLength(
@@ -155,7 +155,7 @@ describe("AccountsFilter", () => {
         await selectAccountListItems(user, [0, 2]);
 
         // remove first added account
-        await act(() => user.click(screen.getAllByTestId("address-pill-right-icon")[0]));
+        await act(() => user.click(screen.getAllByTestId("address-pill-right-icon")[0]!));
 
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
         expect(screen.getByTestId("account-pill")).toHaveTextContent(accounts[2].label);
@@ -167,7 +167,7 @@ describe("AccountsFilter", () => {
         await selectAccountListItems(user, [0, 2]);
 
         // remove first added account
-        await act(() => user.click(screen.getAllByTestId("address-pill-right-icon")[0]));
+        await act(() => user.click(screen.getAllByTestId("address-pill-right-icon")[0]!));
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
 
         const { result: routerHook } = renderHook(() => useSearchParams());
@@ -181,7 +181,7 @@ describe("AccountsFilter", () => {
         await selectAccountListItems(user, [0, 2]);
 
         // remove last added account - accounts[2]
-        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]));
+        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]!));
 
         expect(getAccountListItems()).toHaveLength(2);
         expect(getAccountListItems()[0]).toHaveTextContent(accounts[0].label);
@@ -249,7 +249,7 @@ describe("AccountsFilter", () => {
         );
         render(<TestComponent />, { store });
 
-        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]));
+        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]!));
 
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
         expect(screen.getByTestId("account-pill")).toHaveTextContent(accounts[2].label);
@@ -265,7 +265,7 @@ describe("AccountsFilter", () => {
         await selectAccountListItems(user, [0], 2);
 
         // remove last added account - accounts[0]
-        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[1]));
+        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[1]!));
 
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
         expect(screen.getByTestId("account-pill")).toHaveTextContent(accounts[2].label);
@@ -281,7 +281,7 @@ describe("AccountsFilter", () => {
         await selectAccountListItems(user, [0], 2);
 
         // remove first added account - accounts[2]
-        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]));
+        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]!));
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
 
         const { result: routerHook2 } = renderHook(() => useSearchParams());
@@ -299,7 +299,7 @@ describe("AccountsFilter", () => {
         await selectAccountListItems(user, [0], 2);
 
         // remove last added account - accounts[0]
-        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[1]));
+        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[1]!));
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
 
         const { result: routerHook2 } = renderHook(() => useSearchParams());
@@ -316,7 +316,7 @@ describe("AccountsFilter", () => {
         );
         render(<TestComponent />, { store });
 
-        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]));
+        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]!));
 
         expect(getAccountListItems()).toHaveLength(2);
         expect(getAccountListItems()[0]).toHaveTextContent(accounts[0].label);
@@ -333,7 +333,7 @@ describe("AccountsFilter", () => {
         await selectAccountListItems(user, [0], 2);
 
         // remove last added account - accounts[0]
-        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[1]));
+        await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[1]!));
 
         expect(getAccountListItems()).toHaveLength(2);
         expect(getAccountListItems()[0]).toHaveTextContent(accounts[0].label);

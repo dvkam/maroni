@@ -237,6 +237,9 @@ export const getLatestBlock = async (network: Network): Promise<RawTzktBlock> =>
         baseUrl: network.tzktApiUrl,
       }
     );
+    if (!block) {
+      throw new Error("No latest block returned by TzKT");
+    }
     return { level: block.level!, cycle: block.cycle! };
   });
 

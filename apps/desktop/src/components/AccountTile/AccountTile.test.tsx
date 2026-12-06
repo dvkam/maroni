@@ -192,7 +192,7 @@ describe("<AccountTile />", () => {
         ];
 
         for (let i = 0; i < balances.length; i++) {
-          balances[i].token.tokenId = String(balances.length - i - 1);
+          balances[i]!.token.tokenId = String(balances.length - i - 1);
         }
 
         store.dispatch(assetsActions.updateTokenBalance(balances));
@@ -203,7 +203,7 @@ describe("<AccountTile />", () => {
         render(<AccountTile account={account} />, { store });
 
         expect(screen.getByTestId("nfts-list")).toBeInTheDocument();
-        const urlPrefix = `#/home/${account.address.pkh}/${balances[0].token.contract.address}`;
+        const urlPrefix = `#/home/${account.address.pkh}/${balances[0]!.token.contract.address}`;
         expect(screen.getAllByTestId("nft-link").map(el => el.getAttribute("href"))).toEqual([
           `${urlPrefix}:0`,
           `${urlPrefix}:1`,

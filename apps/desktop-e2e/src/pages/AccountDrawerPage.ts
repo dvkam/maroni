@@ -17,7 +17,7 @@ export class AccountDrawerPage {
 
     await this.page.getByRole("button", { name: "Continue" }).click();
 
-    const bakerAddress = DEFAULT_ACCOUNTS[baker].pkh;
+    const bakerAddress = DEFAULT_ACCOUNTS[baker]!.pkh;
     await this.page.getByLabel("Baker").fill(bakerAddress);
 
     await this.page.getByRole("button", { name: "Preview" }).click();

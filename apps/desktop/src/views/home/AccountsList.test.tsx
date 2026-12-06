@@ -44,15 +44,15 @@ describe("<AccountsList />", () => {
       const [mnemonicPopover, socialPopover] = screen.getAllByTestId("popover-cta");
       const [removeMnemonic, removeSocial] = screen.getAllByTestId("popover-remove");
 
-      await act(() => user.click(mnemonicPopover));
-      await act(() => user.click(removeMnemonic));
+      await act(() => user.click(mnemonicPopover!));
+      await act(() => user.click(removeMnemonic!));
 
       expect(screen.getByTestId("description")).toHaveTextContent(
         "Are you sure you want to remove all accounts derived from Seedphrase mockPrint?"
       );
 
-      await act(() => user.click(socialPopover));
-      await act(() => user.click(removeSocial));
+      await act(() => user.click(socialPopover!));
+      await act(() => user.click(removeSocial!));
 
       expect(screen.getByTestId("description")).toHaveTextContent(
         "Are you sure you want to remove all of your Social accounts?"
@@ -65,7 +65,7 @@ describe("<AccountsList />", () => {
       render(<AccountsList />, { store });
 
       expect(screen.getAllByTestId(/account-group-seedphrase/i)).toHaveLength(2);
-      const seedPhrase1 = screen.getAllByTestId(/account-group-seedphrase/i)[0];
+      const seedPhrase1 = screen.getAllByTestId(/account-group-seedphrase/i)[0]!;
 
       const { getByTestId, getByRole } = within(seedPhrase1);
       const cta = getByTestId(/^popover-cta$/i);

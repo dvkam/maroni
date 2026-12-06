@@ -50,6 +50,9 @@ const useLoginWithPassword = (
         const mnemonic = (
           JSON.parse(accounts.seedPhrases as unknown as string) as Record<string, EncryptedData>
         )[defaultAccount.seedFingerPrint];
+        if (!mnemonic) {
+          throw new Error("Missing encrypted mnemonic for default account");
+        }
 
         const result = await decrypt(mnemonic, data.password);
         setupPersistence(result);
@@ -57,6 +60,9 @@ const useLoginWithPassword = (
         const secretKey = (
           JSON.parse(accounts.secretKeys as unknown as string) as Record<RawPkh, EncryptedData>
         )[defaultAccount.address.pkh];
+        if (!secretKey) {
+          throw new Error("Missing encrypted secret key for default account");
+        }
 
         const result = await decrypt(secretKey, data.password);
         setupPersistence(result);

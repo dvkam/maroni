@@ -32,7 +32,7 @@ test("catalogs native, ARIA, and custom controls without returning input values"
   expect(ui.target(undefined as unknown as string)).toBeNull();
   installUmamiUi(host);
   expect((host as Window & { umamiApi: UmamiUi }).umamiApi).toBe(ui);
-  const id = controls[1].id;
+  const id = controls[1]!.id;
   expect(host.document.querySelector(ui.target(id)!)).toBe(button);
   button.remove();
   expect(ui.target(id)).toBeNull();
@@ -49,7 +49,7 @@ test("cannot resolve a cached control ID in another document", () => {
     host.document.body.append(button);
     installUmamiUi(host);
     const ui = (host as Window & { umamiApi: UmamiUi }).umamiApi;
-    return { frame, ui, id: ui.list()[0].id };
+    return { frame, ui, id: ui.list()[0]!.id };
   };
 
   const previous = makeCatalog("Lock Umami");

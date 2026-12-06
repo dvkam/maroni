@@ -60,8 +60,12 @@ export const CSVFileUploadForm = () => {
   const onSubmit = async ({ file, sender }: FormFields) =>
     handleAsyncAction(async () => {
       const senderAccount = getAccount(sender);
+      const csvFile = file[0];
+      if (!csvFile) {
+        throw new CustomError("No csv file selected");
+      }
       const rows = await new Promise<ParseResult<string[]>>(resolve => {
-        Papa.parse(file[0], { skipEmptyLines: true, complete: resolve });
+        Papa.parse(csvFile, { skipEmptyLines: true, complete: resolve });
       });
       if (rows.errors.length > 0) {
         throw new CustomError(
@@ -72,6 +76,9 @@ export const CSVFileUploadForm = () => {
       const operations: Operation[] = [];
       for (let i = 0; i < rows.data.length; i++) {
         const row = rows.data[i];
+        if (!row) {
+          continue;
+        }
         try {
           operations.push(parseOperation(senderAccount.address, row, getToken));
         } catch (error: unknown) {
