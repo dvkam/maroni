@@ -31,6 +31,9 @@ export const getRelevantMultisigContracts = async (
   accountPkhs: Set<string>,
   network: Network
 ): Promise<Multisig[]> => {
+  if (accountPkhs.size === 0) {
+    return [];
+  }
   const multisigs = await getAllMultisigContracts(network);
   return multisigs
     .filter(({ storage: { signers } }) => {
