@@ -1,38 +1,13 @@
-# Umami V2
+# Umami wallet
 
-[Umami](https://umamiwallet.com) is a cryptocurrency wallet developed by [Trilitech](https://trili.tech/) to interact with the [Tezos
-Blockchain](https://tezos.com/). It runs as a desktop electron-based app with multiple features:
+Umami is a Tezos wallet. The desktop app uses Electron, the web app uses Vite, and the mobile app uses Expo. The apps share wallet and Tezos code in `packages/`.
 
-- HD Wallet
-- Multiple accounts management
-- Multi-signature accounts
-- Ledger support
-- Google login
-- NFT Gallery
-- FA2 and FA1.2 token support
-- DApp interaction
-- Batch capability (combining Tez, FA2, and FA1.2 token transfers)
-- Delegation to bakers
-- Address Book
+From the workspace root, run `pnpm install`, then start an app:
 
-This is a monorepo which contains all the packages related to Umami.
+| App | Command |
+| --- | --- |
+| [Desktop](apps/desktop/README.md) | `pnpm dev:desktop` |
+| Web | `pnpm dev:web` |
+| [Mobile](apps/mobile/README.md) | `pnpm start:mobile` |
 
-## Initial setup
-
-- Node.js version is 20.x, you can use [NVM](https://github.com/nvm-sh/nvm) to install it and select for this project.
-- pnpm should be used, you can find the installation guide [here](https://pnpm.io/installation).
-- `pnpm install` to install all the dependencies
-- `npm install turbo --global` to be able to use the [turborepo](https://turbo.build/repo/docs) tooling
-- `pnpm playwright install --with-deps chromium` to be able to run e2e tests
-
-## Dev workflow
-
-In most cases you'll use turborepo to build all the dependencies and run the app. All tasks are defined in the `turbo.json` file.
-Here's a [guide](https://turbo.build/repo/docs/crafting-your-repository/running-tasks) how to run tasks using turbo
-
-## Testing
-
-In order to run all tests in all projects it's enough to run `pnpm test` or `turbo test` in the root directory. But, inside the packages
-you should use `turbo test`. It will bundle all the dependencies and only then will run the tests whilst `pnpm test` will only attempt to run the tests.
-
-Coverage info will be provided in several formats, including HTML at `<package_name>/coverage/lcov-report`.
+Run one workspace's tests with `pnpm exec turbo test --filter=@umami/<workspace>`. Turbo builds that workspace's dependencies first.

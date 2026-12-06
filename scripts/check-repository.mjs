@@ -1,0 +1,224 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const read = file => readFileSync(resolve(root, file), "utf8");
+const json = file => JSON.parse(read(file));
+const git = (...args) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }).trimEnd();
+
+function checkFrameAncestors() {
+  const config = json("apps/embed-iframe-mainnet/vercel.json");
+  const permissions = json("apps/embed-iframe/src/mainnet-client-permissions.json");
+  const headers = config.headers
+    .filter(rule => rule.source === "/(.*)")
+    .flatMap(rule => rule.headers)
+    .filter(header => header.key.toLowerCase() === "content-security-policy");
+  assert.equal(headers.length, 1, "Expected one mainnet CSP covering every path");
+  const directives = headers[0].value.split(";").map(directive => directive.trim().split(/\s+/));
+  const [name, ...ancestors] = directives.find(([name]) => name === "frame-ancestors") ?? [];
+  assert.equal(name, "frame-ancestors", "Mainnet CSP is missing frame-ancestors");
+  for (const { origins } of Object.values(permissions)) {
+    for (const origin of origins) {
+      assert(ancestors.includes(origin), `Mainnet CSP frame-ancestors is missing ${origin}`);
+    }
+  }
+}
+
+async function checkDesktopWindow() {
+  const file = "apps/desktop/public/electron.js";
+  const require = createRequire(import.meta.url);
+  const noop = () => {};
+  const webRequest = { onHeadersReceived: noop, onBeforeRequest: noop };
+  const session = {
+    webRequest,
+    setDevicePermissionHandler: noop,
+    setPermissionCheckHandler: noop,
+    setPermissionRequestHandler: noop,
+  };
+  for (const isPackaged of [false, true]) {
+    const windows = [];
+    let startup;
+    const modules = {
+      electron: {
+        app: {
+          isPackaged,
+          getPath: () => "/unused",
+          isDefaultProtocolClient: () => true,
+          requestSingleInstanceLock: () => true,
+          whenReady: () => ({
+            then: ready => {
+              startup = Promise.resolve().then(ready);
+              return startup;
+            },
+          }),
+          on: noop,
+        },
+        BrowserWindow: class {
+          webContents = { session, setWindowOpenHandler: noop };
+          loadURL = noop;
+          on = noop;
+          once = noop;
+          constructor(options) {
+            windows.push(options);
+          }
+        },
+        ipcMain: { handle: noop, on: noop },
+        protocol: { handle: noop, registerSchemesAsPrivileged: noop },
+      },
+      "electron-updater": { autoUpdater: { checkForUpdatesAndNotify: noop, on: noop } },
+      "electron-log": { transports: { file: {} }, error: noop },
+      fs: { existsSync: () => false },
+      level: {},
+      path: require("node:path"),
+      process: require("node:process"),
+      url: require("node:url"),
+    };
+    runInNewContext(
+      read(file),
+      {
+        __dirname: resolve(root, "apps/desktop/public"),
+        require: name => {
+          assert(Object.hasOwn(modules, name), `Unexpected Electron dependency: ${name}`);
+          return modules[name];
+        },
+      },
+      { filename: file, timeout: 1000 }
+    );
+    assert(startup, "Expected desktop startup to wait for Electron");
+    await startup;
+    assert.equal(windows.length, 1, "Expected startup to create one window");
+    assert.equal(
+      windows[0].webPreferences?.devTools,
+      false,
+      `DevTools must default to false in the ${isPackaged ? "packaged" : "development"} window`
+    );
+  }
+}
+
+function checkToolVersions() {
+  const { engines, packageManager } = json("package.json");
+  const [, pnpm] = /^pnpm@(\d+\.\d+\.\d+)(?:\+\S+)?$/.exec(packageManager) ?? [];
+  assert(pnpm, "Expected packageManager to pin an exact pnpm version");
+  const version = /^>=\s*(\d+)(?:\.(\d+)\.(\d+))?(?:\s+<\s*(\d+)(?:\.0\.0)?)?$/;
+  const parse = (engine, name) => {
+    const [, major, minor = "0", patch = "0", upper] = version.exec(engine) ?? [];
+    assert(major, `Unsupported ${name} engine range: ${engine}`);
+    return [Number(major), Number(minor), Number(patch), upper && Number(upper)];
+  };
+  const supports = ([major, minor, patch, upper], [actualMajor, actualMinor = 0, actualPatch = 0]) =>
+    (!upper || actualMajor < upper) &&
+    (actualMajor > major ||
+      (actualMajor === major &&
+        (actualMinor > minor || (actualMinor === minor && actualPatch >= patch))));
+  const nodeRange = parse(engines.node, "Node");
+  assert(
+    supports(parse(engines.pnpm, "pnpm"), pnpm.split(".").map(Number)),
+    "packageManager does not satisfy engines.pnpm"
+  );
+  for (const dir of ["apps", "packages"]) {
+    for (const entry of readdirSync(resolve(root, dir), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = `${dir}/${entry.name}/package.json`;
+      let local;
+      try {
+        local = json(file).packageManager;
+      } catch (error) {
+        if (error.code === "ENOENT") continue;
+        throw error;
+      }
+      if (local) assert.equal(local, packageManager, `${file}: packageManager must match the root`);
+    }
+  }
+  const path = ".github/workflows";
+  let nodeSteps = 0;
+  let pnpmSteps = 0;
+  for (const file of readdirSync(resolve(root, path)).filter(file => /\.ya?ml$/.test(file))) {
+    const workflow = read(`${path}/${file}`);
+    const steps = workflow.split(/^\s*- (?:name|uses|run):/m).slice(1);
+    for (const step of steps) {
+      if (/actions\/setup-node@/.test(step)) {
+        nodeSteps++;
+        const node = step.match(/^\s*node-version:\s*["']?([\d.x]+)["']?\s*(?:#.*)?$/m)?.[1];
+        assert(
+          node && /^\d+(?:\.x|\.\d+\.\d+)?$/.test(node) &&
+            supports(nodeRange, node.replace(".x", "").split(".").map(Number)),
+          `${file}: setup-node must select a version supported by engines.node`
+        );
+      }
+      if (/pnpm\/action-setup@/.test(step)) {
+        pnpmSteps++;
+        const override = step.match(/^\s*version:[ \t]*([^\r\n#]*)/m)?.[1];
+        if (override !== undefined) {
+          assert.equal(
+            override.trim().replace(/^["']|["']$/g, ""),
+            pnpm,
+            `${file}: pnpm/action-setup must match the root packageManager pin`
+          );
+        }
+      }
+    }
+  }
+  assert(nodeSteps && pnpmSteps, "Expected workflows to set up Node and pnpm");
+}
+
+const comment = /(?:^\s*(?:\*|#|<!--)|\/\/|\/\*+)\s*(?:TODO|FIXME)\b/i;
+const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
+const commentLine = /^\s*(?:\/\/|\/\*|\*|#|<!--|\{\s*\/\*)/;
+const quoted = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
+const hasTodo = text => comment.test(text.replace(quoted, ""));
+
+function checkTodoReferences() {
+  const ref = process.env.TODO_BASE || "origin/main";
+  const base = git("merge-base", ref, "HEAD");
+  const baselineDiff = git(
+    "diff", "--diff-filter=AM", "--no-ext-diff", "--no-renames", "--unified=0", "--no-color",
+    base, "--", ":!pnpm-lock.yaml"
+  );
+  const problems = [];
+  let file;
+  let lines;
+  let line = 0;
+  for (const entry of baselineDiff.split("\n")) {
+    if (entry.startsWith("+++ b/")) {
+      file = entry.slice(6).trimEnd();
+      const source = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson)$/.test(file);
+      lines = source
+        ? read(file).split(/\r?\n/)
+        : undefined;
+    } else if (entry.startsWith("@@")) {
+      line = Number(entry.match(/ \+(\d+)/)?.[1]);
+    } else if (lines && entry.startsWith("+") && hasTodo(entry.slice(1))) {
+      const adjacent = [lines[line - 2], lines[line]].filter(
+        text => text && commentLine.test(text) && !hasTodo(text)
+      );
+      if (!task.test(entry.slice(1)) && !adjacent.some(text => task.test(text))) {
+        problems.push(`${file}:${line}`);
+      }
+      line++;
+    } else if (entry.startsWith("+")) {
+      line++;
+    }
+  }
+  assert.equal(problems.length, 0, `Link new TODO/FIXME comments to a task:\n${problems.join("\n")}`);
+}
+
+for (const [name, check] of [
+  ["Mainnet iframe origins", checkFrameAncestors],
+  ["Desktop DevTools default", checkDesktopWindow],
+  ["Node and pnpm versions", checkToolVersions],
+  ["New TODO/FIXME task references", checkTodoReferences],
+]) {
+  try {
+    await check();
+    console.log(`PASS ${name}`);
+  } catch (error) {
+    process.exitCode = 1;
+    console.error(`FAIL ${name}: ${error.message}`);
+  }
+}

@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: jwalton/gh-find-current-pr@v1
         id: findPr
@@ -24,3 +26,5 @@ jobs:
       - run: pnpm install
 
       - run: pnpm run ci
+        env:
+          TODO_BASE: ${{ github.ref_name == 'main' && github.event.before || 'origin/main' }}

@@ -1,0 +1,11 @@
+{
+  "kanvas": {
+    "origins": [
+      "https://kanvas-poa.vercel.app",
+      "https://kanvas-poa-git-poa-release-trili-tech.vercel.app"
+    ],
+    "login": true,
+    "operations": false,
+    "signPayload": false
+  }
+}
