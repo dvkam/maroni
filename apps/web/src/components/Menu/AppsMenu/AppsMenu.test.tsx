@@ -20,6 +20,7 @@ import { AppsMenu } from "./AppsMenu";
 import { act, renderInDrawer, screen, userEvent } from "../../../testUtils";
 
 describe("<AppsMenu />", () => {
+  const onWalletConnect = async (uri: string) => walletKit.pair({ uri });
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -36,7 +37,7 @@ describe("<AppsMenu />", () => {
 
     const mockAddPeer = jest.spyOn(WalletClient, "addPeer").mockResolvedValue(undefined);
 
-    await renderInDrawer(<AppsMenu />);
+    await renderInDrawer(<AppsMenu onWalletConnect={onWalletConnect} />);
 
     await act(() => user.click(screen.getByText("Connect")));
 
@@ -64,7 +65,7 @@ describe("<AppsMenu />", () => {
 
     const mockAddPeer = jest.spyOn(WalletClient, "addPeer").mockResolvedValue(undefined);
 
-    await renderInDrawer(<AppsMenu />);
+    await renderInDrawer(<AppsMenu onWalletConnect={onWalletConnect} />);
 
     await act(() => user.click(screen.getByText("Connect")));
 

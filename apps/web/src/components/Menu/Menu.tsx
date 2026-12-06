@@ -27,7 +27,7 @@ import { useHasVerifiedAccounts, useIsAccountVerified } from "../Onboarding/Veri
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
 
-export const Menu = () => {
+export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Promise<void> }) => {
   const { openWith: openModal } = useDynamicModalContext();
   const { openWith: openDrawer } = useDynamicDrawerContext();
   const { colorMode, toggleColorMode } = useColorMode();
@@ -66,7 +66,7 @@ export const Menu = () => {
   const apps = {
     label: "Apps",
     icon: <CodeSandboxIcon />,
-    onClick: () => openDrawer(<AppsMenu />),
+    onClick: () => openDrawer(<AppsMenu onWalletConnect={onWalletConnect} />),
     hasArrow: true,
   };
   const changePassword = {

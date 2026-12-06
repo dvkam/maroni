@@ -1,8 +1,9 @@
+import { DynamicDisclosureProvider } from "@umami/components";
 import { mockImplicitAccount } from "@umami/core";
-import { addTestAccount, makeStore } from "@umami/state";
+import { addTestAccount, createWalletKit, makeStore, walletKit } from "@umami/state";
 
 import { App } from "./App";
-import { render, screen } from "../../testUtils";
+import { render, screen, userEvent, waitFor } from "../../testUtils";
 
 jest.mock("@chakra-ui/react", () => ({
   ...jest.requireActual("@chakra-ui/react"),
@@ -25,6 +26,8 @@ jest.mock("@umami/state", () => {
       },
       on: jest.fn().mockReturnValue(mockedEmitter),
       off: jest.fn(),
+      getActiveSessions: jest.fn(),
+      pair: jest.fn(),
     },
     createWalletKit: jest.fn(),
   };
@@ -48,5 +51,43 @@ describe("<App />", () => {
 
     expect(screen.getByTestId("signed-in-layout")).toBeVisible();
     expect(screen.queryByTestId("welcome-view")).not.toBeInTheDocument();
+  });
+
+  it("initializes WalletConnect before pairing from the Apps drawer on a fresh start", async () => {
+    const user = userEvent.setup();
+    const store = makeStore();
+    addTestAccount(store, mockImplicitAccount(0));
+    const originalIndexedDb = globalThis.indexedDB;
+    const databases = jest.fn().mockResolvedValue([]);
+    Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: { databases } });
+    jest.spyOn(navigator.clipboard, "readText").mockResolvedValue("wc:test");
+    jest.mocked(walletKit.getActiveSessions).mockReturnValue({});
+
+    try {
+      render(
+        <DynamicDisclosureProvider>
+          <App />
+        </DynamicDisclosureProvider>,
+        { store }
+      );
+
+      await waitFor(() => expect(databases).toHaveBeenCalled());
+      expect(createWalletKit).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Open menu" }));
+      await user.click(screen.getByRole("button", { name: "Apps" }));
+      await user.click(screen.getByText("Connect", { selector: "button" }));
+
+      expect(createWalletKit).toHaveBeenCalledTimes(1);
+      expect(walletKit.on).toHaveBeenCalledWith("session_proposal", expect.any(Function));
+      expect(walletKit.pair).toHaveBeenCalledWith({ uri: "wc:test" });
+      expect(jest.mocked(walletKit.on).mock.invocationCallOrder[0]).toBeLessThan(
+        jest.mocked(walletKit.pair).mock.invocationCallOrder[0]
+      );
+    } finally {
+      Object.defineProperty(globalThis, "indexedDB", {
+        configurable: true,
+        value: originalIndexedDb,
+      });
+    }
   });
 });

@@ -231,7 +231,10 @@ export const useOnWalletConnect = () => {
   const ensureWalletKit = useContext(WalletConnectContext);
   return (uri: string) =>
     handleAsyncAction(async () => {
-      await ensureWalletKit?.();
+      if (!ensureWalletKit) {
+        throw new Error("WalletConnectProvider is required to pair");
+      }
+      await ensureWalletKit();
       await walletKit.pair({ uri });
     });
 };
