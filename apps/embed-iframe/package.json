@@ -6,6 +6,7 @@
     "build": "vite build",
     "dev": "vite dev",
     "preview": "vite preview",
+    "test": "node src/signing-session.test.mjs",
     "format:ci": "prettier --ignore-path ../../.gitignore --check .",
     "format": "prettier --ignore-path ../../.gitignore --write .",
     "lint:ci": "eslint src --ext .ts --max-warnings=0",
