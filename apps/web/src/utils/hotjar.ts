@@ -1,7 +1,23 @@
-import Hotjar from "@hotjar/browser";
-
+import { hasAnalyticsConsent } from "./analyticsConsent";
 import { HOTJAR_SITE_ID } from "../env";
 
-const hotjarVersion = 6;
+const loadHotjar = async () => {
+  const { default: Hotjar } = await import("@hotjar/browser");
+  Hotjar.init(HOTJAR_SITE_ID, 6);
+  return Hotjar;
+};
 
-Hotjar.init(HOTJAR_SITE_ID, hotjarVersion);
+let hotjar: Promise<Awaited<ReturnType<typeof loadHotjar>> | undefined> | undefined;
+
+export const startHotjar = () => {
+  if (hasAnalyticsConsent()) {
+    hotjar ??= loadHotjar().catch(() => undefined);
+    return hotjar;
+  }
+};
+
+export default {
+  stateChange: (path: string) => {
+    void startHotjar()?.then(Hotjar => Hotjar?.stateChange(path));
+  },
+};

@@ -6,13 +6,13 @@ import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";
 import { BrowserRouter } from "react-router-dom";
 
+import { AnalyticsConsent } from "./components/AnalyticsConsent";
 import { App } from "./components/App";
 import { ErrorPage } from "./components/ErrorPage";
 import { ReactQueryProvider } from "./providers/ReactQueryProvider";
 import { ReduxStore } from "./providers/ReduxStore";
 import { UmamiTheme } from "./providers/UmamiTheme";
 import { store } from "./utils/store";
-import "./utils/hotjar";
 
 import "./utils/sentry";
 import "./index.scss";
@@ -32,6 +32,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             <BrowserRouter>
               <DynamicDisclosureProvider>
                 <App />
+                <AnalyticsConsent />
               </DynamicDisclosureProvider>
             </BrowserRouter>
             {/* Uncomment to use react-query devtools */}
