@@ -1,4 +1,4 @@
-import { type ExtendedPeerInfo, NetworkType } from "@airgap/beacon-wallet";
+import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount } from "@umami/core";
 import {
   type UmamiStore,
@@ -11,6 +11,9 @@ import { formatPkh } from "@umami/tezos";
 
 import { BeaconPeers } from "./BeaconPeers";
 import { act, render, screen, userEvent, waitFor, within } from "../../mocks/testUtils";
+
+// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+const legacyGhostnet = NetworkType.GHOSTNET;
 
 const peersData: ExtendedPeerInfo[] = [
   {
@@ -129,14 +132,14 @@ describe("<BeaconPeers />", () => {
           beaconActions.addConnection({
             dAppId: peersData[2].senderId,
             accountPkh: mockMnemonicAccount(1).address.pkh,
-            networkType: NetworkType.OXFORDNET,
+            networkType: NetworkType.SHADOWNET,
           })
         );
 
         const peerRows = await getPeerRows();
 
         const network = within(peerRows[2]).getByTestId("dapp-connection-network");
-        expect(network).toHaveTextContent("Oxfordnet");
+        expect(network).toHaveTextContent("Shadownet");
       });
     });
 
@@ -183,7 +186,7 @@ describe("<BeaconPeers />", () => {
         {
           dAppId: peersData[1].senderId,
           accountPkh: mockMnemonicAccount(1).address.pkh,
-          networkType: NetworkType.GHOSTNET,
+          networkType: legacyGhostnet,
         },
         {
           dAppId: peersData[2].senderId,

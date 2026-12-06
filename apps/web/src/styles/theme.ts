@@ -45,6 +45,10 @@ const sizes = {
 };
 
 const theme = extendTheme({
+  fonts: {
+    body: "Inter, system-ui, sans-serif",
+    heading: "Inter, system-ui, sans-serif",
+  },
   components: {
     Accordion: {
       variants: {
