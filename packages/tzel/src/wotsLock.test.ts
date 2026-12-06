@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { TZEL_WOTS_MAX_KEYS, TZEL_WOTS_ROTATION_KEY_COUNT } from "./constants";
 import { TzelValidationError, TzelWotsExhaustedError, TzelWotsRestoreLockError } from "./errors";
-import { MemoryWotsWalStorage, WotsLeafLock } from "./wotsLock";
+import {
+  IndexedDbWotsWalStorage,
+  MemoryWotsWalStorage,
+  type PersistedWotsRecord,
+  WotsLeafLock,
+  type WotsWalStorage,
+} from "./wotsLock";
 
 describe("WotsLeafLock", () => {
   const addr = "tzel1testaddress0000000000000000000000000000";
@@ -79,5 +85,148 @@ describe("WotsLeafLock", () => {
     const lock = new WotsLeafLock(new MemoryWotsWalStorage());
     await expect(lock.reconcileWithRollupState(addr, -2)).rejects.toThrow(TzelValidationError);
     await expect(lock.reconcileWithRollupState(addr, 1.5)).rejects.toThrow(TzelValidationError);
+  });
+
+  it("allocates strictly distinct leaves across concurrent WotsLeafLock instances sharing storage", async () => {
+    const sharedStorage = new MemoryWotsWalStorage();
+    const tabA = new WotsLeafLock(sharedStorage);
+    const tabB = new WotsLeafLock(sharedStorage);
+
+    const [leaseA, leaseB] = await Promise.all([
+      tabA.prepareNextIndex(addr),
+      tabB.prepareNextIndex(addr),
+    ]);
+
+    expect(leaseA.index).not.toBe(leaseB.index);
+    expect([leaseA.index, leaseB.index].sort((a, b) => a - b)).toEqual([0, 1]);
+  });
+
+  it("supports custom WotsWalStorage without atomic update and uses Web Locks when available", async () => {
+    const backing = new Map<string, PersistedWotsRecord>();
+    const simpleStorage: WotsWalStorage = {
+      get: key => Promise.resolve(backing.get(key) ?? null),
+      set: (key, rec) => {
+        backing.set(key, rec);
+        return Promise.resolve();
+      },
+      delete: key => {
+        backing.delete(key);
+        return Promise.resolve();
+      },
+    };
+    const requestedLocks: string[] = [];
+    const originalLocks = (navigator as unknown as { locks?: unknown }).locks;
+    Object.defineProperty(navigator, "locks", {
+      configurable: true,
+      value: {
+        request: async <T>(name: string, cb: () => Promise<T>): Promise<T> => {
+          requestedLocks.push(name);
+          return cb();
+        },
+      },
+    });
+    try {
+      const lock = new WotsLeafLock(simpleStorage);
+      const lease = await lock.prepareNextIndex(addr);
+      expect(lease.index).toBe(0);
+      await lock.commitLease(lease);
+      const state = await lock.getState(addr);
+      expect(state.nextIndex).toBe(1);
+      expect(requestedLocks).toContain(`maroni-tzel-wots:${addr}`);
+    } finally {
+      Object.defineProperty(navigator, "locks", {
+        configurable: true,
+        value: originalLocks,
+      });
+    }
+  });
+
+  it("performs atomic single-transaction read-modify-write in IndexedDbWotsWalStorage", async () => {
+    const records = new Map<string, PersistedWotsRecord>();
+    const fakeDb = {
+      objectStoreNames: { contains: () => true },
+      createObjectStore: () => ({}),
+      transaction: () => {
+        const tx: {
+          oncomplete: (() => void) | null;
+          onerror: (() => void) | null;
+          onabort: (() => void) | null;
+          error: Error | null;
+          abort: () => void;
+          objectStore: () => unknown;
+        } = {
+          oncomplete: null,
+          onerror: null,
+          onabort: null,
+          error: null,
+          abort: () => {
+            queueMicrotask(() => tx.onabort?.());
+          },
+          objectStore: () => ({
+            get: (key: string) => {
+              const req: {
+                result: PersistedWotsRecord | undefined;
+                onsuccess: (() => void) | null;
+                onerror: (() => void) | null;
+              } = {
+                result: records.get(key),
+                onsuccess: null,
+                onerror: null,
+              };
+              queueMicrotask(() => req.onsuccess?.());
+              return req;
+            },
+            put: (value: PersistedWotsRecord) => {
+              records.set(value.address, value);
+              queueMicrotask(() => tx.oncomplete?.());
+            },
+            delete: (key: string) => {
+              records.delete(key);
+              queueMicrotask(() => tx.oncomplete?.());
+            },
+          }),
+        };
+        return tx;
+      },
+    };
+    const originalIdb = globalThis.indexedDB;
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          const req: {
+            result: typeof fakeDb;
+            onupgradeneeded: (() => void) | null;
+            onsuccess: (() => void) | null;
+            onerror: (() => void) | null;
+          } = {
+            result: fakeDb,
+            onupgradeneeded: null,
+            onsuccess: null,
+            onerror: null,
+          };
+          queueMicrotask(() => {
+            req.onupgradeneeded?.();
+            req.onsuccess?.();
+          });
+          return req;
+        },
+      },
+    });
+    try {
+      const storage = new IndexedDbWotsWalStorage();
+      const lock = new WotsLeafLock(storage);
+      const lease = await lock.prepareNextIndex(addr);
+      expect(lease.index).toBe(0);
+      const committed = await lock.commitLease(lease);
+      expect(committed.nextIndex).toBe(1);
+      await storage.delete(addr);
+      expect(await storage.get(addr)).toBeNull();
+    } finally {
+      Object.defineProperty(globalThis, "indexedDB", {
+        configurable: true,
+        value: originalIdb,
+      });
+    }
   });
 });

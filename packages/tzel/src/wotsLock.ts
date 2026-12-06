@@ -14,6 +14,17 @@ export interface WotsWalStorage {
   get(address: string): Promise<PersistedWotsRecord | null>;
   set(address: string, record: PersistedWotsRecord): Promise<void>;
   delete(address: string): Promise<void>;
+  /**
+   * Optional atomic read-modify-write executed inside a single storage transaction
+   * (e.g. a single IndexedDB `readwrite` transaction) to prevent cross-tab races.
+   */
+  update?<T>(
+    address: string,
+    updater: (existing: PersistedWotsRecord | null) => {
+      record: PersistedWotsRecord;
+      result: T;
+    }
+  ): Promise<T>;
 }
 
 export class MemoryWotsWalStorage implements WotsWalStorage {
@@ -32,6 +43,19 @@ export class MemoryWotsWalStorage implements WotsWalStorage {
   delete(address: string): Promise<void> {
     this.store.delete(address);
     return Promise.resolve();
+  }
+
+  update<T>(
+    address: string,
+    updater: (existing: PersistedWotsRecord | null) => {
+      record: PersistedWotsRecord;
+      result: T;
+    }
+  ): Promise<T> {
+    const existing = this.store.get(address);
+    const { record, result } = updater(existing ? { ...existing } : null);
+    this.store.set(address, { ...record, address });
+    return Promise.resolve(result);
   }
 }
 
@@ -95,6 +119,56 @@ export class IndexedDbWotsWalStorage implements WotsWalStorage {
       tx.onerror = () => rejectDel(tx.error ?? new Error("Failed to delete WOTS+ WAL record."));
     });
   }
+
+  async update<T>(
+    address: string,
+    updater: (existing: PersistedWotsRecord | null) => {
+      record: PersistedWotsRecord;
+      result: T;
+    }
+  ): Promise<T> {
+    const db = await this.openDb();
+    return new Promise<T>((resolveUpdate, rejectUpdate) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      const store = tx.objectStore(IDB_STORE);
+      const getReq = store.get(address);
+      let output: T;
+      let hasOutput = false;
+
+      getReq.onsuccess = () => {
+        try {
+          const existing = getReq.result as PersistedWotsRecord | undefined;
+          const { record, result } = updater(existing ? { ...existing } : null);
+          output = result;
+          hasOutput = true;
+          store.put({ ...record, address });
+        } catch (err) {
+          tx.abort();
+          rejectUpdate(err instanceof Error ? err : new Error(String(err)));
+        }
+      };
+
+      getReq.onerror = () => {
+        rejectUpdate(getReq.error ?? new Error("Failed to read WOTS+ WAL record."));
+      };
+
+      tx.oncomplete = () => {
+        if (hasOutput) {
+          resolveUpdate(output);
+        }
+      };
+
+      tx.onerror = () => {
+        rejectUpdate(tx.error ?? new Error("Failed to update WOTS+ WAL record."));
+      };
+
+      tx.onabort = () => {
+        if (!hasOutput) {
+          rejectUpdate(tx.error ?? new Error("WOTS+ WAL transaction aborted."));
+        }
+      };
+    });
+  }
 }
 
 export const createDefaultWotsWalStorage = (): WotsWalStorage =>
@@ -147,15 +221,47 @@ export class WotsLeafLock {
     this.now = now;
   }
 
+  private withCrossTabLock<T>(address: string, task: () => Promise<T>): Promise<T> {
+    const webLocks =
+      typeof navigator !== "undefined" && "locks" in navigator ? navigator.locks : undefined;
+    if (webLocks && typeof webLocks.request === "function") {
+      return webLocks.request(`maroni-tzel-wots:${address}`, () => task());
+    }
+    return task();
+  }
+
   private enqueue<T>(address: string, task: () => Promise<T>): Promise<T> {
     const previous = this.addressQueues.get(address) ?? Promise.resolve();
-    const run = previous.then(task, task);
+    const run = previous.then(
+      () => this.withCrossTabLock(address, task),
+      () => this.withCrossTabLock(address, task)
+    );
     const settled = run.then(
       () => undefined,
       () => undefined
     );
     this.addressQueues.set(address, settled);
     return run;
+  }
+
+  private async mutate<T>(
+    address: string,
+    updater: (record: PersistedWotsRecord) => {
+      record: PersistedWotsRecord;
+      result: T;
+    }
+  ): Promise<T> {
+    return this.enqueue(address, async () => {
+      if (this.storage.update) {
+        return this.storage.update(address, existing =>
+          updater(existing ?? defaultRecord(address, this.now()))
+        );
+      }
+      const record = await this.readNormalized(address);
+      const { record: updated, result } = updater(record);
+      await this.storage.set(address, updated);
+      return result;
+    });
   }
 
   private async readNormalized(address: string): Promise<PersistedWotsRecord> {
@@ -174,8 +280,7 @@ export class WotsLeafLock {
   }
 
   async prepareNextIndex(address: string): Promise<WotsLease> {
-    return this.enqueue(address, async () => {
-      const record = await this.readNormalized(address);
+    return this.mutate(address, record => {
       if (record.requiresRollupScan) {
         throw new TzelWotsRestoreLockError(address);
       }
@@ -198,14 +303,15 @@ export class WotsLeafLock {
         requiresRollupScan: false,
         lastUpdatedAt: issuedAt,
       };
-      await this.storage.set(address, updated);
-      return { address, index: recoveredNext, issuedAt };
+      return {
+        record: updated,
+        result: { address, index: recoveredNext, issuedAt },
+      };
     });
   }
 
   async commitLease(lease: WotsLease): Promise<TzelWotsState> {
-    return this.enqueue(lease.address, async () => {
-      const record = await this.readNormalized(lease.address);
+    return this.mutate(lease.address, record => {
       const nextIndex = Math.max(record.nextIndex, lease.index + 1);
       const updated: PersistedWotsRecord = {
         address: lease.address,
@@ -214,8 +320,7 @@ export class WotsLeafLock {
         requiresRollupScan: record.requiresRollupScan,
         lastUpdatedAt: this.now(),
       };
-      await this.storage.set(lease.address, updated);
-      return toPublicState(updated);
+      return { record: updated, result: toPublicState(updated) };
     });
   }
 
@@ -225,15 +330,13 @@ export class WotsLeafLock {
   }
 
   async markBackupRestored(address: string): Promise<TzelWotsState> {
-    return this.enqueue(address, async () => {
-      const record = await this.readNormalized(address);
+    return this.mutate(address, record => {
       const updated: PersistedWotsRecord = {
         ...record,
         requiresRollupScan: true,
         lastUpdatedAt: this.now(),
       };
-      await this.storage.set(address, updated);
-      return toPublicState(updated);
+      return { record: updated, result: toPublicState(updated) };
     });
   }
 
@@ -247,8 +350,7 @@ export class WotsLeafLock {
       );
     }
 
-    return this.enqueue(address, async () => {
-      const record = await this.readNormalized(address);
+    return this.mutate(address, record => {
       const pendingBurn = record.pendingWalIndex !== null ? record.pendingWalIndex + 1 : 0;
       const rollupNext = observedMaxSpentIndex + 1;
       const nextIndex = Math.min(
@@ -262,8 +364,7 @@ export class WotsLeafLock {
         requiresRollupScan: false,
         lastUpdatedAt: this.now(),
       };
-      await this.storage.set(address, updated);
-      return toPublicState(updated);
+      return { record: updated, result: toPublicState(updated) };
     });
   }
 }
