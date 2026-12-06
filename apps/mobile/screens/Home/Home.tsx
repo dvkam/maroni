@@ -29,7 +29,7 @@ export const Home = () => {
         <ActionButton icon=<Repeat /> title="Swap" />
         <ActionButton icon=<ArrowDown /> title="Receive" />
         <ActionButton
-          icon=<ArrowUpRight boxSizing="24px" />
+          icon=<ArrowUpRight size={24} />
           onPress={() => showModal(<FormPage sender={currentAccount} />)}
           title="Send"
         />
