@@ -2,16 +2,21 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { parseArgs } from "node:util";
 
 const GLOBAL_FILES = new Set([
+  ".editorconfig",
+  ".gitignore",
   "package.json",
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   "turbo.json",
   "oxlint.config.mts",
   "oxfmt.config.mts",
+  "vitest-env.d.ts",
   "vitest.config.mts",
   "scripts/check-repository.mjs",
   "scripts/ci-affected.mjs",
 ]);
+
+const GLOBAL_PREFIXES = [".github/workflows/", "tools/", "types/"];
 
 function gitChangedFiles(base) {
   const output = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], {
@@ -22,7 +27,9 @@ function gitChangedFiles(base) {
 }
 
 function isGlobalChange(files) {
-  return files.some(file => GLOBAL_FILES.has(file) || file.startsWith(".github/workflows/"));
+  return files.some(
+    file => GLOBAL_FILES.has(file) || GLOBAL_PREFIXES.some(prefix => file.startsWith(prefix))
+  );
 }
 
 function affectedPackages(base) {
