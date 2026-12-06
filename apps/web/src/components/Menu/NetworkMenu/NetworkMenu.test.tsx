@@ -11,14 +11,17 @@ import {
   within,
 } from "../../../testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
-  useAppDispatch: () => vi.fn(),
-  networksActions: {
-    ...(await vi.importActual<Record<string, unknown>>("@umami/state")).networksActions,
-    removeNetwork: vi.fn(),
-  },
-}));
+vi.mock("@umami/state", async () => {
+  const actual = await vi.importActual<typeof import("@umami/state")>("@umami/state");
+  return {
+    ...actual,
+    useAppDispatch: () => vi.fn(),
+    networksActions: {
+      ...actual.networksActions,
+      removeNetwork: vi.fn(),
+    },
+  };
+});
 
 describe("<NetworkMenu />", () => {
   const customNetwork = { ...GHOSTNET, name: "custom" };

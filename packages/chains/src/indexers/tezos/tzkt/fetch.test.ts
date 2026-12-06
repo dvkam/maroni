@@ -327,23 +327,23 @@ describe("tezos utils fetch", () => {
           it("doesn't define the offset if none is provided", async () => {
             await getCombinedOperations([mockImplicitAddress(0).pkh], network);
             expect(operationsGetTransactions).toHaveBeenCalledWith(
-              expect.objectContaining({ offset: undefined }),
+              expect.not.objectContaining({ offset: expect.anything() }),
               { baseUrl: network.tzktApiUrl }
             );
             expect(operationsGetDelegations).toHaveBeenCalledWith(
-              expect.objectContaining({ offset: undefined }),
+              expect.not.objectContaining({ offset: expect.anything() }),
               {
                 baseUrl: network.tzktApiUrl,
               }
             );
             expect(operationsGetOriginations).toHaveBeenCalledWith(
-              expect.objectContaining({ offset: undefined }),
+              expect.not.objectContaining({ offset: expect.anything() }),
               {
                 baseUrl: network.tzktApiUrl,
               }
             );
             expect(tokensGetTokenTransfers).toHaveBeenCalledWith(
-              expect.objectContaining({ offset: undefined }),
+              expect.not.objectContaining({ offset: expect.anything() }),
               {
                 baseUrl: network.tzktApiUrl,
               }
