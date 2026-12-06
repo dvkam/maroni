@@ -1,5 +1,6 @@
 import { useColorMode } from "@chakra-ui/react";
 import { renderHook } from "@testing-library/react";
+import { type Mock } from "vitest";
 
 import { dark, light } from "./colors";
 import { useColor } from "./useColor";

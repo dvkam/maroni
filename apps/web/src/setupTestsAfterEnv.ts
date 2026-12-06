@@ -2,6 +2,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { mockToast } from "@umami/state";
 import { mockLocalStorage, mockSessionStorage } from "@umami/test-utils";
+import { type Mock } from "vitest";
 
 (window as any).gtag = vi.fn();
 

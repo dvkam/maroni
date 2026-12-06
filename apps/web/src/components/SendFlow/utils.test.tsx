@@ -75,7 +75,7 @@ describe("SendFlow utils", () => {
     });
 
     it("returns 1 if decimals is negative", () => {
-      vi.spyOn(console, "warn").mockImplementation();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
       expect(getSmallestUnit(-1)).toEqual("1");
     });
   });

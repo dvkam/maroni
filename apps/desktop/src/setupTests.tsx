@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { mockToast } from "@umami/state";
 import { mockLocalStorage } from "@umami/test-utils";
 import MockDate from "mockdate";
+import { type Mock } from "vitest";
 
 import {
   MockModal,

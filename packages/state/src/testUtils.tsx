@@ -55,5 +55,5 @@ export const fakeIsAccountRevealed = (revealedKeyPairs: { pkh: RawPkh }[]) => (p
   Promise.resolve(revealedKeyPairs.map(keyPair => keyPair.pkh).includes(pkh));
 
 // TODO: clean it
-export const mockToast = typeof jest !== "undefined" ? vi.fn() : function () {};
-(mockToast as any).close = typeof jest !== "undefined" ? vi.fn() : function () {};
+export const mockToast = typeof vi !== "undefined" ? vi.fn() : function () {};
+(mockToast as any).close = typeof vi !== "undefined" ? vi.fn() : function () {};
