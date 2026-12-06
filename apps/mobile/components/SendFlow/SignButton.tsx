@@ -91,7 +91,7 @@ export const SignButton = ({
         description: `${error instanceof Error ? error.message : String(error)} Please connect your ledger, open Tezos app and try submitting transaction again`,
         status: "error",
       })
-    ).finally(() => toast.close("ledger-sign-toast"));
+    ).finally(() => toast.close?.("ledger-sign-toast"));
 
   switch (signer.type) {
     case "secret_key":
