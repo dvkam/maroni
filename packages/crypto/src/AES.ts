@@ -60,10 +60,10 @@ export const decrypt = async (
     const decrypted = await crypto.subtle.decrypt(
       {
         name: AES_MODE,
-        iv: hex2Bytes(iv),
+        iv: new Uint8Array(hex2Bytes(iv)),
       },
       derivedKey,
-      hex2Bytes(encrypted)
+      new Uint8Array(hex2Bytes(encrypted))
     );
     setAttemptsCount(0);
     localStorage.removeItem("failedDecryptTime");

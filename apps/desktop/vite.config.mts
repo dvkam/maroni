@@ -35,7 +35,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
           terminal: true,
           typescript: true,
         }),
-      sri({ algorithm: "sha384" }),
+      sri(),
     ].filter(Boolean),
     build: {
       outDir: "build",
