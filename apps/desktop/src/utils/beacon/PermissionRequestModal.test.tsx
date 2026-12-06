@@ -73,7 +73,7 @@ describe("<PermissionRequestModal />", () => {
     const goBack = vi.fn();
     const onClose = vi.fn();
 
-    vi.spyOn(WalletClient, "respond");
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     render(<TestPermissionDisclosure goBack={goBack} onClose={onClose} />, { store });
 
@@ -101,6 +101,7 @@ describe("<PermissionRequestModal />", () => {
 
   it("saves new connection to beaconSlice", async () => {
     const user = userEvent.setup();
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     render(<TestComponent request={request} />, { store });
 

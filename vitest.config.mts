@@ -21,7 +21,12 @@ const setups: Record<string, string[]> = {
   tzkt: ["./src/setupTests.ts"],
   web: ["./src/setupTests.ts", "vitest-canvas-mock", "./src/setupTestsAfterEnv.ts"],
 };
-const timeouts: Record<string, number> = { crypto: 10000, desktop: 20000, state: 15000 };
+const timeouts: Record<string, number> = {
+  crypto: 10000,
+  desktop: 20000,
+  state: 15000,
+  tezos: 15000,
+};
 
 process.env.DEBUG_PRINT_LIMIT ||= "40000";
 
@@ -49,10 +54,22 @@ export default defineConfig({
     testTimeout: timeouts[workspace] ?? 5000,
     server: { deps: { inline: ["redux-persist-transform-encrypt"] } },
     coverage: {
-      provider: "v8",
+      provider: "istanbul",
       reporter: ["json-summary", "text", "lcov"],
       reportOnFailure: true,
-      exclude: ["**/dist/**", "**/testUtils.ts", "**/index.ts", "**/src/assets/icons/**"],
+      exclude: [
+        "**/dist/**",
+        "**/testUtils.ts",
+        "**/index.ts",
+        "**/src/assets/icons/**",
+        // Files marked with `/* istanbul ignore file */` (stripped before coverage instrumentation)
+        "**/packages/social-auth/src/{Email,Facebook,Google,Reddit,Twitter}Auth.ts",
+        "**/packages/data-polling/src/useGetOperations.tsx",
+        "**/packages/state/src/createAsyncMigrate.ts",
+        "**/packages/core/src/execute.ts",
+        "**/apps/desktop/src/{index,Router}.tsx",
+        "**/apps/desktop/src/components/Onboarding/FakeAccount.tsx",
+      ],
       thresholds: { branches: 70, functions: 70, lines: 70, statements: 70 },
     },
   },

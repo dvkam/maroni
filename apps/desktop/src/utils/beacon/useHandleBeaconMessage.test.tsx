@@ -24,7 +24,7 @@ vi.mock("@umami/core", async () => ({
   estimate: vi.fn(),
 }));
 
-vi.spyOn(WalletClient, "respond");
+vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
 const SENDER_ID = "mockSenderId";
 
