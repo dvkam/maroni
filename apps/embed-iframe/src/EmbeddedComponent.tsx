@@ -3,8 +3,8 @@ import {
   type Network,
   type RequestMessage,
   type RequestType,
+  type UmamiIframeConfig,
   toMatchingResponseType,
-  UmamiIframeConfig,
 } from "@trilitech-umami/umami-embed";
 import { useEffect } from "react";
 
@@ -53,6 +53,7 @@ export function EmbeddedComponent() {
         (window as any).detachEvent("onmessage", handleRequest);
       }
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleRequest = (event: any) => {
@@ -88,7 +89,7 @@ export function EmbeddedComponent() {
           break;
         case "operation_request":
           if (validateUserSession(data.type)) {
-            openOperationModal(data.operations);
+            void openOperationModal(data.operations);
           }
           break;
         case "sign_request":

@@ -85,7 +85,7 @@ export const RestoreLedger = ({
 
   return (
     <ModalContentWrapper
-      icon={<USBIcon />}
+      icon=<USBIcon />
       subtitle="Complete the steps to connect."
       title="Connect Ledger"
     >

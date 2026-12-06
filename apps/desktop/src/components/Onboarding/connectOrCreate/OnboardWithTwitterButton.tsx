@@ -11,7 +11,7 @@ export const OnboardWithTwitterButton = ({ onAuth }: { onAuth: () => void }) => 
       color="black"
       aria-label="Twitter SSO"
       data-testid="login-button-twitter"
-      icon={<TwitterIcon fill="currentColor" />}
+      icon=<TwitterIcon fill="currentColor" />
       isLoading={isLoading}
       onClick={onboard}
       variant="socialLogin"

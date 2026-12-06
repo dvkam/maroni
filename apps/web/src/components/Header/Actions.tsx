@@ -11,16 +11,14 @@ export const Actions = () => {
     <Flex alignItems="center" gap="24px">
       <IconButton
         aria-label="Open menu"
-        icon={
-          <Icon
-            as={MenuIcon}
-            width={{
-              base: "18px",
-              md: "24px",
-            }}
-            height="auto"
-          />
-        }
+        icon=<Icon
+          as={MenuIcon}
+          width={{
+            base: "18px",
+            md: "24px",
+          }}
+          height="auto"
+        />
         isRound
         onClick={() => openWith(<Menu />)}
         size={{

@@ -21,7 +21,7 @@ export default function RootLayout() {
 
   return (
     <Provider store={store}>
-      <PersistGate loading={<PersistorLoader />} persistor={persistor}>
+      <PersistGate loading=<PersistorLoader /> persistor={persistor}>
         <ToastProvider toast={{} as Toast}>
           <ReactQueryProvider>
             <TamaguiProvider config={tamaguiConfig} defaultTheme={colorScheme!}>

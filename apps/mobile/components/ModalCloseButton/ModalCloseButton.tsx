@@ -6,7 +6,7 @@ import { useModal } from "../../providers/ModalProvider";
 export const ModalCloseButton = () => {
   const { hideModal } = useModal();
 
-  return <CloseButton icon={<X />} onPress={hideModal} />;
+  return <CloseButton icon=<X /> onPress={hideModal} />;
 };
 
 const CloseButton = styled(Button, {

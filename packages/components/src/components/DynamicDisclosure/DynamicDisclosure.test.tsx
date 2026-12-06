@@ -29,7 +29,7 @@ describe("DynamicDisclosure", () => {
     it("closes the modal", async () => {
       const view = renderHook(() => useDynamicModal());
       await act(() => view.result.current.openWith(<div>test data</div>));
-      act(() => view.result.current.onClose());
+      await act(() => view.result.current.onClose());
       expect(view.result.current.isOpen).toBe(false);
       render(view.result.current.content);
       expect(screen.queryByText("test data")).not.toBeInTheDocument();
@@ -39,15 +39,7 @@ describe("DynamicDisclosure", () => {
       const onClose = jest.fn();
       const view = renderHook(() => useDynamicModal());
       await act(() => view.result.current.openWith(<div>test data</div>, { onClose }));
-      act(() => view.result.current.onClose());
-      expect(onClose).toHaveBeenCalled();
-    });
-
-    it("calls the onClose callback when the modal is closed", async () => {
-      const onClose = jest.fn();
-      const view = renderHook(() => useDynamicModal());
-      await act(() => view.result.current.openWith(<div>test data</div>, { onClose }));
-      act(() => view.result.current.onClose());
+      await act(() => view.result.current.onClose());
       expect(onClose).toHaveBeenCalled();
     });
   });
@@ -79,7 +71,7 @@ describe("DynamicDisclosure", () => {
     it("closes the modal", async () => {
       const view = renderHook(() => useDynamicDrawer());
       await act(() => view.result.current.openWith(<div>test data</div>));
-      act(() => view.result.current.onClose());
+      await act(() => view.result.current.onClose());
       expect(view.result.current.isOpen).toBe(false);
       render(view.result.current.content);
       expect(screen.queryByText("test data")).not.toBeInTheDocument();
@@ -95,12 +87,12 @@ describe("DynamicDisclosure", () => {
   });
 
   describe("goBack functionality", () => {
-    it("should go back one step when goBack is called without parameters", () => {
+    it("should go back one step when goBack is called without parameters", async () => {
       const { result } = renderHook(() => useDynamicModalContext());
 
-      act(() => {
-        result.current.openWith(<div>First</div>);
-        result.current.openWith(<div>Second</div>);
+      await act(async () => {
+        await result.current.openWith(<div>First</div>);
+        await result.current.openWith(<div>Second</div>);
       });
 
       expect(result.current.isOpen).toBe(true);
@@ -114,19 +106,19 @@ describe("DynamicDisclosure", () => {
       expect(result.current.hasPrevious).toBe(false);
     });
 
-    it("should update hasPrevious correctly", () => {
+    it("should update hasPrevious correctly", async () => {
       const { result } = renderHook(() => useDynamicModalContext());
 
       expect(result.current.hasPrevious).toBe(false);
 
-      act(() => {
-        result.current.openWith(<div>First</div>);
+      await act(async () => {
+        await result.current.openWith(<div>First</div>);
       });
 
       expect(result.current.hasPrevious).toBe(false);
 
-      act(() => {
-        result.current.openWith(<div>Second</div>);
+      await act(async () => {
+        await result.current.openWith(<div>Second</div>);
       });
 
       expect(result.current.hasPrevious).toBe(true);
@@ -142,16 +134,16 @@ describe("DynamicDisclosure", () => {
       it("goToIndex should go back to specific index when is called with a valid index", async () => {
         const { result } = renderHook(() => useDynamicModalContext());
 
-        act(() => {
-          result.current.openWith(<div>First</div>);
+        await act(async () => {
+          await result.current.openWith(<div>First</div>);
         });
 
-        act(() => {
-          result.current.openWith(<div>Second</div>);
+        await act(async () => {
+          await result.current.openWith(<div>Second</div>);
         });
 
-        act(() => {
-          result.current.openWith(<div>Third</div>);
+        await act(async () => {
+          await result.current.openWith(<div>Third</div>);
         });
 
         expect(result.current.hasPrevious).toBe(true);
@@ -167,10 +159,10 @@ describe("DynamicDisclosure", () => {
       it("goToIndex should go back one step when is called with out-of-bounds index", async () => {
         const { result } = renderHook(() => useDynamicModalContext());
 
-        act(() => {
-          result.current.openWith(<div>First</div>);
-          result.current.openWith(<div>Second</div>);
-          result.current.openWith(<div>Third</div>);
+        await act(async () => {
+          await result.current.openWith(<div>First</div>);
+          await result.current.openWith(<div>Second</div>);
+          await result.current.openWith(<div>Third</div>);
         });
 
         expect(result.current.isOpen).toBe(true);

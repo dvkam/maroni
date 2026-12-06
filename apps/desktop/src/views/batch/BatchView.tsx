@@ -51,7 +51,7 @@ const RightHeader = ({
         borderRadius="4px"
         aria-label="remove-batch"
         data-testid="remove-batch"
-        icon={<TrashIcon stroke={colors.gray[300]} />}
+        icon=<TrashIcon stroke={colors.gray[300]} />
         onClick={() => openWith(<ClearBatchConfirmationModal sender={sender} />, { size: "sm" })}
         variant="circle"
       />
@@ -215,7 +215,7 @@ export const BatchView = ({ operations: accountOperations }: { operations: Accou
                       marginLeft="12px"
                       borderRadius="full"
                       aria-label="Remove"
-                      icon={<TrashIcon stroke={colors.gray[300]} />}
+                      icon=<TrashIcon stroke={colors.gray[300]} />
                       onClick={() => removeItem(sender, index)}
                       size="xs"
                       variant="circle"

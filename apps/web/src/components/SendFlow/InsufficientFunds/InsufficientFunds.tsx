@@ -43,7 +43,7 @@ export const InsufficientFunds = () => {
           width="full"
           href={buyTezUrl}
           isExternal
-          leftIcon={<ExternalLinkIcon />}
+          leftIcon=<ExternalLinkIcon />
           onClick={onClose}
           variant="primary"
         >

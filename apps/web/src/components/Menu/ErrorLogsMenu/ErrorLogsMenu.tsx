@@ -48,7 +48,7 @@ export const ErrorLogsMenu = () => {
             alignItems="flex-start"
             gap="24px"
             marginTop="24px"
-            divider={<Divider />}
+            divider=<Divider />
             spacing="0"
           >
             {errors.map((errorLog, index) => (

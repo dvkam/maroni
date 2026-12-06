@@ -39,7 +39,7 @@ export const Header = ({
             <Image
               borderRadius="4px"
               objectFit="cover"
-              fallback={<CodeSandboxIcon width="36px" height="36px" />}
+              fallback=<CodeSandboxIcon width="36px" height="36px" />
               src={headerProps.appIcon}
             />
           </AspectRatio>

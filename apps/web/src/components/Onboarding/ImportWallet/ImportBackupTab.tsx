@@ -132,7 +132,7 @@ export const ImportBackupTab = () => {
                   border="none"
                   borderRadius="0"
                   onClick={() => form.setValue("file", undefined)}
-                  rightIcon={<Icon as={CloseIcon} color={color("400")} />}
+                  rightIcon=<Icon as={CloseIcon} color={color("400")} />
                 >
                   {fileData[0].name}
                 </Button>
@@ -148,7 +148,7 @@ export const ImportBackupTab = () => {
                 onClick={() => {
                   document.getElementById("backup-file-input")?.click();
                 }}
-                rightIcon={<Icon as={FileUploadIcon} color={color("400")} />}
+                rightIcon=<Icon as={FileUploadIcon} color={color("400")} />
                 variant="ghost"
               >
                 Choose file

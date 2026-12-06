@@ -84,16 +84,14 @@ export const MultisigSignerTile = ({
       padding="15px"
       borderRadius="8px"
       backgroundColor={colors.gray[700]}
-      icon={<AddressTileIcon addressKind={addressKind} size="lg" />}
-      leftElement={<LabelAndAddress label={addressKind.label} pkh={addressKind.pkh} />}
-      rightElement={
-        <MultisigActionButton
-          approveOrExecute={approveOrExecute}
-          data-testid="multisig-signer-button"
-          isLoading={isLoading}
-          signerState={signerState}
-        />
-      }
+      icon=<AddressTileIcon addressKind={addressKind} size="lg" />
+      leftElement=<LabelAndAddress label={addressKind.label} pkh={addressKind.pkh} />
+      rightElement=<MultisigActionButton
+        approveOrExecute={approveOrExecute}
+        data-testid="multisig-signer-button"
+        isLoading={isLoading}
+        signerState={signerState}
+      />
     />
   );
 };

@@ -5,8 +5,8 @@ updates:
     open-pull-requests-limit: 20
     schedule:
       interval: "monthly"
-      day: "saturday"   # Runs the update on the first Saturday of the month
-      time: "08:00"     # at 08:00 UTC
+      day: "saturday" # Runs the update on the first Saturday of the month
+      time: "08:00" # at 08:00 UTC
     groups:
       taquito:
         patterns:
@@ -14,9 +14,10 @@ updates:
       storybook:
         patterns:
           - "@storybook/*"
-      eslint:
+      oxc:
         patterns:
-          - "eslint-*"
+          - "oxfmt"
+          - "oxlint*"
       tanstack:
         patterns:
           - "@tanstack/*"

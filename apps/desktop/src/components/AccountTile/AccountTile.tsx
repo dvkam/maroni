@@ -145,8 +145,8 @@ export const AccountTile = ({ account }: { account: Account }) => {
         padding={0}
         border="none"
         data-testid={`account-tile-${pkh}` + (isSelected ? "-selected" : "")}
-        icon={<AccountTileIcon account={account} size="lg" />}
-        leftElement={<LabelAndAddress label={addressKind.label} pkh={pkh} />}
+        icon=<AccountTileIcon account={account} size="lg" />
+        leftElement=<LabelAndAddress label={addressKind.label} pkh={pkh} />
         rightElement={
           <Flex flexDirection="column">
             {balance && (

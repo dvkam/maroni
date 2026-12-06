@@ -81,9 +81,11 @@ export const RecordSeedphraseModal = ({ seedPhrase }: CopySeedphraseModalProps) 
             width="full"
             fontSize="14px"
             fontWeight="400"
-            leftIcon={
-              <Icon as={isVisible ? EyeOffIcon : EyeIcon} boxSize="18px" color={color("400")} />
-            }
+            leftIcon=<Icon
+              as={isVisible ? EyeOffIcon : EyeIcon}
+              boxSize="18px"
+              color={color("400")}
+            />
             onClick={toggleMnemonic}
             variant="ghost"
           >

@@ -23,19 +23,21 @@ export const DelegationTile = ({
       destination="outgoing"
       fee={fee}
       from={operation.sender}
-      icon={
-        <Icon as={DelegateIcon} width="22px" height="22px" marginRight="8px" color={color("400")} />
-      }
+      icon=<Icon
+        as={DelegateIcon}
+        width="22px"
+        height="22px"
+        marginRight="8px"
+        color={color("400")}
+      />
       operationType={operationType}
       status={status}
       timestamp={operation.timestamp}
-      title={
-        <DelegationTileTitle
-          counter={operation.counter}
-          hash={operation.hash}
-          operationType={operationType}
-        />
-      }
+      title=<DelegationTileTitle
+        counter={operation.counter}
+        hash={operation.hash}
+        operationType={operationType}
+      />
       to={operation.newDelegate}
       {...props}
     />

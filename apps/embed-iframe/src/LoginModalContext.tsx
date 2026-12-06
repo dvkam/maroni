@@ -1,5 +1,5 @@
 import { useDisclosure } from "@chakra-ui/react";
-import { createContext, PropsWithChildren, useContext, useState } from "react";
+import { type PropsWithChildren, createContext, useContext, useState } from "react";
 
 interface LoginModalContextState {
   isOpen: boolean;

@@ -1,9 +1,8 @@
 {
   "name": "@umami/core",
-  "packageManager": "pnpm@9.9.0",
   "type": "module",
-  "module": "./dist/index.js",
   "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
@@ -13,27 +12,6 @@
       "types": "./dist/index.d.ts"
     }
   },
-  "devDependencies": {
-    "@airgap/beacon-wallet": "^4.4.0",
-    "@babel/core": "^7.26.0",
-    "@types/babel__core": "^7.20.5",
-    "@types/eslint": "^8",
-    "@types/jest": "^29.5.14",
-    "@types/lodash": "^4",
-    "@umami/eslint-config": "workspace:^",
-    "@umami/jest-config": "workspace:^",
-    "@umami/test-utils": "workspace:^",
-    "@umami/typescript-config": "workspace:^",
-    "babel-jest": "^29.7.0",
-    "depcheck": "^1.4.7",
-    "eslint": "^8.57.0",
-    "jest": "^29.7.0",
-    "madge": "^8.0.0",
-    "prettier": "^3.4.2",
-    "rimraf": "^6.0.1",
-    "tsup": "^8.3.5",
-    "typescript": "^5.7.2"
-  },
   "scripts": {
     "build": "tsup-node --dts",
     "build:quick": "tsup-node",
@@ -42,22 +20,12 @@
     "check-types:watch": "pnpm check-types --watch",
     "check-types": "tsc",
     "dev": "tsup-node --watch",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint src --ext .ts --max-warnings=0",
-    "lint": "eslint src --ext .ts --fix",
+    "format:ci": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../.oxlintrc.json --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../.oxlintrc.json --type-aware --fix src",
     "test:watch": "jest --watch",
     "test": "jest"
-  },
-  "tsup": {
-    "entry": [
-      "src/index.ts"
-    ],
-    "clean": true,
-    "format": [
-      "cjs",
-      "esm"
-    ]
   },
   "dependencies": {
     "@airgap/beacon-wallet": "^4.4.0",
@@ -74,5 +42,33 @@
     "@umami/utils": "workspace:^",
     "bignumber.js": "^9.1.2",
     "lodash": "^4.17.21"
+  },
+  "devDependencies": {
+    "@airgap/beacon-wallet": "^4.4.0",
+    "@babel/core": "^7.26.0",
+    "@types/babel__core": "^7.20.5",
+    "@types/jest": "^29.5.14",
+    "@types/lodash": "^4",
+    "@umami/jest-config": "workspace:^",
+    "@umami/test-utils": "workspace:^",
+    "@umami/typescript-config": "workspace:^",
+    "babel-jest": "^29.7.0",
+    "depcheck": "^1.4.7",
+    "jest": "^29.7.0",
+    "madge": "^8.0.0",
+    "rimraf": "^6.0.1",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  },
+  "packageManager": "pnpm@9.9.0",
+  "tsup": {
+    "entry": [
+      "src/index.ts"
+    ],
+    "clean": true,
+    "format": [
+      "cjs",
+      "esm"
+    ]
   }
 }

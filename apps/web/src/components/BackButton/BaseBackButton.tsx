@@ -16,7 +16,7 @@ export const BaseBackButton = (props: Omit<IconButtonProps, "aria-label">) => (
     }}
     padding="0"
     aria-label="Go back"
-    icon={<ArrowLeftCircleIcon width="24px" height="24px" />}
+    icon=<ArrowLeftCircleIcon width="24px" height="24px" />
     size="sm"
     variant="iconButton"
     {...props}

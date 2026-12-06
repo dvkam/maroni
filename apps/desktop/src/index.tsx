@@ -30,8 +30,8 @@ root.render(
   <StrictMode>
     <UmamiTheme>
       <Provider store={store}>
-        <PersistGate loading={<Loader />} persistor={persistor}>
-          <ErrorBoundary fallback={<ErrorPage />} onError={logError}>
+        <PersistGate loading=<Loader /> persistor={persistor}>
+          <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
             <ReactQueryProvider>
               <Router />
               {/* Uncomment to use react-query devtools */}

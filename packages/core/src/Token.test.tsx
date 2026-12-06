@@ -17,7 +17,7 @@ import {
   tokenNameSafe,
   tokenSymbolSafe,
 } from "./Token";
-import { hedgehoge, tzBtsc, uUSD, fa1Token, fa2Token, nft } from "@umami/test-utils";
+import { fa1Token, fa2Token, hedgehoge, nft, tzBtsc, uUSD } from "@umami/test-utils";
 import { GHOSTNET, MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { mockNFTBalance } from ".";
 

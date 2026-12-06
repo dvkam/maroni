@@ -25,11 +25,11 @@ export const Home = () => {
     <YStack alignItems="center" flex={1} paddingTop={20} backgroundColor="white">
       <BalanceDisplay address={address} />
       <XStack justifyContent="space-around" width="100%" marginVertical={20}>
-        <ActionButton icon={<Wallet />} title="Buy" />
-        <ActionButton icon={<Repeat />} title="Swap" />
-        <ActionButton icon={<ArrowDown />} title="Receive" />
+        <ActionButton icon=<Wallet /> title="Buy" />
+        <ActionButton icon=<Repeat /> title="Swap" />
+        <ActionButton icon=<ArrowDown /> title="Receive" />
         <ActionButton
-          icon={<ArrowUpRight boxSizing="24px" />}
+          icon=<ArrowUpRight boxSizing="24px" />
           onPress={() => showModal(<FormPage sender={currentAccount} />)}
           title="Send"
         />

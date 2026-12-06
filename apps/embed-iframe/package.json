@@ -1,15 +1,14 @@
 {
   "name": "@umami/embed-iframe",
   "type": "module",
-  "packageManager": "pnpm@9.9.0",
   "scripts": {
     "build": "vite build",
     "dev": "vite dev",
     "preview": "vite preview",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint src --ext .ts --max-warnings=0",
-    "lint": "eslint src --ext .ts --fix"
+    "format:ci": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../.oxlintrc.json --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../.oxlintrc.json --type-aware --fix src"
   },
   "dependencies": {
     "@airgap/beacon-types": "^4.4.0",
@@ -45,14 +44,11 @@
     "react-router-dom": "^6.26.1"
   },
   "devDependencies": {
-    "@umami/eslint-config": "workspace:^",
     "@umami/typescript-config": "workspace:^",
     "@umami/utils": "workspace:^",
     "@vitejs/plugin-react": "^4.3.4",
     "depcheck": "^1.4.7",
-    "eslint": "^8.57.0",
     "madge": "^8.0.0",
-    "prettier": "^3.4.2",
     "rimraf": "^6.0.1",
     "sass": "^1.83.0",
     "typescript": "5.7.2",
@@ -60,5 +56,6 @@
     "vite-plugin-node-polyfills": "^0.17.0",
     "vite-plugin-sri": "^0.0.2",
     "vite-plugin-svgr": "^4.3.0"
-  }
+  },
+  "packageManager": "pnpm@9.9.0"
 }
