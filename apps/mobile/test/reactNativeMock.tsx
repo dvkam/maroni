@@ -26,6 +26,7 @@ export const Text = makeHost("Text");
 export const TextInput = makeHost("TextInput");
 export const Image = makeHost("Image");
 export const ScrollView = makeHost("ScrollView");
+export const KeyboardAvoidingView = makeHost("KeyboardAvoidingView");
 export const Pressable = makeHost("View");
 export const TouchableOpacity = makeHost("View");
 export const TouchableHighlight = makeHost("View");
@@ -96,6 +97,7 @@ export default {
   TextInput,
   Image,
   ScrollView,
+  KeyboardAvoidingView,
   Pressable,
   TouchableOpacity,
   TouchableHighlight,

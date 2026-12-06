@@ -7,7 +7,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { Modal, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 
 import { colors, radii } from "../theme";
 
@@ -84,12 +93,21 @@ export const ModalProvider: React.FC<ModalProviderProps> = ({ children }) => {
         transparent
         visible={isVisible}
       >
-        <View style={styles.backdropContainer}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={styles.backdropContainer}
+        >
           <Pressable onPress={hideModal} style={styles.overlay} testID="modal-overlay" />
           <View style={[styles.sheet, sheetDynamicStyle]} testID="modal-sheet">
-            <View testID="modal-content">{modalContent}</View>
+            <ScrollView
+              bounces={false}
+              keyboardDismissMode="on-drag"
+              keyboardShouldPersistTaps="handled"
+            >
+              <View testID="modal-content">{modalContent}</View>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ModalContext>
   );
