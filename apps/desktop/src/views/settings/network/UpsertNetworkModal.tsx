@@ -8,7 +8,7 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { getNetworkValidationScheme, useDynamicModalContext } from "@umami/components";
 import { networksActions, useAvailableNetworks } from "@umami/state";

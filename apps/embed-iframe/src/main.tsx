@@ -1,4 +1,5 @@
-import { ChakraProvider, ColorModeScript } from "@chakra-ui/react";
+import "@umami/components/styles.css";
+import { ColorModeScript, UmamiUiProvider } from "@umami/components/ui";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
@@ -15,18 +16,18 @@ import { SignPayloadModalProvider } from "./SignPayloadModalContext";
 const rootElement = document.getElementById("root");
 ReactDOM.createRoot(rootElement!).render(
   <StrictMode>
-    <ChakraProvider theme={theme}>
+    <UmamiUiProvider appTheme="embed" initialColorMode={theme.config.initialColorMode}>
       <EmbedAppProvider>
         <LoginModalProvider>
           <OperationModalProvider>
             <SignPayloadModalProvider>
-              <ColorModeScript initialColorMode={theme["config"].initialColorMode} />
+              <ColorModeScript initialColorMode={theme.config.initialColorMode} />
               <EmbeddedComponent />
               <Analytics />
             </SignPayloadModalProvider>
           </OperationModalProvider>
         </LoginModalProvider>
       </EmbedAppProvider>
-    </ChakraProvider>
+    </UmamiUiProvider>
   </StrictMode>
 );

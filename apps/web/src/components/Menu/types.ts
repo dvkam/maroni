@@ -1,4 +1,4 @@
-import { type ButtonProps } from "@chakra-ui/react";
+import { type ButtonProps } from "@umami/components/ui";
 import { type ReactElement } from "react";
 
 export type TMenuItem = {

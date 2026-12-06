@@ -1,4 +1,4 @@
-import { Box, Center, Divider, Flex, Image, Spinner } from "@chakra-ui/react";
+import { Box, Center, Divider, Flex, Image, Spinner } from "@umami/components/ui";
 import { type Account } from "@umami/core";
 import { useGetOperations } from "@umami/data-polling";
 import { useBuyTezUrl, useCurrentAccount } from "@umami/state";

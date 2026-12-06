@@ -1,4 +1,4 @@
-import { Box, type BoxProps } from "@chakra-ui/react";
+import { Box, type BoxProps } from "@umami/components/ui";
 import { type PropsWithChildren } from "react";
 
 export const TokenIconWrapper = ({ children, ...props }: PropsWithChildren<BoxProps>) => (

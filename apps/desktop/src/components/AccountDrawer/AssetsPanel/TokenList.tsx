@@ -1,4 +1,4 @@
-import { Box, Flex, Heading } from "@chakra-ui/react";
+import { Box, Flex, Heading } from "@umami/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,

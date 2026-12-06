@@ -1,4 +1,4 @@
-import { AspectRatio, Flex, Heading, Image, Link, Tooltip } from "@chakra-ui/react";
+import { AspectRatio, Flex, Heading, Image, Link, Tooltip } from "@umami/components/ui";
 import { type Operation, thumbnailUri, tokenNameSafe, tokenUri } from "@umami/core";
 import { useGetToken, useSelectedNetwork } from "@umami/state";
 import { getIPFSurl, prettyTezAmount } from "@umami/tezos";

@@ -1,5 +1,4 @@
-import { ChevronDownIcon } from "@chakra-ui/icons";
-import { Box, Button, Center, Menu, MenuButton, Wrap } from "@chakra-ui/react";
+import { Box, Button, Center, ChevronDownIcon, Menu, MenuButton, Wrap } from "@umami/components/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type Account } from "@umami/core";
 import { useAllAccounts } from "@umami/state";

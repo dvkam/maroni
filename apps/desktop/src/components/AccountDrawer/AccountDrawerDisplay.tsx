@@ -1,4 +1,4 @@
-import { Box, Center, Flex, Heading, IconButton, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, Heading, IconButton, Text } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import {
   type Account,

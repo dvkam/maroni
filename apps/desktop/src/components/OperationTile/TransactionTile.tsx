@@ -1,4 +1,4 @@
-import { Box, Center, Flex, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, Text } from "@umami/components/ui";
 import { operationSign } from "@umami/core";
 import { useGetOperationDestination } from "@umami/state";
 import { parsePkh, prettyTezAmount } from "@umami/tezos";

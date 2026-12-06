@@ -1,4 +1,4 @@
-import { Flex, Icon, type IconProps } from "@chakra-ui/react";
+import { Flex, Icon, type IconProps } from "@umami/components/ui";
 
 import colors from "../../style/colors";
 

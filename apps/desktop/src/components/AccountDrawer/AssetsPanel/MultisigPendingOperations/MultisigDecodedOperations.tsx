@@ -7,7 +7,7 @@ import {
   Box,
   Divider,
   Heading,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type MultisigAccount } from "@umami/core";
 import { UnrecognizedMichelsonError, parseRawMichelson } from "@umami/multisig";
 

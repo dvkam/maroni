@@ -1,4 +1,4 @@
-import { ModalBody, ModalContent, ModalHeader } from "@chakra-ui/react";
+import { ModalBody, ModalContent, ModalHeader } from "@umami/components/ui";
 
 import { OnboardOptions } from "./OnboardOptions";
 import hj from "../../../utils/hotjar";

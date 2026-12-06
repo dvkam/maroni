@@ -1,4 +1,4 @@
-import { type IconProps } from "@chakra-ui/react";
+import { type IconProps } from "@umami/components/ui";
 import { type AddressKind } from "@umami/components";
 import { memo } from "react";
 

@@ -1,4 +1,4 @@
-import { Divider, Flex, VStack } from "@chakra-ui/react";
+import { Divider, Flex, VStack } from "@umami/components/ui";
 
 import { DrawerContentWrapper } from "./DrawerContentWrapper";
 import { MenuItem } from "./MenuItem";

@@ -1,4 +1,4 @@
-import { Box, Drawer, DrawerBody, DrawerContent, DrawerOverlay, Flex } from "@chakra-ui/react";
+import { Box, Drawer, DrawerBody, DrawerContent, DrawerOverlay, Flex } from "@umami/components/ui";
 import { type NFTBalanceWithOwner } from "@umami/core";
 import { useAllNfts } from "@umami/state";
 import { useEffect, useState } from "react";

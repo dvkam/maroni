@@ -5,8 +5,8 @@ beforeEach(() => {
   mockLocalStorage();
 });
 
-vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.mock("@umami/components", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components")),
   useToast: () => Object.assign(mockToast, { isActive: vi.fn(() => false) }),
 }));
 

@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { useToast } from "@umami/components/ui";
 import {
   useAsyncActionHandler,
   useIsPasswordSet,

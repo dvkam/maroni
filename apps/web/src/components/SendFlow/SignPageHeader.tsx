@@ -1,4 +1,4 @@
-import { Heading, ModalHeader } from "@chakra-ui/react";
+import { Heading, ModalHeader } from "@umami/components/ui";
 import { type AccountOperations, type ImplicitAccount } from "@umami/core";
 import { type PropsWithChildren } from "react";
 

@@ -1,4 +1,11 @@
-import { Button, Flex, FormControl, FormErrorMessage, FormLabel, Textarea } from "@chakra-ui/react";
+import {
+  Button,
+  Flex,
+  FormControl,
+  FormErrorMessage,
+  FormLabel,
+  Textarea,
+} from "@umami/components/ui";
 import { useDynamicModalContext, useMultiForm } from "@umami/components";
 import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@umami/state";
 import { decryptSecretKey } from "@umami/tezos";

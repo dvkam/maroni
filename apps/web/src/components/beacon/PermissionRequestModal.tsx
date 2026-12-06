@@ -17,7 +17,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import {
   BeaconMessageType,
   type BeaconResponseInputMessage,

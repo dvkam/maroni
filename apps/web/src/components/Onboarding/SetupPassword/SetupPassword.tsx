@@ -9,7 +9,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext, useMultiForm } from "@umami/components";
 import { useHandleSession, useIsPasswordSet } from "@umami/state";
 import { defaultDerivationPathTemplate } from "@umami/tezos";

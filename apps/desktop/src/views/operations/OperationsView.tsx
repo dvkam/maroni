@@ -1,4 +1,4 @@
-import { Box, Center, Divider, Flex, Image } from "@chakra-ui/react";
+import { Box, Center, Divider, Flex, Image } from "@umami/components/ui";
 import { useGetOperations } from "@umami/data-polling";
 
 import { NoOperations } from "../../components/NoItems";

@@ -1,4 +1,4 @@
-import { type IconProps } from "@chakra-ui/react";
+import { type IconProps } from "@umami/components/ui";
 import { type AddressKind, KNOWN_ADDRESS_TYPES, useDynamicModalContext } from "@umami/components";
 import { useAddressExistsInContacts } from "@umami/state";
 import { memo } from "react";

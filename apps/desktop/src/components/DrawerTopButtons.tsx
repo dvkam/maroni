@@ -1,4 +1,4 @@
-import { Flex, type FlexProps } from "@chakra-ui/react";
+import { Flex, type FlexProps } from "@umami/components/ui";
 
 import { CloseDrawerButton } from "./CloseDrawerButton";
 

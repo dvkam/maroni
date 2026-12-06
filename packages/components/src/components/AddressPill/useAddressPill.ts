@@ -1,4 +1,4 @@
-import { useDisclosure, useOutsideClick } from "@chakra-ui/react";
+import { useDisclosure, useOutsideClick } from "../../ui";
 import { type Address, parsePkh } from "@umami/tezos";
 import { type TzktAlias } from "@umami/tzkt";
 import { type RefObject, useCallback, useRef, useState } from "react";

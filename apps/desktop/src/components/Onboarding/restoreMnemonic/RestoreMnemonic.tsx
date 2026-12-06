@@ -1,5 +1,13 @@
-import { ChevronDownIcon } from "@chakra-ui/icons";
-import { Box, Button, Grid, GridItem, Heading, Select, VStack } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  ChevronDownIcon,
+  Grid,
+  GridItem,
+  Heading,
+  Select,
+  VStack,
+} from "@umami/components/ui";
 import { MnemonicAutocomplete } from "@umami/components";
 import { useAsyncActionHandler } from "@umami/state";
 import { mnemonic1 } from "@umami/test-utils";

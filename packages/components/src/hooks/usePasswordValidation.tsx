@@ -1,4 +1,4 @@
-import { List, ListIcon, ListItem, Text } from "@chakra-ui/react";
+import { List, ListIcon, ListItem, Text } from "../ui";
 import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";

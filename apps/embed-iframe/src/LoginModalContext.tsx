@@ -1,4 +1,4 @@
-import { useDisclosure } from "@chakra-ui/react";
+import { useDisclosure } from "@umami/components/ui";
 import { type PropsWithChildren, createContext, useContext, useState } from "react";
 
 interface LoginModalContextState {

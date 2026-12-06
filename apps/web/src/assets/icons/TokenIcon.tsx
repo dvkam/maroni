@@ -1,4 +1,4 @@
-import { Image, type ImageProps } from "@chakra-ui/react";
+import { Image, type ImageProps } from "@umami/components/ui";
 import { type RawPkh } from "@umami/tezos";
 
 type TokenIconProps = {

@@ -11,7 +11,7 @@ import {
   Text,
   VStack,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useState } from "react";
 
 import { EyeIcon, EyeSlashIcon, FileCopyIcon, KeyIcon } from "../../../assets/icons";

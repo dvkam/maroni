@@ -1,4 +1,4 @@
-import { AspectRatio, Flex, Heading, Image, Text } from "@chakra-ui/react";
+import { AspectRatio, Flex, Heading, Image, Text } from "@umami/components/ui";
 
 import { CodeSandboxIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";

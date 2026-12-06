@@ -13,7 +13,7 @@ import {
   type InputProps,
   Text,
   useBreakpointValue,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@umami/components";
 import { useAsyncActionHandler } from "@umami/state";
 import { CustomError } from "@umami/utils";

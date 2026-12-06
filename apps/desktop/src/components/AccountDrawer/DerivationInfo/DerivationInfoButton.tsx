@@ -1,4 +1,4 @@
-import { Button, type ButtonProps } from "@chakra-ui/react";
+import { Button, type ButtonProps } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type Account } from "@umami/core";
 

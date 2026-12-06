@@ -7,7 +7,7 @@ import {
   ModalContent,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type LedgerAccount, type MnemonicAccount } from "@umami/core";
 
 import { SlashIcon } from "../../../assets/icons";

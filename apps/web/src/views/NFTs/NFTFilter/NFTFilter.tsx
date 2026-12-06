@@ -13,7 +13,7 @@ import {
   type UseCheckboxGroupReturn,
   VStack,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 
 import { FilterIcon } from "../../../assets/icons";
 import { Tag } from "../../../components/Tag/Tag";

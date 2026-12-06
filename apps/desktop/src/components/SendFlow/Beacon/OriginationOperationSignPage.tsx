@@ -14,7 +14,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type ContractOrigination } from "@umami/core";
 import { FormProvider } from "react-hook-form";
 

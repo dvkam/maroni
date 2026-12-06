@@ -1,4 +1,4 @@
-import { SimpleGrid } from "@chakra-ui/react";
+import { SimpleGrid } from "@umami/components/ui";
 import { type NFTBalance, fullId, sortedByLastUpdate } from "@umami/core";
 import { type RawPkh } from "@umami/tezos";
 

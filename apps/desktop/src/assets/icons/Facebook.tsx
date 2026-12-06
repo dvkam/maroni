@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "@chakra-ui/react";
+import { Icon, type IconProps } from "@umami/components/ui";
 
 export const FacebookIcon = (props: IconProps) => (
   <Icon

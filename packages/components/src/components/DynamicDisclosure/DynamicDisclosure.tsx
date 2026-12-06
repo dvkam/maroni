@@ -5,7 +5,7 @@ import {
   Modal,
   ModalOverlay,
   type ThemingProps,
-} from "@chakra-ui/react";
+} from "../../ui";
 import {
   type PropsWithChildren,
   type ReactElement,

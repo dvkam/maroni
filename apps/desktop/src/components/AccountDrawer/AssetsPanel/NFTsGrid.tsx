@@ -8,7 +8,7 @@ import {
   SimpleGrid,
   type SimpleGridProps,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { Link } from "@tanstack/react-router";
 import { type NFTBalance, fullId, sortedByLastUpdate, thumbnailUri } from "@umami/core";
 import { type RawPkh, getIPFSurl } from "@umami/tezos";

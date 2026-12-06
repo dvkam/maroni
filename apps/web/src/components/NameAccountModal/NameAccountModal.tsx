@@ -12,7 +12,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type Curves } from "@taquito/signer";
 import { useMultiForm } from "@umami/components";
 import { defaultDerivationPathTemplate } from "@umami/tezos";

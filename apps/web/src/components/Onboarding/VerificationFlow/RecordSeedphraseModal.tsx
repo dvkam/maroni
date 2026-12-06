@@ -10,7 +10,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext, useToggleMnemonic } from "@umami/components";
 
 import { VerifySeedphraseModal } from "./VerifySeedphraseModal";

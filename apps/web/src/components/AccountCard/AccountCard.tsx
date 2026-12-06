@@ -1,4 +1,4 @@
-import { Card, IconButton } from "@chakra-ui/react";
+import { Card, IconButton } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { useCurrentAccount } from "@umami/state";
 

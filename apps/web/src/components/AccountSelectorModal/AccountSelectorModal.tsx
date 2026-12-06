@@ -11,7 +11,7 @@ import {
   ModalFooter,
   Text,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import {
   type Account,

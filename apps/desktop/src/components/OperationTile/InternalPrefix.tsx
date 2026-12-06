@@ -1,4 +1,4 @@
-import { Heading } from "@chakra-ui/react";
+import { Heading } from "@umami/components/ui";
 import { useGetOperationDestination } from "@umami/state";
 import { type TzktCombinedOperation } from "@umami/tzkt";
 

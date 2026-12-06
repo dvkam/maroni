@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box } from "@umami/components/ui";
 import { type ReactNode } from "react";
 
 export const NestedScroll = (props: { children: ReactNode }) => (

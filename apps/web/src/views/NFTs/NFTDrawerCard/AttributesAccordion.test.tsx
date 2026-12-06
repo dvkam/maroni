@@ -1,4 +1,4 @@
-import { Accordion } from "@chakra-ui/react";
+import { Accordion } from "@umami/components/ui";
 import { mockNFTBalance } from "@umami/core";
 
 import { AttributesAccordion } from "./AttributesAccordion";

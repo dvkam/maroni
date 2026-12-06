@@ -1,4 +1,4 @@
-import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@chakra-ui/react";
+import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
 import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";

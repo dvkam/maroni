@@ -1,4 +1,4 @@
-import { Box, useColorMode } from "@chakra-ui/react";
+import { Box, useColorMode } from "@umami/components/ui";
 import {
   type Network,
   type RequestMessage,

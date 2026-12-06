@@ -12,7 +12,7 @@ import {
   ModalHeader,
   Text,
   useToast,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type Operation, makeAccountOperations } from "@umami/core";
 import {

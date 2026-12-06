@@ -1,4 +1,4 @@
-import { Flex, type FlexProps, Heading } from "@chakra-ui/react";
+import { Flex, type FlexProps, Heading } from "@umami/components/ui";
 import { type ImplicitAccount } from "@umami/core";
 import { truncate } from "@umami/tezos";
 import { type PropsWithChildren } from "react";

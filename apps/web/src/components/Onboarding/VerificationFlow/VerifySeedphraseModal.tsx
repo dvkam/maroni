@@ -11,7 +11,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { selectRandomElements } from "@umami/core";
 import { accountsActions, useAppDispatch, useCurrentAccount } from "@umami/state";

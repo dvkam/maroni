@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Text } from "@umami/components/ui";
 import { useBatches } from "@umami/state";
 
 import { BatchView } from "./BatchView";

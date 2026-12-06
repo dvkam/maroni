@@ -1,3 +1,4 @@
+import "@umami/components/styles.css";
 import { RouterProvider } from "@tanstack/react-router";
 import { installUmamiUi } from "@umami/components";
 import { errorsActions } from "@umami/state";

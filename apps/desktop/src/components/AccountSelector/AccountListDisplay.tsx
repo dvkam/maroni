@@ -1,4 +1,4 @@
-import { MenuItem, MenuList } from "@chakra-ui/react";
+import { MenuItem, MenuList } from "@umami/components/ui";
 import { type Account } from "@umami/core";
 
 import colors from "../../style/colors";

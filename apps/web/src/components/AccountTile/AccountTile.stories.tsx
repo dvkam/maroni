@@ -1,4 +1,4 @@
-import { Flex, IconButton, Text } from "@chakra-ui/react";
+import { Flex, IconButton, Text } from "@umami/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
 import { makeStore } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";

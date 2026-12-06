@@ -7,7 +7,7 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import {
   useGetMostFundedImplicitAccount,

@@ -1,4 +1,13 @@
-import { Box, Button, Center, Divider, Heading, SimpleGrid, Text, VStack } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  Center,
+  Divider,
+  Heading,
+  SimpleGrid,
+  Text,
+  VStack,
+} from "@umami/components/ui";
 import { useState } from "react";
 
 import { BatchIcon, KeyIcon, SlidersIcon } from "./assets/icons";

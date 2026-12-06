@@ -1,4 +1,4 @@
-import { type FlexProps, Heading, Icon } from "@chakra-ui/react";
+import { type FlexProps, Heading, Icon } from "@umami/components/ui";
 import { CODE_HASH, TYPE_HASH } from "@umami/multisig";
 import { type OriginationOperation } from "@umami/tzkt";
 

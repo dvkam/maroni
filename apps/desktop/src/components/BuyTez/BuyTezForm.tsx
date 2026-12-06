@@ -8,7 +8,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useSelectedNetwork } from "@umami/state";
 import { type RawPkh } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";

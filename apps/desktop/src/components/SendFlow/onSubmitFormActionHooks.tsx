@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { useToast } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type Operation, estimate } from "@umami/core";
 import {

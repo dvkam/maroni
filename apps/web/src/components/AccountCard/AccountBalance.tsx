@@ -1,4 +1,4 @@
-import { Box, Flex, Text } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@umami/components/ui";
 import { useCurrentAccount, useGetAccountBalanceDetails, useMutezToUsd } from "@umami/state";
 import { formatUsdAmount, prettyTezAmount } from "@umami/tezos";
 import { BigNumber } from "bignumber.js";

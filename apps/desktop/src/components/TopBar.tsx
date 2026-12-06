@@ -7,7 +7,7 @@ import {
   IconButton,
   Text,
   useMediaQuery,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { useIsLoading, useLastTimeUpdated, useRefetchPolling } from "@umami/state";
 import { differenceInMinutes, differenceInSeconds, formatDistance } from "date-fns";

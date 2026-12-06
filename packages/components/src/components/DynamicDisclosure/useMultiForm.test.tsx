@@ -7,7 +7,7 @@ import {
   ModalBody,
   ModalContent,
   ModalHeader,
-} from "@chakra-ui/react";
+} from "../../ui";
 
 import { useDynamicModalContext } from "./DynamicDisclosure";
 import { useMultiForm } from "./useMultiForm";

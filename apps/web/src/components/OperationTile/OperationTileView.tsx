@@ -1,4 +1,4 @@
-import { Flex, type FlexProps, Heading, Text, Wrap, WrapItem } from "@chakra-ui/react";
+import { Flex, type FlexProps, Heading, Text, Wrap, WrapItem } from "@umami/components/ui";
 import { type OperationDestination } from "@umami/state";
 import { type Address, prettyTezAmount } from "@umami/tezos";
 import { type TzktAlias } from "@umami/tzkt";

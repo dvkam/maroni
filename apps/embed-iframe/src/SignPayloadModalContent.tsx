@@ -1,4 +1,4 @@
-import { Box, Flex, Heading, Switch, Text, VStack } from "@chakra-ui/react";
+import { Box, Flex, Heading, Switch, Text, VStack, WarningIcon } from "@umami/components/ui";
 import * as Auth from "@umami/social-auth";
 
 import { UmamiLogoIcon } from "./assets/icons/UmamiLogo";
@@ -14,8 +14,6 @@ import { getDAppByOrigin } from "./ClientsPermissions";
 import { useSignPayloadModalContext } from "./SignPayloadModalContext";
 import { decodeBeaconPayload } from "@umami/core";
 import { useState } from "react";
-
-import { WarningIcon } from "@chakra-ui/icons";
 
 const SIGN_TIMEOUT = 5 * 60 * 1000; // 5 minutes
 

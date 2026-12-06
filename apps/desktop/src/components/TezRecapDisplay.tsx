@@ -1,4 +1,4 @@
-import { Box, Heading, Text } from "@chakra-ui/react";
+import { Box, Heading, Text } from "@umami/components/ui";
 import { prettyTezAmount } from "@umami/tezos";
 import type { BigNumber } from "bignumber.js";
 

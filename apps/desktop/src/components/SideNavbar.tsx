@@ -1,4 +1,4 @@
-import { Box, Divider, Flex, type FlexProps, Text, useMediaQuery } from "@chakra-ui/react";
+import { Box, Divider, Flex, type FlexProps, Text, useMediaQuery } from "@umami/components/ui";
 import { Link, useLocation } from "@tanstack/react-router";
 import { usePrefetchOperations } from "@umami/data-polling";
 import { useAllAccounts, useSpendableBalanceOfAllAccounts } from "@umami/state";

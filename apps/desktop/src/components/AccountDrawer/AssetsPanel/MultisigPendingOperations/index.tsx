@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box } from "@umami/components/ui";
 import { type MultisigAccount } from "@umami/core";
 import { useGetPendingMultisigOperations } from "@umami/state";
 

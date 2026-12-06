@@ -1,4 +1,4 @@
-import { Box, Flex, Heading, Icon, Text } from "@chakra-ui/react";
+import { Box, Flex, Heading, Icon, Text } from "@umami/components/ui";
 import { useGetAccountBalance, useTezToDollar } from "@umami/state";
 import { mutezToTez, prettyTezAmount } from "@umami/tezos";
 import { type BigNumber } from "bignumber.js";

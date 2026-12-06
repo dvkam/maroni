@@ -1,4 +1,4 @@
-import { Box, Icon } from "@chakra-ui/react";
+import { Box, Icon } from "@umami/components/ui";
 
 import { CoinIcon, LockIcon, PercentIcon, PyramidIcon, WalletIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
@@ -39,7 +39,8 @@ export const ViewOverlay = ({ iconType }: ViewOverlayProps) => {
       height="100%"
       color={currentColor}
       opacity="0.1"
-      z-index="0"
+      pointerEvents="none"
+      zIndex={0}
     >
       <Icon
         as={getIcon()}

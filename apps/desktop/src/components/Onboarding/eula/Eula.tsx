@@ -1,4 +1,4 @@
-import { Box, Button, Checkbox, Link } from "@chakra-ui/react";
+import { Box, Button, Checkbox, Link } from "@umami/components/ui";
 import { useState } from "react";
 
 import { DocumentIcon } from "../../../assets/icons";

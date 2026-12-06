@@ -1,5 +1,5 @@
 import type { PartialTezosOperation } from "@ecadlabs/beacon-types";
-import { Center, Modal, ModalCloseButton, ModalContent } from "@chakra-ui/react";
+import { Center, Modal, ModalCloseButton, ModalContent } from "@umami/components/ui";
 
 import { OperationModalContent } from "./OperationModalContent";
 import {

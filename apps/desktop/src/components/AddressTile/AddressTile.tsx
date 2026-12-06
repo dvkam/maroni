@@ -1,4 +1,4 @@
-import { Box, Flex, type FlexProps, Heading, Text, Tooltip } from "@chakra-ui/react";
+import { Box, Flex, type FlexProps, Heading, Text, Tooltip } from "@umami/components/ui";
 import { useAddressKind } from "@umami/components";
 import { type Address, formatPkh } from "@umami/tezos";
 

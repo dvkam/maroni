@@ -1,4 +1,4 @@
-import { FormControl, Text } from "@chakra-ui/react";
+import { FormControl, Text } from "../../ui";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { MnemonicAutocomplete } from "./MnemonicAutocomplete";

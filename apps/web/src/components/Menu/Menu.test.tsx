@@ -1,4 +1,4 @@
-import { useColorMode } from "@chakra-ui/system";
+import { useColorMode } from "@umami/components/ui";
 import { mockImplicitAccount } from "@umami/core";
 import {
   type UmamiStore,
@@ -32,8 +32,8 @@ import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
 
-vi.mock("@chakra-ui/system", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/system")),
+vi.mock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   useColorMode: vi.fn(),
 }));
 

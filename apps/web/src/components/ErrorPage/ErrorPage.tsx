@@ -1,4 +1,4 @@
-import { Box, Button, Center, Heading, Link, Text, VStack } from "@chakra-ui/react";
+import { Box, Button, Center, Heading, Link, Text, VStack } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { useDownloadBackupFile, useImplicitAccounts } from "@umami/state";
 

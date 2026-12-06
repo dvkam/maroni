@@ -1,4 +1,4 @@
-import { Text } from "@chakra-ui/react";
+import { Text } from "@umami/components/ui";
 import { type PropsWithChildren, useContext } from "react";
 
 import { OperationTileContext } from "./OperationTileContext";

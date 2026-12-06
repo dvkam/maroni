@@ -1,4 +1,10 @@
-import { Drawer, DrawerBody, DrawerContent, DrawerOverlay, useDisclosure } from "@chakra-ui/react";
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerOverlay,
+  useDisclosure,
+} from "@umami/components/ui";
 
 import { NetworkSettingsDrawerBody } from "./NetworkSettingsDrawerBody";
 import { SettingsCardWithDrawerIcon } from "../../../components/ClickableCard";

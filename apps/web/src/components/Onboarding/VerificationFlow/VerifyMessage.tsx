@@ -1,4 +1,4 @@
-import { Flex, Link } from "@chakra-ui/react";
+import { Flex, Link } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 
 import { useHandleVerify } from "./useHandleVerify";

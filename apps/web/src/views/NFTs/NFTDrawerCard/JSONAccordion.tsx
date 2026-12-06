@@ -8,7 +8,7 @@ import {
   Box,
   Heading,
   Icon,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type NFTBalance } from "@umami/core";
 
 import { FileCopyIcon } from "../../../assets/icons";

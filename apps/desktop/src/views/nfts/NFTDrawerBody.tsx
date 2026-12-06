@@ -1,4 +1,4 @@
-import { Flex } from "@chakra-ui/react";
+import { Flex } from "@umami/components/ui";
 import { type NFTBalanceWithOwner } from "@umami/core";
 import { parsePkh } from "@umami/tezos";
 

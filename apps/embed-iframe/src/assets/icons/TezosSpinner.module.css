@@ -1,0 +1,14 @@
+@keyframes tezosSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinnerCircle {
+  stroke-dasharray: 51 154;
+  transform-origin: 33.5px 33.5px;
+  animation: tezosSpin 1s linear infinite;
+}

@@ -7,7 +7,7 @@ import {
   Icon,
   Input,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext, useMultiForm } from "@umami/components";
 import { type ImplicitAccount, type SocialAccount } from "@umami/core";
 import {

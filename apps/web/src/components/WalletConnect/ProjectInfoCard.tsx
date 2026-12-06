@@ -1,4 +1,4 @@
-import { Avatar, Box, Card, Link, Text } from "@chakra-ui/react";
+import { Avatar, Box, Card, Link, Text } from "@umami/components/ui";
 import { type SignClientTypes } from "@walletconnect/types";
 
 type Props = {

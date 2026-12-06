@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { useToast } from "@umami/components/ui";
 import { WalletClient } from "@umami/state";
 import { type PropsWithChildren, useEffect } from "react";
 

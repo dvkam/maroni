@@ -1,4 +1,4 @@
-import { Flex, Switch, useColorMode } from "@chakra-ui/react";
+import { Flex, Switch, useColorMode } from "@umami/components/ui";
 
 import { useColor } from "../../styles/useColor";
 

@@ -9,7 +9,7 @@ import {
   TabPanels,
   Tabs,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import {
   type Account,
   type FA12TokenBalance,

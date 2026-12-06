@@ -1,4 +1,4 @@
-import { Box, Flex, Heading, SimpleGrid } from "@chakra-ui/react";
+import { Box, Flex, Heading, SimpleGrid } from "@umami/components/ui";
 import { useDynamicDrawerContext } from "@umami/components";
 import { fullId } from "@umami/core";
 import { BigNumber } from "bignumber.js";

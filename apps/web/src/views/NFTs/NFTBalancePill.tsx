@@ -1,4 +1,4 @@
-import { Center, Heading } from "@chakra-ui/react";
+import { Center, Heading } from "@umami/components/ui";
 import { type NFTBalance } from "@umami/core";
 
 import { useColor } from "../../styles/useColor";

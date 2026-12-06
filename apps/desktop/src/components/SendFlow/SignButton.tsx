@@ -1,4 +1,4 @@
-import { Box, Button, FormControl, useToast } from "@chakra-ui/react";
+import { Box, Button, FormControl, useToast } from "@umami/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import {

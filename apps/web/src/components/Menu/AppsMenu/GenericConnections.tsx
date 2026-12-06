@@ -1,4 +1,13 @@
-import { Center, Divider, Flex, Heading, IconButton, Image, Text, VStack } from "@chakra-ui/react";
+import {
+  Center,
+  Divider,
+  Flex,
+  Heading,
+  IconButton,
+  Image,
+  Text,
+  VStack,
+} from "@umami/components/ui";
 import { type ExtendedPeerInfo, type NetworkType } from "@ecadlabs/beacon-wallet";
 import { useQuery } from "@tanstack/react-query";
 import {

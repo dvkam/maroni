@@ -6,7 +6,7 @@ import {
   FormLabel,
   Input,
   ModalBody,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useAsyncActionHandler, useRestoreBackup } from "@umami/state";
 import { FormProvider, useForm } from "react-hook-form";
 

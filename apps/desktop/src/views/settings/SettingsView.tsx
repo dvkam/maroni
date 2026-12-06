@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Heading } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type PropsWithChildren } from "react";
 

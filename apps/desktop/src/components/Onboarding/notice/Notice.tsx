@@ -1,4 +1,4 @@
-import { Box, Button, ListItem, OrderedList } from "@chakra-ui/react";
+import { Box, Button, ListItem, OrderedList } from "@umami/components/ui";
 import { generate24WordMnemonic } from "@umami/state";
 
 import { NoticeIcon } from "../../../assets/icons";

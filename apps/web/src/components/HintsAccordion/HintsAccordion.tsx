@@ -5,7 +5,7 @@ import {
   AccordionItem,
   AccordionPanel,
   Heading,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { Hints, type SignPage } from "@umami/core";
 
 import { useColor } from "../../styles/useColor";

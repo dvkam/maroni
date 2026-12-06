@@ -1,4 +1,4 @@
-import { Tab as ChakraTab } from "@chakra-ui/react";
+import { Tab as ChakraTab } from "@umami/components/ui";
 import { Link, useMatchRoute } from "@tanstack/react-router";
 import { usePrefetchOperations } from "@umami/data-polling";
 import { useCurrentAccount } from "@umami/state";

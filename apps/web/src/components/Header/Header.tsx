@@ -1,4 +1,4 @@
-import { Card, Icon, IconButton, SlideFade, useBreakpointValue } from "@chakra-ui/react";
+import { Card, Icon, IconButton, SlideFade, useBreakpointValue } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { useCurrentAccount } from "@umami/state";
 import { useEffect, useState } from "react";

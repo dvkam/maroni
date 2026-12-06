@@ -1,4 +1,4 @@
-import { Button, Flex, Grid, Text } from "@chakra-ui/react";
+import { Button, Flex, Grid, Text } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type FA12TokenBalance, type FA2TokenBalance, tokenPrettyAmount } from "@umami/core";
 import { useCurrentAccount } from "@umami/state";

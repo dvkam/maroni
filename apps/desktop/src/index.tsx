@@ -1,4 +1,5 @@
 /* istanbul ignore file */
+import "@umami/components/styles.css";
 import "./index.css";
 
 import { installUmamiUi } from "@umami/components";

@@ -13,7 +13,7 @@ import {
   ModalFooter,
   Text,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useMultiForm } from "@umami/components";
 import { type FA2Transfer, type NFTBalance } from "@umami/core";
 import { useCurrentAccount } from "@umami/state";

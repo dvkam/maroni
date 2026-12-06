@@ -1,4 +1,4 @@
-import { Button, Center, Flex, type FlexProps, Heading, Icon, Text } from "@chakra-ui/react";
+import { Button, Center, Flex, type FlexProps, Heading, Icon, Text } from "@umami/components/ui";
 import { type ImplicitAccount, type SocialAccount } from "@umami/core";
 import {
   type AccountsBackup,

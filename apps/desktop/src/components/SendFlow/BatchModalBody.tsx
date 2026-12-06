@@ -1,4 +1,4 @@
-import { Flex, FormLabel, ModalBody, Text } from "@chakra-ui/react";
+import { Flex, FormLabel, ModalBody, Text } from "@umami/components/ui";
 import { type EstimatedAccountOperations, totalFee } from "@umami/core";
 import { type PropsWithChildren } from "react";
 

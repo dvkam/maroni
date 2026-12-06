@@ -1,4 +1,4 @@
-import { type FlexProps, Heading, Text } from "@chakra-ui/react";
+import { type FlexProps, Heading, Text } from "@umami/components/ui";
 import { operationSign } from "@umami/core";
 import { type OperationDestination, useGetOperationDestination } from "@umami/state";
 import { TEZ, formatTezAmount } from "@umami/tezos";

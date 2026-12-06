@@ -1,4 +1,4 @@
-import { Box, Divider } from "@chakra-ui/react";
+import { Box, Divider } from "@umami/components/ui";
 import { type RawPkh } from "@umami/tezos";
 import { type TzktCombinedOperation } from "@umami/tzkt";
 

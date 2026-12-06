@@ -1,4 +1,4 @@
-import { Box, Flex, Text } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@umami/components/ui";
 import { type Operation, tokenNameSafe, tokenPrettyAmount } from "@umami/core";
 import { useGetToken } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";

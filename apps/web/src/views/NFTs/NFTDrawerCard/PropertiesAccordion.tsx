@@ -1,4 +1,3 @@
-import { ExternalLinkIcon } from "@chakra-ui/icons";
 import {
   Accordion,
   AccordionButton,
@@ -6,13 +5,14 @@ import {
   AccordionItem,
   AccordionPanel,
   type AccordionProps,
+  ExternalLinkIcon,
   Flex,
   type FlexProps,
   Heading,
   Icon,
   Link,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type NFTBalance, metadataUri, mimeType, royalties } from "@umami/core";
 import { useSelectedNetwork } from "@umami/state";
 import { parsePkh } from "@umami/tezos";

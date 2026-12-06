@@ -1,4 +1,4 @@
-import { AspectRatio, Box, Flex, Heading, Image } from "@chakra-ui/react";
+import { AspectRatio, Box, Flex, Heading, Image } from "@umami/components/ui";
 import { type NFT, thumbnailUri } from "@umami/core";
 import { getIPFSurl, truncate } from "@umami/tezos";
 

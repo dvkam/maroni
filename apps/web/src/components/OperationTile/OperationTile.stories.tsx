@@ -1,4 +1,4 @@
-import { Card, Icon } from "@chakra-ui/react";
+import { Card, Icon } from "@umami/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
 import { type FA2Token, type NFT } from "@umami/core";
 import { makeStore } from "@umami/state";

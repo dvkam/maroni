@@ -1,4 +1,4 @@
-import { Text } from "@chakra-ui/react";
+import { Text } from "@umami/components/ui";
 import { type Operation } from "@umami/core";
 import { useGetAccountDelegate } from "@umami/state";
 

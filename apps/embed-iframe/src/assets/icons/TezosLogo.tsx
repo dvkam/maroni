@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "@chakra-ui/react";
+import { Icon, type IconProps } from "@umami/components/ui";
 import { useColor } from "../../imported/style/useColor";
 
 export const TezosLogoIcon = (props: IconProps) => {

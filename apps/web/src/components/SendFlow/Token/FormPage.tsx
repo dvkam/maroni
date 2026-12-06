@@ -8,7 +8,7 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,

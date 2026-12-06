@@ -6,7 +6,7 @@ import {
   ModalContent,
   ModalFooter,
   useBreakpointValue,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type FA12TokenBalance, type FA2TokenBalance, type TokenTransfer } from "@umami/core";
 import { FormProvider } from "react-hook-form";
 

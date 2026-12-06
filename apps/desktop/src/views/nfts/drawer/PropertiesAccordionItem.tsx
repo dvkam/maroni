@@ -9,7 +9,7 @@ import {
   Tbody,
   Td,
   Tr,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type NFTBalance, metadataUri, mimeType, royalties } from "@umami/core";
 import { useSelectedNetwork } from "@umami/state";
 import { parsePkh } from "@umami/tezos";

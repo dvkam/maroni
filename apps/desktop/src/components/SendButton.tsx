@@ -1,4 +1,4 @@
-import { Button, type ButtonProps, Text } from "@chakra-ui/react";
+import { Button, type ButtonProps, Text } from "@umami/components/ui";
 
 import { OutgoingArrow } from "../assets/icons";
 

@@ -1,4 +1,4 @@
-import { FormControl } from "@chakra-ui/react";
+import { FormControl } from "@umami/components/ui";
 import { type Account, type AccountOperations } from "@umami/core";
 import { type RawPkh } from "@umami/tezos";
 

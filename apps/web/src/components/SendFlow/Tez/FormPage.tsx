@@ -8,7 +8,7 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type TezTransfer } from "@umami/core";
 import { useGetAccountBalanceDetails } from "@umami/state";
 import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@umami/tezos";

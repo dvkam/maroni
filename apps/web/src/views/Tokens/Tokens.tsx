@@ -1,4 +1,4 @@
-import { Flex, VStack } from "@chakra-ui/react";
+import { Flex, VStack } from "@umami/components/ui";
 import { fullId } from "@umami/core";
 import { useBuyTezUrl, useCurrentAccount, useGetAccountAllTokens } from "@umami/state";
 

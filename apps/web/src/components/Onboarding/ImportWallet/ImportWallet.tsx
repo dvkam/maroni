@@ -8,7 +8,7 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useImplicitAccounts } from "@umami/state";
 

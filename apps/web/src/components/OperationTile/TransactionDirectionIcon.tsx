@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "@chakra-ui/react";
+import { Icon, type IconProps } from "@umami/components/ui";
 import { type OperationDestination } from "@umami/core";
 import { memo } from "react";
 

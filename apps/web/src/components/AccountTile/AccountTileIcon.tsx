@@ -1,4 +1,4 @@
-import { Center, Icon } from "@chakra-ui/react";
+import { Center, Icon } from "@umami/components/ui";
 import { ReactIdenticon } from "@umami/components";
 import { type ImplicitAccount } from "@umami/core";
 

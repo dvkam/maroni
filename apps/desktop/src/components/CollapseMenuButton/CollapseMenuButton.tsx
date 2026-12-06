@@ -1,4 +1,4 @@
-import { Center, type FlexProps } from "@chakra-ui/react";
+import { Center, type FlexProps } from "@umami/components/ui";
 
 import { BurgerMenuIcon } from "../../assets/icons";
 import colors from "../../style/colors";

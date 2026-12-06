@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { useToast } from "@umami/components";
 import { errorsActions, useAppDispatch } from "@umami/state";
 import { getErrorContext } from "@umami/utils";
 import { useCallback, useRef } from "react";

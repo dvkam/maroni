@@ -11,7 +11,7 @@ import {
   TabList,
   useBreakpointValue,
   useTabsContext,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useState } from "react";
 
 import { useColor } from "../../styles/useColor";

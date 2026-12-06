@@ -1,4 +1,4 @@
-import { Center, Flex, Text } from "@chakra-ui/react";
+import { Center, Flex, Text } from "@umami/components/ui";
 import type { OperationContentsAndResult, OperationResultStatusEnum } from "@taquito/rpc";
 import { type ReactNode } from "react";
 

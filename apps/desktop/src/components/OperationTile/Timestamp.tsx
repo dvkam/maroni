@@ -1,4 +1,4 @@
-import { Text } from "@chakra-ui/react";
+import { Text } from "@umami/components/ui";
 import { differenceInDays, format, formatDistance } from "date-fns";
 
 import colors from "../../style/colors";

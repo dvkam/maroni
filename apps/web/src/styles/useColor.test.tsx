@@ -1,12 +1,12 @@
-import { useColorMode } from "@chakra-ui/react";
+import { useColorMode } from "@umami/components/ui";
 import { renderHook } from "@testing-library/react";
 import { type Mock } from "vitest";
 
 import { dark, light } from "./colors";
 import { useColor } from "./useColor";
 
-vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.mock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   useColorMode: vi.fn(),
 }));
 

@@ -25,9 +25,13 @@ const roleControls = new Set([
   "textbox",
   "treeitem",
 ]);
-const chakraControls = new Set([
+const uiControls = new Set([
   "Accordion",
   "AccordionButton",
+  "BaseCheckbox.Root",
+  "BaseMenu.Item",
+  "BaseMenu.Trigger",
+  "BaseSwitch.Root",
   "Button",
   "Checkbox",
   "CloseButton",
@@ -102,14 +106,14 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
       const nativeTag = value("as") ?? tag;
       const hasNativeTarget =
         nativeControls.has(nativeTag) && (nativeTag !== "a" || attributes.has("href"));
-      const isChakra =
-        (chakraControls.has(tag) && !attributes.has("as")) ||
+      const isUiControl =
+        (uiControls.has(tag) && !attributes.has("as")) ||
         (tag === "Link" && (attributes.has("href") || attributes.has("to"))) ||
         (tag === "ChakraTab" && attributes.has("to"));
       const role = value("role");
       const hasTarget =
         hasNativeTarget ||
-        isChakra ||
+        isUiControl ||
         composedControls.has(tag) ||
         attributes.has("data-umami-control") ||
         attributes.has("tabIndex") ||

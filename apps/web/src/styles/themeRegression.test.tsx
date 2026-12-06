@@ -1,4 +1,4 @@
-import { useColorMode } from "@chakra-ui/react";
+import { useColorMode } from "@umami/components/ui";
 import { render as rawRender } from "@testing-library/react";
 import {
   DynamicDrawerContext,
@@ -17,8 +17,7 @@ import { Menu } from "../components/Menu/Menu";
 import { UmamiTheme } from "../providers/UmamiTheme";
 import { render, screen, userEvent, waitFor } from "../testUtils";
 
-vi.mock("@chakra-ui/react", async () => vi.importActual("@chakra-ui/react"));
-vi.mock("@chakra-ui/system", async () => vi.importActual("@chakra-ui/system"));
+vi.mock("@umami/components/ui", async () => vi.importActual("@umami/components/ui"));
 
 const ThemeProbe = () => {
   const { colorMode, toggleColorMode } = useColorMode();

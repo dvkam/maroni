@@ -1,4 +1,4 @@
-import { Box, Flex } from "@chakra-ui/react";
+import { Box, Flex } from "@umami/components/ui";
 
 import { AccountListHeader } from "./AccountListHeader";
 import { AccountListWithDrawer } from "./AccountListWithDrawer";

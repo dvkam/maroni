@@ -8,7 +8,7 @@ import {
   RadioGroup,
   Text,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicDrawerContext } from "@umami/components";
 import {
   networksActions,

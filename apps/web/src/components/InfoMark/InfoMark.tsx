@@ -1,4 +1,4 @@
-import { Flex, IconButton, Tooltip } from "@chakra-ui/react";
+import { Flex, IconButton, Tooltip } from "@umami/components/ui";
 
 import { OutlineQuestionCircleIcon } from "../../assets/icons";
 

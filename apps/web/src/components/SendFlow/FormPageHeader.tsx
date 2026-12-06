@@ -1,4 +1,4 @@
-import { Heading, ModalHeader } from "@chakra-ui/react";
+import { Heading, ModalHeader } from "@umami/components/ui";
 
 import { ModalCloseButton } from "../CloseButton";
 

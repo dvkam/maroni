@@ -1,4 +1,4 @@
-import { Box, Button, Flex } from "@chakra-ui/react";
+import { Box, Button, Flex } from "@umami/components/ui";
 import { useAddPeer } from "@umami/state";
 
 import { GenericConnections } from "./GenericConnections";

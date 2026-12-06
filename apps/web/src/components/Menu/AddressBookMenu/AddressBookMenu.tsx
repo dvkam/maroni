@@ -9,7 +9,7 @@ import {
   Text,
   VStack,
   useBreakpointValue,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@umami/components";
 import { type Contact } from "@umami/core";
 import { useSortedContacts } from "@umami/state";

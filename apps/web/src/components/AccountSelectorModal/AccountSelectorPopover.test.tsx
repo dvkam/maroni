@@ -1,4 +1,4 @@
-import { type LinkProps } from "@chakra-ui/react";
+import { type LinkProps } from "@umami/components/ui";
 import {
   type LedgerAccount,
   type SecretKeyAccount,
@@ -24,8 +24,8 @@ vi.mock("@umami/state", async () => ({
 const mockAccount = mockImplicitAccount(0, "social");
 const mockLinkHandler = vi.fn();
 
-vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.mock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   Link: (props: LinkProps) => {
     mockLinkHandler(props);
     return <div>{props.children}</div>;

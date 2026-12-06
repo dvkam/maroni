@@ -10,7 +10,7 @@ import {
   Switch,
   Text,
   useToast,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import {
   BeaconMessageType,
   type SignPayloadRequestOutput,

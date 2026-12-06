@@ -7,7 +7,7 @@ import {
   Heading,
   Image,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { Link } from "@tanstack/react-router";
 import { useAddressKind } from "@umami/components";
 import { type Account, fullId, sortedByLastUpdate, thumbnailUri } from "@umami/core";

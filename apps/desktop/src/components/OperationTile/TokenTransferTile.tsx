@@ -1,4 +1,4 @@
-import { AspectRatio, Box, Center, Flex, Image, Text, Tooltip } from "@chakra-ui/react";
+import { AspectRatio, Box, Center, Flex, Image, Text, Tooltip } from "@umami/components/ui";
 import {
   type Token,
   operationSign,

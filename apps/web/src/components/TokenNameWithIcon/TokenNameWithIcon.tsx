@@ -1,4 +1,4 @@
-import { Flex, Text, type TextProps } from "@chakra-ui/react";
+import { Flex, Text, type TextProps } from "@umami/components/ui";
 import { type FA12TokenBalance, type FA2TokenBalance, tokenNameSafe } from "@umami/core";
 import { verifiedTokens } from "@umami/tezos";
 

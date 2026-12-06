@@ -1,7 +1,14 @@
-import { ArrowBackIcon } from "@chakra-ui/icons";
-import { IconButton } from "@chakra-ui/react";
+import { ArrowBackIcon, IconButton } from "@umami/components/ui";
 
-import { backButtonStyle } from "../style/theme/modal";
+import colors from "../style/colors";
+
+const backButtonStyle = {
+  top: "10px",
+  position: "absolute" as const,
+  color: colors.gray[400],
+  borderRadius: "18px",
+  insetStart: "10px",
+};
 
 export const ModalBackButton = ({ onClick }: { onClick: () => void }) => (
   <IconButton

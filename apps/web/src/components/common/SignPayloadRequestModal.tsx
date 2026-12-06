@@ -1,4 +1,3 @@
-import { WarningIcon } from "@chakra-ui/icons";
 import {
   AspectRatio,
   Box,
@@ -10,7 +9,8 @@ import {
   ModalFooter,
   Switch,
   Text,
-} from "@chakra-ui/react";
+  WarningIcon,
+} from "@umami/components/ui";
 import { BeaconMessageType, type SignPayloadResponseInput } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";

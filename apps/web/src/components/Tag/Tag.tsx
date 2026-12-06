@@ -1,4 +1,4 @@
-import { Button, type ButtonProps, Icon, Text } from "@chakra-ui/react";
+import { Button, type ButtonProps, Icon, Text } from "@umami/components/ui";
 
 import { CloseIcon } from "../../assets/icons";
 

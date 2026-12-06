@@ -1,4 +1,4 @@
-import { Box, Button, Divider, Flex, Text } from "@chakra-ui/react";
+import { Box, Button, Divider, Flex, Text } from "@umami/components/ui";
 
 import { PlusIcon } from "../../assets/icons";
 import { TrashIcon } from "../../assets/icons/Trash";

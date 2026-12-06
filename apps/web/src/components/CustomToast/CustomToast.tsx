@@ -6,7 +6,7 @@ import {
   Icon,
   IconButton,
   type UseToastOptions,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type ReactNode } from "react";
 
 import {
