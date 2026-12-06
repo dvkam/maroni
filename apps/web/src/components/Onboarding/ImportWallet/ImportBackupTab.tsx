@@ -7,9 +7,9 @@ import {
   Icon,
   Input,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext, useMultiForm } from "@umami/components";
-import { type ImplicitAccount, type SocialAccount } from "@umami/core";
+} from "@maroni/components/ui";
+import { useDynamicModalContext, useMultiForm } from "@maroni/components";
+import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
 import {
   type AccountsBackup,
   type Backup,
@@ -17,7 +17,7 @@ import {
   useAsyncActionHandler,
   useLoginToWallet,
   useRestoreBackup,
-} from "@umami/state";
+} from "@maroni/state";
 import { useEffect, useState } from "react";
 import { Controller, FormProvider } from "react-hook-form";
 

@@ -1,12 +1,12 @@
-import { useTezToDollar } from "@umami/state";
-import { TEZ } from "@umami/tezos";
+import { useTezToDollar } from "@maroni/state";
+import { TEZ } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 
 import { TezTile } from "./TezTile";
 import { render, screen } from "../../testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useTezToDollar: vi.fn(),
 }));
 

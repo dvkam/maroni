@@ -1,4 +1,4 @@
-import { mnemonic1 } from "@umami/test-utils";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { ShowSeedphrase } from "./ShowSeedphrase";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";

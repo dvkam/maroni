@@ -1,9 +1,9 @@
-import { Flex } from "@umami/components/ui";
+import { Flex } from "@maroni/components/ui";
 import {
   useCurrentAccount,
   useGetAccountBalanceDetails,
   useGetAccountDelegate,
-} from "@umami/state";
+} from "@maroni/state";
 import { BigNumber } from "bignumber.js";
 
 import { EmptyMessage } from "../../components/EmptyMessage";

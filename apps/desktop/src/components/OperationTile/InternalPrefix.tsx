@@ -1,6 +1,6 @@
-import { Heading } from "@umami/components/ui";
-import { useGetOperationDestination } from "@umami/state";
-import { type TzktCombinedOperation } from "@umami/tzkt";
+import { Heading } from "@maroni/components/ui";
+import { useGetOperationDestination } from "@maroni/state";
+import { type TzktCombinedOperation } from "@maroni/tzkt";
 
 import colors from "../../style/colors";
 

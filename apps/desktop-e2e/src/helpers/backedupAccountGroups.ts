@@ -1,5 +1,5 @@
-import { mnemonic1 } from "@umami/test-utils";
-import { DEFAULT_DERIVATION_PATH_TEMPLATE } from "@umami/tezos";
+import { mnemonic1 } from "@maroni/test-utils";
+import { DEFAULT_DERIVATION_PATH_TEMPLATE } from "@maroni/tezos";
 
 import { type AccountGroup, AccountGroupBuilder } from "./AccountGroup";
 

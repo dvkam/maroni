@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiUi, installUmamiUi } from "@umami/components";
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
+import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
@@ -8,8 +8,8 @@ import {
   makeQueryClient,
   makeStore,
   setAccountStatesData,
-} from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { FormPage as SendTezFormPage } from "./components/SendFlow/Tez/FormPage";
 import { act, render, screen, userEvent, waitFor, within } from "./mocks/testUtils";

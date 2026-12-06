@@ -1,5 +1,5 @@
-import { Box, Center, Divider, Flex, Image } from "@umami/components/ui";
-import { useGetOperations } from "@umami/data-polling";
+import { Box, Center, Divider, Flex, Image } from "@maroni/components/ui";
+import { useGetOperations } from "@maroni/data-polling";
 
 import { NoOperations } from "../../components/NoItems";
 import { OperationTile, OperationTileContext } from "../../components/OperationTile";

@@ -4,10 +4,10 @@ import {
   type MnemonicAccount,
   type MultisigAccount,
   type SecretKeyAccount,
-} from "@umami/core";
-import { decrypt } from "@umami/crypto";
-import { type RawPkh, deriveSecretKey } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/core";
+import { decrypt } from "@maroni/crypto";
+import { type RawPkh, deriveSecretKey } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 

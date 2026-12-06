@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiUi, installUmamiUi } from "@umami/components";
+import { type UmamiUi, installUmamiUi } from "@maroni/components";
 import {
   mockImplicitAccount,
   mockLedgerAccount,
@@ -7,7 +7,7 @@ import {
   mockMultisigAccount,
   mockNFTRaw,
   mockSocialAccount,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
@@ -15,9 +15,9 @@ import {
   makeStore,
   mergeTokensData,
   setTokenBalancesData,
-} from "@umami/state";
-import { MAINNET } from "@umami/tezos";
-import { type RawTzktTokenBalance } from "@umami/tzkt";
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
+import { type RawTzktTokenBalance } from "@maroni/tzkt";
 
 import { AccountTile } from "./AccountTile";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";

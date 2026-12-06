@@ -1,7 +1,7 @@
-import { Flex, type FlexProps, Heading, Text, Wrap, WrapItem } from "@umami/components/ui";
-import { type OperationDestination } from "@umami/state";
-import { type Address, prettyTezAmount } from "@umami/tezos";
-import { type TzktAlias } from "@umami/tzkt";
+import { Flex, type FlexProps, Heading, Text, Wrap, WrapItem } from "@maroni/components/ui";
+import { type OperationDestination } from "@maroni/state";
+import { type Address, prettyTezAmount } from "@maroni/tezos";
+import { type TzktAlias } from "@maroni/tzkt";
 import { type ReactNode } from "react";
 
 import { OperationStatus as OperationStatusComponent } from "./OperationStatus";

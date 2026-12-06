@@ -1,5 +1,5 @@
-import "@umami/components/styles.css";
-import { ColorModeScript, UmamiUiProvider } from "@umami/components/ui";
+import "@maroni/components/styles.css";
+import { ColorModeScript, UmamiUiProvider } from "@maroni/components/ui";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 

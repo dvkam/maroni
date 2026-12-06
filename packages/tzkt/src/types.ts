@@ -4,7 +4,7 @@ import {
   type TokenBalance,
   type TokenInfo,
 } from "@tzkt/sdk-api";
-import { type RawPkh } from "@umami/tezos";
+import { type RawPkh } from "@maroni/tezos";
 
 export type TzktAlias = Omit<Alias, "address"> & { address: RawPkh };
 

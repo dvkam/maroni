@@ -1,4 +1,4 @@
-import { mockContractContact, mockImplicitContact } from "@umami/core";
+import { mockContractContact, mockImplicitContact } from "@maroni/core";
 
 import { contactsActions } from "./contacts";
 import { type UmamiStore, makeStore } from "../store";

@@ -1,6 +1,6 @@
-import { type StoredContactInfo, mockImplicitContact } from "@umami/core";
-import { type UmamiStore, contactsActions, makeStore, networksActions } from "@umami/state";
-import { GHOSTNET } from "@umami/tezos";
+import { type StoredContactInfo, mockImplicitContact } from "@maroni/core";
+import { type UmamiStore, contactsActions, makeStore, networksActions } from "@maroni/state";
+import { GHOSTNET } from "@maroni/tezos";
 
 import { AddressBookView } from "./AddressBookView";
 import { render, screen } from "../../mocks/testUtils";

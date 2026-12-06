@@ -1,7 +1,7 @@
 import type { MichelsonV1Expression } from "@taquito/rpc";
 import { encodeAddress } from "@taquito/utils";
-import { type MultisigAccount, type Operation } from "@umami/core";
-import { type RawPkh, parseContractPkh, parseImplicitPkh, parsePkh } from "@umami/tezos";
+import { type MultisigAccount, type Operation } from "@maroni/core";
+import { type RawPkh, parseContractPkh, parseImplicitPkh, parsePkh } from "@maroni/tezos";
 
 import {
   batchHeadSchema,

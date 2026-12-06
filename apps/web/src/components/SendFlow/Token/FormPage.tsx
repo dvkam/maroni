@@ -8,7 +8,7 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,
@@ -18,8 +18,8 @@ import {
   getRealAmount,
   tokenDecimals,
   tokenSymbolSafe,
-} from "@umami/core";
-import { type RawPkh, parseContractPkh, parsePkh } from "@umami/tezos";
+} from "@maroni/core";
+import { type RawPkh, parseContractPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";

@@ -1,4 +1,4 @@
-import type * as Auth from "@umami/social-auth";
+import type * as Auth from "@maroni/social-auth";
 
 import { hasAnalyticsConsent } from "./analyticsConsent";
 import { IS_DEV } from "../env";

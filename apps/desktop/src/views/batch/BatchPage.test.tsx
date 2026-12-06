@@ -6,16 +6,16 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
   mockTezOperation,
-} from "@umami/core";
-import { type UmamiStore, addTestAccounts, batchesActions, makeStore } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/core";
+import { type UmamiStore, addTestAccounts, batchesActions, makeStore } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { MAINNET } from "@maroni/tezos";
 
 import { BatchPage } from "./BatchPage";
 import { act, fireEvent, render, screen, userEvent } from "../../mocks/testUtils";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
   executeOperations: vi.fn(),
 }));

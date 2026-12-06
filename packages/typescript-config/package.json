@@ -1,5 +1,5 @@
 {
-  "name": "@umami/typescript-config",
+  "name": "@maroni/typescript-config",
   "license": "MIT",
   "files": [
     "tsconfig.json"

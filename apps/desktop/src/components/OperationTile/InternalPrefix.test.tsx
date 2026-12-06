@@ -5,8 +5,8 @@ import {
   originationFixture,
   tokenTransferFixture,
   transactionFixture,
-} from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+} from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { InternalPrefix } from "./InternalPrefix";
 import { render, screen } from "../../mocks/testUtils";

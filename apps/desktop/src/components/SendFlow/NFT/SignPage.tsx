@@ -7,8 +7,8 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@umami/components/ui";
-import { type FA2Transfer, type NFTBalance } from "@umami/core";
+} from "@maroni/components/ui";
+import { type FA2Transfer, type NFTBalance } from "@maroni/core";
 import { FormProvider } from "react-hook-form";
 
 import colors from "../../../style/colors";

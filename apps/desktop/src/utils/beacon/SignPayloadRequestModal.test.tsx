@@ -3,9 +3,9 @@ import {
   type SignPayloadRequestOutput,
   SigningType,
 } from "@ecadlabs/beacon-wallet";
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, WalletClient, accountsActions, makeStore } from "@umami/state";
-import { encryptedMnemonic1 } from "@umami/test-utils";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, WalletClient, accountsActions, makeStore } from "@maroni/state";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { SignPayloadRequestModal } from "./SignPayloadRequestModal";
 import { act, render, screen, userEvent, waitFor } from "../../mocks/testUtils";

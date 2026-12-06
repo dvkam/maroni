@@ -1,5 +1,5 @@
-import { mockMultisigAccount } from "@umami/core";
-import { mockContractAddress } from "@umami/tezos";
+import { mockMultisigAccount } from "@maroni/core";
+import { mockContractAddress } from "@maroni/tezos";
 
 import { multisigsActions } from "./multisigs";
 import { type UmamiStore, makeStore } from "../store";

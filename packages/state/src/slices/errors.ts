@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { type ErrorContext } from "@umami/utils";
+import { type ErrorContext } from "@maroni/utils";
 
 type State = ErrorContext[];
 

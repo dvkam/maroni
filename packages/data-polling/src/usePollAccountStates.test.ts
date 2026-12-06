@@ -1,12 +1,12 @@
-import { rawAccountFixture } from "@umami/core";
-import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
-import { getAccounts } from "@umami/tzkt";
+import { rawAccountFixture } from "@maroni/core";
+import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
+import { getAccounts } from "@maroni/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollAccountStates } from "./usePollAccountStates";
 
-vi.mock("@umami/tzkt");
+vi.mock("@maroni/tzkt");
 
 describe("usePollAccountStates", () => {
   it("fetches tez balances and stores them in query cache", async () => {

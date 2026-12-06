@@ -275,6 +275,42 @@ importers:
       '@hookform/resolvers':
         specifier: ^3.9.1
         version: 3.9.1(react-hook-form@7.54.2(react@19.3.1))
+      '@maroni/components':
+        specifier: workspace:^
+        version: link:../../packages/components
+      '@maroni/core':
+        specifier: workspace:^
+        version: link:../../packages/core
+      '@maroni/crypto':
+        specifier: workspace:^
+        version: link:../../packages/crypto
+      '@maroni/data-polling':
+        specifier: workspace:^
+        version: link:../../packages/data-polling
+      '@maroni/multisig':
+        specifier: workspace:^
+        version: link:../../packages/multisig
+      '@maroni/social-auth':
+        specifier: workspace:^
+        version: link:../../packages/social-auth
+      '@maroni/state':
+        specifier: workspace:^
+        version: link:../../packages/state
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../../packages/test-utils
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../../packages/tezos
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../../packages/typescript-config
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../../packages/tzkt
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@reduxjs/toolkit':
         specifier: ^2.5.0
         version: 2.5.0(react-redux@9.2.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
@@ -350,42 +386,6 @@ importers:
       '@tzkt/sdk-api':
         specifier: ^2.2.1
         version: 2.2.1(encoding@0.1.13)(openapi-types@12.1.3)
-      '@umami/components':
-        specifier: workspace:^
-        version: link:../../packages/components
-      '@umami/core':
-        specifier: workspace:^
-        version: link:../../packages/core
-      '@umami/crypto':
-        specifier: workspace:^
-        version: link:../../packages/crypto
-      '@umami/data-polling':
-        specifier: workspace:^
-        version: link:../../packages/data-polling
-      '@umami/multisig':
-        specifier: workspace:^
-        version: link:../../packages/multisig
-      '@umami/social-auth':
-        specifier: workspace:^
-        version: link:../../packages/social-auth
-      '@umami/state':
-        specifier: workspace:^
-        version: link:../../packages/state
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../../packages/test-utils
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../../packages/tezos
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../../packages/typescript-config
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../../packages/tzkt
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../../packages/utils
       '@vitejs/plugin-react':
         specifier: ^4.3.4
         version: 4.3.4(supports-color@8.1.1)(vite@6.0.6(@types/node@22.10.3)(jiti@1.21.6)(lightningcss@1.33.0)(sass@1.83.0)(terser@5.36.0)(yaml@2.6.1))
@@ -518,33 +518,33 @@ importers:
       '@cucumber/cucumber':
         specifier: ^11.1.1
         version: 11.1.1
+      '@maroni/core':
+        specifier: workspace:^
+        version: link:../../packages/core
+      '@maroni/state':
+        specifier: workspace:^
+        version: link:../../packages/state
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../../packages/test-utils
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../../packages/tezos
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../../packages/typescript-config
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../../packages/tzkt
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@playwright/test':
         specifier: ^1.49.1
         version: 1.49.1
       '@taquito/signer':
         specifier: 25.2.0
         version: 25.2.0
-      '@umami/core':
-        specifier: workspace:^
-        version: link:../../packages/core
-      '@umami/state':
-        specifier: workspace:^
-        version: link:../../packages/state
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../../packages/test-utils
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../../packages/tezos
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../../packages/typescript-config
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../../packages/tzkt
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../../packages/utils
       date-fns:
         specifier: ^4.1.0
         version: 4.1.0
@@ -591,6 +591,18 @@ importers:
       '@ecadlabs/beacon-types':
         specifier: 4.9.0-ecad
         version: 4.9.0-ecad
+      '@maroni/components':
+        specifier: workspace:^
+        version: link:../../packages/components
+      '@maroni/core':
+        specifier: workspace:^
+        version: link:../../packages/core
+      '@maroni/social-auth':
+        specifier: workspace:^
+        version: link:../../packages/social-auth
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../../packages/tezos
       '@taquito/signer':
         specifier: 25.2.0
         version: 25.2.0
@@ -615,18 +627,6 @@ importers:
       '@trilitech-umami/umami-embed':
         specifier: ^0.3.1
         version: 0.3.1
-      '@umami/components':
-        specifier: workspace:^
-        version: link:../../packages/components
-      '@umami/core':
-        specifier: workspace:^
-        version: link:../../packages/core
-      '@umami/social-auth':
-        specifier: workspace:^
-        version: link:../../packages/social-auth
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../../packages/tezos
       '@vercel/analytics':
         specifier: ^1.4.1
         version: 1.4.1(react@19.3.1)
@@ -640,10 +640,10 @@ importers:
         specifier: ^6.26.1
         version: 6.26.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../../packages/typescript-config
-      '@umami/utils':
+      '@maroni/utils':
         specifier: workspace:^
         version: link:../../packages/utils
       '@vitejs/plugin-react':
@@ -679,7 +679,7 @@ importers:
 
   apps/embed-iframe-mainnet:
     dependencies:
-      '@umami/embed-iframe':
+      '@maroni/embed-iframe':
         specifier: workspace:^
         version: link:../embed-iframe
       react:
@@ -692,7 +692,7 @@ importers:
         specifier: ^6.26.1
         version: 6.26.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../../packages/typescript-config
       '@vitejs/plugin-react':
@@ -749,6 +749,36 @@ importers:
       '@ledgerhq/hw-transport-webusb':
         specifier: 6.27.1
         version: 6.27.1
+      '@maroni/core':
+        specifier: workspace:^
+        version: link:../../packages/core
+      '@maroni/crypto':
+        specifier: workspace:^
+        version: link:../../packages/crypto
+      '@maroni/data-polling':
+        specifier: workspace:^
+        version: link:../../packages/data-polling
+      '@maroni/multisig':
+        specifier: workspace:^
+        version: link:../../packages/multisig
+      '@maroni/social-auth':
+        specifier: workspace:^
+        version: link:../../packages/social-auth
+      '@maroni/state':
+        specifier: workspace:^
+        version: link:../../packages/state
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../../packages/test-utils
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../../packages/tezos
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../../packages/tzkt
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))
@@ -764,36 +794,6 @@ importers:
       '@taquito/utils':
         specifier: 25.2.0
         version: 25.2.0
-      '@umami/core':
-        specifier: workspace:^
-        version: link:../../packages/core
-      '@umami/crypto':
-        specifier: workspace:^
-        version: link:../../packages/crypto
-      '@umami/data-polling':
-        specifier: workspace:^
-        version: link:../../packages/data-polling
-      '@umami/multisig':
-        specifier: workspace:^
-        version: link:../../packages/multisig
-      '@umami/social-auth':
-        specifier: workspace:^
-        version: link:../../packages/social-auth
-      '@umami/state':
-        specifier: workspace:^
-        version: link:../../packages/state
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../../packages/test-utils
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../../packages/tezos
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../../packages/tzkt
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../../packages/utils
       '@web3auth/base':
         specifier: ^9.5.0
         version: 9.5.3(@babel/runtime@7.29.7)(supports-color@8.1.1)
@@ -939,15 +939,15 @@ importers:
       '@babel/core':
         specifier: ^7.26.0
         version: 7.26.0(supports-color@8.1.1)
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../../packages/typescript-config
       '@testing-library/react-native':
         specifier: ^14.1.1
         version: 14.1.1(react-native@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)(test-renderer@1.3.2(@types/react@19.3.3)(react@19.3.1))
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../../packages/typescript-config
       patch-package:
         specifier: ^8.0.0
         version: 8.0.0
@@ -981,6 +981,36 @@ importers:
       '@hotjar/browser':
         specifier: ^1.0.9
         version: 1.0.9
+      '@maroni/components':
+        specifier: workspace:^
+        version: link:../../packages/components
+      '@maroni/core':
+        specifier: workspace:^
+        version: link:../../packages/core
+      '@maroni/crypto':
+        specifier: workspace:^
+        version: link:../../packages/crypto
+      '@maroni/data-polling':
+        specifier: workspace:^
+        version: link:../../packages/data-polling
+      '@maroni/multisig':
+        specifier: workspace:^
+        version: link:../../packages/multisig
+      '@maroni/social-auth':
+        specifier: workspace:^
+        version: link:../../packages/social-auth
+      '@maroni/state':
+        specifier: workspace:^
+        version: link:../../packages/state
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../../packages/tezos
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../../packages/tzkt
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../../packages/utils
       '@reduxjs/toolkit':
         specifier: ^2.5.0
         version: 2.5.0(react-redux@9.2.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
@@ -1017,36 +1047,6 @@ importers:
       '@tzkt/sdk-api':
         specifier: ^2.2.1
         version: 2.2.1(encoding@0.1.13)(openapi-types@12.1.3)
-      '@umami/components':
-        specifier: workspace:^
-        version: link:../../packages/components
-      '@umami/core':
-        specifier: workspace:^
-        version: link:../../packages/core
-      '@umami/crypto':
-        specifier: workspace:^
-        version: link:../../packages/crypto
-      '@umami/data-polling':
-        specifier: workspace:^
-        version: link:../../packages/data-polling
-      '@umami/multisig':
-        specifier: workspace:^
-        version: link:../../packages/multisig
-      '@umami/social-auth':
-        specifier: workspace:^
-        version: link:../../packages/social-auth
-      '@umami/state':
-        specifier: workspace:^
-        version: link:../../packages/state
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../../packages/tezos
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../../packages/tzkt
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../../packages/utils
       '@walletconnect/jsonrpc-utils':
         specifier: ^1.0.8
         version: 1.0.8
@@ -1132,6 +1132,12 @@ importers:
       '@chromatic-com/storybook':
         specifier: ^3.2.3
         version: 3.2.3(react@19.3.1)(storybook@8.4.7(supports-color@8.1.1))
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../../packages/test-utils
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../../packages/typescript-config
       '@storybook/addon-essentials':
         specifier: ^8.4.7
         version: 8.4.7(@types/react@19.3.3)(storybook@8.4.7(supports-color@8.1.1))
@@ -1201,12 +1207,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../../packages/test-utils
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../../packages/typescript-config
       '@vitejs/plugin-react':
         specifier: ^4.3.4
         version: 4.3.4(supports-color@8.1.1)(vite@6.0.6(@types/node@22.10.3)(jiti@1.21.6)(lightningcss@1.33.0)(sass@1.83.0)(terser@5.36.0)(yaml@2.6.1))
@@ -1243,11 +1243,11 @@ importers:
 
   packages/chains:
     dependencies:
-      '@umami/tzkt':
+      '@maroni/tzkt':
         specifier: workspace:^
         version: link:../tzkt
     devDependencies:
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
       depcheck:
@@ -1271,13 +1271,13 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(date-fns@4.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@umami/core':
+      '@maroni/core':
         specifier: workspace:^
         version: link:../core
-      '@umami/tezos':
+      '@maroni/tezos':
         specifier: workspace:^
         version: link:../tezos
-      '@umami/tzkt':
+      '@maroni/tzkt':
         specifier: workspace:^
         version: link:../tzkt
       bip39:
@@ -1305,6 +1305,18 @@ importers:
         specifier: ^4.4.2
         version: 4.4.2
     devDependencies:
+      '@maroni/multisig':
+        specifier: workspace:^
+        version: link:../multisig
+      '@maroni/state':
+        specifier: workspace:^
+        version: link:../state
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../test-utils
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
       '@tanstack/react-query':
         specifier: ^5.108.6
         version: 5.108.6(@types/react@19.3.3)(react@19.3.1)
@@ -1332,18 +1344,6 @@ importers:
       '@types/zxcvbn':
         specifier: ^4.4.5
         version: 4.4.5
-      '@umami/multisig':
-        specifier: workspace:^
-        version: link:../multisig
-      '@umami/state':
-        specifier: workspace:^
-        version: link:../state
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../test-utils
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
       depcheck:
         specifier: ^1.4.7
         version: 1.4.7(supports-color@8.1.1)
@@ -1368,6 +1368,18 @@ importers:
       '@ecadlabs/beacon-wallet':
         specifier: 4.9.0-ecad
         version: 4.9.0-ecad(@react-native-async-storage/async-storage@2.2.0(react-native@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)))
+      '@maroni/social-auth':
+        specifier: workspace:^
+        version: link:../social-auth
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../tezos
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../tzkt
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@taquito/local-forging':
         specifier: 25.2.0
         version: 25.2.0
@@ -1389,26 +1401,14 @@ importers:
       '@tzkt/sdk-api':
         specifier: ^2.2.1
         version: 2.2.1(encoding@0.1.13)(openapi-types@12.1.3)
-      '@umami/social-auth':
-        specifier: workspace:^
-        version: link:../social-auth
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../tezos
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../tzkt
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../utils
       bignumber.js:
         specifier: ^9.1.2
         version: 9.1.2
     devDependencies:
-      '@umami/test-utils':
+      '@maroni/test-utils':
         specifier: workspace:^
         version: link:../test-utils
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
       depcheck:
@@ -1439,13 +1439,13 @@ importers:
         specifier: ^0.7.11
         version: 0.7.11(react-native@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
     devDependencies:
-      '@umami/test-utils':
+      '@maroni/test-utils':
         specifier: workspace:^
         version: link:../test-utils
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
-      '@umami/utils':
+      '@maroni/utils':
         specifier: workspace:^
         version: link:../utils
       depcheck:
@@ -1466,33 +1466,33 @@ importers:
 
   packages/data-polling:
     dependencies:
+      '@maroni/components':
+        specifier: workspace:^
+        version: link:../components
+      '@maroni/core':
+        specifier: workspace:^
+        version: link:../core
+      '@maroni/multisig':
+        specifier: workspace:^
+        version: link:../multisig
+      '@maroni/state':
+        specifier: workspace:^
+        version: link:../state
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../test-utils
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../tezos
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../tzkt
       '@tanstack/react-query':
         specifier: ^5.108.6
         version: 5.108.6(@types/react@19.3.3)(react@19.3.1)
       '@taquito/rpc':
         specifier: 25.2.0
         version: 25.2.0
-      '@umami/components':
-        specifier: workspace:^
-        version: link:../components
-      '@umami/core':
-        specifier: workspace:^
-        version: link:../core
-      '@umami/multisig':
-        specifier: workspace:^
-        version: link:../multisig
-      '@umami/state':
-        specifier: workspace:^
-        version: link:../state
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../test-utils
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../tezos
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../tzkt
       date-fns:
         specifier: ^4.1.0
         version: 4.1.0
@@ -1506,6 +1506,12 @@ importers:
         specifier: ^9.2.0
         version: 9.2.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1)
     devDependencies:
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@testing-library/dom':
         specifier: ^10.4.0
         version: 10.4.0
@@ -1518,12 +1524,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../utils
       depcheck:
         specifier: ^1.4.7
         version: 1.4.7(supports-color@8.1.1)
@@ -1542,6 +1542,12 @@ importers:
 
   packages/multisig:
     dependencies:
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../tezos
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../tzkt
       '@taquito/rpc':
         specifier: 25.2.0
         version: 25.2.0
@@ -1551,23 +1557,17 @@ importers:
       '@tzkt/sdk-api':
         specifier: ^2.2.1
         version: 2.2.1(encoding@0.1.13)(openapi-types@12.1.3)
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../tezos
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../tzkt
       zod:
         specifier: ^3.24.1
         version: 3.24.1
     devDependencies:
-      '@umami/core':
+      '@maroni/core':
         specifier: workspace:^
         version: link:../core
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
-      '@umami/utils':
+      '@maroni/utils':
         specifier: workspace:^
         version: link:../utils
       depcheck:
@@ -1598,7 +1598,7 @@ importers:
         specifier: 16.0.6
         version: 16.0.6(@babel/runtime@7.26.0)(supports-color@8.1.1)
     devDependencies:
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
       depcheck:
@@ -1622,6 +1622,24 @@ importers:
       '@ecadlabs/beacon-wallet':
         specifier: 4.9.0-ecad
         version: 4.9.0-ecad(@react-native-async-storage/async-storage@2.2.0(react-native@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)))
+      '@maroni/core':
+        specifier: workspace:^
+        version: link:../core
+      '@maroni/crypto':
+        specifier: workspace:^
+        version: link:../crypto
+      '@maroni/multisig':
+        specifier: workspace:^
+        version: link:../multisig
+      '@maroni/social-auth':
+        specifier: workspace:^
+        version: link:../social-auth
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../tezos
+      '@maroni/tzkt':
+        specifier: workspace:^
+        version: link:../tzkt
       '@reduxjs/toolkit':
         specifier: ^2.5.0
         version: 2.5.0(react-redux@9.2.0(@types/react@19.3.3)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
@@ -1637,24 +1655,6 @@ importers:
       '@taquito/utils':
         specifier: 25.2.0
         version: 25.2.0
-      '@umami/core':
-        specifier: workspace:^
-        version: link:../core
-      '@umami/crypto':
-        specifier: workspace:^
-        version: link:../crypto
-      '@umami/multisig':
-        specifier: workspace:^
-        version: link:../multisig
-      '@umami/social-auth':
-        specifier: workspace:^
-        version: link:../social-auth
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../tezos
-      '@umami/tzkt':
-        specifier: workspace:^
-        version: link:../tzkt
       '@walletconnect/core':
         specifier: ^2.16.2
         version: 2.16.2
@@ -1698,6 +1698,15 @@ importers:
         specifier: ^3.24.1
         version: 3.24.1
     devDependencies:
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../test-utils
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@testing-library/dom':
         specifier: ^10.4.0
         version: 10.4.0
@@ -1713,15 +1722,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../test-utils
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../utils
       bignumber.js:
         specifier: ^9.1.2
         version: 9.1.2
@@ -1762,7 +1762,7 @@ importers:
         specifier: ^3.24.1
         version: 3.24.1
     devDependencies:
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
       depcheck:
@@ -1786,6 +1786,9 @@ importers:
       '@ledgerhq/hw-transport-webusb':
         specifier: 6.27.1
         version: 6.27.1
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@taquito/ledger-signer':
         specifier: 25.2.0
         version: 25.2.0
@@ -1804,17 +1807,14 @@ importers:
       '@taquito/utils':
         specifier: 25.2.0
         version: 25.2.0
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../utils
       bignumber.js:
         specifier: ^9.1.2
         version: 9.1.2
     devDependencies:
-      '@umami/test-utils':
+      '@maroni/test-utils':
         specifier: workspace:^
         version: link:../test-utils
-      '@umami/typescript-config':
+      '@maroni/typescript-config':
         specifier: workspace:^
         version: link:../typescript-config
       depcheck:
@@ -1843,12 +1843,12 @@ importers:
       '@chriscdn/promise-semaphore':
         specifier: ^2.0.9
         version: 2.0.9
+      '@maroni/tezos':
+        specifier: workspace:^
+        version: link:../tezos
       '@tzkt/sdk-api':
         specifier: ^2.2.1
         version: 2.2.1(encoding@0.1.13)(openapi-types@12.1.3)
-      '@umami/tezos':
-        specifier: workspace:^
-        version: link:../tezos
       promise-retry:
         specifier: ^2.0.1
         version: 2.0.1
@@ -1856,15 +1856,15 @@ importers:
         specifier: ^3.24.1
         version: 3.24.1
     devDependencies:
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
+      '@maroni/utils':
+        specifier: workspace:^
+        version: link:../utils
       '@types/promise-retry':
         specifier: ^1.1.6
         version: 1.1.6
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
-      '@umami/utils':
-        specifier: workspace:^
-        version: link:../utils
       depcheck:
         specifier: ^1.4.7
         version: 1.4.7(supports-color@8.1.1)
@@ -1893,15 +1893,15 @@ importers:
         specifier: ^2.14.0
         version: 2.14.0
     devDependencies:
+      '@maroni/test-utils':
+        specifier: workspace:^
+        version: link:../test-utils
+      '@maroni/typescript-config':
+        specifier: workspace:^
+        version: link:../typescript-config
       '@types/sanitize-html':
         specifier: ^2.13.0
         version: 2.13.0
-      '@umami/test-utils':
-        specifier: workspace:^
-        version: link:../test-utils
-      '@umami/typescript-config':
-        specifier: workspace:^
-        version: link:../typescript-config
       depcheck:
         specifier: ^1.4.7
         version: 1.4.7(supports-color@8.1.1)

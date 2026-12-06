@@ -1,6 +1,6 @@
-import { Box, Card, CardBody, Center, Heading, Icon, Image } from "@umami/components/ui";
-import { type NFTBalance, thumbnailUri } from "@umami/core";
-import { getIPFSurl } from "@umami/tezos";
+import { Box, Card, CardBody, Center, Heading, Icon, Image } from "@maroni/components/ui";
+import { type NFTBalance, thumbnailUri } from "@maroni/core";
+import { getIPFSurl } from "@maroni/tezos";
 
 import { NFTBalancePill } from "./NFTBalancePill";
 import { SearchIcon } from "../../assets/icons";

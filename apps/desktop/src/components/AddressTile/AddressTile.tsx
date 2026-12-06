@@ -1,6 +1,6 @@
-import { Box, Flex, type FlexProps, Heading, Text, Tooltip } from "@umami/components/ui";
-import { useAddressKind } from "@umami/components";
-import { type Address, formatPkh } from "@umami/tezos";
+import { Box, Flex, type FlexProps, Heading, Text, Tooltip } from "@maroni/components/ui";
+import { useAddressKind } from "@maroni/components";
+import { type Address, formatPkh } from "@maroni/tezos";
 
 import { AddressTileIcon } from "./AddressTileIcon";
 import colors from "../../style/colors";

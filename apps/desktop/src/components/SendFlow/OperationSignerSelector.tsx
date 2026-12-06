@@ -1,6 +1,6 @@
-import { FormControl } from "@umami/components/ui";
-import { type Account, type AccountOperations } from "@umami/core";
-import { type RawPkh } from "@umami/tezos";
+import { FormControl } from "@maroni/components/ui";
+import { type Account, type AccountOperations } from "@maroni/core";
+import { type RawPkh } from "@maroni/tezos";
 
 import { AvailableSignersAutocomplete } from "../AddressAutocomplete";
 

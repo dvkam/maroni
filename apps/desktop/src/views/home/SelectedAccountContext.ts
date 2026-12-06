@@ -1,4 +1,4 @@
-import { type Account } from "@umami/core";
+import { type Account } from "@maroni/core";
 import { createContext } from "react";
 
 export const SelectedAccountContext = createContext<{

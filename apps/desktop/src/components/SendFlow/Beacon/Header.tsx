@@ -1,6 +1,6 @@
-import { AspectRatio, Flex, Heading, Image, Text } from "@umami/components/ui";
+import { AspectRatio, Flex, Heading, Image, Text } from "@maroni/components/ui";
 import { type OperationRequestOutput } from "@ecadlabs/beacon-wallet";
-import { type AccountOperations } from "@umami/core";
+import { type AccountOperations } from "@maroni/core";
 
 import colors from "../../../style/colors";
 import { SignPageHeader } from "../SignPageHeader";

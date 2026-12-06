@@ -7,7 +7,7 @@ import {
   SimpleGrid,
   Text,
   VStack,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { useState } from "react";
 
 import { BatchIcon, KeyIcon, SlidersIcon } from "./assets/icons";
@@ -101,7 +101,7 @@ export const WelcomeScreen = () => {
             <VStack maxWidth="400px" padding="32px" spacing="0">
               <MakiLogo width="48px" height="48px" marginBottom="24px" />
               <Heading marginBottom="16px" size="3xl">
-                Welcome to Umami
+                Welcome to Maroni
               </Heading>
               <Divider maxWidth="400px" marginBottom="16px" />
               <Text marginBottom="32px" color={colors.gray[450]}>

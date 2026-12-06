@@ -1,4 +1,4 @@
-import { MAINNET, SHADOWNET } from "@umami/tezos";
+import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { useGetProtocolSettings } from "./protocolSettings";
 import { makeQueryClient, setProtocolSettingsData } from "../queries";

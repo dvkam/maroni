@@ -1,4 +1,4 @@
-import { Center, Flex, Text } from "@umami/components/ui";
+import { Center, Flex, Text } from "@maroni/components/ui";
 import type { OperationContentsAndResult, OperationResultStatusEnum } from "@taquito/rpc";
 import { type ReactNode } from "react";
 

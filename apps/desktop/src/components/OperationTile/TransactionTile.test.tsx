@@ -1,7 +1,7 @@
-import { mockLedgerAccount, transactionFixture } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@umami/state";
-import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@umami/tezos";
-import { type TransactionOperation } from "@umami/tzkt";
+import { mockLedgerAccount, transactionFixture } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@maroni/tezos";
+import { type TransactionOperation } from "@maroni/tzkt";
 
 import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { TransactionTile } from "./TransactionTile";

@@ -5,10 +5,10 @@ import {
   mockMultisigAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
-import type { IDP } from "@umami/social-auth";
-import { type UmamiStore, addTestAccount, makeQueryClient, makeStore } from "@umami/state";
-import { mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/core";
+import type { IDP } from "@maroni/social-auth";
+import { type UmamiStore, addTestAccount, makeQueryClient, makeStore } from "@maroni/state";
+import { mockImplicitAddress } from "@maroni/tezos";
 
 import { AddressTileIcon } from "./AddressTileIcon";
 import { render, screen } from "../../mocks/testUtils";

@@ -1,5 +1,5 @@
-import { Flex, Icon, Text, Wrap, WrapItem } from "@umami/components/ui";
-import { type NFTBalance } from "@umami/core";
+import { Flex, Icon, Text, Wrap, WrapItem } from "@maroni/components/ui";
+import { type NFTBalance } from "@maroni/core";
 
 import { TagIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";

@@ -1,4 +1,4 @@
-import { Text } from "@umami/components/ui";
+import { Text } from "@maroni/components/ui";
 import { differenceInDays, format, formatDistance } from "date-fns";
 import { memo } from "react";
 

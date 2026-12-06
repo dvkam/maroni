@@ -1,4 +1,4 @@
-import { WalletClient } from "@umami/state";
+import { WalletClient } from "@maroni/state";
 
 import { DAppsDrawerCard } from "./DAppsDrawerCard";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";

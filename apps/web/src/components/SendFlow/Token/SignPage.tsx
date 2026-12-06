@@ -6,8 +6,8 @@ import {
   ModalContent,
   ModalFooter,
   useBreakpointValue,
-} from "@umami/components/ui";
-import { type FA12TokenBalance, type FA2TokenBalance, type TokenTransfer } from "@umami/core";
+} from "@maroni/components/ui";
+import { type FA12TokenBalance, type FA2TokenBalance, type TokenTransfer } from "@maroni/core";
 import { FormProvider } from "react-hook-form";
 
 import { AddressTile } from "../../AddressTile/AddressTile";

@@ -6,7 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   useDisclosure,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type PropsWithChildren } from "react";
 
 import { ThreeDotsIcon } from "../assets/icons";

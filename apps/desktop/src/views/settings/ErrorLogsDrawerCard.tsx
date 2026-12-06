@@ -10,10 +10,10 @@ import {
   Heading,
   Text,
   useDisclosure,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { nanoid } from "@reduxjs/toolkit";
-import { errorsActions, useAppSelector } from "@umami/state";
-import { type ErrorContext } from "@umami/utils";
+import { errorsActions, useAppSelector } from "@maroni/state";
+import { type ErrorContext } from "@maroni/utils";
 import { useDispatch } from "react-redux";
 
 import { OutlineExclamationCircleIcon } from "../../assets/icons";

@@ -1,4 +1,4 @@
-import { mode, useColorMode } from "@umami/components/ui";
+import { mode, useColorMode } from "@maroni/components/ui";
 import { type CSSProperties, useCallback } from "react";
 
 import { dark, light } from "./colors";

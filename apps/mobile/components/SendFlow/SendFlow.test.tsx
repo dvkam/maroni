@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import type * as UmamiCoreModule from "@umami/core";
-import type * as UmamiStateModule from "@umami/state";
-import type * as UmamiTezosModule from "@umami/tezos";
+import type * as UmamiCoreModule from "@maroni/core";
+import type * as UmamiStateModule from "@maroni/state";
+import type * as UmamiTezosModule from "@maroni/tezos";
 import { type TezosToolkit } from "@taquito/taquito";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import {
@@ -14,7 +14,7 @@ import {
   mockMnemonicAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -23,9 +23,9 @@ import {
   makeQueryClient,
   makeStore,
   useGetSecretKey,
-} from "@umami/state";
-import { MAINNET, makeToolkit } from "@umami/tezos";
-import { ToastProvider } from "@umami/utils";
+} from "@maroni/state";
+import { MAINNET, makeToolkit } from "@maroni/tezos";
+import { ToastProvider } from "@maroni/utils";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -70,12 +70,12 @@ vi.mock("../../services/auth", () => ({
   })),
 }));
 
-vi.mock("@umami/components/ui", () => ({
+vi.mock("@maroni/components/ui", () => ({
   useToast: () => mockToast,
 }));
 
-vi.mock("@umami/core", async () => {
-  const actual = await vi.importActual<typeof UmamiCoreModule>("@umami/core");
+vi.mock("@maroni/core", async () => {
+  const actual = await vi.importActual<typeof UmamiCoreModule>("@maroni/core");
   return {
     ...actual,
     estimate: vi.fn(),
@@ -83,16 +83,16 @@ vi.mock("@umami/core", async () => {
   };
 });
 
-vi.mock("@umami/tezos", async () => {
-  const actual = await vi.importActual<typeof UmamiTezosModule>("@umami/tezos");
+vi.mock("@maroni/tezos", async () => {
+  const actual = await vi.importActual<typeof UmamiTezosModule>("@maroni/tezos");
   return {
     ...actual,
     makeToolkit: vi.fn(),
   };
 });
 
-vi.mock("@umami/state", async () => {
-  const actual = await vi.importActual<typeof UmamiStateModule>("@umami/state");
+vi.mock("@maroni/state", async () => {
+  const actual = await vi.importActual<typeof UmamiStateModule>("@maroni/state");
   return {
     ...actual,
     useGetSecretKey: vi.fn(),

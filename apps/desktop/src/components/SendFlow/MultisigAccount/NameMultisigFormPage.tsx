@@ -7,13 +7,13 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   useGetMostFundedImplicitAccount,
   useImplicitAccounts,
   useValidateName,
-} from "@umami/state";
+} from "@maroni/state";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SelectApproversFormPage } from "./SelectApproversFormPage";

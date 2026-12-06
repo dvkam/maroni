@@ -1,5 +1,5 @@
-import { DrawerBody, DrawerHeader } from "@umami/components/ui";
-import { type NFTBalance } from "@umami/core";
+import { DrawerBody, DrawerHeader } from "@maroni/components/ui";
+import { type NFTBalance } from "@maroni/core";
 
 import { NFTDrawerCard } from "./NFTDrawerCard";
 import { DrawerCloseButton } from "../../components/CloseButton";

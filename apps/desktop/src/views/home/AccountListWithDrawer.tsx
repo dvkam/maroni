@@ -5,10 +5,10 @@ import {
   DrawerOverlay,
   Flex,
   useDisclosure,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { type Account, fullId } from "@umami/core";
-import { useAllNfts } from "@umami/state";
+import { type Account, fullId } from "@maroni/core";
+import { useAllNfts } from "@maroni/state";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { AccountsList } from "./AccountsList";

@@ -4,7 +4,7 @@ import {
   TransportType,
   type WalletRequestOutputMessage,
 } from "@ecadlabs/beacon-wallet";
-import { mockWindowLocation, restoreOriginalWindowLocation } from "@umami/test-utils";
+import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-utils";
 import { type Persistor } from "redux-persist";
 
 import type * as WalletClientModule from "./WalletClient";

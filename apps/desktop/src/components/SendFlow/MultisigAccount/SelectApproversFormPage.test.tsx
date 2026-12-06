@@ -1,15 +1,15 @@
-import { Modal } from "@umami/components/ui";
+import { Modal } from "@maroni/components/ui";
 import {
   estimate,
   makeAccountOperations,
   mockContractOrigination,
   mockImplicitAccount,
   mockMnemonicAccount,
-} from "@umami/core";
-import { contract, makeStorageJSON } from "@umami/multisig";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/core";
+import { contract, makeStorageJSON } from "@maroni/multisig";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { type FormValues } from "./FormValues";
 import { SelectApproversFormPage } from "./SelectApproversFormPage";
@@ -40,8 +40,8 @@ const fixture = (formValues?: FormValues) => {
   );
 };
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
 }));
 

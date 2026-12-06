@@ -1,6 +1,6 @@
-import { AspectRatio, Box, Flex, Heading, Image } from "@umami/components/ui";
-import { type NFT, thumbnailUri } from "@umami/core";
-import { getIPFSurl, truncate } from "@umami/tezos";
+import { AspectRatio, Box, Flex, Heading, Image } from "@maroni/components/ui";
+import { type NFT, thumbnailUri } from "@maroni/core";
+import { getIPFSurl, truncate } from "@maroni/tezos";
 
 import colors from "../../style/colors";
 

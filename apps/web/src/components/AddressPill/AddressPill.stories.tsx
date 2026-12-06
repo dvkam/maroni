@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { mockMultisigAccount } from "@umami/core";
+import { mockMultisigAccount } from "@maroni/core";
 import {
   addTestAccount,
   contactsActions,
@@ -8,15 +8,15 @@ import {
   makeStore,
   mergeTokensData,
   setBakersData,
-} from "@umami/state";
-import { hedgehoge, uUSD } from "@umami/test-utils";
+} from "@maroni/state";
+import { hedgehoge, uUSD } from "@maroni/test-utils";
 import {
   type Address,
   MAINNET,
   mockContractAddress,
   mockImplicitAddress,
   parsePkh,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 import { Provider } from "react-redux";
 
 import { AddressPill } from "./AddressPill";

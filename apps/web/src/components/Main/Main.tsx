@@ -1,4 +1,4 @@
-import { Box, Card, CardBody, Flex, Spinner } from "@umami/components/ui";
+import { Box, Card, CardBody, Flex, Spinner } from "@maroni/components/ui";
 import { Outlet } from "@tanstack/react-router";
 import { Suspense } from "react";
 

@@ -1,13 +1,13 @@
-import { useColorMode } from "@umami/components/ui";
+import { useColorMode } from "@maroni/components/ui";
 import { render as rawRender } from "@testing-library/react";
 import {
   DynamicDrawerContext,
   DynamicModalContext,
   useDynamicDrawer,
   useDynamicModal,
-} from "@umami/components";
-import { mockImplicitAccount } from "@umami/core";
-import { accountsActions, addTestAccount, makeStore } from "@umami/state";
+} from "@maroni/components";
+import { mockImplicitAccount } from "@maroni/core";
+import { accountsActions, addTestAccount, makeStore } from "@maroni/state";
 import { useEffect, useRef } from "react";
 import { Provider } from "react-redux";
 
@@ -17,7 +17,7 @@ import { Menu } from "../components/Menu/Menu";
 import { UmamiTheme } from "../providers/UmamiTheme";
 import { render, screen, userEvent, waitFor } from "../testUtils";
 
-vi.mock("@umami/components/ui", async () => vi.importActual("@umami/components/ui"));
+vi.mock("@maroni/components/ui", async () => vi.importActual("@maroni/components/ui"));
 
 const ThemeProbe = () => {
   const { colorMode, toggleColorMode } = useColorMode();

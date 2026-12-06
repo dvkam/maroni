@@ -11,7 +11,7 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";

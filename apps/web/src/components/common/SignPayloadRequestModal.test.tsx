@@ -1,5 +1,5 @@
 import { SigningType } from "@ecadlabs/beacon-wallet";
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   WalletClient,
@@ -7,16 +7,16 @@ import {
   makeStore,
   useValidateWcRequest,
   walletKit,
-} from "@umami/state";
-import { encryptedMnemonic1 } from "@umami/test-utils";
+} from "@maroni/state";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 import { type JsonRpcResult } from "@walletconnect/jsonrpc-utils";
 
 import { SignPayloadRequestModal } from "./SignPayloadRequestModal";
 import { act, renderInModal, screen, userEvent, waitFor } from "../../testUtils";
 import { type SignPayloadProps } from "../SendFlow/utils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useValidateWcRequest: vi.fn(),
   walletKit: {
     core: {},

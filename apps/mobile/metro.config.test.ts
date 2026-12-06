@@ -50,11 +50,11 @@ describe("apps/mobile/metro.config.js", () => {
     );
   });
 
-  it("redirects @umami/crypto and redux-persist-transform-encrypt and delegates other modules", () => {
+  it("redirects @maroni/crypto and redux-persist-transform-encrypt and delegates other modules", () => {
     const delegate = vi.fn(() => ({ filePath: "/resolved/other.js", type: "sourceFile" }));
     const context: MetroResolverContext = { resolveRequest: delegate };
 
-    const cryptoRes = metroConfig.resolver.resolveRequest(context, "@umami/crypto", "ios");
+    const cryptoRes = metroConfig.resolver.resolveRequest(context, "@maroni/crypto", "ios");
     expect(cryptoRes.type).toBe("sourceFile");
     expect(cryptoRes.filePath).toContain("crypto");
 

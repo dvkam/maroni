@@ -4,7 +4,7 @@ import {
   mockContractAddress,
   mockImplicitAddress,
   parseContractPkh,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import {
   type FA12Transfer,

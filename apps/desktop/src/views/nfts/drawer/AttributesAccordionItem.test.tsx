@@ -1,5 +1,5 @@
-import { Accordion } from "@umami/components/ui";
-import { mockNFTBalance } from "@umami/core";
+import { Accordion } from "@maroni/components/ui";
+import { mockNFTBalance } from "@maroni/core";
 
 import { AttributesAccordionItem } from "./AttributesAccordionItem";
 import { render, screen } from "../../../mocks/testUtils";

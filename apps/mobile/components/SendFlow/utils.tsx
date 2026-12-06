@@ -10,15 +10,15 @@ import {
   executeOperations,
   makeAccountOperations,
   totalFee,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   useAsyncActionHandler,
   useGetBestSignerForAccount,
   useGetImplicitAccount,
   useGetOwnedAccount,
   useSelectedNetwork,
-} from "@umami/state";
-import { type ExecuteParams, type Network, type RawPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { type ExecuteParams, type Network, type RawPkh } from "@maroni/tezos";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { useForm } from "react-hook-form";

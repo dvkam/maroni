@@ -8,9 +8,9 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useSelectedNetwork } from "@umami/state";
-import { type RawPkh } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { useSelectedNetwork } from "@maroni/state";
+import { type RawPkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import colors from "../../style/colors";

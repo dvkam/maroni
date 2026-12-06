@@ -12,10 +12,10 @@ import {
   ModalFooter,
   Text,
   VStack,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   WcScenarioType,
   useAsyncActionHandler,
@@ -23,8 +23,8 @@ import {
   useToggleWcPeerListUpdated,
   useValidateWcRequest,
   walletKit,
-} from "@umami/state";
-import { WalletConnectError, WcErrorCode } from "@umami/utils";
+} from "@maroni/state";
+import { WalletConnectError, WcErrorCode } from "@maroni/utils";
 import { type SessionTypes, type Verify } from "@walletconnect/types";
 import { buildApprovedNamespaces, getSdkError } from "@walletconnect/utils";
 import { FormProvider, useForm } from "react-hook-form";

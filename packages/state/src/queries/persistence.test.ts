@@ -1,6 +1,6 @@
-import { mockImplicitAccount, transactionFixture } from "@umami/core";
-import { MAINNET } from "@umami/tezos";
-import { type TransactionOperation } from "@umami/tzkt";
+import { mockImplicitAccount, transactionFixture } from "@maroni/core";
+import { MAINNET } from "@maroni/tezos";
+import { type TransactionOperation } from "@maroni/tzkt";
 
 import { makeQueryClient, setAccountStatesData } from "./cacheHelpers";
 import {

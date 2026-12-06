@@ -1,8 +1,8 @@
-import type * as UmamiStateModule from "@umami/state";
-import type * as UmamiTezosModule from "@umami/tezos";
+import type * as UmamiStateModule from "@maroni/state";
+import type * as UmamiTezosModule from "@maroni/tezos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { mockMnemonicAccount } from "@umami/core";
+import { mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -13,9 +13,9 @@ import {
   useGetDecryptedMnemonic,
   useRestoreFromMnemonic,
   useRestoreFromSecretKey,
-} from "@umami/state";
-import { decryptSecretKey } from "@umami/tezos";
-import { ToastProvider } from "@umami/utils";
+} from "@maroni/state";
+import { decryptSecretKey } from "@maroni/tezos";
+import { ToastProvider } from "@maroni/utils";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { type ReactNode } from "react";
@@ -38,8 +38,8 @@ const { VALID_24_WORD_MNEMONIC } = vi.hoisted(() => ({
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
 }));
 
-vi.mock("@umami/state", async () => {
-  const actual = await vi.importActual<typeof UmamiStateModule>("@umami/state");
+vi.mock("@maroni/state", async () => {
+  const actual = await vi.importActual<typeof UmamiStateModule>("@maroni/state");
   return {
     ...actual,
     generate24WordMnemonic: vi.fn().mockResolvedValue(VALID_24_WORD_MNEMONIC),
@@ -49,8 +49,8 @@ vi.mock("@umami/state", async () => {
   };
 });
 
-vi.mock("@umami/tezos", async () => {
-  const actual = await vi.importActual<typeof UmamiTezosModule>("@umami/tezos");
+vi.mock("@maroni/tezos", async () => {
+  const actual = await vi.importActual<typeof UmamiTezosModule>("@maroni/tezos");
   return {
     ...actual,
     decryptSecretKey: vi.fn().mockResolvedValue("edskDecrypted"),

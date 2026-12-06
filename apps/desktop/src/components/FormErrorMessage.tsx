@@ -2,7 +2,7 @@ import {
   type FormErrorMessageProps,
   Icon,
   FormErrorMessage as OriginalFormErrorMessage,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 
 import { ExclamationIcon } from "../assets/icons";
 import colors from "../style/colors";

@@ -23,18 +23,19 @@ module.exports = async function afterPack(
   let executableName, ext;
   switch (electronPlatformName) {
     case "linux": {
-      executableName = "@umamidesktop";
+      executableName = "@maronidesktop";
       ext = "";
       break;
     }
     case "darwin": {
-      executableName = "Umami";
+      executableName = productFilename;
       ext = ".app";
       break;
     }
     case "win32": {
-      executableName = "Umami";
+      executableName = productFilename;
       ext = ".exe";
+      break;
     }
   }
 

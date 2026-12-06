@@ -1,4 +1,4 @@
-import { WalletConnectError, WcErrorCode } from "@umami/utils";
+import { WalletConnectError, WcErrorCode } from "@maroni/utils";
 import { type ErrorResponse } from "@walletconnect/jsonrpc-utils";
 import { useDispatch } from "react-redux";
 

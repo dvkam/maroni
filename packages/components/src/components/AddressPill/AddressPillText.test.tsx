@@ -1,5 +1,5 @@
-import { type UmamiStore, contactsActions, makeStore, networksActions } from "@umami/state";
-import { GHOSTNET, formatPkh, mockImplicitAddress } from "@umami/tezos";
+import { type UmamiStore, contactsActions, makeStore, networksActions } from "@maroni/state";
+import { GHOSTNET, formatPkh, mockImplicitAddress } from "@maroni/tezos";
 
 import { AddressPillText } from "./AddressPillText";
 import { mockFA2AddressKind } from "./testUtils";

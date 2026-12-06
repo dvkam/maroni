@@ -10,13 +10,13 @@ import {
   Switch,
   Text,
   WarningIcon,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { BeaconMessageType, type SignPayloadResponseInput } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
-import { decodeBeaconPayload } from "@umami/core";
-import { WalletClient, WcScenarioType, useValidateWcRequest, walletKit } from "@umami/state";
-import { useCustomToast } from "@umami/utils";
+import { useDynamicModalContext } from "@maroni/components";
+import { decodeBeaconPayload } from "@maroni/core";
+import { WalletClient, WcScenarioType, useValidateWcRequest, walletKit } from "@maroni/state";
+import { useCustomToast } from "@maroni/utils";
 import { formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";

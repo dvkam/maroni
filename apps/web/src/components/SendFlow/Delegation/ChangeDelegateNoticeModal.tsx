@@ -7,10 +7,10 @@ import {
   ModalContent,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account } from "@umami/core";
-import { type TzktAlias } from "@umami/tzkt";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account } from "@maroni/core";
+import { type TzktAlias } from "@maroni/tzkt";
 
 import { FormPage } from "./FormPage";
 import { StubIcon as WarningIcon } from "../../../assets/icons";

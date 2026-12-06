@@ -4,8 +4,8 @@ import {
   type Network as BeaconNetwork,
   type WalletRequestOutputMessage,
 } from "@ecadlabs/beacon-wallet";
-import { useDynamicModalContext } from "@umami/components";
-import { type ImplicitAccount, estimate, toAccountOperations } from "@umami/core";
+import { useDynamicModalContext } from "@maroni/components";
+import { type ImplicitAccount, estimate, toAccountOperations } from "@maroni/core";
 import {
   WalletClient,
   rejectUnsupportedBeaconV3Request,
@@ -14,9 +14,9 @@ import {
   useGetImplicitAccount,
   useGetOwnedAccountSafe,
   useRemoveBeaconPeerBySenderId,
-} from "@umami/state";
-import { type Network } from "@umami/tezos";
-import { BeaconError, CustomError, getErrorContext } from "@umami/utils";
+} from "@maroni/state";
+import { type Network } from "@maroni/tezos";
+import { BeaconError, CustomError, getErrorContext } from "@maroni/utils";
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
 import { SignPayloadRequestModal } from "../common/SignPayloadRequestModal";

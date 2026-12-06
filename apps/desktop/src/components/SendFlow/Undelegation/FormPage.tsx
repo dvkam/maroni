@@ -1,6 +1,12 @@
-import { FormControl, FormLabel, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
-import { type Undelegation } from "@umami/core";
-import { type RawPkh, parsePkh } from "@umami/tezos";
+import {
+  FormControl,
+  FormLabel,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+} from "@maroni/components/ui";
+import { type Undelegation } from "@maroni/core";
+import { type RawPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";

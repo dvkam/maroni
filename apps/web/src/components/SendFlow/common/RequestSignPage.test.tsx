@@ -20,7 +20,7 @@ import {
   mockTezOperation,
   mockUndelegationOperation,
   mockUnstakeOperation,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   WalletClient,
   makeStore,
@@ -28,9 +28,9 @@ import {
   useGetSecretKey,
   useValidateWcRequest,
   walletKit,
-} from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { GHOSTNET, makeToolkit } from "@umami/tezos";
+} from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { GHOSTNET, makeToolkit } from "@maroni/tezos";
 import { type JsonRpcResult } from "@walletconnect/jsonrpc-utils";
 
 import {
@@ -45,19 +45,19 @@ import { SuccessStep } from "../SuccessStep";
 import { type SdkSignPageProps, type SignHeaderProps } from "../utils";
 import { SingleSignPage } from "./RequestSignPage";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   executeOperations: vi.fn(),
   makeToolkit: vi.fn(),
 }));
 
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   makeToolkit: vi.fn(),
 }));
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useGetSecretKey: vi.fn(),
   useValidateWcRequest: vi.fn(),
   walletKit: {

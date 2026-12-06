@@ -1,6 +1,6 @@
 import { type UnknownAction, createAction } from "@reduxjs/toolkit";
-import { type AccountOperations } from "@umami/core";
-import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
+import { type AccountOperations } from "@maroni/core";
+import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@maroni/tezos";
 
 type State = Record<NetworkName, AccountOperations[] | undefined>;
 

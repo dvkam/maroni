@@ -1,6 +1,6 @@
-import { Box, Button, Center, Heading, Link, Text, VStack } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { useDownloadBackupFile, useImplicitAccounts } from "@umami/state";
+import { Box, Button, Center, Heading, Link, Text, VStack } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { useDownloadBackupFile, useImplicitAccounts } from "@maroni/state";
 
 import { AlertCircleIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";

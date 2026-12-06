@@ -1,6 +1,6 @@
-import { mockDelegation } from "@umami/core";
-import { mockImplicitAddress } from "@umami/tezos";
-import { type TzktCombinedOperation, mockTzktTezTransfer } from "@umami/tzkt";
+import { mockDelegation } from "@maroni/core";
+import { mockImplicitAddress } from "@maroni/tezos";
+import { type TzktCombinedOperation, mockTzktTezTransfer } from "@maroni/tzkt";
 
 import { OperationListDisplay } from "./OperationListDisplay";
 import { render, screen, waitFor } from "../../../mocks/testUtils";

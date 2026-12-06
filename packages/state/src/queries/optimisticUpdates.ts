@@ -4,9 +4,9 @@ import {
   type EstimatedAccountOperations,
   type Operation,
   totalFee,
-} from "@umami/core";
-import { type Network, type RawPkh } from "@umami/tezos";
-import { type TzktAlias, type TzktCombinedOperation } from "@umami/tzkt";
+} from "@maroni/core";
+import { type Network, type RawPkh } from "@maroni/tezos";
+import { type TzktAlias, type TzktCombinedOperation } from "@maroni/tzkt";
 
 import { refetchAllPolling } from "./cacheHelpers";
 import { queryKeys } from "./queryKeys";

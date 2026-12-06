@@ -1,5 +1,10 @@
-import { mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, useDeriveMnemonicAccount } from "@umami/state";
+import { mockMnemonicAccount } from "@maroni/core";
+import {
+  type UmamiStore,
+  addTestAccount,
+  makeStore,
+  useDeriveMnemonicAccount,
+} from "@maroni/state";
 
 import { DeriveMnemonicAccountModal } from "./DeriveMnemonicAccountModal";
 import {
@@ -13,8 +18,8 @@ import {
 
 let store: UmamiStore;
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useDeriveMnemonicAccount: vi.fn(),
 }));
 

@@ -1,5 +1,5 @@
-import { useToast } from "@umami/components/ui";
-import { WalletClient } from "@umami/state";
+import { useToast } from "@maroni/components/ui";
+import { WalletClient } from "@maroni/state";
 import { type PropsWithChildren, useEffect, useRef } from "react";
 
 import { useHandleBeaconMessage } from "./useHandleBeaconMessage";

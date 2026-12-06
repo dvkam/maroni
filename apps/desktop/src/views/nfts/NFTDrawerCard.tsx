@@ -11,11 +11,11 @@ import {
   Heading,
   Image,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type NFTBalanceWithOwner, artifactUri, mimeType, tokenName } from "@umami/core";
-import { useGetOwnedAccount } from "@umami/state";
-import { getIPFSurl } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type NFTBalanceWithOwner, artifactUri, mimeType, tokenName } from "@maroni/core";
+import { useGetOwnedAccount } from "@maroni/state";
+import { getIPFSurl } from "@maroni/tezos";
 import ReactPlayer from "react-player";
 
 import { AttributesAccordionItem } from "./drawer/AttributesAccordionItem";

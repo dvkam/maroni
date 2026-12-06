@@ -3,7 +3,7 @@ import {
   mockMnemonicAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
+} from "@maroni/core";
 
 import { SignPageHeader, subTitle } from "./SignPageHeader";
 import { renderInModal, screen } from "../../testUtils";

@@ -1,6 +1,6 @@
-import { Flex, Text, type TextProps } from "@umami/components/ui";
-import { type FA12TokenBalance, type FA2TokenBalance, tokenNameSafe } from "@umami/core";
-import { verifiedTokens } from "@umami/tezos";
+import { Flex, Text, type TextProps } from "@maroni/components/ui";
+import { type FA12TokenBalance, type FA2TokenBalance, tokenNameSafe } from "@maroni/core";
+import { verifiedTokens } from "@maroni/tezos";
 
 import { VerifiedIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";

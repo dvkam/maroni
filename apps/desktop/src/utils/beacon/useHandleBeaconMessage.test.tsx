@@ -8,19 +8,19 @@ import {
   SigningType,
   TezosOperationType,
 } from "@ecadlabs/beacon-wallet";
-import { estimate, makeAccountOperations, mockImplicitAccount } from "@umami/core";
-import { type UmamiStore, WalletClient, addTestAccount, makeStore, mockToast } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { mockImplicitAddress } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { estimate, makeAccountOperations, mockImplicitAccount } from "@maroni/core";
+import { type UmamiStore, WalletClient, addTestAccount, makeStore, mockToast } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { mockImplicitAddress } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { useHandleBeaconMessage } from "./useHandleBeaconMessage";
 import { BatchSignPage } from "../../components/SendFlow/Beacon/BatchSignPage";
 import { BeaconSignPage } from "../../components/SendFlow/Beacon/BeaconSignPage";
 import { act, dynamicModalContextMock, renderHook, screen, waitFor } from "../../mocks/testUtils";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
 }));
 

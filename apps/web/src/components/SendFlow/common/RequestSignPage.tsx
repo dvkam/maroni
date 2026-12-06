@@ -11,7 +11,7 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import {
   type ContractCall,
   type ContractOrigination,
@@ -20,10 +20,10 @@ import {
   type TezTransfer,
   Titles,
   type Unstake,
-} from "@umami/core";
-import { useAccountTotalFinalizableUnstakeAmount } from "@umami/state";
-import { type Address } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/core";
+import { useAccountTotalFinalizableUnstakeAmount } from "@maroni/state";
+import { type Address } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { Header } from "./Header";

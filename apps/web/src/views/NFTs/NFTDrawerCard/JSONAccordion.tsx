@@ -8,8 +8,8 @@ import {
   Box,
   Heading,
   Icon,
-} from "@umami/components/ui";
-import { type NFTBalance } from "@umami/core";
+} from "@maroni/components/ui";
+import { type NFTBalance } from "@maroni/core";
 
 import { FileCopyIcon } from "../../../assets/icons";
 import { CopyButton } from "../../../components/CopyButton";

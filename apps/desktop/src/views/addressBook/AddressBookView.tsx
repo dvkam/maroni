@@ -1,6 +1,6 @@
-import { Button, Flex, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { useSortedContacts } from "@umami/state";
+import { Button, Flex, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { useSortedContacts } from "@maroni/state";
 
 import { ContactTable } from "./ContactTable";
 import { AddContactIcon } from "../../assets/icons";

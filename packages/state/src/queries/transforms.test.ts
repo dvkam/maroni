@@ -1,7 +1,7 @@
-import { rawAccountFixture } from "@umami/core";
-import { multisigOperationFixture, multisigsFixture } from "@umami/multisig";
-import { hedgehoge } from "@umami/test-utils";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
+import { rawAccountFixture } from "@maroni/core";
+import { multisigOperationFixture, multisigsFixture } from "@maroni/multisig";
+import { hedgehoge } from "@maroni/test-utils";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
 
 import {
   makeQueryClient,

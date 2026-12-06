@@ -1,6 +1,6 @@
-import { Button, type ButtonProps } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account } from "@umami/core";
+import { Button, type ButtonProps } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account } from "@maroni/core";
 
 import { InfoModal } from "./InfoModal";
 import { FolderInfoIcon } from "../../../assets/icons";

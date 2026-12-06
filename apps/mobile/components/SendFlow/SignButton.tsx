@@ -6,10 +6,10 @@ import {
   type MnemonicAccount,
   type SecretKeyAccount,
   type SocialAccount,
-} from "@umami/core";
-import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@umami/state";
-import { type Network, makeToolkit } from "@umami/tezos";
-import { useCustomToast } from "@umami/utils";
+} from "@maroni/core";
+import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@maroni/state";
+import { type Network, makeToolkit } from "@maroni/tezos";
+import { useCustomToast } from "@maroni/utils";
 import { Controller, FormProvider, useForm, useFormContext } from "react-hook-form";
 import {
   ActivityIndicator,

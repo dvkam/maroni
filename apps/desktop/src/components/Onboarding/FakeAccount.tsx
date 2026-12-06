@@ -1,15 +1,15 @@
 /* istanbul ignore file */
-import { Button, FormControl, FormLabel, Input } from "@umami/components/ui";
+import { Button, FormControl, FormLabel, Input } from "@maroni/components/ui";
 import { RpcClient } from "@taquito/rpc";
-import type { IDP } from "@umami/social-auth";
-import { useRestoreLedger, useRestoreSocial } from "@umami/state";
+import type { IDP } from "@maroni/social-auth";
+import { useRestoreLedger, useRestoreSocial } from "@maroni/state";
 import {
   GHOSTNET,
   defaultDerivationPathTemplate,
   makeDerivationPath,
   parseImplicitPkh,
-} from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { useForm } from "react-hook-form";
 
 import { ModalContentWrapper } from "./ModalContentWrapper";

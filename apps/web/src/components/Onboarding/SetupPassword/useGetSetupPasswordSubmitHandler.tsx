@@ -1,5 +1,5 @@
-import { useDynamicModalContext } from "@umami/components";
-import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@umami/core";
+import { useDynamicModalContext } from "@maroni/components";
+import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@maroni/core";
 import {
   accountsActions,
   generate24WordMnemonic,
@@ -11,8 +11,8 @@ import {
   useRestoreFromMnemonic,
   useRestoreFromSecretKey,
   useValidateMasterPassword,
-} from "@umami/state";
-import { decryptSecretKey, defaultDerivationPathTemplate } from "@umami/tezos";
+} from "@maroni/state";
+import { decryptSecretKey, defaultDerivationPathTemplate } from "@maroni/tezos";
 
 import { type FormFields, type Mode } from "./types";
 import { trackAccountEvent, trackOnboardingEvent } from "../../../utils/analytics";

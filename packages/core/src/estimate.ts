@@ -1,5 +1,5 @@
 import { type Estimate } from "@taquito/taquito";
-import { type Estimation, type Network, isAccountRevealed, makeToolkit } from "@umami/tezos";
+import { type Estimation, type Network, isAccountRevealed, makeToolkit } from "@maroni/tezos";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import { operationsToBatchParams } from "./helpers";

@@ -1,5 +1,5 @@
-import { type Operation, getRealAmount } from "@umami/core";
-import { type TokenLookup } from "@umami/state";
+import { type Operation, getRealAmount } from "@maroni/core";
+import { type TokenLookup } from "@maroni/state";
 import {
   type Address,
   isAddressValid,
@@ -7,8 +7,8 @@ import {
   parseContractPkh,
   parsePkh,
   tezToMutez,
-} from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { validateNonNegativeNumber } from "../../utils/helpers";
 

@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { mockFA1TokenRaw, mockImplicitContact } from "@umami/core";
+import { mockFA1TokenRaw, mockImplicitContact } from "@maroni/core";
 import {
   type UmamiStore,
   contactsActions,
@@ -7,8 +7,8 @@ import {
   makeStore,
   mergeTokensData,
   networksActions,
-} from "@umami/state";
-import { MAINNET, mockImplicitAddress, parseContractPkh, parseImplicitPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET, mockImplicitAddress, parseContractPkh, parseImplicitPkh } from "@maroni/tezos";
 
 import { AddressPill } from "./AddressPill";
 import { render, screen } from "../../mocks/testUtils";

@@ -1,5 +1,5 @@
-import { Box, Heading, Text } from "@umami/components/ui";
-import { prettyTezAmount } from "@umami/tezos";
+import { Box, Heading, Text } from "@maroni/components/ui";
+import { prettyTezAmount } from "@maroni/tezos";
 import type { BigNumber } from "bignumber.js";
 
 import colors from "../style/colors";

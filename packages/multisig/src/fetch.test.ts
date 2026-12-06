@@ -1,5 +1,5 @@
 import * as api from "@tzkt/sdk-api";
-import { DefaultNetworks, GHOSTNET, mockImplicitAddress } from "@umami/tezos";
+import { DefaultNetworks, GHOSTNET, mockImplicitAddress } from "@maroni/tezos";
 
 import {
   CODE_HASH,

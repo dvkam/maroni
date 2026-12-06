@@ -1,5 +1,5 @@
-import { type NFTBalance } from "@umami/core";
-import { type RawPkh, mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+import { type NFTBalance } from "@maroni/core";
+import { type RawPkh, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { NFTGallery } from "./NFTGallery";
 import { render, screen } from "../../mocks/testUtils";

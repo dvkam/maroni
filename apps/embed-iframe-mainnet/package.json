@@ -1,5 +1,5 @@
 {
-  "name": "@umami/embed-iframe-mainnet",
+  "name": "@maroni/embed-iframe-mainnet",
   "type": "module",
   "scripts": {
     "build": "vite build",
@@ -9,13 +9,13 @@
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore ."
   },
   "dependencies": {
-    "@umami/embed-iframe": "workspace:^",
+    "@maroni/embed-iframe": "workspace:^",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^6.26.1"
   },
   "devDependencies": {
-    "@umami/typescript-config": "workspace:^",
+    "@maroni/typescript-config": "workspace:^",
     "@vitejs/plugin-react": "^4.3.4",
     "depcheck": "^1.4.7",
     "madge": "^8.0.0",

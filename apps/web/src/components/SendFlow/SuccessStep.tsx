@@ -9,10 +9,10 @@ import {
   ModalContent,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { useDynamicModalContext } from "@umami/components";
-import { useSelectedNetwork } from "@umami/state";
+import { useDynamicModalContext } from "@maroni/components";
+import { useSelectedNetwork } from "@maroni/state";
 
 import { AlertTriangleIcon, CheckCircleIcon, ExternalLinkIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";

@@ -5,8 +5,8 @@ import {
   mockMnemonicAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
-import { type EncryptedData } from "@umami/crypto";
+} from "@maroni/core";
+import { type EncryptedData } from "@maroni/crypto";
 
 import { accountsActions } from "./accounts";
 import { type UmamiStore, makeStore } from "../../store";

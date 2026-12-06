@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { DefaultNetworks, MAINNET, type Network, isDefault } from "@umami/tezos";
+import { DefaultNetworks, MAINNET, type Network, isDefault } from "@maroni/tezos";
 
 type State = {
   available: Network[];

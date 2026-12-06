@@ -1,4 +1,4 @@
-import { type Network, type RawPkh } from "@umami/tezos";
+import { type Network, type RawPkh } from "@maroni/tezos";
 
 export const POLLING_QUERY_KEYS = [
   "accountStates",

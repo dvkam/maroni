@@ -1,5 +1,5 @@
-import { Image, type ImageProps } from "@umami/components/ui";
-import { type RawPkh } from "@umami/tezos";
+import { Image, type ImageProps } from "@maroni/components/ui";
+import { type RawPkh } from "@maroni/tezos";
 
 type TokenIconProps = {
   contract: RawPkh;

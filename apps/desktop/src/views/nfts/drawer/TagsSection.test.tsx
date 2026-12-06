@@ -1,4 +1,4 @@
-import { mockNFTBalance } from "@umami/core";
+import { mockNFTBalance } from "@maroni/core";
 
 import { TagsSection } from "./TagsSection";
 import { render, screen } from "../../../mocks/testUtils";

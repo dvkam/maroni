@@ -1,15 +1,15 @@
 import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   createWalletKit,
   useAsyncActionHandler,
   useAvailableNetworks,
   useToggleWcPeerListUpdated,
   walletKit,
-} from "@umami/state";
-import { type Network } from "@umami/tezos";
-import { WalletConnectError, WcErrorCode, getWcErrorResponse, useCustomToast } from "@umami/utils";
+} from "@maroni/state";
+import { type Network } from "@maroni/tezos";
+import { WalletConnectError, WcErrorCode, getWcErrorResponse, useCustomToast } from "@maroni/utils";
 import { formatJsonRpcError } from "@walletconnect/jsonrpc-utils";
 import { type SessionTypes } from "@walletconnect/types";
 import {

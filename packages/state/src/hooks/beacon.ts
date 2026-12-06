@@ -1,7 +1,7 @@
 import { type ExtendedPeerInfo, type NetworkType, Serializer } from "@ecadlabs/beacon-wallet";
 import { useQuery } from "@tanstack/react-query";
-import { type RawPkh } from "@umami/tezos";
-import { useCustomToast } from "@umami/utils";
+import { type RawPkh } from "@maroni/tezos";
+import { useCustomToast } from "@maroni/utils";
 import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";

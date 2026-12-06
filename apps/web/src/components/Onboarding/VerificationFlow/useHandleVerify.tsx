@@ -1,11 +1,11 @@
-import { useDynamicModalContext } from "@umami/components";
-import { type MnemonicAccount } from "@umami/core";
+import { useDynamicModalContext } from "@maroni/components";
+import { type MnemonicAccount } from "@maroni/core";
 import {
   useAppSelector,
   useAsyncActionHandler,
   useCurrentAccount,
   useGetDecryptedMnemonic,
-} from "@umami/state";
+} from "@maroni/state";
 
 import { ImportantNoticeModal } from "./ImportantNoticeModal";
 import { SetupPassword } from "../SetupPassword";

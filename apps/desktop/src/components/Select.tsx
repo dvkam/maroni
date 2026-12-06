@@ -1,4 +1,4 @@
-import { Box, Flex, ListItem, Text, UnorderedList } from "@umami/components/ui";
+import { Box, Flex, ListItem, Text, UnorderedList } from "@maroni/components/ui";
 import { useState } from "react";
 
 import { ChevronDownIcon } from "../assets/icons";

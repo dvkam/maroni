@@ -1,6 +1,6 @@
-import { Flex, type FlexProps, Heading } from "@umami/components/ui";
-import { type ImplicitAccount } from "@umami/core";
-import { truncate } from "@umami/tezos";
+import { Flex, type FlexProps, Heading } from "@maroni/components/ui";
+import { type ImplicitAccount } from "@maroni/core";
+import { truncate } from "@maroni/tezos";
 import { type PropsWithChildren } from "react";
 
 import { AccountTileIcon } from "./AccountTileIcon";

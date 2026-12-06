@@ -1,4 +1,4 @@
-import { type NFTBalanceWithOwner } from "@umami/core";
+import { type NFTBalanceWithOwner } from "@maroni/core";
 import { createContext } from "react";
 
 export const SelectedNFTContext = createContext<{

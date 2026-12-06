@@ -10,16 +10,16 @@ import {
   Switch,
   Text,
   useToast,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import {
   BeaconMessageType,
   type SignPayloadRequestOutput,
   type SignPayloadResponseInput,
 } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
-import { decodeBeaconPayload } from "@umami/core";
-import { WalletClient, useGetImplicitAccount } from "@umami/state";
+import { useDynamicModalContext } from "@maroni/components";
+import { decodeBeaconPayload } from "@maroni/core";
+import { WalletClient, useGetImplicitAccount } from "@maroni/state";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 

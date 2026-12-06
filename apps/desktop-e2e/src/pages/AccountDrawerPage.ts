@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect } from "@playwright/test";
-import { TEZ } from "@umami/tezos";
+import { TEZ } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { DEFAULT_ACCOUNTS } from "../constants";

@@ -1,5 +1,5 @@
-import { mockMnemonicAccount } from "@umami/core";
-import { type EncryptedData, decrypt } from "@umami/crypto";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type EncryptedData, decrypt } from "@maroni/crypto";
 
 import { getCurve, restoreFromSecretKey } from "./secretKeyAccount";
 import { type UmamiStore, makeStore } from "../store";

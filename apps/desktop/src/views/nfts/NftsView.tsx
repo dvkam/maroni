@@ -1,6 +1,6 @@
-import { Box, Drawer, DrawerBody, DrawerContent, DrawerOverlay, Flex } from "@umami/components/ui";
-import { type NFTBalanceWithOwner } from "@umami/core";
-import { useAllNfts } from "@umami/state";
+import { Box, Drawer, DrawerBody, DrawerContent, DrawerOverlay, Flex } from "@maroni/components/ui";
+import { type NFTBalanceWithOwner } from "@maroni/core";
+import { useAllNfts } from "@maroni/state";
 import { useEffect, useState } from "react";
 
 import { NFTDrawerBody } from "./NFTDrawerBody";

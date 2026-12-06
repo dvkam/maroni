@@ -1,5 +1,5 @@
-import { type Contact } from "@umami/core";
-import { isAddressValid, isValidImplicitPkh } from "@umami/tezos";
+import { type Contact } from "@maroni/core";
+import { isAddressValid, isValidImplicitPkh } from "@maroni/tezos";
 
 import { useGetOwnedAccountSafe } from "./getAccountData";
 import { useSelectedNetwork } from "./network";

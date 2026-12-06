@@ -1,6 +1,6 @@
-import { Box, type BoxProps, type FlexProps } from "@umami/components/ui";
-import { useGetAccountBalance } from "@umami/state";
-import { type RawPkh, prettyTezAmount } from "@umami/tezos";
+import { Box, type BoxProps, type FlexProps } from "@maroni/components/ui";
+import { useGetAccountBalance } from "@maroni/state";
+import { type RawPkh, prettyTezAmount } from "@maroni/tezos";
 
 import { PrettyNumber } from "./PrettyNumber";
 

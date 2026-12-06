@@ -8,10 +8,10 @@ import {
   IconButton,
   Image,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type ExtendedPeerInfo } from "@ecadlabs/beacon-wallet";
-import { useBeaconPeers, useGetBeaconConnectionInfo, useRemoveBeaconPeer } from "@umami/state";
-import { parsePkh } from "@umami/tezos";
+import { useBeaconPeers, useGetBeaconConnectionInfo, useRemoveBeaconPeer } from "@maroni/state";
+import { parsePkh } from "@maroni/tezos";
 import { Fragment } from "react";
 
 import { TrashIcon } from "../../assets/icons";

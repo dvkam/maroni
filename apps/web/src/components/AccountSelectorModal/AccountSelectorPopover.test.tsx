@@ -1,4 +1,4 @@
-import { type LinkProps } from "@umami/components/ui";
+import { type LinkProps } from "@maroni/components/ui";
 import {
   type LedgerAccount,
   type SecretKeyAccount,
@@ -6,9 +6,9 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
-} from "@umami/core";
-import { useSelectedNetwork } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/core";
+import { useSelectedNetwork } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { AccountInfoModal } from "./AccountInfoModal";
 import { AccountSelectorPopover } from "./AccountSelectorPopover";
@@ -16,16 +16,16 @@ import { RemoveAccountModal } from "./RemoveAccountModal";
 import { RenameAccountPage } from "./RenameAccountModal";
 import { act, dynamicModalContextMock, render, screen, userEvent, waitFor } from "../../testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useSelectedNetwork: vi.fn(),
 }));
 
 const mockAccount = mockImplicitAccount(0, "social");
 const mockLinkHandler = vi.fn();
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   Link: (props: LinkProps) => {
     mockLinkHandler(props);
     return <div>{props.children}</div>;

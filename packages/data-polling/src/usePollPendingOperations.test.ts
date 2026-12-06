@@ -1,13 +1,13 @@
-import { mockMultisigAccount } from "@umami/core";
-import { getPendingOperations, multisigPendingOpsFixtures } from "@umami/multisig";
-import { addTestAccount, makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+import { mockMultisigAccount } from "@maroni/core";
+import { getPendingOperations, multisigPendingOpsFixtures } from "@maroni/multisig";
+import { addTestAccount, makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollPendingOperations } from "./usePollPendingOperations";
 
-vi.mock("@umami/multisig", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
+vi.mock("@maroni/multisig", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/multisig")),
   getPendingOperations: vi.fn(),
 }));
 

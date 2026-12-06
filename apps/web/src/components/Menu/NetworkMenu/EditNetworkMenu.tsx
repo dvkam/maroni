@@ -5,11 +5,11 @@ import {
   FormLabel,
   Input,
   VStack,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getNetworkValidationScheme, useDynamicDrawerContext } from "@umami/components";
-import { networksActions, useAppDispatch, useAvailableNetworks } from "@umami/state";
-import { type Network } from "@umami/tezos";
+import { getNetworkValidationScheme, useDynamicDrawerContext } from "@maroni/components";
+import { networksActions, useAppDispatch, useAvailableNetworks } from "@maroni/state";
+import { type Network } from "@maroni/tezos";
 import { useForm } from "react-hook-form";
 
 import hj from "../../../utils/hotjar";

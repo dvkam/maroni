@@ -5,9 +5,9 @@ import {
   type TokenId,
   fromRawToken,
   fromRawTokenBalance,
-} from "@umami/core";
-import { type MultisigOperation, type MultisigPendingOperations } from "@umami/multisig";
-import { type RawPkh } from "@umami/tezos";
+} from "@maroni/core";
+import { type MultisigOperation, type MultisigPendingOperations } from "@maroni/multisig";
+import { type RawPkh } from "@maroni/tezos";
 import {
   type RawTzktAccount,
   type RawTzktTokenBalance,
@@ -15,7 +15,7 @@ import {
   type RawTzktTokenTransfer,
   type RawTzktUnstakeRequest,
   type TzktAlias,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 
 export type AccountBalanceInfo = {
   delegate: TzktAlias | null;

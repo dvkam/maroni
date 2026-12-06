@@ -1,6 +1,6 @@
-import { Box, Center, Flex, Heading, Text } from "@umami/components/ui";
-import { CODE_HASH, TYPE_HASH } from "@umami/multisig";
-import { type OriginationOperation } from "@umami/tzkt";
+import { Box, Center, Flex, Heading, Text } from "@maroni/components/ui";
+import { CODE_HASH, TYPE_HASH } from "@maroni/multisig";
+import { type OriginationOperation } from "@maroni/tzkt";
 
 import { Fee } from "./Fee";
 import { InternalPrefix } from "./InternalPrefix";

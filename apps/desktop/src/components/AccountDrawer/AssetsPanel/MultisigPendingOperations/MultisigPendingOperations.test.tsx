@@ -4,24 +4,24 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
-} from "@umami/core";
-import { multisigPendingOpsFixtures } from "@umami/multisig";
+} from "@maroni/core";
+import { multisigPendingOpsFixtures } from "@maroni/multisig";
 import {
   addTestAccount,
   makeQueryClient,
   makeStore,
   setMultisigsData,
   setPendingOperationsData,
-} from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
 
 import { fireEvent, render, screen, within } from "../../../../mocks/testUtils";
 
 import { MultisigPendingOperations } from ".";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
 }));
 

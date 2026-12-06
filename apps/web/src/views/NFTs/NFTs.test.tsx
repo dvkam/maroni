@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
-import { mockImplicitAccount, mockNFTRaw } from "@umami/core";
+import { mockImplicitAccount, mockNFTRaw } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -9,8 +9,8 @@ import {
   makeStore,
   mergeTokensData,
   setTokenBalancesData,
-} from "@umami/state";
-import { MAINNET, mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { NFTs } from "./NFTs";
 import { act, render, screen, userEvent } from "../../testUtils";

@@ -1,6 +1,6 @@
-import { rawAccountFixture } from "@umami/core";
-import { makeQueryClient, makeStore, setAccountStatesData } from "@umami/state";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
+import { rawAccountFixture } from "@maroni/core";
+import { makeQueryClient, makeStore, setAccountStatesData } from "@maroni/state";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
 
 import { AccountBalance } from "./AccountBalance";
 import { render, screen } from "../mocks/testUtils";

@@ -1,4 +1,4 @@
-import { useIsOwnedAddress } from "@umami/state";
+import { useIsOwnedAddress } from "@maroni/state";
 import {
   type DelegationOperation,
   type FinalizeUnstakeOperation,
@@ -6,7 +6,7 @@ import {
   type StakeOperation,
   type TransactionOperation,
   type UnstakeOperation,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 import { BigNumber } from "bignumber.js";
 
 const FEE_FIELDS = ["bakerFee", "storageFee", "allocationFee"] as const;

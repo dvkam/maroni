@@ -5,10 +5,10 @@ import {
 } from "@ecadlabs/beacon-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
-import { executeOperations, totalFee } from "@umami/core";
-import { WalletClient, applyOptimisticOperations, useAsyncActionHandler } from "@umami/state";
-import { getErrorContext } from "@umami/utils";
+import { useDynamicModalContext } from "@maroni/components";
+import { executeOperations, totalFee } from "@maroni/core";
+import { WalletClient, applyOptimisticOperations, useAsyncActionHandler } from "@maroni/state";
+import { getErrorContext } from "@maroni/utils";
 import { useForm } from "react-hook-form";
 
 import { SuccessStep } from "../SuccessStep";

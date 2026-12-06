@@ -6,8 +6,8 @@ import {
   mockMultisigAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
-import { GHOSTNET, MAINNET, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/core";
+import { GHOSTNET, MAINNET, mockImplicitAddress } from "@maroni/tezos";
 
 import {
   useAddressExistsInContacts,

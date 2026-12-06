@@ -4,11 +4,11 @@ import {
   originationFixture,
   tokenTransferFixture,
   transactionFixture,
-} from "@umami/core";
-import { makeQueryClient, queryKeys } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
-import * as tzkt from "@umami/tzkt";
-import { type TzktCombinedOperation } from "@umami/tzkt";
+} from "@maroni/core";
+import { makeQueryClient, queryKeys } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
+import * as tzkt from "@maroni/tzkt";
+import { type TzktCombinedOperation } from "@maroni/tzkt";
 
 import { filterDuplicatedTokenTransfers, prefetchOperations } from "./useGetOperations";
 

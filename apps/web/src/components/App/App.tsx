@@ -1,4 +1,4 @@
-import { useHandleSession } from "@umami/state";
+import { useHandleSession } from "@maroni/state";
 
 import { Layout } from "../../Layout";
 import { SessionLogin } from "../../views/SessionLogin/SessionLogin";

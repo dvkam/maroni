@@ -4,9 +4,9 @@ import {
   makeMultisigApproveOrExecuteOperation,
   mockImplicitAccount,
   mockMultisigAccount,
-} from "@umami/core";
-import { executeParams } from "@umami/test-utils";
-import { TEZ } from "@umami/tezos";
+} from "@maroni/core";
+import { executeParams } from "@maroni/test-utils";
+import { TEZ } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen } from "../../../mocks/testUtils";

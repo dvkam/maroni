@@ -1,21 +1,21 @@
-import { DynamicDisclosureProvider } from "@umami/components";
-import { mockImplicitAccount } from "@umami/core";
-import { addTestAccount, createWalletKit, makeStore, walletKit } from "@umami/state";
+import { DynamicDisclosureProvider } from "@maroni/components";
+import { mockImplicitAccount } from "@maroni/core";
+import { addTestAccount, createWalletKit, makeStore, walletKit } from "@maroni/state";
 
 import { App } from "./App";
 import { render, screen, userEvent, waitFor } from "../../testUtils";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(map => map["lg"]),
 }));
 
-vi.mock("@umami/state", async () => {
+vi.mock("@maroni/state", async () => {
   const mockedEmitter = {
     removeAllListeners: vi.fn(),
   };
   return {
-    ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+    ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
     walletKit: {
       core: {},
       metadata: {

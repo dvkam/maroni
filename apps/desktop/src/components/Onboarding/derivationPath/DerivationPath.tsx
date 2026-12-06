@@ -1,11 +1,11 @@
-import { Button, Center, FormControl, Input, Switch, Text, Tooltip } from "@umami/components/ui";
+import { Button, Center, FormControl, Input, Switch, Text, Tooltip } from "@maroni/components/ui";
 import {
   AVAILABLE_DERIVATION_PATH_TEMPLATES,
   DEFAULT_DERIVATION_PATH_TEMPLATE,
   defaultDerivationPathTemplate,
   deriveSecretKey,
   getDefaultDerivationPath,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 

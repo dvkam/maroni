@@ -1,4 +1,4 @@
-import { Modal } from "@umami/components/ui";
+import { Modal } from "@maroni/components/ui";
 import {
   BeaconMessageType,
   NetworkType,
@@ -6,9 +6,9 @@ import {
   PermissionScope,
 } from "@ecadlabs/beacon-wallet";
 import { fireEvent } from "@testing-library/react";
-import { DynamicModalContext, useDynamicModal } from "@umami/components";
-import { mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@umami/state";
+import { DynamicModalContext, useDynamicModal } from "@maroni/components";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@maroni/state";
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";

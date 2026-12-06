@@ -1,10 +1,10 @@
-import { Modal } from "@umami/components/ui";
+import { Modal } from "@maroni/components/ui";
 import {
   mockLedgerAccount,
   mockMnemonicAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
+} from "@maroni/core";
 
 import { SignPageHeader, headerText, subTitle } from "./SignPageHeader";
 import { render, screen } from "../../mocks/testUtils";

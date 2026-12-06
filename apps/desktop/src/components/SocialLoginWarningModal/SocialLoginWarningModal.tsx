@@ -9,9 +9,9 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { accountsActions, useAppDispatch } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { accountsActions, useAppDispatch } from "@maroni/state";
 import { useState } from "react";
 
 import { WarningIcon } from "../../assets/icons";

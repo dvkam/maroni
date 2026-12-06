@@ -6,8 +6,8 @@ import {
   mockNftOperation,
   mockTezOperation,
   mockUndelegationOperation,
-} from "@umami/core";
-import { formatPkh, mockContractAddress } from "@umami/tezos";
+} from "@maroni/core";
+import { formatPkh, mockContractAddress } from "@maroni/tezos";
 
 import { OperationRecipient } from "./OperationRecipient";
 import { render, screen } from "../../mocks/testUtils";

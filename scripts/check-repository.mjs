@@ -521,7 +521,7 @@ function checkTodoReferences() {
 }
 
 function checkDesktopAutoUpdater() {
-  const expectedRepo = "https://github.com/dvkam/umami-v2";
+  const expectedRepo = "https://github.com/dvkam/maroni";
   for (const file of ["package.json", "apps/desktop/package.json"]) {
     assert.equal(
       json(file).repository,
@@ -544,8 +544,8 @@ function checkDesktopAutoUpdater() {
   );
   assert.match(
     publishBlock,
-    /^\s*repo:\s*umami-v2\b/m,
-    "electron-builder publish repo must be umami-v2"
+    /^\s*repo:\s*maroni\b/m,
+    "electron-builder publish repo must be maroni"
   );
   assert.match(
     publishBlock,

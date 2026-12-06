@@ -8,8 +8,8 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import { useState } from "react";
 
 import { AlertIcon } from "../../assets/icons";

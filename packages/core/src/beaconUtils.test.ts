@@ -1,5 +1,5 @@
 import { type PartialTezosOperation, TezosOperationType } from "@ecadlabs/beacon-wallet";
-import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { makeAccountOperations } from "./AccountOperations";
 import { partialOperationToOperation, toAccountOperations } from "./beaconUtils";

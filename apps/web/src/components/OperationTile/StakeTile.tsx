@@ -1,6 +1,6 @@
-import { Flex, type FlexProps, Heading, Icon, Text } from "@umami/components/ui";
-import { prettyTezAmount } from "@umami/tezos";
-import { type StakeOperation } from "@umami/tzkt";
+import { Flex, type FlexProps, Heading, Icon, Text } from "@maroni/components/ui";
+import { prettyTezAmount } from "@maroni/tezos";
+import { type StakeOperation } from "@maroni/tzkt";
 
 import { OperationTileView } from "./OperationTileView";
 import { TzktLink } from "./TzktLink";

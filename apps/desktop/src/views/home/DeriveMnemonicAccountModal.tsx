@@ -1,6 +1,6 @@
-import { ModalCloseButton, ModalContent, useToast } from "@umami/components/ui";
-import { DEFAULT_ACCOUNT_LABEL } from "@umami/core";
-import { useAsyncActionHandler, useDeriveMnemonicAccount } from "@umami/state";
+import { ModalCloseButton, ModalContent, useToast } from "@maroni/components/ui";
+import { DEFAULT_ACCOUNT_LABEL } from "@maroni/core";
+import { useAsyncActionHandler, useDeriveMnemonicAccount } from "@maroni/state";
 import { useState } from "react";
 
 import { EnterPassword } from "../../components/Onboarding/masterPassword/password/EnterPassword";

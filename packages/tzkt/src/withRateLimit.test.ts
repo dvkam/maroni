@@ -1,4 +1,4 @@
-import { CustomError } from "@umami/utils";
+import { CustomError } from "@maroni/utils";
 
 import { withRateLimit } from "./withRateLimit";
 

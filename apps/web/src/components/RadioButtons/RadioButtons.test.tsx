@@ -1,4 +1,4 @@
-import { Box } from "@umami/components/ui";
+import { Box } from "@maroni/components/ui";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { RadioButtons } from "./RadioButtons";

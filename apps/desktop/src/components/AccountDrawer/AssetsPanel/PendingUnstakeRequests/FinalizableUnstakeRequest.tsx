@@ -1,12 +1,12 @@
-import { Box, Button, Center, Flex, type FlexProps, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type ImplicitAccount, estimate, makeAccountOperations } from "@umami/core";
+import { Box, Button, Center, Flex, type FlexProps, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type ImplicitAccount, estimate, makeAccountOperations } from "@maroni/core";
 import {
   useAccountTotalFinalizableUnstakeAmount,
   useAsyncActionHandler,
   useSelectedNetwork,
-} from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
+} from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
 
 import colors from "../../../../style/colors";
 import { PrettyNumber } from "../../../PrettyNumber";

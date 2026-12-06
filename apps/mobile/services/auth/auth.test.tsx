@@ -1,17 +1,17 @@
-import type * as UmamiTezosModule from "@umami/tezos";
+import type * as UmamiTezosModule from "@maroni/tezos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { mockMnemonicAccount } from "@umami/core";
-import { type IDP } from "@umami/social-auth";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type IDP } from "@maroni/social-auth";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
   makeStore,
-} from "@umami/state";
-import { getPublicKeyPairFromSk } from "@umami/tezos";
-import { ToastProvider } from "@umami/utils";
+} from "@maroni/state";
+import { getPublicKeyPairFromSk } from "@maroni/tezos";
+import { ToastProvider } from "@maroni/utils";
 import { useRouter } from "expo-router";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Provider } from "react-redux";
@@ -52,8 +52,8 @@ vi.mock("../../store", () => ({
   },
 }));
 
-vi.mock("@umami/tezos", async () => {
-  const actual = await vi.importActual<typeof UmamiTezosModule>("@umami/tezos");
+vi.mock("@maroni/tezos", async () => {
+  const actual = await vi.importActual<typeof UmamiTezosModule>("@maroni/tezos");
   return {
     ...actual,
     getPublicKeyPairFromSk: vi.fn().mockResolvedValue({

@@ -1,14 +1,14 @@
-import { selectRandomElements } from "@umami/core";
-import { mockToast } from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
+import { selectRandomElements } from "@maroni/core";
+import { mockToast } from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { RestoreMnemonic } from "./RestoreMnemonic";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
 const goToStepMock = vi.fn();
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   selectRandomElements: vi.fn(),
 }));
 const selectRandomElementsMock = vi.mocked(selectRandomElements);

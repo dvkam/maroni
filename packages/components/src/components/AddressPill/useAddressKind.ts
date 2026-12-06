@@ -4,8 +4,8 @@ import {
   useGetOwnedAccountSafe,
   useGetTokenType,
   useSelectedNetwork,
-} from "@umami/state";
-import { type Address } from "@umami/tezos";
+} from "@maroni/state";
+import { type Address } from "@maroni/tezos";
 
 import {
   type AddressKind,

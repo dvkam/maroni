@@ -8,11 +8,11 @@ import {
   mockSecretKeyAccount,
   mockSocialAccount,
   rawAccountFixture,
-} from "@umami/core";
-import { type EncryptedData } from "@umami/crypto";
-import { encryptedMnemonic1 } from "@umami/test-utils";
+} from "@maroni/core";
+import { type EncryptedData } from "@maroni/crypto";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 
-import { MAINNET } from "@umami/tezos";
+import { MAINNET } from "@maroni/tezos";
 
 import {
   useCurrentAccount,

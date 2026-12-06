@@ -1,13 +1,13 @@
 import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
-import { mockMnemonicAccount } from "@umami/core";
+import { mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   WalletClient,
   addTestAccounts,
   beaconActions,
   makeStore,
-} from "@umami/state";
-import { formatPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { formatPkh } from "@maroni/tezos";
 
 import { BeaconPeers } from "./BeaconPeers";
 import { act, render, screen, userEvent, waitFor, within } from "../../mocks/testUtils";

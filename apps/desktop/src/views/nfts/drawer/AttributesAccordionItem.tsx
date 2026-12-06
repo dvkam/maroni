@@ -9,8 +9,8 @@ import {
   Text,
   Wrap,
   WrapItem,
-} from "@umami/components/ui";
-import { type NFTBalance } from "@umami/core";
+} from "@maroni/components/ui";
+import { type NFTBalance } from "@maroni/core";
 import { type CSSProperties } from "react";
 
 import colors from "../../../style/colors";

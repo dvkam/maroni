@@ -1,4 +1,4 @@
-import { useSelectedNetwork } from "@umami/state";
+import { useSelectedNetwork } from "@maroni/state";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from "react-native";

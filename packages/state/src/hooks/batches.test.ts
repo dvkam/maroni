@@ -1,5 +1,5 @@
-import { makeAccountOperations, mockImplicitAccount, mockTezOperation } from "@umami/core";
-import { MAINNET } from "@umami/tezos";
+import { makeAccountOperations, mockImplicitAccount, mockTezOperation } from "@maroni/core";
+import { MAINNET } from "@maroni/tezos";
 
 import { useBatches, useClearBatch, useRemoveBatchItem } from "./batches";
 import { batchesActions } from "../slices";

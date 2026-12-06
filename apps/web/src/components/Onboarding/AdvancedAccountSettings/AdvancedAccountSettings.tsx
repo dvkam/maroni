@@ -13,7 +13,7 @@ import {
   Input,
   InputGroup,
   InputRightElement,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
 import { useFormContext } from "react-hook-form";
 

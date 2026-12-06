@@ -1,6 +1,6 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { mockImplicitAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
+import { mockImplicitAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -8,9 +8,9 @@ import {
   makeQueryClient,
   makeStore,
   setAccountStatesData,
-} from "@umami/state";
-import { MAINNET } from "@umami/tezos";
-import { ToastProvider } from "@umami/utils";
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
+import { ToastProvider } from "@maroni/utils";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";

@@ -1,5 +1,5 @@
-import { Box, Button, Flex, Heading, Text } from "@umami/components/ui";
-import { useBatches } from "@umami/state";
+import { Box, Button, Flex, Heading, Text } from "@maroni/components/ui";
+import { useBatches } from "@maroni/state";
 
 import { BatchView } from "./BatchView";
 import { ExternalLinkIcon } from "../../assets/icons";

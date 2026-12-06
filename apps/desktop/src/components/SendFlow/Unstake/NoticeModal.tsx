@@ -7,10 +7,10 @@ import {
   ModalContent,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account } from "@umami/core";
-import { useGetAccountStakedBalance } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account } from "@maroni/core";
+import { useGetAccountStakedBalance } from "@maroni/state";
 
 import { FormPage } from "./FormPage";
 import { WarningIcon } from "../../../assets/icons";

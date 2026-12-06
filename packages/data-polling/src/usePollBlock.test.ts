@@ -1,11 +1,11 @@
-import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
-import { getLatestBlock } from "@umami/tzkt";
+import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
+import { getLatestBlock } from "@maroni/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollBlock } from "./usePollBlock";
 
-vi.mock("@umami/tzkt");
+vi.mock("@maroni/tzkt");
 
 describe("usePollBlock", () => {
   it("fetches the latest block and stores it in query cache", async () => {

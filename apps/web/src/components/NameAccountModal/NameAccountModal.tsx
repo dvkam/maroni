@@ -12,10 +12,10 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
-import { useMultiForm } from "@umami/components";
-import { defaultDerivationPathTemplate } from "@umami/tezos";
+import { useMultiForm } from "@maroni/components";
+import { defaultDerivationPathTemplate } from "@maroni/tezos";
 import { FormProvider } from "react-hook-form";
 
 import { UserIcon } from "../../assets/icons";

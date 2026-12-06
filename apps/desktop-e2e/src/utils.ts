@@ -1,8 +1,8 @@
 import { type StdioOptions, execSync } from "child_process";
 
 import { type Page } from "@playwright/test";
-import { type RawPkh } from "@umami/tezos";
-import { getAccounts } from "@umami/tzkt";
+import { type RawPkh } from "@maroni/tezos";
+import { getAccounts } from "@maroni/tzkt";
 
 import { TEST_NETWORK } from "./constants";
 

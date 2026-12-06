@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { getRelevantMultisigContracts } from "@umami/multisig";
-import { queryKeys, useImplicitAccounts, useSelectedNetwork } from "@umami/state";
-import { BLOCK_TIME } from "@umami/tezos";
+import { getRelevantMultisigContracts } from "@maroni/multisig";
+import { queryKeys, useImplicitAccounts, useSelectedNetwork } from "@maroni/state";
+import { BLOCK_TIME } from "@maroni/tezos";
 import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";

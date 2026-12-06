@@ -1,4 +1,4 @@
-import { mockMnemonicAccount, mockSocialAccount } from "@umami/core";
+import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 
 import { MasterPasswordModal } from "./MasterPasswordModal";
 import { renderInModal, screen, userEvent, waitFor } from "../../testUtils";

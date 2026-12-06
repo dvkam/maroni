@@ -1,5 +1,5 @@
 import Semaphore from "@chriscdn/promise-semaphore";
-import { CustomError } from "@umami/utils";
+import { CustomError } from "@maroni/utils";
 import promiseRetry from "promise-retry";
 
 const tzktRateLimiter = new Semaphore(10);

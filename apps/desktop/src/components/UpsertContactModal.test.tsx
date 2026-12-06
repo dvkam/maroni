@@ -1,13 +1,13 @@
-import { mockImplicitContact } from "@umami/core";
-import { getNetworksForContracts } from "@umami/multisig";
-import { type UmamiStore, contactsActions, makeStore, mockToast } from "@umami/state";
-import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+import { mockImplicitContact } from "@maroni/core";
+import { getNetworksForContracts } from "@maroni/multisig";
+import { type UmamiStore, contactsActions, makeStore, mockToast } from "@maroni/state";
+import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { UpsertContactModal } from "./UpsertContactModal";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";
 
-vi.mock("@umami/multisig", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
+vi.mock("@maroni/multisig", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/multisig")),
   getNetworksForContracts: vi.fn(),
 }));
 

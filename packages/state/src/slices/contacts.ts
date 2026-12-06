@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { type StoredContactInfo } from "@umami/core";
+import { type StoredContactInfo } from "@maroni/core";
 
 type State = Record<string, StoredContactInfo>;
 

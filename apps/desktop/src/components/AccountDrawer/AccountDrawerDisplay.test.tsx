@@ -6,9 +6,9 @@ import {
   mockMultisigAccount,
   mockNFTToken,
   rawAccountFixture,
-} from "@umami/core";
-import { useGetOperations } from "@umami/data-polling";
-import { type Multisig, multisigOperationFixture, multisigsFixture } from "@umami/multisig";
+} from "@maroni/core";
+import { useGetOperations } from "@maroni/data-polling";
+import { type Multisig, multisigOperationFixture, multisigsFixture } from "@maroni/multisig";
 import {
   type UmamiStore,
   addTestAccount,
@@ -19,10 +19,10 @@ import {
   setAccountStatesData,
   setPendingOperationsData,
   setTokenBalancesData,
-} from "@umami/state";
-import { hedgehoge, tzBtsc, uUSD } from "@umami/test-utils";
-import { GHOSTNET, MAINNET, formatPkh } from "@umami/tezos";
-import { type TzktCombinedOperation, mockTzktTezTransfer } from "@umami/tzkt";
+} from "@maroni/state";
+import { hedgehoge, tzBtsc, uUSD } from "@maroni/test-utils";
+import { GHOSTNET, MAINNET, formatPkh } from "@maroni/tezos";
+import { type TzktCombinedOperation, mockTzktTezTransfer } from "@maroni/tzkt";
 
 import { act, render, screen, userEvent, waitFor, within } from "../../mocks/testUtils";
 
@@ -34,7 +34,7 @@ const pkh = selectedAccount.address.pkh;
 let store: UmamiStore;
 let queryClient: QueryClient;
 
-vi.mock("@umami/data-polling");
+vi.mock("@maroni/data-polling");
 
 beforeEach(() => {
   store = makeStore();

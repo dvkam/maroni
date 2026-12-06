@@ -1,10 +1,10 @@
-import { Box, Divider, Flex, Text } from "@umami/components/ui";
+import { Box, Divider, Flex, Text } from "@maroni/components/ui";
 import {
   useCurrentAccount,
   useGetAccountBalanceDetails,
   useGetAccountDelegate,
-} from "@umami/state";
-import { formatTezAmountMin0Decimals } from "@umami/tezos";
+} from "@maroni/state";
+import { formatTezAmountMin0Decimals } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 
 import { useColor } from "../../styles/useColor";

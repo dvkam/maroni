@@ -1,4 +1,4 @@
-import { type Toast, ToastProvider } from "@umami/utils";
+import { type Toast, ToastProvider } from "@maroni/utils";
 import { SplashScreen, Stack } from "expo-router";
 import { useEffect } from "react";
 import { Provider } from "react-redux";

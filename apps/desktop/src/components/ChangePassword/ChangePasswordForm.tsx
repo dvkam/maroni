@@ -8,9 +8,9 @@ import {
   ModalFooter,
   ModalHeader,
   useToast,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { changeMnemonicPassword, useAppDispatch, useAsyncActionHandler } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { changeMnemonicPassword, useAppDispatch, useAsyncActionHandler } from "@maroni/state";
 import { FormProvider, useForm } from "react-hook-form";
 
 import colors from "../../style/colors";

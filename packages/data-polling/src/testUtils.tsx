@@ -1,6 +1,6 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as testLib from "@testing-library/react";
-import { type UmamiStore, makeQueryClient, makeStore } from "@umami/state";
+import { type UmamiStore, makeQueryClient, makeStore } from "@maroni/state";
 import { type PropsWithChildren, act } from "react";
 import { Provider } from "react-redux";
 

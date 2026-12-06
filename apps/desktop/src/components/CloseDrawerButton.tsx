@@ -1,4 +1,4 @@
-import { Button } from "@umami/components/ui";
+import { Button } from "@maroni/components/ui";
 
 import { ExitArrowIcon } from "../assets/icons";
 

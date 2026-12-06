@@ -1,5 +1,5 @@
-import { type UmamiStore, makeStore } from "@umami/state";
-import { SHADOWNET } from "@umami/tezos";
+import { type UmamiStore, makeStore } from "@maroni/state";
+import { SHADOWNET } from "@maroni/tezos";
 
 import { NetworkSelector } from "./NetworkSelector";
 import { act, render, screen, userEvent } from "../mocks/testUtils";

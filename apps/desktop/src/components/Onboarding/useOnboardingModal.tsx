@@ -4,9 +4,9 @@ import {
   ModalContent,
   ModalOverlay,
   useDisclosure,
-} from "@umami/components/ui";
-import { useStepHistory } from "@umami/components";
-import { useImplicitAccounts } from "@umami/state";
+} from "@maroni/components/ui";
+import { useStepHistory } from "@maroni/components";
+import { useImplicitAccounts } from "@maroni/state";
 
 import { ModalBackButton } from "../ModalBackButton";
 import { ConnectOptions } from "./connectOptions/ConnectOptions";

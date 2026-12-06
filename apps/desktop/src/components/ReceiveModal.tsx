@@ -1,6 +1,6 @@
-import { Box, Flex, Heading, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
-import { useGetOwnedAccountSafe } from "@umami/state";
-import { parsePkh } from "@umami/tezos";
+import { Box, Flex, Heading, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
+import { useGetOwnedAccountSafe } from "@maroni/state";
+import { parsePkh } from "@maroni/tezos";
 import { type FC } from "react";
 import { QRCode } from "react-qrcode-logo";
 

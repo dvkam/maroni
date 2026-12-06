@@ -1,4 +1,4 @@
-import { fa1Token } from "@umami/test-utils";
+import { fa1Token } from "@maroni/test-utils";
 
 import { type NFTBalanceWithOwner, fromRawTokenBalance, sortedByLastUpdate } from "./TokenBalance";
 

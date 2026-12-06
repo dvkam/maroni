@@ -1,4 +1,4 @@
-import { type UmamiUi, installUmamiUi } from "@umami/components";
+import { type UmamiUi, installUmamiUi } from "@maroni/components";
 
 import { fireEvent, render, screen } from "./mocks/testUtils";
 import { WelcomeScreen } from "./WelcomeScreen";

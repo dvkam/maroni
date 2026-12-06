@@ -1,4 +1,4 @@
-import { Box, Button, FormControl, useToast } from "@umami/components/ui";
+import { Box, Button, FormControl, useToast } from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import {
@@ -7,10 +7,10 @@ import {
   type MnemonicAccount,
   type SecretKeyAccount,
   type SocialAccount,
-} from "@umami/core";
-import * as Auth from "@umami/social-auth";
-import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@umami/state";
-import { type Network, makeToolkit } from "@umami/tezos";
+} from "@maroni/core";
+import * as Auth from "@maroni/social-auth";
+import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@maroni/state";
+import { type Network, makeToolkit } from "@maroni/tezos";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 
 import { FormErrorMessage } from "../FormErrorMessage";

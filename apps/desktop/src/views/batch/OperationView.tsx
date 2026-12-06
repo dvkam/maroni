@@ -1,8 +1,8 @@
-import { AspectRatio, Flex, Heading, Image, Link, Tooltip } from "@umami/components/ui";
-import { type Operation, thumbnailUri, tokenNameSafe, tokenUri } from "@umami/core";
-import { useGetToken, useSelectedNetwork } from "@umami/state";
-import { getIPFSurl, prettyTezAmount } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { AspectRatio, Flex, Heading, Image, Link, Tooltip } from "@maroni/components/ui";
+import { type Operation, thumbnailUri, tokenNameSafe, tokenUri } from "@maroni/core";
+import { useGetToken, useSelectedNetwork } from "@maroni/state";
+import { getIPFSurl, prettyTezAmount } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { tokenTitle } from "./tokenTitle";
 import { BakerIcon, OutgoingArrow } from "../../assets/icons";

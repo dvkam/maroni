@@ -1,6 +1,6 @@
-import { contractCallFixture, mockLedgerAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@umami/state";
-import { DefaultNetworks, TEZ, formatPkh, mockContractAddress } from "@umami/tezos";
+import { contractCallFixture, mockLedgerAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { DefaultNetworks, TEZ, formatPkh, mockContractAddress } from "@maroni/tezos";
 
 import { ContractCallTile } from "./ContractCallTile";
 import { render, screen } from "../../testUtils";

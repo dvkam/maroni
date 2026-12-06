@@ -1,6 +1,6 @@
-import { Box } from "@umami/components/ui";
-import { type MultisigAccount } from "@umami/core";
-import { useGetPendingMultisigOperations } from "@umami/state";
+import { Box } from "@maroni/components/ui";
+import { type MultisigAccount } from "@maroni/core";
+import { useGetPendingMultisigOperations } from "@maroni/state";
 
 import { MultisigPendingOperation } from "./MultisigPendingOperation";
 

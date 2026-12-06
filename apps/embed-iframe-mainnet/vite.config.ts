@@ -28,7 +28,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@umami/embed-iframe": path.resolve(__dirname, "../embed-iframe"),
+      "@maroni/embed-iframe": path.resolve(__dirname, "../embed-iframe"),
     },
   },
 });

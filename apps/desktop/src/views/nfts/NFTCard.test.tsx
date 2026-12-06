@@ -1,5 +1,5 @@
-import { type NFTBalanceWithOwner, mockNFTBalance } from "@umami/core";
-import { mockImplicitAddress } from "@umami/tezos";
+import { type NFTBalanceWithOwner, mockNFTBalance } from "@maroni/core";
+import { mockImplicitAddress } from "@maroni/tezos";
 import { type PropsWithChildren, useState } from "react";
 
 import { NFTCard } from "./NFTCard";

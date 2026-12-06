@@ -1,7 +1,7 @@
-import { Box } from "@umami/components/ui";
+import { Box } from "@maroni/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { accountsActions, makeQueryClient, makeStore, setConversionRateData } from "@umami/state";
+import { accountsActions, makeQueryClient, makeStore, setConversionRateData } from "@maroni/state";
 import { Provider } from "react-redux";
 
 import { AccountCard } from "./AccountCard";

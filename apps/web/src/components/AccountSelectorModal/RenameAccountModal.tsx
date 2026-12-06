@@ -10,11 +10,11 @@ import {
   ModalFooter,
   ModalHeader,
   VStack,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account } from "@umami/core";
-import { renameAccount, useAppDispatch, useValidateName } from "@umami/state";
-import { useCustomToast } from "@umami/utils";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account } from "@maroni/core";
+import { renameAccount, useAppDispatch, useValidateName } from "@maroni/state";
+import { useCustomToast } from "@maroni/utils";
 import { useForm } from "react-hook-form";
 
 import { EditIcon } from "../../assets/icons";

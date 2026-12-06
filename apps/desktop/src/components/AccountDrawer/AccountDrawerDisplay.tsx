@@ -1,12 +1,12 @@
-import { Box, Center, Flex, Heading, IconButton, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+import { Box, Center, Flex, Heading, IconButton, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type Account,
   type FA12TokenBalance,
   type FA2TokenBalance,
   type NFTBalance,
-} from "@umami/core";
-import { useGetAccountBalance, useGetDollarBalance } from "@umami/state";
+} from "@maroni/core";
+import { useGetAccountBalance, useGetDollarBalance } from "@maroni/state";
 import { type ReactElement } from "react";
 
 import { AssetsPanel } from "./AssetsPanel/AssetsPanel";

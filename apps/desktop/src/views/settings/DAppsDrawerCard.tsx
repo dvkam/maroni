@@ -9,8 +9,8 @@ import {
   Heading,
   Text,
   useDisclosure,
-} from "@umami/components/ui";
-import { useAddPeer } from "@umami/state";
+} from "@maroni/components/ui";
+import { useAddPeer } from "@maroni/state";
 
 import { SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
 import { DrawerTopButtons } from "../../components/DrawerTopButtons";

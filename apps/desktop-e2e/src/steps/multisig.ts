@@ -1,6 +1,6 @@
 import { type DataTable, Then, When } from "@cucumber/cucumber";
 import { expect } from "@playwright/test";
-import { formatPkh } from "@umami/tezos";
+import { formatPkh } from "@maroni/tezos";
 
 import { type CustomWorld } from "./world";
 import { AccountsPage } from "../pages/AccountsPage";

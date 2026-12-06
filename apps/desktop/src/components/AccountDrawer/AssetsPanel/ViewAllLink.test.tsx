@@ -1,4 +1,4 @@
-import { mockImplicitAddress } from "@umami/tezos";
+import { mockImplicitAddress } from "@maroni/tezos";
 
 import { ViewAllLink } from "./ViewAllLink";
 import { render, screen } from "../../../mocks/testUtils";

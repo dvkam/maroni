@@ -1,7 +1,7 @@
-import { Box, Center, Heading, Text, VStack } from "@umami/components/ui";
+import { Box, Center, Heading, Text, VStack } from "@maroni/components/ui";
 import { InMemorySigner } from "@taquito/signer";
 import { type TypeOfLogin } from "@trilitech-umami/umami-embed";
-import * as Auth from "@umami/social-auth";
+import * as Auth from "@maroni/social-auth";
 
 import { useEffect } from "react";
 

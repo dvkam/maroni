@@ -1,5 +1,5 @@
-import { Modal } from "@umami/components/ui";
-import { mockLedgerAccount, mockMnemonicAccount } from "@umami/core";
+import { Modal } from "@maroni/components/ui";
+import { mockLedgerAccount, mockMnemonicAccount } from "@maroni/core";
 
 import { InfoModal } from "./InfoModal";
 import { render, screen } from "../../../mocks/testUtils";

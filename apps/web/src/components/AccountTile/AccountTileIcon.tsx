@@ -1,6 +1,6 @@
-import { Center, Icon } from "@umami/components/ui";
-import { ReactIdenticon } from "@umami/components";
-import { type ImplicitAccount } from "@umami/core";
+import { Center, Icon } from "@maroni/components/ui";
+import { ReactIdenticon } from "@maroni/components";
+import { type ImplicitAccount } from "@maroni/core";
 
 import {
   EnvelopeIcon,

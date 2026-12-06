@@ -1,4 +1,4 @@
-import { executeParams } from "@umami/test-utils";
+import { executeParams } from "@maroni/test-utils";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { AdvancedSettingsAccordion } from "./AdvancedSettingsAccordion";

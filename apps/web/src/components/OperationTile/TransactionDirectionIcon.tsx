@@ -1,5 +1,5 @@
-import { Icon, type IconProps } from "@umami/components/ui";
-import { type OperationDestination } from "@umami/core";
+import { Icon, type IconProps } from "@maroni/components/ui";
+import { type OperationDestination } from "@maroni/core";
 import { memo } from "react";
 
 import { ContractIcon, IncomingArrowIcon, OutgoingArrowIcon } from "../../assets/icons";

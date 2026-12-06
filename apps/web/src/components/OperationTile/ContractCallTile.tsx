@@ -1,5 +1,5 @@
-import { type FlexProps, Heading, Icon } from "@umami/components/ui";
-import { type TransactionOperation } from "@umami/tzkt";
+import { type FlexProps, Heading, Icon } from "@maroni/components/ui";
+import { type TransactionOperation } from "@maroni/tzkt";
 
 import { OperationTileView } from "./OperationTileView";
 import { TzktLink } from "./TzktLink";

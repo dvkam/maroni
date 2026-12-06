@@ -1,6 +1,6 @@
-import { Text } from "@umami/components/ui";
-import { type Operation } from "@umami/core";
-import { useGetAccountDelegate } from "@umami/state";
+import { Text } from "@maroni/components/ui";
+import { type Operation } from "@maroni/core";
+import { useGetAccountDelegate } from "@maroni/state";
 
 import { AddressPill } from "../../components/AddressPill/AddressPill";
 import colors from "../../style/colors";

@@ -1,10 +1,10 @@
-import { createWalletKit, walletKit } from "@umami/state";
+import { createWalletKit, walletKit } from "@maroni/state";
 
 import { WalletConnectProvider, useOnWalletConnect } from "./WalletConnectProvider";
 import { render, screen, userEvent, waitFor } from "../../testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   createWalletKit: vi.fn().mockResolvedValue(undefined),
   walletKit: {
     on: vi.fn(),

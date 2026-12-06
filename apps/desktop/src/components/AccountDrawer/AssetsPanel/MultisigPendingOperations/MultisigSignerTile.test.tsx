@@ -1,6 +1,6 @@
-import { mockImplicitAccount, mockMnemonicAccount, mockMultisigAccount } from "@umami/core";
-import { multisigPendingOpsFixtures } from "@umami/multisig";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { mockImplicitAccount, mockMnemonicAccount, mockMultisigAccount } from "@maroni/core";
+import { multisigPendingOpsFixtures } from "@maroni/multisig";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { MultisigSignerTile } from "./MultisigSignerTile";
 import { render, screen } from "../../../../mocks/testUtils";

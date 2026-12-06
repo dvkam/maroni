@@ -1,5 +1,5 @@
-import { executeParams } from "@umami/test-utils";
-import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+import { executeParams } from "@maroni/test-utils";
+import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { type EstimatedAccountOperations, makeAccountOperations } from "./AccountOperations";
 import {

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryKeys, useSelectedNetwork } from "@umami/state";
-import { getBakers } from "@umami/tzkt";
+import { queryKeys, useSelectedNetwork } from "@maroni/state";
+import { getBakers } from "@maroni/tzkt";
 import { hoursToMilliseconds } from "date-fns";
 import { useEffect } from "react";
 

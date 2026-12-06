@@ -12,8 +12,8 @@ import {
   Text,
   type TextProps,
   useBreakpointValue,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
 import { OnboardOptions } from "../../components/Onboarding/OnboardOptions";
@@ -51,7 +51,7 @@ export const Welcome = () => {
       >
         <Icon as={LogoLightIcon} width="42px" height="42px" />
         <Heading marginTop="18px" color={color("900")} size="3xl">
-          Welcome to Umami
+          Welcome to Maroni
         </Heading>
         <Text marginTop="6px" color={color("600")} size="lg">
           A powerful Tezos wallet
@@ -80,7 +80,7 @@ export const Welcome = () => {
         >
           <OnboardOptions>
             <Text color={color("700")} size="sm">
-              By proceeding, you agree to Umami's{" "}
+              By proceeding, you agree to Maroni's{" "}
               <Link
                 fontWeight="600"
                 textDecoration="underline"
@@ -199,4 +199,4 @@ const Logo = (props: FlexProps) => (
   </Center>
 );
 
-const Copyright = (props: TextProps) => <Text {...props}>© 2024 Umami</Text>;
+const Copyright = (props: TextProps) => <Text {...props}>© 2026 Maroni</Text>;

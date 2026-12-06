@@ -1,5 +1,5 @@
 import { type WalletRequestOutputMessage } from "@ecadlabs/beacon-wallet";
-import { WalletClient } from "@umami/state";
+import { WalletClient } from "@maroni/state";
 
 import { BeaconProvider } from "./BeaconProvider";
 import { useHandleBeaconMessage } from "./useHandleBeaconMessage";

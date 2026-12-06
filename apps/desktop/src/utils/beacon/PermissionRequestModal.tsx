@@ -18,19 +18,19 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import {
   BeaconMessageType,
   type BeaconResponseInputMessage,
   type PermissionRequestOutput,
 } from "@ecadlabs/beacon-wallet";
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   WalletClient,
   useAddBeaconConnection,
   useAsyncActionHandler,
   useGetImplicitAccount,
-} from "@umami/state";
+} from "@maroni/state";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { JsValueWrap } from "../../components/AccountDrawer/JsValueWrap";

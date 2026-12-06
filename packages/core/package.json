@@ -1,12 +1,12 @@
 {
-  "name": "@umami/core",
+  "name": "@maroni/core",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "@umami/source": "./src/index.ts",
+      "@maroni/source": "./src/index.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs",
       "types": "./dist/index.d.ts"
@@ -29,6 +29,10 @@
   },
   "dependencies": {
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",
+    "@maroni/social-auth": "workspace:^",
+    "@maroni/tezos": "workspace:^",
+    "@maroni/tzkt": "workspace:^",
+    "@maroni/utils": "workspace:^",
     "@taquito/local-forging": "25.2.0",
     "@taquito/michel-codec": "25.2.0",
     "@taquito/rpc": "25.2.0",
@@ -36,16 +40,12 @@
     "@taquito/taquito": "25.2.0",
     "@taquito/utils": "25.2.0",
     "@tzkt/sdk-api": "^2.2.1",
-    "@umami/social-auth": "workspace:^",
-    "@umami/tezos": "workspace:^",
-    "@umami/tzkt": "workspace:^",
-    "@umami/utils": "workspace:^",
     "bignumber.js": "^9.1.2"
   },
   "devDependencies": {
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",
-    "@umami/test-utils": "workspace:^",
-    "@umami/typescript-config": "workspace:^",
+    "@maroni/test-utils": "workspace:^",
+    "@maroni/typescript-config": "workspace:^",
     "depcheck": "^1.4.7",
     "madge": "^8.0.0",
     "rimraf": "^6.0.1",

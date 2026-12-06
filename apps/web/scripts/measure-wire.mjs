@@ -268,7 +268,7 @@ try {
 
   scenarioStep = "open welcome screen";
   await page.goto(url.href, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Welcome to Umami", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Welcome to Maroni", exact: true }).waitFor();
   await delay(5000);
 
   scenarioStep = "open seed import";

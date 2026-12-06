@@ -1,6 +1,6 @@
 import { type Action, type ThunkAction } from "@reduxjs/toolkit";
-import { type AccountOperations, estimate } from "@umami/core";
-import { type Network } from "@umami/tezos";
+import { type AccountOperations, estimate } from "@maroni/core";
+import { type Network } from "@maroni/tezos";
 
 import { batchesActions } from "../slices/batches";
 import { type RootState } from "../store";

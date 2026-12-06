@@ -7,7 +7,7 @@ import {
   mockMultisigAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
@@ -17,9 +17,9 @@ import {
   networksActions,
   renameAccount,
   setMultisigsData,
-} from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
+import { MAINNET } from "@maroni/tezos";
 
 import { NameAccount } from "./NameAccount";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";

@@ -9,20 +9,20 @@ import {
   TabPanels,
   Tabs,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import {
   type Account,
   type FA12TokenBalance,
   type FA2TokenBalance,
   type ImplicitAccount,
   type NFTBalance,
-} from "@umami/core";
-import { useGetOperations } from "@umami/data-polling";
+} from "@maroni/core";
+import { useGetOperations } from "@maroni/data-polling";
 import {
   useGetAccountUnstakeRequests,
   useGetPendingMultisigOperations,
   useSelectedNetwork,
-} from "@umami/state";
+} from "@maroni/state";
 
 import { EarnTab } from "./EarnTab";
 import { MultisigPendingOperations } from "./MultisigPendingOperations";

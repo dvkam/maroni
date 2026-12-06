@@ -7,8 +7,8 @@ import {
   PopoverContent,
   PopoverTrigger,
   useDisclosure,
-} from "@umami/components/ui";
-import { useAvailableNetworks, useSelectNetwork, useSelectedNetwork } from "@umami/state";
+} from "@maroni/components/ui";
+import { useAvailableNetworks, useSelectNetwork, useSelectedNetwork } from "@maroni/state";
 import { Fragment } from "react";
 
 import { ChevronDownIcon, ChevronUpIcon } from "../assets/icons";

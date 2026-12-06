@@ -1,4 +1,4 @@
-import { Button, Flex, type FlexProps, Link, Text } from "@umami/components/ui";
+import { Button, Flex, type FlexProps, Link, Text } from "@maroni/components/ui";
 
 import { useColor } from "../../styles/useColor";
 

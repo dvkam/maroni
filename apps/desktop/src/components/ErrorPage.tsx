@@ -1,5 +1,5 @@
-import { Box, Button, Center, Heading, Link, VStack } from "@umami/components/ui";
-import { useImplicitAccounts } from "@umami/state";
+import { Box, Button, Center, Heading, Link, VStack } from "@maroni/components/ui";
+import { useImplicitAccounts } from "@maroni/state";
 
 import { useOffboardingModal } from "./Offboarding/useOffboardingModal";
 import { ModalContentWrapper } from "./Onboarding/ModalContentWrapper";

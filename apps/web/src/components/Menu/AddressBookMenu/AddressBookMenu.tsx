@@ -9,10 +9,10 @@ import {
   Text,
   VStack,
   useBreakpointValue,
-} from "@umami/components/ui";
-import { useDynamicDrawerContext, useDynamicModalContext } from "@umami/components";
-import { type Contact } from "@umami/core";
-import { useSortedContacts } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicDrawerContext, useDynamicModalContext } from "@maroni/components";
+import { type Contact } from "@maroni/core";
+import { useSortedContacts } from "@maroni/state";
 
 import { DeleteContactModal } from "./DeleteContactModal";
 import { EditContactMenu } from "./EditContactMenu";

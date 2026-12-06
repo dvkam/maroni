@@ -1,5 +1,5 @@
 {
-  "extends": "@umami/typescript-config/tsconfig.json",
+  "extends": "@maroni/typescript-config/tsconfig.json",
   "compilerOptions": {
     "customConditions": []
   },

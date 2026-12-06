@@ -1,6 +1,6 @@
-import { Modal } from "@umami/components/ui";
-import { mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { Modal } from "@maroni/components/ui";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { NameMultisigFormPage } from "./NameMultisigFormPage";
 import { SelectApproversFormPage } from "./SelectApproversFormPage";

@@ -1,6 +1,6 @@
-import { type IDP } from "@umami/social-auth";
-import { useAsyncActionHandler, useResetState, useRestoreSocial } from "@umami/state";
-import { getPublicKeyPairFromSk } from "@umami/tezos";
+import { type IDP } from "@maroni/social-auth";
+import { useAsyncActionHandler, useResetState, useRestoreSocial } from "@maroni/state";
+import { getPublicKeyPairFromSk } from "@maroni/tezos";
 
 import { forIDP } from "./forIDP";
 import { persistor } from "../../store";

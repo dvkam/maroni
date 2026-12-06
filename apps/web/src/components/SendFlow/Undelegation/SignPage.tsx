@@ -1,4 +1,4 @@
-import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
+import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { FormProvider } from "react-hook-form";
 
 import { AddressTile } from "../../AddressTile/AddressTile";

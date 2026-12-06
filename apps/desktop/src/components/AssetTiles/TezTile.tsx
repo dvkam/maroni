@@ -1,5 +1,5 @@
-import { Flex } from "@umami/components/ui";
-import { prettyTezAmount } from "@umami/tezos";
+import { Flex } from "@maroni/components/ui";
+import { prettyTezAmount } from "@maroni/tezos";
 import { type BigNumber } from "bignumber.js";
 
 import { TezIcon } from "../../assets/icons";

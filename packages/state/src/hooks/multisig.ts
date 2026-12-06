@@ -1,9 +1,9 @@
-import { type MultisigAccount } from "@umami/core";
+import { type MultisigAccount } from "@maroni/core";
 import {
   type Multisig,
   type MultisigOperation,
   type MultisigPendingOperations,
-} from "@umami/multisig";
+} from "@maroni/multisig";
 import { useMemo } from "react";
 
 import { useSelectedNetwork } from "./network";

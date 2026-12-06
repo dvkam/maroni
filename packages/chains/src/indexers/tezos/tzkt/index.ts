@@ -1,1 +1,1 @@
-export * from "@umami/tzkt";
+export * from "@maroni/tzkt";

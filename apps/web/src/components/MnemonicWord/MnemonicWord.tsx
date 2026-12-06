@@ -1,5 +1,5 @@
-import { GridItem, type GridItemProps, Text, type TextProps } from "@umami/components/ui";
-import { MnemonicAutocomplete } from "@umami/components";
+import { GridItem, type GridItemProps, Text, type TextProps } from "@maroni/components/ui";
+import { MnemonicAutocomplete } from "@maroni/components";
 import { type ComponentProps } from "react";
 
 import { useColor } from "../../styles/useColor";

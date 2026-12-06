@@ -23,7 +23,7 @@ function requestSignature(userData) {
   const modules = {
     "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
     react: { useEffect: effect => effects.push(effect) },
-    "@umami/components/ui": { useColorMode: () => ({}) },
+    "@maroni/components/ui": { useColorMode: () => ({}) },
     "@trilitech-umami/umami-embed": { toMatchingResponseType: () => "sign_response" },
     "./ClientsPermissions": {
       getPermissionsForOrigin: candidate => (candidate === origin ? { signPayload: true } : null),

@@ -1,4 +1,4 @@
-import { Flex, type FlexProps } from "@umami/components/ui";
+import { Flex, type FlexProps } from "@maroni/components/ui";
 
 import { CloseDrawerButton } from "./CloseDrawerButton";
 

@@ -1,12 +1,12 @@
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
   makeStore,
   networksActions,
-} from "@umami/state";
-import { GHOSTNET, MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { GHOSTNET, MAINNET } from "@maroni/tezos";
 
 import { Tokens } from "./Tokens";
 import { render, screen, waitFor } from "../../testUtils";

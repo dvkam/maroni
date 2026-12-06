@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { attachQueryPersistence, createIndexedDBStorage, makeQueryClient } from "@umami/state";
+import { attachQueryPersistence, createIndexedDBStorage, makeQueryClient } from "@maroni/state";
 import { type PropsWithChildren, useEffect } from "react";
 
 export const queryClient = makeQueryClient();

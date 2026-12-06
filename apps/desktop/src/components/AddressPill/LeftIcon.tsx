@@ -1,5 +1,5 @@
-import { type IconProps } from "@umami/components/ui";
-import { type AddressKind } from "@umami/components";
+import { type IconProps } from "@maroni/components/ui";
+import { type AddressKind } from "@maroni/components";
 import { memo } from "react";
 
 import { BakerIcon, ContactIcon, FA12Icon, FA2Icon, KeyIcon } from "../../assets/icons";

@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { mockImplicitAccount, rawAccountFixture } from "@umami/core";
+import { mockImplicitAccount, rawAccountFixture } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -7,8 +7,8 @@ import {
   makeQueryClient,
   makeStore,
   setAccountStatesData,
-} from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { AccountCard } from "./AccountCard";
 import { render, screen } from "../../testUtils";

@@ -1,17 +1,17 @@
-import { Box, Button, Divider, Flex, IconButton, Text } from "@umami/components/ui";
+import { Box, Button, Divider, Flex, IconButton, Text } from "@maroni/components/ui";
 import { nanoid } from "@reduxjs/toolkit";
 import type { OperationContentsAndResult } from "@taquito/rpc";
 import { TezosOperationError } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account, type AccountOperations, type Operation, estimate } from "@umami/core";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account, type AccountOperations, type Operation, estimate } from "@maroni/core";
 import {
   useAsyncActionHandler,
   useClearBatch,
   useRemoveBatchItem,
   useSelectedNetwork,
-} from "@umami/state";
-import { TEZ } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/state";
+import { TEZ } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import pluralize from "pluralize";
 import { useEffect, useState } from "react";
 

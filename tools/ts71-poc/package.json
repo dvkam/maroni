@@ -1,5 +1,5 @@
 {
-  "name": "@umami/ts71-poc",
+  "name": "@maroni/ts71-poc",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "check:es2026": "tsc --noEmit -p tsconfig.es2026.json"
   },
   "devDependencies": {
-    "@umami/gherkin-content-mapper": "file:./gherkin-content-mapper",
+    "@maroni/gherkin-content-mapper": "file:./gherkin-content-mapper",
     "typescript": "7.1.1-rc"
   }
 }

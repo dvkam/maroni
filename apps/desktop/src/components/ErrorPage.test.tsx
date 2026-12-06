@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-import { mockImplicitAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { mockImplicitAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { ErrorPage } from "./ErrorPage";
 import { act, render, screen, userEvent } from "../mocks/testUtils";

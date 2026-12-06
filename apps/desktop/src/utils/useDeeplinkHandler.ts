@@ -1,6 +1,6 @@
-import { useToast } from "@umami/components/ui";
-import { parseTorusRedirectParams } from "@umami/social-auth";
-import { useAddPeer } from "@umami/state";
+import { useToast } from "@maroni/components/ui";
+import { parseTorusRedirectParams } from "@maroni/social-auth";
+import { useAddPeer } from "@maroni/state";
 import { useEffect, useRef } from "react";
 
 export const useDeeplinkHandler = () => {

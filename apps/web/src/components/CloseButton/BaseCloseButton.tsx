@@ -1,4 +1,4 @@
-import { IconButton, type IconButtonProps } from "@umami/components/ui";
+import { IconButton, type IconButtonProps } from "@maroni/components/ui";
 
 import { CloseIcon } from "../../assets/icons";
 

@@ -1,4 +1,4 @@
-import { Box, Card, HStack, Icon, VStack } from "@umami/components/ui";
+import { Box, Card, HStack, Icon, VStack } from "@maroni/components/ui";
 
 import { AlertCircleIcon, AlertTriangleIcon, VerifiedIcon } from "../../assets/icons";
 

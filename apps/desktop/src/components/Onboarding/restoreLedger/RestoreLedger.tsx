@@ -1,7 +1,7 @@
-import { Button, ListItem, OrderedList, VStack, useToast } from "@umami/components/ui";
-import { withTimeout } from "@umami/core";
-import { useAsyncActionHandler, useRestoreLedger } from "@umami/state";
-import { getLedgerPublicKeyPair, makeDerivationPath, parseImplicitPkh } from "@umami/tezos";
+import { Button, ListItem, OrderedList, VStack, useToast } from "@maroni/components/ui";
+import { withTimeout } from "@maroni/core";
+import { useAsyncActionHandler, useRestoreLedger } from "@maroni/state";
+import { getLedgerPublicKeyPair, makeDerivationPath, parseImplicitPkh } from "@maroni/tezos";
 
 import { USBIcon } from "../../../assets/icons";
 import { ModalContentWrapper } from "../ModalContentWrapper";

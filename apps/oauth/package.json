@@ -1,5 +1,5 @@
 {
-  "name": "@umami/oauth",
+  "name": "@maroni/oauth",
   "files": [
     "public/redirect.html"
   ],

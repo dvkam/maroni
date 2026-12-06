@@ -1,8 +1,8 @@
-import "@umami/components/styles.css";
+import "@maroni/components/styles.css";
 import { RouterProvider } from "@tanstack/react-router";
-import { installUmamiUi } from "@umami/components";
-import { errorsActions } from "@umami/state";
-import { getErrorContext } from "@umami/utils";
+import { installUmamiUi } from "@maroni/components";
+import { errorsActions } from "@maroni/state";
+import { getErrorContext } from "@maroni/utils";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";
@@ -17,7 +17,6 @@ import { store } from "./utils/store";
 import "./utils/sentry";
 import "./index.scss";
 
-// TODO: Move to a hook in @umami/state
 const logError = (error: Error, info: { componentStack?: string | null }) => {
   const errorContext = { ...getErrorContext(error), stacktrace: String(info.componentStack) };
   store.dispatch(errorsActions.add(errorContext));

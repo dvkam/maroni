@@ -3,9 +3,9 @@ import {
   mockMnemonicAccount,
   mockMultisigAccount,
   mockSocialAccount,
-} from "@umami/core";
-import { type IDP } from "@umami/social-auth";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+} from "@maroni/core";
+import { type IDP } from "@maroni/social-auth";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { AccountTileIcon } from "./AccountTileIcon";
 import { render, screen } from "../../mocks/testUtils";

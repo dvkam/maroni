@@ -8,10 +8,10 @@ import {
   ModalCloseButton,
   ModalContent,
   ModalFooter,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account } from "@umami/core";
-import { renameAccount, useAppDispatch, useValidateName } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account } from "@maroni/core";
+import { renameAccount, useAppDispatch, useValidateName } from "@maroni/state";
 import { type FC } from "react";
 import { useForm } from "react-hook-form";
 

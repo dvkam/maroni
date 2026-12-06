@@ -1,7 +1,7 @@
-import { delegationFixture, mockLedgerAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@umami/state";
-import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@umami/tezos";
-import { type DelegationOperation } from "@umami/tzkt";
+import { delegationFixture, mockLedgerAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@maroni/tezos";
+import { type DelegationOperation } from "@maroni/tzkt";
 
 import { DelegationTile } from "./DelegationTile";
 import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";

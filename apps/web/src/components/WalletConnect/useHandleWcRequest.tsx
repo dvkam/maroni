@@ -1,11 +1,11 @@
 import { type PartialTezosOperation, type SigningType } from "@ecadlabs/beacon-wallet";
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type ImplicitAccount,
   estimate,
   getSigningTypeFromPayload,
   toAccountOperations,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   WcScenarioType,
   useAsyncActionHandler,
@@ -14,8 +14,8 @@ import {
   useGetOwnedAccountSafe,
   useValidateWcRequest,
   walletKit,
-} from "@umami/state";
-import { WalletConnectError, WcErrorCode, useCustomToast } from "@umami/utils";
+} from "@maroni/state";
+import { WalletConnectError, WcErrorCode, useCustomToast } from "@maroni/utils";
 import { formatJsonRpcError, formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
 import { type SessionTypes, type SignClientTypes, type Verify } from "@walletconnect/types";
 

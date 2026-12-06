@@ -4,8 +4,8 @@ import {
   ModalContent,
   ModalHeader,
   useDisclosure,
-} from "@umami/components/ui";
-import { useDownloadBackupFile } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDownloadBackupFile } from "@maroni/state";
 
 import { MasterPassword } from "../components/Onboarding/masterPassword/MasterPassword";
 

@@ -1,9 +1,9 @@
-import { mockLocalStorage } from "@umami/test-utils";
+import { mockLocalStorage } from "@maroni/test-utils";
 
 import { mockToast } from "./testUtils";
 
-vi.mock("@umami/utils", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/utils")),
+vi.mock("@maroni/utils", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/utils")),
   useCustomToast: () => mockToast,
 }));
 
@@ -28,10 +28,10 @@ vi.mock("@reown/walletkit", () => {
     init: vi.fn().mockResolvedValue({
       core: {},
       metadata: {
-        name: "Umami Wallet",
-        description: "Umami Wallet with WalletConnect",
-        url: "https://umamiwallet.com",
-        icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
+        name: "Maroni Wallet",
+        description: "Maroni Wallet with WalletConnect",
+        url: "https://github.com/dvkam/maroni",
+        icons: ["https://raw.githubusercontent.com/dvkam/maroni/main/assets/maroni-logo.png"],
       },
       on: mockOn,
       off: mockOff,

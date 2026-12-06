@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryKeys, transformProtocolSettings, useSelectedNetwork } from "@umami/state";
-import { getProtocolSettings } from "@umami/tezos";
+import { queryKeys, transformProtocolSettings, useSelectedNetwork } from "@maroni/state";
+import { getProtocolSettings } from "@maroni/tezos";
 import { hoursToMilliseconds } from "date-fns";
 import { useEffect } from "react";
 

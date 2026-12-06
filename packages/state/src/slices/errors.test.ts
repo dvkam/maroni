@@ -1,4 +1,4 @@
-import { errorContext1, errorContext2 } from "@umami/test-utils";
+import { errorContext1, errorContext2 } from "@maroni/test-utils";
 
 import { errorsSlice } from "./errors";
 import { type UmamiStore, makeStore } from "../store";

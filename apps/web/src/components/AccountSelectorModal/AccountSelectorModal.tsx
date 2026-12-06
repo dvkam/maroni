@@ -11,14 +11,14 @@ import {
   ModalFooter,
   Text,
   VStack,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type Account,
   type ImplicitAccount,
   type MnemonicAccount,
   getAccountGroupLabel,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   accountsActions,
   useDefaultAccount,
@@ -26,9 +26,9 @@ import {
   useImplicitAccounts,
   useRemoveMnemonic,
   useRemoveNonMnemonic,
-} from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 

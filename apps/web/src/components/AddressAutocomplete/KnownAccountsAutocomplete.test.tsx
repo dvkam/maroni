@@ -1,6 +1,6 @@
-import { mockContractContact, mockImplicitContact } from "@umami/core";
-import { type UmamiStore, contactsActions, makeStore, networksActions } from "@umami/state";
-import { GHOSTNET } from "@umami/tezos";
+import { mockContractContact, mockImplicitContact } from "@maroni/core";
+import { type UmamiStore, contactsActions, makeStore, networksActions } from "@maroni/state";
+import { GHOSTNET } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { KnownAccountsAutocomplete } from "./KnownAccountsAutocomplete";

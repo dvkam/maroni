@@ -8,8 +8,8 @@ import {
   ModalHeader,
   Text,
   VStack,
-} from "@umami/components/ui";
-import { type Account } from "@umami/core";
+} from "@maroni/components/ui";
+import { type Account } from "@maroni/core";
 import { QRCode } from "react-qrcode-logo";
 
 import { CopyIcon } from "../../assets/icons";

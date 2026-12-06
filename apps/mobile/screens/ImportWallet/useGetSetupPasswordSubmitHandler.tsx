@@ -1,5 +1,5 @@
 import { type Curves } from "@taquito/signer";
-import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@umami/core";
+import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@maroni/core";
 import {
   accountsActions,
   generate24WordMnemonic,
@@ -10,8 +10,8 @@ import {
   useGetNextAvailableAccountLabels,
   useRestoreFromMnemonic,
   useRestoreFromSecretKey,
-} from "@umami/state";
-import { decryptSecretKey } from "@umami/tezos";
+} from "@maroni/state";
+import { decryptSecretKey } from "@maroni/tezos";
 
 export type Mode = "mnemonic" | "secret_key" | "new_mnemonic" | "verification" | "add_account";
 

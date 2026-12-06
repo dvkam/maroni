@@ -1,5 +1,5 @@
 import { type Action, type ThunkAction } from "@reduxjs/toolkit";
-import { type Account } from "@umami/core";
+import { type Account } from "@maroni/core";
 
 import { accountsActions, multisigsActions } from "../slices";
 import { type RootState } from "../store";

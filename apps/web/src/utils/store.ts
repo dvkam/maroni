@@ -3,7 +3,7 @@ import {
   getOrCreateUserNonce,
   initializePersistence,
   makeStore,
-} from "@umami/state";
+} from "@maroni/state";
 
 import { persistor, setupPersistor } from "./persistor";
 

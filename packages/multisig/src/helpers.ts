@@ -4,8 +4,8 @@ import {
   isValidImplicitPkh,
   parseContractPkh,
   parseImplicitPkh,
-} from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import {
   getAllMultisigContracts,

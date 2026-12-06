@@ -1,4 +1,4 @@
-import { Card, CardBody, type CardProps } from "@umami/components/ui";
+import { Card, CardBody, type CardProps } from "@maroni/components/ui";
 import { useColor } from "./style/useColor";
 
 // Wrapper for any JavaScript value

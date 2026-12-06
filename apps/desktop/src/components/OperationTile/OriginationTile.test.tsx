@@ -1,7 +1,7 @@
-import { mockLedgerAccount, originationFixture } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@umami/state";
-import { DefaultNetworks, TEZ, mockContractAddress } from "@umami/tezos";
-import { type OriginationOperation } from "@umami/tzkt";
+import { mockLedgerAccount, originationFixture } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { DefaultNetworks, TEZ, mockContractAddress } from "@maroni/tezos";
+import { type OriginationOperation } from "@maroni/tzkt";
 
 import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { OriginationTile } from "./OriginationTile";

@@ -1,4 +1,4 @@
-import { TEZ } from "@umami/tezos";
+import { TEZ } from "@maroni/tezos";
 
 import { TezTile } from "./TezTile";
 import { render, screen } from "../../mocks/testUtils";

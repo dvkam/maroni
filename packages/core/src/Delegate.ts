@@ -1,4 +1,4 @@
-import { type RawPkh } from "@umami/tezos";
+import { type RawPkh } from "@maroni/tezos";
 
 export type Delegate = {
   address: RawPkh;

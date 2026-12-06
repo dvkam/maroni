@@ -1,3 +1,3 @@
-import { makePersistedStore } from "@umami/state";
+import { makePersistedStore } from "@maroni/state";
 
 export const store = makePersistedStore();

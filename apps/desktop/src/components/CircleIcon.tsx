@@ -1,4 +1,4 @@
-import { Box, Center } from "@umami/components/ui";
+import { Box, Center } from "@maroni/components/ui";
 import { type ReactNode } from "react";
 
 import colors from "../style/colors";

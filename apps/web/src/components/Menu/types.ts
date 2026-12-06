@@ -1,4 +1,4 @@
-import { type ButtonProps } from "@umami/components/ui";
+import { type ButtonProps } from "@maroni/components/ui";
 import { type ReactElement } from "react";
 
 export type TMenuItem = {

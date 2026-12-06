@@ -4,24 +4,24 @@ import {
   mockLedgerAccount,
   tokenTransferFixture,
   transactionFixture,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
   makeStore,
   networksActions,
   useGetOperationDestination,
-} from "@umami/state";
-import { ghostnetThezard } from "@umami/test-utils";
-import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@umami/tezos";
-import { type TokenTransferOperation, type TransactionOperation } from "@umami/tzkt";
+} from "@maroni/state";
+import { ghostnetThezard } from "@maroni/test-utils";
+import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@maroni/tezos";
+import { type TokenTransferOperation, type TransactionOperation } from "@maroni/tzkt";
 
 import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { TokenTransferTile } from "./TokenTransferTile";
 import { render, screen } from "../../mocks/testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useGetOperationDestination: vi.fn(),
 }));
 

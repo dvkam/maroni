@@ -1,4 +1,4 @@
-import { type Network } from "@umami/tezos";
+import { type Network } from "@maroni/tezos";
 
 import { getNetworkValidationScheme } from "./validationSchemes";
 

@@ -12,7 +12,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 
 import { useHandleVerify } from "./useHandleVerify";
 import { AlertIcon } from "../../../assets/icons";

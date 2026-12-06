@@ -1,4 +1,4 @@
-import { defaultDerivationPathTemplate } from "@umami/tezos";
+import { defaultDerivationPathTemplate } from "@maroni/tezos";
 
 import { NameAccountModal } from "./NameAccountModal";
 import { act, renderInModal, screen, userEvent, waitFor } from "../../testUtils";

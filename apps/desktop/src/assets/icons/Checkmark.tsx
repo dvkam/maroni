@@ -1,4 +1,4 @@
-import { Icon, type IconProps } from "@umami/components/ui";
+import { Icon, type IconProps } from "@maroni/components/ui";
 
 export const CheckmarkIcon = (props: IconProps) => (
   <Icon

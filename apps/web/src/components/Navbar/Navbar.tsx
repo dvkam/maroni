@@ -1,4 +1,4 @@
-import { Card, TabList, Tabs } from "@umami/components/ui";
+import { Card, TabList, Tabs } from "@maroni/components/ui";
 
 import { useColor } from "../../styles/useColor";
 import { Tab } from "../Tab";

@@ -1,5 +1,5 @@
-import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
-import { type Stake } from "@umami/core";
+import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
+import { type Stake } from "@maroni/core";
 import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";

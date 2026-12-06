@@ -1,5 +1,5 @@
-import { type UmamiStore, makeStore } from "@umami/state";
-import { mockImplicitAddress } from "@umami/tezos";
+import { type UmamiStore, makeStore } from "@maroni/state";
+import { mockImplicitAddress } from "@maroni/tezos";
 
 import { useAddressPill } from "./useAddressPill";
 import { act, renderHook } from "../../testUtils";

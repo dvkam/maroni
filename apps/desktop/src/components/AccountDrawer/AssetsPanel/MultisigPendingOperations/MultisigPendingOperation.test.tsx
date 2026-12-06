@@ -9,28 +9,28 @@ import {
   makeMultisigApproveOrExecuteOperation,
   mockMnemonicAccount,
   mockMultisigAccount,
-} from "@umami/core";
-import { type MultisigOperation, multisigPendingOpsFixtures } from "@umami/multisig";
-import { type UmamiStore, addTestAccount, makeStore, useGetSecretKey } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { MAINNET, makeToolkit, mockImplicitAddress, parseImplicitPkh } from "@umami/tezos";
+} from "@maroni/core";
+import { type MultisigOperation, multisigPendingOpsFixtures } from "@maroni/multisig";
+import { type UmamiStore, addTestAccount, makeStore, useGetSecretKey } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { MAINNET, makeToolkit, mockImplicitAddress, parseImplicitPkh } from "@maroni/tezos";
 
 import { MultisigPendingOperation } from "./MultisigPendingOperation";
 import { act, render, screen, userEvent, within } from "../../../../mocks/testUtils";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
   executeOperations: vi.fn(),
 }));
 
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   makeToolkit: vi.fn(),
 }));
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useGetSecretKey: vi.fn(),
   getAccountDataHooks: () => Promise.resolve("mockkey"),
 }));

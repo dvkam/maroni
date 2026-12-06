@@ -1,5 +1,5 @@
 {
-  "name": "@umami/desktop-e2e",
+  "name": "@maroni/desktop-e2e",
   "scripts": {
     "clean": "rimraf dist .turbo",
     "check-circular-deps": "madge --extensions ts --circular src/*",
@@ -10,20 +10,20 @@
     "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
     "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
     "test:ui": "playwright test --config playwright.ui.config.ts",
-    "test:e2e:focus": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 'cucumber-js --tags=\"@focus\"'",
-    "test:e2e": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 cucumber-js"
+    "test:e2e:focus": "start-server-and-test \"turbo preview --filter=@maroni/desktop\" http://127.0.0.1:3000 'cucumber-js --tags=\"@focus\"'",
+    "test:e2e": "start-server-and-test \"turbo preview --filter=@maroni/desktop\" http://127.0.0.1:3000 cucumber-js"
   },
   "dependencies": {
     "@cucumber/cucumber": "^11.1.1",
+    "@maroni/core": "workspace:^",
+    "@maroni/state": "workspace:^",
+    "@maroni/test-utils": "workspace:^",
+    "@maroni/tezos": "workspace:^",
+    "@maroni/typescript-config": "workspace:^",
+    "@maroni/tzkt": "workspace:^",
+    "@maroni/utils": "workspace:^",
     "@playwright/test": "^1.49.1",
     "@taquito/signer": "25.2.0",
-    "@umami/core": "workspace:^",
-    "@umami/state": "workspace:^",
-    "@umami/test-utils": "workspace:^",
-    "@umami/tezos": "workspace:^",
-    "@umami/typescript-config": "workspace:^",
-    "@umami/tzkt": "workspace:^",
-    "@umami/utils": "workspace:^",
     "date-fns": "^4.1.0",
     "react": "^19.3.1",
     "start-server-and-test": "^2.0.9",

@@ -13,10 +13,10 @@ import {
   type InputProps,
   Text,
   useBreakpointValue,
-} from "@umami/components/ui";
-import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@umami/components";
-import { useAsyncActionHandler } from "@umami/state";
-import { CustomError } from "@umami/utils";
+} from "@maroni/components/ui";
+import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@maroni/components";
+import { useAsyncActionHandler } from "@maroni/state";
+import { CustomError } from "@maroni/utils";
 import { validateMnemonic } from "bip39";
 import { useState } from "react";
 import { FormProvider, useFieldArray } from "react-hook-form";

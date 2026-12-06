@@ -1,3 +1,3 @@
-import { mockLocalStorage } from "@umami/test-utils";
+import { mockLocalStorage } from "@maroni/test-utils";
 
 beforeEach(() => mockLocalStorage());

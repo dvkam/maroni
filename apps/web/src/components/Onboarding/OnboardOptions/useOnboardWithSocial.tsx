@@ -1,9 +1,9 @@
-import { useDynamicModalContext } from "@umami/components";
-import { withTimeout } from "@umami/core";
-import * as Auth from "@umami/social-auth";
-import { useAsyncActionHandler, useRestoreSocial } from "@umami/state";
-import { getPublicKeyPairFromSk } from "@umami/tezos";
-import { useCustomToast } from "@umami/utils";
+import { useDynamicModalContext } from "@maroni/components";
+import { withTimeout } from "@maroni/core";
+import * as Auth from "@maroni/social-auth";
+import { useAsyncActionHandler, useRestoreSocial } from "@maroni/state";
+import { getPublicKeyPairFromSk } from "@maroni/tezos";
+import { useCustomToast } from "@maroni/utils";
 import { minutesToMilliseconds } from "date-fns";
 import { useCallback } from "react";
 

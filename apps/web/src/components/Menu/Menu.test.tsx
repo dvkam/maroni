@@ -1,5 +1,5 @@
-import { useColorMode } from "@umami/components/ui";
-import { mockImplicitAccount } from "@umami/core";
+import { useColorMode } from "@maroni/components/ui";
+import { mockImplicitAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -7,14 +7,14 @@ import {
   makeStore,
   useDownloadBackupFile,
   walletKit,
-} from "@umami/state";
+} from "@maroni/state";
 import {
   checkElementsRenderInCorrectOrder,
   getButtonByName,
   mockWindowLocation,
   queryButtonByName,
   restoreOriginalWindowLocation,
-} from "@umami/test-utils";
+} from "@maroni/test-utils";
 
 import { AddressBookMenu } from "./AddressBookMenu/AddressBookMenu";
 import { AppsMenu } from "./AppsMenu/AppsMenu";
@@ -32,13 +32,13 @@ import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useColorMode: vi.fn(),
 }));
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useDownloadBackupFile: vi.fn(),
   walletKit: {
     core: {},
@@ -66,7 +66,7 @@ const PASSWORD = "Password";
 const ERROR_LOGS = "Error logs";
 const SAVE_BACKUP = "Save backup";
 const NETWORK = "Network";
-const LOCK_UMAMI = "Lock Umami";
+const LOCK_UMAMI = "Lock Maroni";
 
 const unverifiedUserMenuItems = [ADD_ACCOUNT, LIGHT_MODE, SIGN_OUT, PASSWORD, ERROR_LOGS];
 
@@ -161,7 +161,7 @@ describe("<Menu />", () => {
       expect(useColorMode().toggleColorMode).toHaveBeenCalled();
     });
 
-    it("it clears the session and reload the window when 'Lock Umami' is clicked", async () => {
+    it("it clears the session and reload the window when 'Lock Maroni' is clicked", async () => {
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
       await user.click(getButtonByName(LOCK_UMAMI));

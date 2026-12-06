@@ -1,4 +1,4 @@
-import { useCurrentAccount, useImplicitAccounts } from "@umami/state";
+import { useCurrentAccount, useImplicitAccounts } from "@maroni/state";
 
 export const useIsAccountVerified = () => {
   const account = useCurrentAccount();

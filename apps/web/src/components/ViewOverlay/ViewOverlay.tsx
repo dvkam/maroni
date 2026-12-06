@@ -1,4 +1,4 @@
-import { Box, Icon } from "@umami/components/ui";
+import { Box, Icon } from "@maroni/components/ui";
 
 import { CoinIcon, LockIcon, PercentIcon, PyramidIcon, WalletIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";

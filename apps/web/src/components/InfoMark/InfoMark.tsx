@@ -1,4 +1,4 @@
-import { Flex, IconButton, Tooltip } from "@umami/components/ui";
+import { Flex, IconButton, Tooltip } from "@maroni/components/ui";
 
 import { OutlineQuestionCircleIcon } from "../../assets/icons";
 

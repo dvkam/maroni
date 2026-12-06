@@ -1,4 +1,4 @@
-import { mockImplicitAccount } from "@umami/core";
+import { mockImplicitAccount } from "@maroni/core";
 
 import { AccountInfoModal } from "./AccountInfoModal";
 import { act, renderInModal, screen, userEvent, waitFor } from "../../testUtils";

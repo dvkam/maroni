@@ -1,4 +1,4 @@
-import { useCurrentAccount, useSelectNetwork, useSelectedNetwork } from "@umami/state";
+import { useCurrentAccount, useSelectNetwork, useSelectedNetwork } from "@maroni/state";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { ActionButton, BalanceDisplay, NetworkSwitch } from "./components";

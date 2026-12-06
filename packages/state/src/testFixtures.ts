@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type Account } from "@umami/core";
-import { type Multisig } from "@umami/multisig";
+import { type Account } from "@maroni/core";
+import { type Multisig } from "@maroni/multisig";
 
 import { queryKeys } from "./queries";
 import { accountsActions, multisigsActions } from "./slices";

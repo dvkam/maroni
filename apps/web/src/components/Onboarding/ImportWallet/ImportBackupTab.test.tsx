@@ -1,5 +1,5 @@
-import { mockToast } from "@umami/state";
-import { backup, fileUploadMock } from "@umami/test-utils";
+import { mockToast } from "@maroni/state";
+import { backup, fileUploadMock } from "@maroni/test-utils";
 
 import { ImportBackupTab } from "./ImportBackupTab";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../testUtils";

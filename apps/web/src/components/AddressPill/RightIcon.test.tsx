@@ -1,4 +1,4 @@
-import { type AddressKind, KNOWN_ADDRESS_TYPES, mockFA2AddressKind } from "@umami/components";
+import { type AddressKind, KNOWN_ADDRESS_TYPES, mockFA2AddressKind } from "@maroni/components";
 
 import { RightIcon } from "./RightIcon";
 import { render, screen } from "../../testUtils";

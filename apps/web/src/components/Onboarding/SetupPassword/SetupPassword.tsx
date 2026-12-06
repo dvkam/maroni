@@ -9,10 +9,10 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext, useMultiForm } from "@umami/components";
-import { useHandleSession, useIsPasswordSet } from "@umami/state";
-import { defaultDerivationPathTemplate } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { useDynamicModalContext, useMultiForm } from "@maroni/components";
+import { useHandleSession, useIsPasswordSet } from "@maroni/state";
+import { defaultDerivationPathTemplate } from "@maroni/tezos";
 import { FormProvider } from "react-hook-form";
 
 import { type FormFields, type Mode } from "./types";

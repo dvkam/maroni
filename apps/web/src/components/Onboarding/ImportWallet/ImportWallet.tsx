@@ -8,9 +8,9 @@ import {
   TabPanel,
   TabPanels,
   Tabs,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useImplicitAccounts } from "@umami/state";
+import { useImplicitAccounts } from "@maroni/state";
 
 import { ImportBackupTab } from "./ImportBackupTab";
 import { LedgerTab } from "./LedgerTab";

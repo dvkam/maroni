@@ -1,6 +1,6 @@
-import { Flex } from "@umami/components/ui";
-import { type NFTBalanceWithOwner } from "@umami/core";
-import { parsePkh } from "@umami/tezos";
+import { Flex } from "@maroni/components/ui";
+import { type NFTBalanceWithOwner } from "@maroni/core";
+import { parsePkh } from "@maroni/tezos";
 
 import { NFTDrawerCard } from "./NFTDrawerCard";
 import { AddressPill } from "../../components/AddressPill/AddressPill";

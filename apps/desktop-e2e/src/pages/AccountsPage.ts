@@ -1,5 +1,5 @@
 import { type Locator, type Page, expect } from "@playwright/test";
-import { formatPkh } from "@umami/tezos";
+import { formatPkh } from "@maroni/tezos";
 
 import { type Account, type AccountGroup } from "../helpers/AccountGroup";
 

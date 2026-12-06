@@ -1,8 +1,8 @@
-import { type FlexProps, Heading, Text } from "@umami/components/ui";
-import { operationSign } from "@umami/core";
-import { type OperationDestination, useGetOperationDestination } from "@umami/state";
-import { TEZ, formatTezAmount } from "@umami/tezos";
-import { type TransactionOperation } from "@umami/tzkt";
+import { type FlexProps, Heading, Text } from "@maroni/components/ui";
+import { operationSign } from "@maroni/core";
+import { type OperationDestination, useGetOperationDestination } from "@maroni/state";
+import { TEZ, formatTezAmount } from "@maroni/tezos";
+import { type TransactionOperation } from "@maroni/tzkt";
 
 import { OperationTileView } from "./OperationTileView";
 import { TransactionDirectionIcon } from "./TransactionDirectionIcon";

@@ -1,6 +1,6 @@
-import { useToast } from "@umami/components";
-import { errorsActions, useAppDispatch } from "@umami/state";
-import { getErrorContext } from "@umami/utils";
+import { useToast } from "@maroni/components";
+import { errorsActions, useAppDispatch } from "@maroni/state";
+import { getErrorContext } from "@maroni/utils";
 import { useCallback, useRef } from "react";
 
 export const useReactQueryErrorHandler = () => {

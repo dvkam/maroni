@@ -1,15 +1,19 @@
-import { useAddressKind, useDynamicModalContext } from "@umami/components";
+import { useAddressKind, useDynamicModalContext } from "@maroni/components";
 import {
   type ImplicitAccount,
   type MultisigAccount,
   estimate,
   makeAccountOperations,
   makeMultisigApproveOrExecuteOperation,
-} from "@umami/core";
-import { type MultisigOperation, parseRawMichelson } from "@umami/multisig";
-import { useAsyncActionHandler, useGetImplicitAccountSafe, useSelectedNetwork } from "@umami/state";
-import { type ImplicitAddress } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/core";
+import { type MultisigOperation, parseRawMichelson } from "@maroni/multisig";
+import {
+  useAsyncActionHandler,
+  useGetImplicitAccountSafe,
+  useSelectedNetwork,
+} from "@maroni/state";
+import { type ImplicitAddress } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { MultisigActionButton, type MultisigSignerState } from "./MultisigActionButton";
 import colors from "../../../../style/colors";

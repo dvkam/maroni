@@ -1,7 +1,7 @@
-import { Icon, Image } from "@umami/components/ui";
-import { type AddressKind } from "@umami/components";
-import { type ImplicitAccount } from "@umami/core";
-import { useGetOwnedAccountSafe } from "@umami/state";
+import { Icon, Image } from "@maroni/components/ui";
+import { type AddressKind } from "@maroni/components";
+import { type ImplicitAccount } from "@maroni/core";
+import { useGetOwnedAccountSafe } from "@maroni/state";
 import { memo } from "react";
 
 import { type AddressTileIconSize } from "./AddressTileIconSize";

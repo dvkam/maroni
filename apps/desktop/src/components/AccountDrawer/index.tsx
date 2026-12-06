@@ -1,7 +1,7 @@
-import { useDynamicModalContext } from "@umami/components";
-import { sortedByLastUpdate } from "@umami/core";
-import { useGetAccountAllTokens, useGetAccountNFTs, useGetOwnedAccount } from "@umami/state";
-import { type RawPkh } from "@umami/tezos";
+import { useDynamicModalContext } from "@maroni/components";
+import { sortedByLastUpdate } from "@maroni/core";
+import { useGetAccountAllTokens, useGetAccountNFTs, useGetOwnedAccount } from "@maroni/state";
+import { type RawPkh } from "@maroni/tezos";
 
 import { AccountDrawerDisplay } from "./AccountDrawerDisplay";
 import { ReceiveModal } from "../ReceiveModal";

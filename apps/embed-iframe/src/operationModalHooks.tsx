@@ -1,5 +1,5 @@
 import type { PartialTezosOperation } from "@ecadlabs/beacon-types";
-import { Center, Modal, ModalCloseButton, ModalContent } from "@umami/components/ui";
+import { Center, Modal, ModalCloseButton, ModalContent } from "@maroni/components/ui";
 
 import { OperationModalContent } from "./OperationModalContent";
 import {
@@ -11,8 +11,8 @@ import {
 } from "./utils";
 import { useOperationModalContext } from "./OperationModalContext";
 import { ModalLoadingOverlay } from "./ModalLoadingOverlay";
-import { estimate, toAccountOperations } from "@umami/core";
-import { getErrorContext } from "@umami/utils";
+import { estimate, toAccountOperations } from "@maroni/core";
+import { getErrorContext } from "@maroni/utils";
 import { useEmbedApp } from "./EmbedAppContext";
 
 export const useOperationModal = () => {

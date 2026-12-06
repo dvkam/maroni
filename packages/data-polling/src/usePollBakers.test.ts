@@ -1,11 +1,11 @@
-import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
-import { getBakers } from "@umami/tzkt";
+import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
+import { getBakers } from "@maroni/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollBakers } from "./usePollBakers";
 
-vi.mock("@umami/tzkt");
+vi.mock("@maroni/tzkt");
 
 describe("usePollBakers", () => {
   it("fetches baker data and stores it in query cache", async () => {

@@ -1,6 +1,6 @@
-import { Accordion } from "@umami/components/ui";
-import { type NFTBalance, mockNFTBalance } from "@umami/core";
-import { mockImplicitAddress } from "@umami/tezos";
+import { Accordion } from "@maroni/components/ui";
+import { type NFTBalance, mockNFTBalance } from "@maroni/core";
+import { mockImplicitAddress } from "@maroni/tezos";
 
 import { PropertiesAccordion } from "./PropertiesAccordion";
 import { render, screen } from "../../../testUtils";

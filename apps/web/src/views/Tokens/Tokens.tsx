@@ -1,6 +1,6 @@
-import { Flex, VStack } from "@umami/components/ui";
-import { fullId } from "@umami/core";
-import { useBuyTezUrl, useCurrentAccount, useGetAccountAllTokens } from "@umami/state";
+import { Flex, VStack } from "@maroni/components/ui";
+import { fullId } from "@maroni/core";
+import { useBuyTezUrl, useCurrentAccount, useGetAccountAllTokens } from "@maroni/state";
 
 import { Token } from "./Token";
 import { EmptyMessage } from "../../components/EmptyMessage";

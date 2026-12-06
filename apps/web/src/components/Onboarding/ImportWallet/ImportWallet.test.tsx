@@ -1,11 +1,11 @@
-import { mockImplicitAccount } from "@umami/core";
-import { addTestAccount, makeStore } from "@umami/state";
+import { mockImplicitAccount } from "@maroni/core";
+import { addTestAccount, makeStore } from "@maroni/state";
 
 import { ImportWallet } from "./ImportWallet";
 import { renderInModal, screen, waitFor } from "../../../testUtils";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(map => map["lg"]),
 }));
 

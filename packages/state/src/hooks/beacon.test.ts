@@ -1,6 +1,6 @@
 import { NetworkType } from "@ecadlabs/beacon-wallet";
-import { mockMnemonicAccount, mockSocialAccount } from "@umami/core";
-import { type RawPkh } from "@umami/tezos";
+import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
+import { type RawPkh } from "@maroni/tezos";
 
 import {
   useAddBeaconConnection,

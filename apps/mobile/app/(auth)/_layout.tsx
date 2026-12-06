@@ -1,4 +1,4 @@
-import { useCurrentAccount } from "@umami/state";
+import { useCurrentAccount } from "@maroni/state";
 import { Redirect, Stack } from "expo-router";
 import { View } from "react-native";
 

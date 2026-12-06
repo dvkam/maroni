@@ -1,7 +1,7 @@
 import { OpKind } from "@taquito/rpc";
 import { type ParamsWithKind, type WalletParamsWithKind } from "@taquito/taquito";
-import { isValidMichelson } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { isValidMichelson } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import {

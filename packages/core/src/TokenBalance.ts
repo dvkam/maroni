@@ -1,5 +1,5 @@
-import { type RawPkh } from "@umami/tezos";
-import { type RawTzktTokenBalance } from "@umami/tzkt";
+import { type RawPkh } from "@maroni/tezos";
+import { type RawTzktTokenBalance } from "@maroni/tzkt";
 
 import { type FA12Token, type FA2Token, type NFT, fromRawToken as fromRawToken } from "./Token";
 

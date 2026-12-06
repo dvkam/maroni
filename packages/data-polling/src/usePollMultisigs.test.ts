@@ -1,12 +1,12 @@
-import { getRelevantMultisigContracts, multisigsFixture } from "@umami/multisig";
-import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { BLOCK_TIME, MAINNET } from "@umami/tezos";
+import { getRelevantMultisigContracts, multisigsFixture } from "@maroni/multisig";
+import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { BLOCK_TIME, MAINNET } from "@maroni/tezos";
 
 import { act, renderHook, waitFor } from "./testUtils";
 import { usePollMultisigs } from "./usePollMultisigs";
 
-vi.mock("@umami/multisig", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
+vi.mock("@maroni/multisig", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/multisig")),
   getRelevantMultisigContracts: vi.fn(),
 }));
 

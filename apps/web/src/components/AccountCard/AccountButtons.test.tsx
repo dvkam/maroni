@@ -1,4 +1,4 @@
-import { mockImplicitAccount } from "@umami/core";
+import { mockImplicitAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -6,8 +6,8 @@ import {
   makeStore,
   networksActions,
   useGetAccountBalanceDetails,
-} from "@umami/state";
-import { GHOSTNET, MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { GHOSTNET, MAINNET } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 
 import { AccountButtons } from "./AccountButtons";
@@ -22,8 +22,8 @@ beforeEach(() => {
   store.dispatch(accountsActions.setCurrent(account.address.pkh));
 });
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useGetAccountBalanceDetails: vi.fn(),
 }));
 

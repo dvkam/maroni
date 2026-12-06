@@ -3,9 +3,9 @@ import {
   mockImplicitAccount,
   mockMultisigAccount,
   transactionFixture,
-} from "@umami/core";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
-import { type TransactionOperation, type TzktCombinedOperation } from "@umami/tzkt";
+} from "@maroni/core";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
+import { type TransactionOperation, type TzktCombinedOperation } from "@maroni/tzkt";
 
 import { makeQueryClient, setAccountStatesData, setTokenBalancesData } from "./cacheHelpers";
 import {

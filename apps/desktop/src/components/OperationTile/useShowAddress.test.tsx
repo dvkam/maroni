@@ -1,4 +1,4 @@
-import { mockImplicitAddress } from "@umami/tezos";
+import { mockImplicitAddress } from "@maroni/tezos";
 import { type PropsWithChildren } from "react";
 
 import { OperationTileContext } from "./OperationTileContext";

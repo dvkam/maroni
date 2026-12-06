@@ -1,4 +1,4 @@
-import { Flex, type FlexProps, Heading } from "@umami/components/ui";
+import { Flex, type FlexProps, Heading } from "@maroni/components/ui";
 
 const splitNumber = (num: string) => {
   const [integer, decimal] = num.split(".");

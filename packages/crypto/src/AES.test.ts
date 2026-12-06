@@ -1,4 +1,4 @@
-import { mnemonic1, recoveredPhrases, umamiBackup } from "@umami/test-utils";
+import { mnemonic1, recoveredPhrases, umamiBackup } from "@maroni/test-utils";
 
 import { TOO_MANY_ATTEMPTS_ERROR, decrypt, encrypt } from "./AES";
 

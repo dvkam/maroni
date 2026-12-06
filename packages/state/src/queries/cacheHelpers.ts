@@ -1,19 +1,19 @@
 import { QueryClient, hashKey, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
-import { type Delegate } from "@umami/core";
+import { type Delegate } from "@maroni/core";
 import {
   type Multisig,
   type MultisigOperation,
   type MultisigPendingOperations,
-} from "@umami/multisig";
-import { type Network, type RawPkh } from "@umami/tezos";
+} from "@maroni/multisig";
+import { type Network, type RawPkh } from "@maroni/tezos";
 import {
   type RawTzktAccount,
   type RawTzktTokenBalance,
   type RawTzktTokenInfo,
   type RawTzktTokenTransfer,
   type RawTzktUnstakeRequest,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 
 import { isPollingQueryKey, queryKeys } from "./queryKeys";
 import {

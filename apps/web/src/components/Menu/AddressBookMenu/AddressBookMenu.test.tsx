@@ -1,11 +1,11 @@
-import { useSortedContacts } from "@umami/state";
-import { getButtonByName } from "@umami/test-utils";
+import { useSortedContacts } from "@maroni/state";
+import { getButtonByName } from "@maroni/test-utils";
 
 import { AddressBookMenu } from "./AddressBookMenu";
 import { renderInDrawer, screen } from "../../../testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useSortedContacts: vi.fn(),
 }));
 

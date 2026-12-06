@@ -1,6 +1,6 @@
-import { Box, Flex, Heading, Icon, Text } from "@umami/components/ui";
-import { useGetAccountBalance, useTezToDollar } from "@umami/state";
-import { mutezToTez, prettyTezAmount } from "@umami/tezos";
+import { Box, Flex, Heading, Icon, Text } from "@maroni/components/ui";
+import { useGetAccountBalance, useTezToDollar } from "@maroni/state";
+import { mutezToTez, prettyTezAmount } from "@maroni/tezos";
 import { type BigNumber } from "bignumber.js";
 
 import { TezIcon } from "../../assets/icons";

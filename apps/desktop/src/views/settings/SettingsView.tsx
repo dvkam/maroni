@@ -1,5 +1,5 @@
-import { Box, Button, Flex, Heading } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+import { Box, Button, Flex, Heading } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import { type PropsWithChildren } from "react";
 
 import { DAppsDrawerCard } from "./DAppsDrawerCard";

@@ -1,5 +1,5 @@
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   walletKit: {
     core: {},
     metadata: {
@@ -14,7 +14,7 @@ vi.mock("@umami/state", async () => ({
   createWalletKit: vi.fn(),
 }));
 
-import { WalletClient, walletKit } from "@umami/state";
+import { WalletClient, walletKit } from "@maroni/state";
 
 import { AppsMenu } from "./AppsMenu";
 import { act, renderInDrawer, screen, userEvent } from "../../../testUtils";

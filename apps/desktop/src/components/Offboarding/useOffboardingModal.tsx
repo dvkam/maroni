@@ -1,4 +1,4 @@
-import { Modal, ModalContent, ModalOverlay, useDisclosure } from "@umami/components/ui";
+import { Modal, ModalContent, ModalOverlay, useDisclosure } from "@maroni/components/ui";
 
 import { OffboardingForm } from "./OffboardingForm";
 import colors from "../../style/colors";

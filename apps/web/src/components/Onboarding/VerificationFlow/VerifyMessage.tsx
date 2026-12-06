@@ -1,5 +1,5 @@
-import { Flex, Link } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+import { Flex, Link } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 
 import { useHandleVerify } from "./useHandleVerify";
 import { VerificationInfoModal } from "./VerificationInfoModal";

@@ -1,7 +1,7 @@
-import { Box, Button } from "@umami/components/ui";
+import { Box, Button } from "@maroni/components/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type Account,
   type AccountOperations,
@@ -11,7 +11,7 @@ import {
   executeOperations,
   makeAccountOperations,
   totalFee,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   applyOptimisticOperations,
   useAsyncActionHandler,
@@ -20,8 +20,8 @@ import {
   useGetImplicitAccount,
   useGetOwnedAccount,
   useSelectedNetwork,
-} from "@umami/state";
-import { type ExecuteParams, type RawPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { type ExecuteParams, type RawPkh } from "@maroni/tezos";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 

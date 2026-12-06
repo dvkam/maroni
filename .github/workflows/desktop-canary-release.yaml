@@ -88,7 +88,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build desktop renderer
-        run: pnpm exec turbo run build --filter=@umami/desktop
+        run: pnpm exec turbo run build --filter=@maroni/desktop
 
       - name: Set canary/beta desktop version
         env:
@@ -107,7 +107,7 @@ jobs:
           CI: "false"
           npm_config_python: /usr/bin/python3
         run: |
-          pnpm --filter @umami/desktop exec electron-builder \
+          pnpm --filter @maroni/desktop exec electron-builder \
             --linux deb \
             --publish never \
             -c.publish.channel=beta \
@@ -147,7 +147,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build desktop renderer
-        run: pnpm exec turbo run build --filter=@umami/desktop
+        run: pnpm exec turbo run build --filter=@maroni/desktop
 
       - name: Set canary/beta desktop version
         env:
@@ -166,7 +166,7 @@ jobs:
           CI: "false"
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
-          pnpm --filter @umami/desktop exec electron-builder \
+          pnpm --filter @maroni/desktop exec electron-builder \
             --mac dmg \
             --arm64 \
             --x64 \

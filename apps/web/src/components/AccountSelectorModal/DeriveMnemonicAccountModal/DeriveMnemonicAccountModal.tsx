@@ -1,13 +1,13 @@
 import { type Curves } from "@taquito/signer";
-import { useDynamicModalContext } from "@umami/components";
-import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@umami/core";
+import { useDynamicModalContext } from "@maroni/components";
+import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@maroni/core";
 import {
   accountsActions,
   useAppDispatch,
   useAsyncActionHandler,
   useDeriveMnemonicAccount,
-} from "@umami/state";
-import { useCustomToast } from "@umami/utils";
+} from "@maroni/state";
+import { useCustomToast } from "@maroni/utils";
 
 import { trackAccountEvent } from "../../../utils/analytics";
 import { MasterPasswordModal } from "../../MasterPasswordModal";

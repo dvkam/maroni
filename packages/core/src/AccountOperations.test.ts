@@ -1,4 +1,4 @@
-import { type Estimation } from "@umami/tezos";
+import { type Estimation } from "@maroni/tezos";
 
 import { makeAccountOperations, totalFee } from "./AccountOperations";
 import { mockImplicitAccount, mockMultisigAccount, mockTezOperation } from "./testUtils";

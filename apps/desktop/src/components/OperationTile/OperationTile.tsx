@@ -1,6 +1,6 @@
-import { fromRawToken } from "@umami/core";
-import { useGetTokenTransfer } from "@umami/state";
-import { type TzktCombinedOperation } from "@umami/tzkt";
+import { fromRawToken } from "@maroni/core";
+import { useGetTokenTransfer } from "@maroni/state";
+import { type TzktCombinedOperation } from "@maroni/tzkt";
 
 import { ContractCallTile } from "./ContractCallTile";
 import { DelegationTile } from "./DelegationTile";

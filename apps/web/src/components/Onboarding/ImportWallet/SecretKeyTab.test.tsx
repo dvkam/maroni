@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react";
-import { mockToast } from "@umami/state";
+import { mockToast } from "@maroni/state";
 
 import { SecretKeyTab } from "./SecretKeyTab";
 import { act, render, screen, userEvent, waitFor } from "../../../testUtils";

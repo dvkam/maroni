@@ -1,4 +1,4 @@
-import { Box, Button, Checkbox, Link } from "@umami/components/ui";
+import { Box, Button, Checkbox, Link } from "@maroni/components/ui";
 import { useState } from "react";
 
 import { DocumentIcon } from "../../../assets/icons";

@@ -1,6 +1,6 @@
 import { useDisclosure, useOutsideClick } from "../../ui";
-import { type Address, parsePkh } from "@umami/tezos";
-import { type TzktAlias } from "@umami/tzkt";
+import { type Address, parsePkh } from "@maroni/tezos";
+import { type TzktAlias } from "@maroni/tzkt";
 import { type RefObject, useCallback, useRef, useState } from "react";
 
 import { type AddressPillMode } from "./types";

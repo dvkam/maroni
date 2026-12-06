@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { mockMnemonicAccount, rawAccountFixture } from "@umami/core";
+import { mockMnemonicAccount, rawAccountFixture } from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
@@ -7,8 +7,8 @@ import {
   makeStore,
   setAccountStatesData,
   setBakersData,
-} from "@umami/state";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
 
 import { EarnTab } from "./EarnTab";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";

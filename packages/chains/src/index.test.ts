@@ -1,9 +1,9 @@
-import * as tzkt from "@umami/tzkt";
+import * as tzkt from "@maroni/tzkt";
 
 import * as chains from "./index";
 
-describe("@umami/chains", () => {
-  it("re-exports the @umami/tzkt client without duplicating implementations", () => {
+describe("@maroni/chains", () => {
+  it("re-exports the @maroni/tzkt client without duplicating implementations", () => {
     const tzktEntries = Object.entries(tzkt);
     const chainsMap = new Map(Object.entries(chains));
 

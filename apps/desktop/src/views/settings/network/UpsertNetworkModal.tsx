@@ -8,11 +8,11 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { getNetworkValidationScheme, useDynamicModalContext } from "@umami/components";
-import { networksActions, useAvailableNetworks } from "@umami/state";
-import { type Network } from "@umami/tezos";
+import { getNetworkValidationScheme, useDynamicModalContext } from "@maroni/components";
+import { networksActions, useAvailableNetworks } from "@maroni/state";
+import { type Network } from "@maroni/tezos";
 import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
 

@@ -1,6 +1,6 @@
-import { Box, ListItem, UnorderedList } from "@umami/components/ui";
-import { type Contact } from "@umami/core";
-import { parsePkh } from "@umami/tezos";
+import { Box, ListItem, UnorderedList } from "@maroni/components/ui";
+import { type Contact } from "@maroni/core";
+import { parsePkh } from "@maroni/tezos";
 
 import colors from "../../style/colors";
 import { AddressTile } from "../AddressTile/AddressTile";

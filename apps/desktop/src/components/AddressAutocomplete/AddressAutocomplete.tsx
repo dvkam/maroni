@@ -6,15 +6,15 @@ import {
   Input,
   InputGroup,
   InputRightElement,
-} from "@umami/components/ui";
-import { type Account, type Contact } from "@umami/core";
+} from "@maroni/components/ui";
+import { type Account, type Contact } from "@maroni/core";
 import {
   useAllAccounts,
   useBakerList,
   useGetOwnedSignersForAccount,
   useImplicitAccounts,
-} from "@umami/state";
-import { isAddressValid, parsePkh } from "@umami/tezos";
+} from "@maroni/state";
+import { isAddressValid, parsePkh } from "@maroni/tezos";
 import { useId, useState } from "react";
 import { type FieldValues, type Path, useFormContext } from "react-hook-form";
 

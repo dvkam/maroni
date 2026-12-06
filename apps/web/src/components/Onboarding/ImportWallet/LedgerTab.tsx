@@ -1,17 +1,17 @@
-import { Button, Flex, Heading, Link, ListItem, OrderedList, Text } from "@umami/components/ui";
+import { Button, Flex, Heading, Link, ListItem, OrderedList, Text } from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
-import { useDynamicModalContext, useMultiForm } from "@umami/components";
+import { useDynamicModalContext, useMultiForm } from "@maroni/components";
 import {
   useAsyncActionHandler,
   useGetNextAvailableAccountLabels,
   useRestoreLedger,
-} from "@umami/state";
+} from "@maroni/state";
 import {
   defaultDerivationPathTemplate,
   getLedgerPublicKeyPair,
   makeDerivationPath,
   parseImplicitPkh,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 import { FormProvider } from "react-hook-form";
 
 import { useColor } from "../../../styles/useColor";
