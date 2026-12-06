@@ -317,13 +317,12 @@ export const applyOptimisticOperations = (
   const pendingLevel = (latestBlock?.level ?? 0) + 1;
   const timestamp = new Date().toISOString();
 
-  const syntheticOps: TzktCombinedOperation[] = [];
-  const involvedAddresses = new Set<RawPkh>([senderPkh]);
+  const syntheticEntries: Array<{
+    operation: TzktCombinedOperation;
+    addresses: Set<RawPkh>;
+  }> = [];
 
   estimatedOperations.operations.forEach((op, index) => {
-    if ("recipient" in op && op.recipient.pkh) {
-      involvedAddresses.add(op.recipient.pkh);
-    }
     const synthetic = buildOptimisticOperation({
       op,
       senderPkh,
@@ -335,11 +334,15 @@ export const applyOptimisticOperations = (
       bakerAlias: op.type === "delegation" ? findBakerAlias(op.recipient.pkh) : undefined,
     });
     if (synthetic) {
-      syntheticOps.push(synthetic);
+      const opAddresses = new Set<RawPkh>([senderPkh]);
+      if ("recipient" in op && op.recipient.pkh) {
+        opAddresses.add(op.recipient.pkh);
+      }
+      syntheticEntries.push({ operation: synthetic, addresses: opAddresses });
     }
   });
 
-  if (syntheticOps.length > 0) {
+  if (syntheticEntries.length > 0) {
     for (const [queryKey, data] of prevOperationsQueries) {
       if (!data) {
         continue;
@@ -348,17 +351,19 @@ export const applyOptimisticOperations = (
       if (!Array.isArray(addresses)) {
         continue;
       }
-      const matchesAccount = addresses.some(
-        addr => typeof addr === "string" && involvedAddresses.has(addr)
-      );
-      if (!matchesAccount) {
+      const matchingOps = syntheticEntries
+        .filter(entry =>
+          addresses.some(addr => typeof addr === "string" && entry.addresses.has(addr))
+        )
+        .map(entry => entry.operation);
+      if (matchingOps.length === 0) {
         continue;
       }
 
       const [firstPage = [], ...restPages] = data.pages;
       queryClient.setQueryData<InfiniteData<TzktCombinedOperation[]>>(queryKey, {
         ...data,
-        pages: [[...syntheticOps, ...firstPage], ...restPages],
+        pages: [[...matchingOps, ...firstPage], ...restPages],
       });
     }
   }

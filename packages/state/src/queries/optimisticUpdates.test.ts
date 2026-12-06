@@ -256,4 +256,58 @@ describe("optimisticUpdates", () => {
     );
     expect(recipientOps?.pages[0]).toHaveLength(0);
   });
+
+  it("only inserts batch operations into filtered histories that involve that specific operation", () => {
+    const queryClient = makeQueryClient();
+    const tokenRecipient = mockImplicitAccount(1);
+    const tezRecipient = mockImplicitAccount(2);
+
+    queryClient.setQueryData(queryKeys.operations(MAINNET, [tokenRecipient.address.pkh]), {
+      pages: [[]],
+      pageParams: [{}],
+    });
+    queryClient.setQueryData(queryKeys.operations(MAINNET, [tezRecipient.address.pkh]), {
+      pages: [[]],
+      pageParams: [{}],
+    });
+
+    const batchOps: EstimatedAccountOperations = {
+      type: "implicit",
+      sender,
+      signer: sender,
+      operations: [
+        {
+          type: "fa2",
+          amount: "10",
+          sender: sender.address,
+          recipient: tokenRecipient.address,
+          contract: { type: "contract", pkh: "KT1TokenContract" },
+          tokenId: "0",
+        },
+        {
+          type: "tez",
+          amount: "2000000",
+          recipient: tezRecipient.address,
+        },
+      ],
+      estimates: [
+        { fee: 1000, gasLimit: 1000, storageLimit: 0 },
+        { fee: 1000, gasLimit: 1000, storageLimit: 0 },
+      ],
+    };
+
+    applyOptimisticOperations(queryClient, MAINNET, batchOps, "opBatchHash", {
+      triggerRefetch: false,
+    });
+
+    const tokenRecipientOps = queryClient.getQueryData<{ pages: TzktCombinedOperation[][] }>(
+      queryKeys.operations(MAINNET, [tokenRecipient.address.pkh])
+    );
+    const tezRecipientOps = queryClient.getQueryData<{ pages: TzktCombinedOperation[][] }>(
+      queryKeys.operations(MAINNET, [tezRecipient.address.pkh])
+    );
+
+    expect(tokenRecipientOps?.pages[0]).toHaveLength(0);
+    expect(tezRecipientOps?.pages[0]).toHaveLength(1);
+  });
 });
