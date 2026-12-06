@@ -225,7 +225,7 @@ const regexPrevKeywords = new Set([
   "return", "case", "throw", "in", "instanceof", "typeof", "void", "delete", "new", "yield", "await", "of",
 ]);
 
-function* scanJsComments(text) {
+function* scanJsComments(text, jsx) {
   let i = 0;
   let line = 1;
   let canStartRegex = true;
@@ -328,6 +328,19 @@ function* scanJsComments(text) {
       continue;
     }
 
+    if (jsx && ch === "<" && next === "/") {
+      const closingTag = /^<\/(?:[A-Za-z_$][\w$.:\-]*[ \t]*)?>/.exec(text.slice(i));
+      if (closingTag) {
+        i += closingTag[0].length;
+        canStartRegex = false;
+        continue;
+      }
+    }
+    if (jsx && ch === "/" && next === ">" && !canStartRegex) {
+      i += 2;
+      continue;
+    }
+
     if (ch === "/" && canStartRegex) {
       i++;
       let inClass = false;
@@ -375,6 +388,11 @@ function* scanJsComments(text) {
       continue;
     }
 
+    if ((ch === "+" || ch === "-") && next === ch) {
+      i += 2;
+      continue;
+    }
+
     canStartRegex = !/[)\]]/.test(ch);
     i++;
   }
@@ -405,7 +423,7 @@ function* unlinkedFromBlock(startLine, lines) {
 function* unlinkedTodoLines(file) {
   const text = read(file);
   if (jsLikeSource.test(file)) {
-    for (const block of scanJsComments(text)) {
+    for (const block of scanJsComments(text, /\.[jt]sx$/.test(file))) {
       yield* unlinkedFromBlock(block.line, block.lines);
     }
     return;
