@@ -177,7 +177,7 @@ function checkTodoReferences() {
   const ref = process.env.TODO_BASE || "origin/main";
   const base = git("merge-base", ref, "HEAD");
   const baselineDiff = git(
-    "diff", "--diff-filter=AM", "--no-ext-diff", "--no-renames", "--unified=0", "--no-color",
+    "diff", "--diff-filter=AMR", "--no-ext-diff", "--find-renames", "--unified=0", "--no-color",
     base, "--", ":!pnpm-lock.yaml"
   );
   const problems = [];
