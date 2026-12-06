@@ -3,39 +3,23 @@
   "tasks": {
     "audit": {},
     "build:quick": {
-      "outputs": [
-        "dist/**"
-      ],
-      "dependsOn": [
-        "^build:quick"
-      ]
+      "outputs": ["dist/**"],
+      "dependsOn": ["^build:quick"]
     },
     "build": {
-      "outputs": [
-        "dist/**",
-        "build/**",
-        "storybook-static/**"
-      ],
-      "dependsOn": [
-        "^build"
-      ]
+      "outputs": ["dist/**", "build/**", "storybook-static/**"],
+      "dependsOn": ["^build"]
     },
     "check-circular-deps": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "check-types": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "check-types:watch": {
       "persistent": true,
       "cache": false,
-      "dependsOn": [
-        "^check-types"
-      ]
+      "dependsOn": ["^check-types"]
     },
     "clean": {
       "cache": false
@@ -43,68 +27,40 @@
     "dev": {
       "persistent": true,
       "cache": false,
-      "dependsOn": [
-        "^build:quick"
-      ]
+      "dependsOn": ["^build:quick"]
     },
     "format": {
-      "dependsOn": [
-        "lint"
-      ]
+      "dependsOn": ["lint"]
     },
     "format:ci": {
-      "dependsOn": [
-        "lint:ci"
-      ]
+      "dependsOn": ["lint:ci"]
     },
     "lint": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "lint:ci": {
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     },
     "preview": {
       "persistent": true,
       "cache": false,
-      "dependsOn": [
-        "build"
-      ]
+      "dependsOn": ["build"]
     },
     "test": {
-      "outputs": [
-        "coverage/**"
-      ],
-      "env": [
-        "CI"
-      ],
-      "dependsOn": [
-        "^build:quick"
-      ]
+      "outputs": ["coverage/**"],
+      "env": ["CI"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.config.mts"],
+      "dependsOn": ["^build:quick"]
     },
     "test:e2e": {
-      "dependsOn": [
-        "build"
-      ],
-      "env": [
-        "TZKT_SYNC_IMAGE",
-        "TZKT_API_IMAGE",
-        "OPEN_BROWSER",
-        "PRINT_BROWSER_LOGS"
-      ],
-      "outputs": [
-        "test-results/**"
-      ]
+      "dependsOn": ["build"],
+      "env": ["TZKT_SYNC_IMAGE", "TZKT_API_IMAGE", "OPEN_BROWSER", "PRINT_BROWSER_LOGS"],
+      "outputs": ["test-results/**"]
     },
     "test:watch": {
       "persistent": true,
       "cache": false,
-      "dependsOn": [
-        "^build"
-      ]
+      "dependsOn": ["^build"]
     }
   }
 }
