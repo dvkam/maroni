@@ -6,7 +6,8 @@ import {
   parseImplicitPkh,
 } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { compact, every } from "lodash";
+import compact from "lodash/compact";
+import every from "lodash/every";
 
 import {
   getAllMultisigContracts,

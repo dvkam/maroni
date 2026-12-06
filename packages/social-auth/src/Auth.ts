@@ -1,5 +1,6 @@
 import { PrefixV2, b58Encode } from "@taquito/utils";
-import CustomAuth, {
+import {
+  type default as CustomAuth,
   type TorusAggregateLoginResponse,
   type TorusLoginResponse,
 } from "@toruslabs/customauth";
@@ -20,6 +21,7 @@ export abstract class Auth {
 
   /* istanbul ignore next */
   protected async getTorusClient(): Promise<CustomAuth> {
+    const { default: CustomAuth } = await import("@toruslabs/customauth");
     const torus = new CustomAuth({
       web3AuthClientId: WEB3_AUTH_CLIENT_ID,
       baseUrl: "https://auth.umamiwallet.com/",

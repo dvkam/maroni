@@ -6,7 +6,9 @@ import {
   type MultisigPendingOperations,
 } from "@umami/multisig";
 import { type RawPkh } from "@umami/tezos";
-import { fromPairs, groupBy, omit } from "lodash";
+import fromPairs from "lodash/fromPairs";
+import groupBy from "lodash/groupBy";
+import omit from "lodash/omit";
 
 type State = {
   items: MultisigAccount[];

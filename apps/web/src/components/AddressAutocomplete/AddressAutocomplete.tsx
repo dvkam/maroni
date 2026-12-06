@@ -16,7 +16,7 @@ import {
   useImplicitAccounts,
 } from "@umami/state";
 import { isAddressValid, parsePkh } from "@umami/tezos";
-import { get } from "lodash";
+import get from "lodash/get";
 import { useId, useState } from "react";
 import { type FieldValues, type Path, useFormContext } from "react-hook-form";
 

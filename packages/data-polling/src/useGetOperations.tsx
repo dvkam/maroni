@@ -15,7 +15,7 @@ import {
   getCombinedOperations,
   getRelatedTokenTransfers,
 } from "@umami/tzkt";
-import { maxBy } from "lodash";
+import maxBy from "lodash/maxBy";
 import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";

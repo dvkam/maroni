@@ -16,7 +16,7 @@ import {
   type RawTzktTokenBalance,
   type RawTzktTokenTransfer,
 } from "@umami/tzkt";
-import { uUSD } from "@umami/test-utils";
+import { uUSD } from "@umami/test-utils/fa2Tokens";
 
 import {
   type DelegationOperation,

@@ -17,8 +17,7 @@ import {
 import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@umami/components";
 import { useAsyncActionHandler } from "@umami/state";
 import { CustomError } from "@umami/utils";
-import { validateMnemonic } from "bip39";
-import { range } from "lodash";
+import range from "lodash/range";
 import { useState } from "react";
 import { FormProvider, useFieldArray } from "react-hook-form";
 
@@ -103,6 +102,7 @@ export const SeedPhraseTab = () => {
 
   const onSubmit = ({ mnemonic }: FormValues) =>
     handleAsyncAction(async () => {
+      const { validateMnemonic } = await import("bip39");
       if (!validateMnemonic(mnemonic.map(({ val }) => val).join(" "))) {
         throw new CustomError("Invalid Mnemonic");
       }

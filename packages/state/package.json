@@ -56,16 +56,6 @@
     "test:watch": "jest --watch",
     "test": "jest"
   },
-  "tsup": {
-    "entry": [
-      "src/index.ts"
-    ],
-    "clean": true,
-    "format": [
-      "cjs",
-      "esm"
-    ]
-  },
   "dependencies": {
     "@airgap/beacon-wallet": "^4.4.0",
     "@reduxjs/toolkit": "^2.5.0",

@@ -8,7 +8,10 @@ import {
   type RawTzktUnstakeRequest,
   type TzktAlias,
 } from "@umami/tzkt";
-import { compact, groupBy, omit, sortBy } from "lodash";
+import compact from "lodash/compact";
+import groupBy from "lodash/groupBy";
+import omit from "lodash/omit";
+import sortBy from "lodash/sortBy";
 
 import { accountsActions } from "./accounts/accounts";
 

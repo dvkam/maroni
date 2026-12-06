@@ -16,7 +16,7 @@ describe("<Eula />", () => {
   describe("When shown", () => {
     test("press 'I understand'", async () => {
       const user = userEvent.setup();
-      generate24WordMnemonicMock.mockReturnValue(mnemonic1);
+      generate24WordMnemonicMock.mockResolvedValue(mnemonic1);
       render(<Notice goToStep={goToStepMock} />);
 
       await act(() => user.click(screen.getByRole("button", { name: "I understand" })));
