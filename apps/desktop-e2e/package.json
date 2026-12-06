@@ -1,27 +1,17 @@
 {
   "name": "@umami/desktop-e2e",
-  "packageManager": "pnpm@9.9.0",
   "scripts": {
     "clean": "rimraf dist .turbo",
     "check-circular-deps": "madge --extensions ts --circular src/*",
     "check-types:watch": "pnpm check-types --watch",
     "check-types": "tsc",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint src --ext .ts,.tsx --max-warnings=0",
-    "lint": "eslint src --ext .ts,.tsx --fix",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
+    "test:ui": "playwright test --config playwright.ui.config.ts",
     "test:e2e:focus": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 'cucumber-js --tags=\"@focus\"'",
     "test:e2e": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 cucumber-js"
-  },
-  "devDependencies": {
-    "@types/lodash": "^4",
-    "@types/node": "^22.10.3",
-    "@umami/eslint-config": "workspace:^",
-    "depcheck": "^1.4.7",
-    "eslint": "^8.57.0",
-    "madge": "^8.0.0",
-    "prettier": "^3.4.2",
-    "rimraf": "^6.0.1"
   },
   "dependencies": {
     "@cucumber/cucumber": "^11.1.1",
@@ -39,5 +29,12 @@
     "react": "^18.3.1",
     "start-server-and-test": "^2.0.9",
     "typescript": "^5.7.2"
+  },
+  "devDependencies": {
+    "@types/lodash": "^4",
+    "@types/node": "^22.10.3",
+    "depcheck": "^1.4.7",
+    "madge": "^8.0.0",
+    "rimraf": "^6.0.1"
   }
 }

@@ -8,7 +8,7 @@ type TagProps = {
 } & ButtonProps;
 
 export const Tag = ({ option, onClick, ...props }: TagProps) => (
-  <Button onClick={onClick} rightIcon={<Icon as={CloseIcon} />} variant="tag" {...props}>
+  <Button onClick={onClick} rightIcon=<Icon as={CloseIcon} /> variant="tag" {...props}>
     <Text
       overflow="hidden"
       maxWidth={{ base: "150px", md: "250px" }}

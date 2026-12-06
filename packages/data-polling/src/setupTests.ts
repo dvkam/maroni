@@ -6,8 +6,8 @@ beforeEach(() => {
 });
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<any>("@chakra-ui/react")),
-  useToast: () => mockToast,
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+  useToast: () => Object.assign(mockToast, { isActive: vi.fn(() => false) }),
 }));
 
 vi.mock("@walletconnect/core", () => ({

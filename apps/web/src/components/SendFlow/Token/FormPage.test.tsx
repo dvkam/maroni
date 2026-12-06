@@ -26,12 +26,12 @@ import {
 import { type FormPagePropsWithSender } from "../utils";
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   estimate: vi.fn(),
 }));
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<any>("@chakra-ui/react")),
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(),
 }));
 

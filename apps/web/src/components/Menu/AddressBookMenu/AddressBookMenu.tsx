@@ -10,7 +10,6 @@ import {
   VStack,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@umami/components";
 import { type Contact } from "@umami/core";
 import { useSortedContacts } from "@umami/state";
@@ -19,6 +18,7 @@ import { DeleteContactModal } from "./DeleteContactModal";
 import { EditContactMenu } from "./EditContactMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { ActionsDropdown } from "../../ActionsDropdown";
 import { CopyAddressButton } from "../../CopyAddressButton";
 import { EmptyMessage } from "../../EmptyMessage";
@@ -85,7 +85,7 @@ const ContactItem = ({ contact }: ContactItemProps) => {
           color={color("500")}
           transform="rotate(90deg)"
           aria-label="More Options"
-          icon={<ThreeDotsIcon />}
+          icon=<ThreeDotsIcon />
           title="More Options"
           variant="iconButtonSolid"
         />
@@ -116,13 +116,7 @@ export const AddressBookMenu = () => {
       title="Address book"
     >
       {contacts.length ? (
-        <VStack
-          alignItems="flex-start"
-          gap="24px"
-          marginTop="24px"
-          divider={<Divider />}
-          spacing="0"
-        >
+        <VStack alignItems="flex-start" gap="24px" marginTop="24px" divider=<Divider /> spacing="0">
           {contacts.map(contact => (
             <ContactItem key={contact.pkh} contact={contact} />
           ))}

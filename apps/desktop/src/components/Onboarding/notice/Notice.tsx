@@ -22,7 +22,7 @@ export const Notice = ({ goToStep }: { goToStep: (step: OnboardingStep) => void 
   ];
   return (
     <ModalContentWrapper
-      icon={<NoticeIcon />}
+      icon=<NoticeIcon />
       subtitle="Please read the following before you continue to see your secret Seed Phrase."
       title="Important Notice"
     >
@@ -37,10 +37,10 @@ export const Notice = ({ goToStep }: { goToStep: (step: OnboardingStep) => void 
         <Button
           width="100%"
           marginTop="28px"
-          onClick={() =>
+          onClick={async () =>
             goToStep({
               type: "showSeedphrase",
-              account: { type: "mnemonic", mnemonic: generate24WordMnemonic() },
+              account: { type: "mnemonic", mnemonic: await generate24WordMnemonic() },
             })
           }
           size="lg"

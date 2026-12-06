@@ -1,5 +1,5 @@
 import { AspectRatio, Flex, Heading, Image, Text } from "@chakra-ui/react";
-import { capitalize } from "lodash";
+import capitalize from "lodash/capitalize";
 
 import { CodeSandboxIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
@@ -39,7 +39,7 @@ export const Header = ({
             <Image
               borderRadius="4px"
               objectFit="cover"
-              fallback={<CodeSandboxIcon width="36px" height="36px" />}
+              fallback=<CodeSandboxIcon width="36px" height="36px" />
               src={headerProps.appIcon}
             />
           </AspectRatio>

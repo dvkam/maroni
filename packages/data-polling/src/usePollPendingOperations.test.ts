@@ -6,7 +6,7 @@ import { renderHook, waitFor } from "./testUtils";
 import { usePollPendingOperations } from "./usePollPendingOperations";
 
 vi.mock("@umami/multisig", async () => ({
-  ...(await vi.importActual<any>("@umami/multisig")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
   getPendingOperations: vi.fn(),
 }));
 

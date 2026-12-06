@@ -1,8 +1,23 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { type Storage, persistReducer, persistStore } from "redux-persist";
 
-import { makePersistConfigs, makeReducer } from "./reducer";
+import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
+
+const middleware = {
+  serializableCheck: {
+    // Needed to remove warning
+    // https://github.com/rt2zz/redux-persist/issues/988#issuecomment-552242978
+    ignoredActions: [
+      "persist/FLUSH",
+      "persist/REHYDRATE",
+      "persist/PAUSE",
+      "persist/PERSIST",
+      "persist/PURGE",
+      "persist/REGISTER",
+    ],
+  },
+};
 
 // Create initial store without persistence
 export const makeStore = () => {
@@ -10,23 +25,17 @@ export const makeStore = () => {
 
   return configureStore({
     reducer: rootReducer,
-    middleware: getDefaultMiddleware =>
-      getDefaultMiddleware({
-        serializableCheck: {
-          // Needed to remove warning
-          // https://github.com/rt2zz/redux-persist/issues/988#issuecomment-552242978
-          ignoredActions: [
-            "persist/FLUSH",
-            "persist/REHYDRATE",
-            "persist/PAUSE",
-            "persist/PERSIST",
-            "persist/PURGE",
-            "persist/REGISTER",
-          ],
-        },
-      }),
+    middleware: getDefaultMiddleware => getDefaultMiddleware(middleware),
   });
 };
+
+// Store with persistence baked in at creation (the desktop v2.3.8 model):
+// rehydrates existing plain-JSON localStorage at boot, no login step
+export const makePersistedStore = (storage?: Storage) =>
+  configureStore({
+    reducer: makePersistedReducer(storage),
+    middleware: getDefaultMiddleware => getDefaultMiddleware(middleware),
+  });
 
 // Initialize persistence after authentication
 export const initializePersistence = (
@@ -47,11 +56,17 @@ export const initializePersistence = (
   const persistedAccountsReducer = persistReducer(accountsPersistConfig, accountsSlice.reducer);
 
   // Combine persisted reducers
-  const finalReducer = (state: any, action: any) => {
+  const finalReducer = (
+    state: Parameters<typeof persistedRootReducer>[0],
+    action: Parameters<typeof persistedRootReducer>[1]
+  ) => {
     const rootState = persistedRootReducer(state, action);
 
     if (state?.accounts) {
-      const accountsState = persistedAccountsReducer(state.accounts, action);
+      const accountsState = persistedAccountsReducer(
+        state.accounts as Parameters<typeof persistedAccountsReducer>[0],
+        action
+      );
       return { ...rootState, accounts: accountsState };
     }
 
@@ -59,7 +74,7 @@ export const initializePersistence = (
   };
 
   // Update store's reducer
-  store.replaceReducer(finalReducer);
+  store.replaceReducer(finalReducer as Parameters<typeof store.replaceReducer>[0]);
 
   const persistor = persistStore(store);
 

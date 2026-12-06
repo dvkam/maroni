@@ -4,8 +4,8 @@ import { withRateLimit } from "./withRateLimit";
 
 class HTTPErrorMock extends Error {
   status: number;
-  data: string;
-  constructor(status: number, data: string) {
+  data: unknown;
+  constructor(status: number, data: unknown) {
     super(`Error ${status}`);
     this.status = status;
     this.data = data;
@@ -56,6 +56,34 @@ describe("withRateLimit", () => {
       await expect(() => withRateLimit(fn)).rejects.toThrow(
         "Fetching data from tzkt failed with: 504, Gateway timeout"
       );
+    });
+
+    it("serializes structured JSON tzkt error data instead of [object Object]", async () => {
+      const fn = vi.fn(() => {
+        throw new HTTPErrorMock(400, {
+          code: 400,
+          errors: { sort: "Sorting by the specified field is not allowed." },
+        });
+      });
+
+      await expect(() => withRateLimit(fn)).rejects.toThrow(
+        'Fetching data from tzkt failed with: 400, {"code":400,"errors":{"sort":"Sorting by the specified field is not allowed."}}'
+      );
+      expect(fn).toHaveBeenCalledTimes(1);
+    });
+
+    it("still retries 429 rate-limit responses", async () => {
+      let attempts = 0;
+      const fn = () => {
+        attempts++;
+        if (attempts < 3) {
+          return Promise.reject(new HTTPErrorMock(429, "Too Many Requests"));
+        }
+        return Promise.resolve("ok");
+      };
+
+      await expect(withRateLimit(fn)).resolves.toBe("ok");
+      expect(attempts).toBe(3);
     });
   });
 });

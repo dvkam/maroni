@@ -1,4 +1,4 @@
 {
   "extends": "@umami/typescript-config/tsconfig.json",
-  "include": ["../../vitest-env.d.ts", "src", ".eslintrc.cjs", "global.d.ts"]
+  "include": ["../../vitest-env.d.ts", "src", "global.d.ts"]
 }

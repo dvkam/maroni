@@ -14,7 +14,7 @@ import { type SessionTypes } from "@walletconnect/types";
 import { GenericConnections } from "./GenericConnections";
 import { act, render, screen, userEvent, within } from "../../../testUtils";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const mockDisconnectWalletConnectPeer = vi.fn();
@@ -24,7 +24,7 @@ vi.mock("@walletconnect/utils", () => ({
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useDisconnectWalletConnectPeer: () => mockDisconnectWalletConnectPeer,
   walletKit: {
     core: {},

@@ -25,7 +25,13 @@ describe("<InfoModal />", () => {
     it("skips template when it's absent", () => {
       render(
         <Modal isOpen onClose={vi.fn()}>
-          <InfoModal account={{ ...account, derivationPathTemplate: undefined } as any} />
+          <InfoModal
+            account={
+              { ...account, derivationPathTemplate: undefined } as Parameters<
+                typeof InfoModal
+              >[0]["account"]
+            }
+          />
         </Modal>
       );
       expect(screen.queryByText("Template")).not.toBeInTheDocument();

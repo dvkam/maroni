@@ -3,7 +3,6 @@
   "include": [
     "../../vitest-env.d.ts",
     "src",
-    ".eslintrc.cjs",
     "../../apps/desktop/src/components/AddressPill/AddressPill.test.tsx",
     "../../apps/desktop/src/components/AddressPill/AddressPill.tsx"
   ]

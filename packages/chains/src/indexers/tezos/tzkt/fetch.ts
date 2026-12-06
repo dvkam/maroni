@@ -133,12 +133,12 @@ export const getStakingOperations = async (
       identity
     );
     const response = await fetch(
-      `${network.tzktApiUrl}/v1/operations/staking?${new URLSearchParams(params as any)}`
+      `${network.tzktApiUrl}/v1/operations/staking?${new URLSearchParams(params as Record<string, string>)}`
     );
-    const data = await response.json();
-    return data.map(
-      (operation: any) => ({ ...operation, type: operation.action }) as StakingOperation
-    );
+    const data = (await response.json()) as Array<
+      Omit<StakingOperation, "type"> & { action: StakingOperation["type"] }
+    >;
+    return data.map(operation => ({ ...operation, type: operation.action }) as StakingOperation);
   });
 
 // It returns all transactions, delegations, contract originations & token transfers for given addresses
@@ -185,7 +185,7 @@ export const getRelatedTokenTransfers = async (transactionIds: number[], network
     tokensGetTokenTransfers(
       // tzkt doesn't work with the `in` operator correctly
       // the only way is to have just one element in it and join it with a comma manually
-      { transactionId: { in: [transactionIds.join(",")] as any } },
+      { transactionId: { in: [transactionIds.join(",")] as unknown as number[] } },
       { baseUrl: network.tzktApiUrl }
     )
   ) as Promise<RawTzktTokenTransfer[]>;
@@ -246,7 +246,6 @@ export const getBakers = async (
   withRateLimit(() =>
     delegatesGet(
       {
-        sort: { desc: "stakingBalance" },
         active: { eq: true },
         limit: 10000,
         select: { fields: ["address,alias,stakingBalance"] },
@@ -255,11 +254,13 @@ export const getBakers = async (
         baseUrl: network.tzktApiUrl,
       }
     ).then(delegates =>
-      delegates.map((delegate: Delegate) => ({
-        name: delegate.alias || "Unknown baker",
-        address: delegate.address!,
-        stakingBalance: delegate.stakingBalance!,
-      }))
+      delegates
+        .map((delegate: Delegate) => ({
+          name: delegate.alias || "Unknown baker",
+          address: delegate.address!,
+          stakingBalance: delegate.stakingBalance!,
+        }))
+        .sort((a, b) => b.stakingBalance - a.stakingBalance)
     )
   );
 
@@ -268,7 +269,7 @@ export const getPendingUnstakeRequests = async (
   addresses: RawPkh[]
 ): Promise<RawTzktUnstakeRequest[]> =>
   withRateLimit(async () => {
-    const requests = await fetch(
+    const requests = (await fetch(
       `${network.tzktApiUrl}/v1/staking/unstake_requests?${new URLSearchParams({
         limit: "10000",
         "staker.in": addresses.join(","),
@@ -276,9 +277,14 @@ export const getPendingUnstakeRequests = async (
         "status.ne": "finalized",
         "select.fields": "cycle,actualAmount,staker,status",
       })}`
-    ).then(res => res.json());
+    ).then(res => res.json())) as Array<{
+      cycle: RawTzktUnstakeRequest["cycle"];
+      actualAmount: RawTzktUnstakeRequest["amount"];
+      staker: RawTzktUnstakeRequest["staker"];
+      status: RawTzktUnstakeRequest["status"];
+    }>;
 
-    return requests.map((request: any) => ({
+    return requests.map(request => ({
       cycle: request.cycle,
       amount: request.actualAmount,
       staker: request.staker,

@@ -2,7 +2,8 @@ import { OpKind } from "@taquito/rpc";
 import { type ParamsWithKind, type WalletParamsWithKind } from "@taquito/taquito";
 import { isValidMichelson } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { shuffle, zipWith } from "lodash";
+import shuffle from "lodash/shuffle";
+import zipWith from "lodash/zipWith";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import {
@@ -73,7 +74,7 @@ export const operationToTaquitoOperation = (operation: Operation): ParamsWithKin
         return {
           kind: OpKind.ORIGINATION,
           code: operation.code,
-          init: operation.storage,
+          init: operation.storage as string | object,
         };
       }
       return {

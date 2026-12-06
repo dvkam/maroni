@@ -15,7 +15,7 @@ export const BaseCloseButton = (props: Omit<IconButtonProps, "aria-label">) => (
       md: "13px",
     }}
     padding="0"
-    icon={<CloseIcon width="24px" height="24px" />}
+    icon=<CloseIcon width="24px" height="24px" />
     size="sm"
     variant="iconButton"
     {...props}

@@ -50,12 +50,12 @@ beforeEach(async () => {
 
 describe("changeMnemonicPassword", () => {
   it("should update password", async () => {
-    const action = await store.dispatch<any>(
-      changeMnemonicPassword({ currentPassword, newPassword })
-    );
+    const action = await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
     expect(action.type).toEqual("accounts/changeMnemonicPassword/fulfilled");
 
-    const { newEncryptedMnemonics } = action.payload;
+    const { newEncryptedMnemonics } = action.payload as {
+      newEncryptedMnemonics: Record<string, EncryptedData | undefined>;
+    };
 
     // For mnemonic1
     const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1] as EncryptedData;
@@ -68,13 +68,12 @@ describe("changeMnemonicPassword", () => {
   });
 
   it("should throw with old password", async () => {
-    const action: {
-      type: string;
-      payload: { newEncryptedMnemonics: Record<string, EncryptedData | undefined> };
-    } = await store.dispatch<any>(changeMnemonicPassword({ currentPassword, newPassword }));
+    const action = await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
 
     expect(action.type).toEqual("accounts/changeMnemonicPassword/fulfilled");
-    const { newEncryptedMnemonics } = action.payload;
+    const { newEncryptedMnemonics } = action.payload as {
+      newEncryptedMnemonics: Record<string, EncryptedData | undefined>;
+    };
 
     // For mnemonic1
     const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1] as EncryptedData;

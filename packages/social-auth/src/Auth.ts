@@ -19,21 +19,22 @@ export abstract class Auth {
   abstract clientId: string;
 
   /* istanbul ignore next */
-  protected async getTorusClient(): Promise<CustomAuth> {
+  protected async withTorusClient<T>(login: (torus: CustomAuth) => Promise<T>): Promise<T> {
     const torus = new CustomAuth({
       web3AuthClientId: WEB3_AUTH_CLIENT_ID,
       baseUrl: "https://auth.umamiwallet.com/",
       redirectPathName: "redirect.html",
       // Hack to enable reusing of the single redirect.html across different surfaces (e.g., desktop, mobile, embed).
       // The 'redirectToOpener' is originally designed to accept a boolean value to control redirect behavior.
-      redirectToOpener: window.location.origin as any as boolean,
+      redirectToOpener: window.location.origin as unknown as boolean,
       uxMode: "popup",
       network: "mainnet",
     });
 
-    await torus.init({ skipSw: true });
-
-    return torus;
+    // With both options set, Torus initializes synchronously before the popup needs user activation.
+    const initialized = torus.init({ skipSw: true, skipPrefetch: true });
+    const [, result] = await Promise.all([initialized, login(torus)]);
+    return result;
   }
 
   abstract login(): Promise<TorusAggregateLoginResponse | TorusLoginResponse>;

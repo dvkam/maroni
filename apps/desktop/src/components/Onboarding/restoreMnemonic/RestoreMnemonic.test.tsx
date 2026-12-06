@@ -8,7 +8,7 @@ import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 const goToStepMock = vi.fn();
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   selectRandomElements: vi.fn(),
 }));
 const selectRandomElementsMock = vi.mocked(selectRandomElements);

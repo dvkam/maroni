@@ -9,8 +9,7 @@ declare module "*.svg" {
 declare namespace NodeJS {
   interface ProcessEnv {
     readonly NODE_ENV: "development" | "production" | "test";
-    readonly PUBLIC_URL: string;
   }
 }
 
-declare module 'vite-plugin-sri';
+declare module "vite-plugin-sri";

@@ -17,7 +17,7 @@ import {
   tokenNameSafe,
   tokenSymbolSafe,
 } from "./Token";
-import { hedgehoge, tzBtsc, uUSD, fa1Token, fa2Token, nft } from "@umami/test-utils";
+import { fa1Token, fa2Token, hedgehoge, nft, tzBtsc, uUSD } from "@umami/test-utils";
 import { GHOSTNET, MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { mockNFTBalance } from ".";
 
@@ -52,9 +52,8 @@ describe("fromRaw", () => {
     });
 
     test("invalid fa2 token (missing tokenId)", () => {
-      const { token } = fa2Token;
-      delete (token as any).tokenId;
-      const result = fromRawToken(token);
+      const { tokenId: _tokenId, ...tokenWithoutId } = fa2Token.token;
+      const result = fromRawToken(tokenWithoutId as Parameters<typeof fromRawToken>[0]);
       expect(result).toEqual(null);
     });
   });

@@ -9,7 +9,7 @@ describe("<TokenNameWithIcon />", () => {
     const token = mockFA2Token(1, mockAccount);
     render(<TokenNameWithIcon token={token} />);
 
-    expect(screen.getByText(token.metadata?.name as any)).toBeInTheDocument();
+    expect(screen.getByText(token.metadata?.name ?? "")).toBeInTheDocument();
     expect(screen.queryByTestId("verified-icon")).not.toBeInTheDocument();
   });
 
@@ -21,7 +21,7 @@ describe("<TokenNameWithIcon />", () => {
     };
     render(<TokenNameWithIcon token={token} />);
 
-    expect(screen.getByText(token.metadata?.name as any)).toBeInTheDocument();
+    expect(screen.getByText(token.metadata?.name ?? "")).toBeInTheDocument();
     expect(screen.getByTestId("verified-icon")).toBeInTheDocument();
   });
 });

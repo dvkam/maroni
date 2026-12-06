@@ -1,7 +1,7 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { type EncryptedData, decrypt, encrypt } from "@umami/crypto";
 import { CustomError } from "@umami/utils";
-import { fromPairs } from "lodash";
+import fromPairs from "lodash/fromPairs";
 
 import { type AccountsState } from "../slices/accounts/State";
 
@@ -36,8 +36,8 @@ export const changeMnemonicPassword = createAsyncThunk<
         const newEncryptedMnemonic = await encrypt(mnemonic, newPassword);
 
         return [fingerprint, newEncryptedMnemonic];
-      } catch (err: any) {
-        throw new CustomError(err.message);
+      } catch (err: unknown) {
+        throw new CustomError(err instanceof Error ? err.message : String(err));
       }
     })
   );

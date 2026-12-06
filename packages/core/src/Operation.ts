@@ -2,7 +2,7 @@ import { type MichelsonV1Expression, type TransactionOperationParameter } from "
 import { MANAGER_LAMBDA } from "@taquito/taquito";
 import { type Address, type ContractAddress, type ImplicitAddress } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { isEqual } from "lodash";
+import isEqual from "lodash/isEqual";
 
 export type TezTransfer = {
   type: "tez";
@@ -41,7 +41,7 @@ export type ContractOrigination = {
   type: "contract_origination";
   sender: Address;
   code: MichelsonV1Expression[];
-  storage: any;
+  storage: unknown;
 };
 
 export type ContractCall = {

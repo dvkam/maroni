@@ -1,11 +1,11 @@
-import { KNOWN_ADDRESS_TYPES, mockFA2AddressKind } from "@umami/components";
+import { type AddressKind, KNOWN_ADDRESS_TYPES, mockFA2AddressKind } from "@umami/components";
 
 import { RightIcon } from "./RightIcon";
 import { render, screen } from "../../mocks/testUtils";
 
 describe("<RightIcon />", () => {
   it.each(KNOWN_ADDRESS_TYPES)("renders nothing for %s address type", type => {
-    render(<RightIcon addressKind={{ type: type as any, pkh: "pkh", label: "label" }} />);
+    render(<RightIcon addressKind={{ type, pkh: "pkh", label: "label" } as AddressKind} />);
 
     expect(screen.queryByTestId("add-contact-icon")).not.toBeInTheDocument();
     expect(screen.queryByTestId("xmark-icon-path")).not.toBeInTheDocument();

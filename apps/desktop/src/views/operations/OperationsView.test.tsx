@@ -12,7 +12,7 @@ import { OperationsView } from "./OperationsView";
 import { act, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
 
 vi.mock("@umami/tzkt", async () => ({
-  ...(await vi.importActual<any>("@umami/tzkt")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tzkt")),
   getCombinedOperations: vi.fn(),
   getRelatedTokenTransfers: vi.fn(),
 }));

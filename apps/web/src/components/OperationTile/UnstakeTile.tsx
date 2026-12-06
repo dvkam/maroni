@@ -26,13 +26,17 @@ export const UnstakeTile = ({
       destination="outgoing"
       fee={fee}
       from={operation.baker}
-      icon={
-        <Icon as={DelegateIcon} width="22px" height="22px" marginRight="8px" color={color("400")} />
-      }
+      icon=<Icon
+        as={DelegateIcon}
+        width="22px"
+        height="22px"
+        marginRight="8px"
+        color={color("400")}
+      />
       operationType="Unstake"
       status={status}
       timestamp={operation.timestamp}
-      title={<UnstakeTileTitle amount={amount} counter={operation.counter} hash={operation.hash} />}
+      title=<UnstakeTileTitle amount={amount} counter={operation.counter} hash={operation.hash} />
       to={operation.sender}
       {...props}
     />

@@ -66,7 +66,7 @@ export const RestoreLedger = ({
           toast({ description: "Account successfully created!", status: "success" });
           closeModal();
         }, LEDGER_TIMEOUT),
-      (error: { name: string; message: any }) => {
+      error => {
         if (error.name === "PublicKeyRetrievalError") {
           return {
             description: "Request rejected. Please unlock your Ledger and open the Tezos app",
@@ -85,7 +85,7 @@ export const RestoreLedger = ({
 
   return (
     <ModalContentWrapper
-      icon={<USBIcon />}
+      icon=<USBIcon />
       subtitle="Complete the steps to connect."
       title="Connect Ledger"
     >

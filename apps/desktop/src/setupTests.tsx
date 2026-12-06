@@ -68,7 +68,7 @@ beforeEach(() => {
 });
 
 vi.doMock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<any>("@chakra-ui/react")),
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
   useToast: () => mockToast,
   Modal: MockModal,
   ModalContent: MockModalContent,

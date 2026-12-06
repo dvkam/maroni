@@ -1,6 +1,6 @@
 import { type RawPkh } from "@umami/tezos";
 import { type RawTzktTokenBalance } from "@umami/tzkt";
-import { orderBy } from "lodash";
+import orderBy from "lodash/orderBy";
 
 import { type FA12Token, type FA2Token, type NFT, fromRawToken as fromRawToken } from "./Token";
 

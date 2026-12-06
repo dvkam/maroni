@@ -6,7 +6,8 @@ import {
   ModalOverlay,
   type ThemingProps,
 } from "@chakra-ui/react";
-import { cloneDeep, merge } from "lodash";
+import cloneDeep from "lodash/cloneDeep";
+import merge from "lodash/merge";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -34,8 +35,8 @@ interface DynamicDisclosureContextType {
   goToIndex: (index: number) => void;
   hasPrevious: boolean;
   canBeOverridden: boolean;
-  formValues: Record<string, any>;
-  allFormValues: RefObject<Record<string, any>>;
+  formValues: Record<string, unknown>;
+  allFormValues: RefObject<Record<string, unknown>>;
 }
 
 const defaultContextValue = {
@@ -71,7 +72,7 @@ type DisclosureStackItem = {
     closeOnOverlayClick?: boolean;
     canBeOverridden?: boolean; // protects WalletConnect and Beacon modals from being overriden
   };
-  formValues: Record<string, any>;
+  formValues: Record<string, unknown>;
 };
 
 /**

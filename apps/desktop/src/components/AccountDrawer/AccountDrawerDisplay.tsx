@@ -45,6 +45,7 @@ const RoundButton = ({
     _hover={{ color: colors.green }}
     cursor="pointer"
     data-testid="account-drawer-cta-button"
+    data-umami-control={label}
     marginX="24px"
     onClick={onClick}
   >
@@ -106,24 +107,24 @@ export const AccountDrawerDisplay = ({
       {balance && <TezRecapDisplay balance={balance} center dollarBalance={dollarBalance} />}
       <Center marginTop="34px">
         <RoundButton
-          icon={<OutgoingArrow width="24px" height="24px" stroke="currentcolor" />}
+          icon=<OutgoingArrow width="24px" height="24px" stroke="currentcolor" />
           label="Send"
           onClick={onSend}
         />
         <RoundButton
-          icon={<IncomingArrow width="24px" height="24px" stroke="currentcolor" />}
+          icon=<IncomingArrow width="24px" height="24px" stroke="currentcolor" />
           label="Receive"
           onClick={onReceive}
         />
         {!isMultisig && (
           <RoundButton
-            icon={<PlusIcon stroke="currentcolor" />}
+            icon=<PlusIcon stroke="currentcolor" />
             label="Buy Tez"
             onClick={() => openWith(<BuyTezForm recipient={account.address.pkh} />)}
           />
         )}
         <RoundButton
-          icon={<BakerIcon width="24px" height="24px" stroke="currentcolor" />}
+          icon=<BakerIcon width="24px" height="24px" stroke="currentcolor" />
           label="Delegate"
           onClick={() => openWith(<DelegateNoticeModal account={account} />)}
         />

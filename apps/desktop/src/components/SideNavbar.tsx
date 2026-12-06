@@ -71,35 +71,30 @@ export const SideNavbar = () => {
             </>
           )}
           <Box>
+            <MenuItem icon=<AccountsIcon /> isCollapsed={isCollapsed} label="Accounts" to="/home" />
+            <MenuItem icon=<DiamondIcon /> isCollapsed={isCollapsed} label="NFTs" to="/nfts" />
             <MenuItem
-              icon={<AccountsIcon />}
-              isCollapsed={isCollapsed}
-              label="Accounts"
-              to="/home"
-            />
-            <MenuItem icon={<DiamondIcon />} isCollapsed={isCollapsed} label="NFTs" to="/nfts" />
-            <MenuItem
-              icon={<RefreshClockIcon width="24px" height="24px" />}
+              icon=<RefreshClockIcon width="24px" height="24px" />
               isCollapsed={isCollapsed}
               label="Operations"
               to="/operations"
             />
-            <MenuItem icon={<CoinIcon />} isCollapsed={isCollapsed} label="Tokens" to="/tokens" />
-            <MenuItem icon={<BatchIcon />} isCollapsed={isCollapsed} label="Batch" to="/batch" />
+            <MenuItem icon=<CoinIcon /> isCollapsed={isCollapsed} label="Tokens" to="/tokens" />
+            <MenuItem icon=<BatchIcon /> isCollapsed={isCollapsed} label="Batch" to="/batch" />
           </Box>
         </Box>
         <Box>
           <Divider />
           <MenuItem
             marginTop="22px"
-            icon={<AddressBookIcon />}
+            icon=<AddressBookIcon />
             isCollapsed={isCollapsed}
             label="Address Book"
             to="/address-book"
           />
 
-          <MenuItem icon={<GearIcon />} isCollapsed={isCollapsed} label="Settings" to="/settings" />
-          <MenuItem icon={<HelpIcon />} isCollapsed={isCollapsed} label="Help" to="/help" />
+          <MenuItem icon=<GearIcon /> isCollapsed={isCollapsed} label="Settings" to="/settings" />
+          <MenuItem icon=<HelpIcon /> isCollapsed={isCollapsed} label="Help" to="/help" />
           <AppVersion
             marginTop="24px"
             fontSize="14px"

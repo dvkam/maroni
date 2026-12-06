@@ -1,5 +1,6 @@
 import {
   blocksGet,
+  delegatesGet,
   operationsGetByHash,
   operationsGetDelegations,
   operationsGetOriginations,
@@ -13,6 +14,7 @@ import { sortBy } from "lodash";
 
 import {
   getAccounts,
+  getBakers,
   getCombinedOperations,
   getDelegations,
   getLatestBlock,
@@ -34,6 +36,7 @@ vi.mock("@tzkt/sdk-api", () => ({
   tokensGetTokenTransfers: vi.fn(),
   quotesGetLast: vi.fn(),
   blocksGet: vi.fn(),
+  delegatesGet: vi.fn(),
   operationsGetByHash: vi.fn(),
 }));
 
@@ -93,6 +96,28 @@ describe("tezos utils fetch", () => {
         { baseUrl: network.tzktApiUrl }
       );
       expect(res).toEqual({ level: 123, cycle: 5 });
+    });
+
+    test("gets active bakers and sorts by staking balance locally", async () => {
+      const first = mockImplicitAddress(0).pkh;
+      const second = mockImplicitAddress(1).pkh;
+      vi.mocked(delegatesGet).mockResolvedValue([
+        { type: "delegate", address: first, stakingBalance: 5 },
+        { type: "delegate", address: second, alias: "Second baker", stakingBalance: 20 },
+      ]);
+
+      await expect(getBakers(network)).resolves.toEqual([
+        { address: second, name: "Second baker", stakingBalance: 20 },
+        { address: first, name: "Unknown baker", stakingBalance: 5 },
+      ]);
+      expect(delegatesGet).toHaveBeenCalledWith(
+        {
+          active: { eq: true },
+          limit: 10000,
+          select: { fields: ["address,alias,stakingBalance"] },
+        },
+        { baseUrl: network.tzktApiUrl }
+      );
     });
 
     test("getAccounts", async () => {
@@ -449,7 +474,9 @@ describe("tezos utils fetch", () => {
         vi.mocked(operationsGetTransactions).mockResolvedValue([]);
         vi.mocked(operationsGetDelegations).mockResolvedValue([]);
         vi.mocked(tokensGetTokenTransfers).mockResolvedValue([]);
-        vi.mocked(operationsGetOriginations).mockResolvedValue(operations as any);
+        vi.mocked(operationsGetOriginations).mockResolvedValue(
+          operations as unknown as Awaited<ReturnType<typeof operationsGetOriginations>>
+        );
 
         const res = await getCombinedOperations([mockImplicitAddress(0).pkh], network, {
           limit: 5,
@@ -469,10 +496,18 @@ describe("tezos utils fetch", () => {
           const transactions = [{ id: 7 }, { id: 8 }, { id: 10 }];
           const tokenTransfers = [{ id: 9 }, { id: 11 }];
 
-          vi.mocked(operationsGetTransactions).mockResolvedValue(transactions as any);
-          vi.mocked(operationsGetDelegations).mockResolvedValue(delegations as any);
-          vi.mocked(operationsGetOriginations).mockResolvedValue(originations as any);
-          vi.mocked(tokensGetTokenTransfers).mockResolvedValue(tokenTransfers as any);
+          vi.mocked(operationsGetTransactions).mockResolvedValue(
+            transactions as unknown as Awaited<ReturnType<typeof operationsGetTransactions>>
+          );
+          vi.mocked(operationsGetDelegations).mockResolvedValue(
+            delegations as unknown as Awaited<ReturnType<typeof operationsGetDelegations>>
+          );
+          vi.mocked(operationsGetOriginations).mockResolvedValue(
+            originations as unknown as Awaited<ReturnType<typeof operationsGetOriginations>>
+          );
+          vi.mocked(tokensGetTokenTransfers).mockResolvedValue(
+            tokenTransfers as unknown as Awaited<ReturnType<typeof tokensGetTokenTransfers>>
+          );
 
           const res = await getCombinedOperations([mockImplicitAddress(0).pkh], network, {
             limit: 3,
@@ -490,10 +525,18 @@ describe("tezos utils fetch", () => {
           const transactions = [{ id: 5 }, { id: 8 }];
           const tokenTransfers = [{ id: 15 }, { id: 4 }];
 
-          vi.mocked(operationsGetTransactions).mockResolvedValue(transactions as any);
-          vi.mocked(operationsGetDelegations).mockResolvedValue(delegations as any);
-          vi.mocked(operationsGetOriginations).mockResolvedValue(originations as any);
-          vi.mocked(tokensGetTokenTransfers).mockResolvedValue(tokenTransfers as any);
+          vi.mocked(operationsGetTransactions).mockResolvedValue(
+            transactions as unknown as Awaited<ReturnType<typeof operationsGetTransactions>>
+          );
+          vi.mocked(operationsGetDelegations).mockResolvedValue(
+            delegations as unknown as Awaited<ReturnType<typeof operationsGetDelegations>>
+          );
+          vi.mocked(operationsGetOriginations).mockResolvedValue(
+            originations as unknown as Awaited<ReturnType<typeof operationsGetOriginations>>
+          );
+          vi.mocked(tokensGetTokenTransfers).mockResolvedValue(
+            tokenTransfers as unknown as Awaited<ReturnType<typeof tokensGetTokenTransfers>>
+          );
 
           const res = await getCombinedOperations([mockImplicitAddress(0).pkh], network, {
             limit: 5,
@@ -531,10 +574,18 @@ describe("tezos utils fetch", () => {
           const transactions = [{ id: 5 }, { id: 8 }, { id: 15 }];
           const tokenTransfers = [{ id: 0 }, { id: 88 }];
 
-          vi.mocked(operationsGetTransactions).mockResolvedValue(transactions as any);
-          vi.mocked(operationsGetDelegations).mockResolvedValue(delegations as any);
-          vi.mocked(operationsGetOriginations).mockResolvedValue(originations as any);
-          vi.mocked(tokensGetTokenTransfers).mockResolvedValue(tokenTransfers as any);
+          vi.mocked(operationsGetTransactions).mockResolvedValue(
+            transactions as unknown as Awaited<ReturnType<typeof operationsGetTransactions>>
+          );
+          vi.mocked(operationsGetDelegations).mockResolvedValue(
+            delegations as unknown as Awaited<ReturnType<typeof operationsGetDelegations>>
+          );
+          vi.mocked(operationsGetOriginations).mockResolvedValue(
+            originations as unknown as Awaited<ReturnType<typeof operationsGetOriginations>>
+          );
+          vi.mocked(tokensGetTokenTransfers).mockResolvedValue(
+            tokenTransfers as unknown as Awaited<ReturnType<typeof tokensGetTokenTransfers>>
+          );
 
           const res = await getCombinedOperations([mockImplicitAddress(0).pkh], network, {
             limit: 5,

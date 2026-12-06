@@ -68,7 +68,7 @@ export const CustomToast = (props: CustomToastProps): ReactNode => {
           marginLeft="auto"
           color={color("400")}
           aria-label="Close toast"
-          icon={<CloseIcon />}
+          icon=<CloseIcon />
           onClick={onClose}
           variant="empty"
         />

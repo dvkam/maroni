@@ -1,3 +1,4 @@
+import { type UmamiUi, installUmamiUi } from "@umami/components";
 import {
   mockImplicitAccount,
   mockLedgerAccount,
@@ -27,6 +28,29 @@ beforeEach(() => {
 });
 
 describe("<AccountTile />", () => {
+  it("distinguishes account controls even when account names match", () => {
+    const accounts = [mockMnemonicAccount(0), mockMnemonicAccount(1)].map(account => ({
+      ...account,
+      label: "Savings",
+    }));
+    accounts.forEach(account => addTestAccount(store, account));
+    render(
+      <>
+        {accounts.map(account => (
+          <AccountTile key={account.address.pkh} account={account} />
+        ))}
+      </>,
+      { store }
+    );
+
+    installUmamiUi(window);
+    const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+    const tiles = ui.list().filter(item => item.label.startsWith("Select account"));
+    expect(tiles.map(item => item.label)).toEqual(
+      accounts.map(account => `Select account: Savings (${account.address.pkh})`)
+    );
+  });
+
   describe.each([
     {
       iconTestId: "identicon",

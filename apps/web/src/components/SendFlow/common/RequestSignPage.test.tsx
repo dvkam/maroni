@@ -46,18 +46,18 @@ import { type SdkSignPageProps, type SignHeaderProps } from "../utils";
 import { SingleSignPage } from "./RequestSignPage";
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   executeOperations: vi.fn(),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<any>("@umami/tezos")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useGetSecretKey: vi.fn(),
   useValidateWcRequest: vi.fn(),
   walletKit: {
@@ -74,7 +74,7 @@ vi.mock("@umami/state", async () => ({
 }));
 
 // check all types of Modals called by SingleSignOperation
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const mockedOperations: Record<SignPage, Operation> = {

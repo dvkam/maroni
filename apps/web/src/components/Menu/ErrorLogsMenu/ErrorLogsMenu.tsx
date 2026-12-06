@@ -1,8 +1,8 @@
 import { Box, Button, Divider, Flex, Heading, Link, Text, VStack } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { errorsActions, useAppDispatch, useAppSelector } from "@umami/state";
 
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { EmptyMessage } from "../../EmptyMessage";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
@@ -48,7 +48,7 @@ export const ErrorLogsMenu = () => {
             alignItems="flex-start"
             gap="24px"
             marginTop="24px"
-            divider={<Divider />}
+            divider=<Divider />
             spacing="0"
           >
             {errors.map((errorLog, index) => (
@@ -61,7 +61,7 @@ export const ErrorLogsMenu = () => {
                     <Text color={color("700")} size="sm">
                       {errorLog.timestamp}
                     </Text>
-                    {errorLog.technicalDetails && (
+                    {Boolean(errorLog.technicalDetails) && (
                       <Text marginTop="12px" color={color("700")} size="sm">
                         {JSON.stringify(errorLog.technicalDetails)}
                       </Text>

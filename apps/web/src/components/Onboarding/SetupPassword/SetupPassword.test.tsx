@@ -23,7 +23,7 @@ import { CURVES } from "../AdvancedAccountSettings";
 import { ImportantNoticeModal } from "../VerificationFlow/ImportantNoticeModal";
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useRestoreFromMnemonic: vi.fn(),
   useRestoreFromSecretKey: vi.fn(),
   generate24WordMnemonic: vi.fn(),
@@ -245,7 +245,7 @@ describe("<SetupPassword />", () => {
 
     beforeEach(() => {
       vi.mocked(useRestoreFromMnemonic).mockReturnValue(mockRestoreFromMnemonic);
-      vi.mocked(generate24WordMnemonic).mockReturnValue(mnemonic1);
+      vi.mocked(generate24WordMnemonic).mockResolvedValue(mnemonic1);
     });
 
     it.each(["new_mnemonic", "add_account"] as const)(

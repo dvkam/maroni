@@ -5,7 +5,7 @@ import { Notice } from "./Notice";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   generate24WordMnemonic: vi.fn(),
 }));
 
@@ -16,7 +16,7 @@ describe("<Eula />", () => {
   describe("When shown", () => {
     test("press 'I understand'", async () => {
       const user = userEvent.setup();
-      generate24WordMnemonicMock.mockReturnValue(mnemonic1);
+      generate24WordMnemonicMock.mockResolvedValue(mnemonic1);
       render(<Notice goToStep={goToStepMock} />);
 
       await act(() => user.click(screen.getByRole("button", { name: "I understand" })));

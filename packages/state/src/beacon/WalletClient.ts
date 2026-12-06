@@ -25,7 +25,7 @@ const createWalletClient = () => {
 
 export const WalletClient =
   typeof window === "undefined" || typeof window.localStorage === "undefined" // cucumber or react-native, stub it
-    ? ({} as any as WalletClientClass)
+    ? ({} as unknown as WalletClientClass)
     : createWalletClient();
 
 export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnvelopeV3) => {
@@ -42,14 +42,22 @@ export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnv
   });
 };
 
-export const logout = (persistor: Persistor) =>
+export const logout = (persistor: Persistor, keepLocalStorageKeys: readonly string[] = []) =>
   WalletClient.destroy()
     .catch(() => {})
     .finally(() => {
       persistor.pause();
       const migrationCompleted = localStorage.getItem("migration_to_2_3_5_completed");
 
-      localStorage.clear(); // TODO: fix for react-native
+      if (keepLocalStorageKeys.length === 0) {
+        localStorage.clear(); // TODO: fix for react-native
+      } else {
+        for (const key of Object.keys(localStorage)) {
+          if (!keepLocalStorageKeys.includes(key)) {
+            localStorage.removeItem(key);
+          }
+        }
+      }
       sessionStorage.clear();
       if (migrationCompleted) {
         localStorage.setItem("migration_to_2_3_5_completed", "true");

@@ -19,7 +19,7 @@ import { type UmamiStore, makeStore } from "../store";
 import { addTestAccount, fakeIsAccountRevealed, renderHook } from "../testUtils";
 
 vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<any>("@umami/tezos")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
   isAccountRevealed: vi.fn(),
   generateHash: vi.fn(),
 }));

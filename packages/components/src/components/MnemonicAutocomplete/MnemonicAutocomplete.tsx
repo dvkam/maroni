@@ -1,7 +1,13 @@
 import { Input, type InputProps, ListItem, type ListProps, UnorderedList } from "@chakra-ui/react";
 import { wordlists } from "bip39";
 import { useState } from "react";
-import { type FieldValues, type Path, type RegisterOptions, useFormContext } from "react-hook-form";
+import {
+  type FieldValues,
+  type Path,
+  type PathValue,
+  type RegisterOptions,
+  useFormContext,
+} from "react-hook-form";
 
 type MnemonicAutocompleteProps<T extends FieldValues, U extends Path<T>> = {
   inputName: U;
@@ -67,7 +73,8 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
               fontSize="sm"
               fontWeight={600}
               data-testid="suggestion"
-              onMouseDown={() => setValue(inputName, word as any)}
+              data-umami-control=""
+              onMouseDown={() => setValue(inputName, word as PathValue<T, U>)}
               paddingX="7px"
             >
               {word}

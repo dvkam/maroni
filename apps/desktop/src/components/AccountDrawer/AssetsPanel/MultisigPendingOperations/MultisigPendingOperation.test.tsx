@@ -19,18 +19,18 @@ import { MultisigPendingOperation } from "./MultisigPendingOperation";
 import { act, render, screen, userEvent, within } from "../../../../mocks/testUtils";
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   estimate: vi.fn(),
   executeOperations: vi.fn(),
 }));
 
 vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<any>("@umami/tezos")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useGetSecretKey: vi.fn(),
   getAccountDataHooks: () => Promise.resolve("mockkey"),
 }));

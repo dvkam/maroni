@@ -1,18 +1,17 @@
 {
   "name": "@umami/embed-iframe",
   "type": "module",
-  "packageManager": "pnpm@9.9.0",
   "scripts": {
     "build": "vite build",
     "dev": "vite dev",
     "preview": "vite preview",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint src --ext .ts --max-warnings=0",
-    "lint": "eslint src --ext .ts --fix"
+    "test": "node src/signing-session.test.mjs",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src"
   },
   "dependencies": {
-    "@ecadlabs/beacon-types": "4.9.0-ecad",
     "@babel/core": "^7.26.0",
     "@babel/preset-env": "^7.26.0",
     "@babel/preset-react": "^7.26.3",
@@ -25,6 +24,7 @@
     "@chakra-ui/styled-system": "2.12.0",
     "@chakra-ui/system": "^2.6.2",
     "@chakra-ui/theme-tools": "^2.2.6",
+    "@ecadlabs/beacon-types": "4.9.0-ecad",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@taquito/signer": "25.2.0",
@@ -45,14 +45,11 @@
     "react-router-dom": "^6.26.1"
   },
   "devDependencies": {
-    "@umami/eslint-config": "workspace:^",
     "@umami/typescript-config": "workspace:^",
     "@umami/utils": "workspace:^",
     "@vitejs/plugin-react": "^4.3.4",
     "depcheck": "^1.4.7",
-    "eslint": "^8.57.0",
     "madge": "^8.0.0",
-    "prettier": "^3.4.2",
     "rimraf": "^6.0.1",
     "sass": "^1.83.0",
     "typescript": "5.7.2",

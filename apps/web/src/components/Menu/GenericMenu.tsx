@@ -15,7 +15,7 @@ export const GenericMenu = ({ title, menuItems }: GenericMenuProps) => (
       gap={{ base: "18px", md: "24px" }}
       height="100%"
       marginTop={title ? { base: "36px", md: "40px" } : 0}
-      divider={<Divider />}
+      divider=<Divider />
       spacing="0"
     >
       {menuItems.map((items, i) => (

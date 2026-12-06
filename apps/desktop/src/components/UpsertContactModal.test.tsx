@@ -7,7 +7,7 @@ import { UpsertContactModal } from "./UpsertContactModal";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";
 
 vi.mock("@umami/multisig", async () => ({
-  ...(await vi.importActual<any>("@umami/multisig")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
   getNetworksForContracts: vi.fn(),
 }));
 

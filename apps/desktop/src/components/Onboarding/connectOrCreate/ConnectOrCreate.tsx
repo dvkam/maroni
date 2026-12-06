@@ -17,7 +17,7 @@ export const ConnectOrCreate = ({
   goToStep: (step: OnboardingStep) => void;
   closeModal: () => void;
 }) => (
-  <ModalContentWrapper icon={<WalletPlusIcon />} title="Connect or Create Account">
+  <ModalContentWrapper icon=<WalletPlusIcon /> title="Connect or Create Account">
     <VStack width="100%" spacing="16px">
       <Button width="100%" onClick={_ => goToStep({ type: "notice" })} size="lg">
         Create a new Account

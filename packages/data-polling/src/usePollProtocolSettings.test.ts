@@ -7,24 +7,49 @@ import { usePollProtocolSettings } from "./usePollProtocolSettings";
 vi.mock("@umami/tezos");
 
 describe("usePollProtocolSettings", () => {
-  it("fetches the latest block and updates the state", async () => {
+  it("derives the unstake finalization delay from pre-Rio constants", async () => {
     const store = makeStore();
     vi.mocked(getProtocolSettings).mockResolvedValue({
       max_slashing_period: 5,
       consensus_rights_delay: 123,
       adaptive_issuance_activation_vote_enable: false,
-    } as any);
+    } as unknown as Awaited<ReturnType<typeof getProtocolSettings>>);
 
     renderHook(() => usePollProtocolSettings(), { store });
 
     await waitFor(() => expect(getProtocolSettings).toHaveBeenCalled());
     expect(store.getState().protocolSettings).toEqual({
       mainnet: {
-        maxSlashingPeriod: 5,
+        unstakeFinalizationDelay: 128,
         consensusRightsDelay: 123,
       },
-      ghostnet: {
-        maxSlashingPeriod: 2,
+      shadownet: {
+        unstakeFinalizationDelay: 4,
+        consensusRightsDelay: 2,
+      },
+    });
+  });
+
+  it("uses the unstake_finalization_delay constant exposed since Rio (022)", async () => {
+    const store = makeStore();
+    type ProtocolSettingsResponse = Awaited<ReturnType<typeof getProtocolSettings>>;
+    vi.mocked(getProtocolSettings).mockResolvedValue({
+      denunciation_period: 1,
+      slashing_delay: 1,
+      unstake_finalization_delay: 3,
+      consensus_rights_delay: 2,
+    } as unknown as ProtocolSettingsResponse);
+
+    renderHook(() => usePollProtocolSettings(), { store });
+
+    await waitFor(() => expect(getProtocolSettings).toHaveBeenCalled());
+    expect(store.getState().protocolSettings).toEqual({
+      mainnet: {
+        unstakeFinalizationDelay: 3,
+        consensusRightsDelay: 2,
+      },
+      shadownet: {
+        unstakeFinalizationDelay: 4,
         consensusRightsDelay: 2,
       },
     });

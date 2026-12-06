@@ -91,7 +91,11 @@ describe("useGetAccountDelegate", () => {
     const address = mockImplicitAddress(0).pkh;
     const delegateAddress = mockImplicitAddress(1).pkh;
     store.dispatch(
-      assetsActions.updateAccountStates([{ address, delegate: delegateAddress } as any])
+      assetsActions.updateAccountStates([
+        { address, delegate: delegateAddress } as unknown as Parameters<
+          typeof assetsActions.updateAccountStates
+        >[0][number],
+      ])
     );
     const {
       result: { current: getDelegate },

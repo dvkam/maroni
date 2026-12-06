@@ -1,7 +1,7 @@
 import { REGIONS_AND_SERVERS, StorageKey } from "@ecadlabs/beacon-wallet";
 
 vi.mock("@ecadlabs/beacon-wallet", async () => ({
-  ...(await vi.importActual<any>("@ecadlabs/beacon-wallet")),
+  ...(await vi.importActual<Record<string, unknown>>("@ecadlabs/beacon-wallet")),
   WalletClient: vi.fn(),
 }));
 

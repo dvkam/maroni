@@ -4,7 +4,6 @@
     "../../vitest-env.d.ts",
     "./**/*.ts",
     "./**/*.tsx",
-    ".eslintrc.js",
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
     "babel-config.js",

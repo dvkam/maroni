@@ -1,14 +1,23 @@
-const originalWindowLocation = window.location;
+const originalWindowLocation = typeof window === "undefined" ? undefined : window.location;
 
 export const mockWindowLocation = () => {
-  delete (window as any).location;
-  (window as any).location = {
-    reload: vi.fn(),
-    pathname: "",
-  };
+  Object.defineProperty(window, "location", {
+    value: {
+      reload: vi.fn(),
+      pathname: "",
+    },
+    configurable: true,
+    writable: true,
+  });
 };
 
 export const restoreOriginalWindowLocation = () => {
-  delete (window as any).location;
-  (window as any).location = originalWindowLocation;
+  if (!originalWindowLocation) {
+    return;
+  }
+  Object.defineProperty(window, "location", {
+    value: originalWindowLocation,
+    configurable: true,
+    writable: true,
+  });
 };

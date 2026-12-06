@@ -7,7 +7,7 @@ import {
   mockSecretKeyAccount,
   mockSocialAccount,
 } from "@umami/core";
-import { decrypt, encrypt } from "@umami/crypto";
+import { type EncryptedData, decrypt, encrypt } from "@umami/crypto";
 import { mnemonic1 } from "@umami/test-utils";
 import {
   AVAILABLE_DERIVATION_PATH_TEMPLATES,
@@ -46,7 +46,7 @@ vi.mock("@umami/crypto", () => ({
   decrypt: vi.fn(),
 }));
 vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<any>("@umami/tezos")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
   generateHash: vi.fn(),
   isAccountRevealed: vi.fn(),
 }));
@@ -67,7 +67,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
       const DERIVATION_PATH_TEMPLATE = AVAILABLE_DERIVATION_PATH_TEMPLATES[2].value;
 
       const MOCK_FINGERPRINT = "mockFingerPrint";
-      const MOCK_ENCRYPTED = { mock: "encrypted" } as any;
+      const MOCK_ENCRYPTED = { mock: "encrypted" } as unknown as EncryptedData;
 
       const mnemonicAccount = async (
         index: number,
@@ -346,14 +346,14 @@ describe("useRemoveMnemonic", () => {
           mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
           mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
         ],
-        encryptedMnemonic: {} as any,
+        encryptedMnemonic: {} as unknown as EncryptedData,
       })
     );
     store.dispatch(
       accountsActions.addMnemonicAccounts({
         seedFingerprint: "mockPrint2",
         accounts: [mockImplicitAccount(2, undefined, "mockPrint2") as MnemonicAccount],
-        encryptedMnemonic: {} as any,
+        encryptedMnemonic: {} as unknown as EncryptedData,
       })
     );
   });
@@ -433,7 +433,7 @@ describe("useRemoveAccount", () => {
     store.dispatch(
       accountsActions.addSecretKey({
         pkh: account.address.pkh,
-        encryptedSecretKey: "encryptedSecretKey" as any,
+        encryptedSecretKey: "encryptedSecretKey" as unknown as EncryptedData,
       })
     );
 

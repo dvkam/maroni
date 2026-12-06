@@ -6,7 +6,7 @@ import { dark, light } from "./colors";
 import { useColor } from "./useColor";
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<any>("@chakra-ui/react")),
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
   useColorMode: vi.fn(),
 }));
 

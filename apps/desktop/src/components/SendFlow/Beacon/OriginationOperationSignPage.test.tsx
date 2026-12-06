@@ -6,7 +6,7 @@ import {
 import { TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import { executeOperations, mockContractOrigination, mockImplicitAccount } from "@umami/core";
-import { WalletClient, useGetSecretKey } from "@umami/state";
+import { WalletClient, makeStore, networksActions, useGetSecretKey } from "@umami/state";
 import { executeParams } from "@umami/test-utils";
 import { GHOSTNET, makeToolkit, prettyTezAmount } from "@umami/tezos";
 
@@ -21,7 +21,7 @@ import {
 } from "../../../mocks/testUtils";
 import { SuccessStep } from "../SuccessStep";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const message = {
@@ -39,17 +39,17 @@ const operation = {
 };
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   executeOperations: vi.fn(),
 }));
 
 vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<any>("@umami/tezos")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useGetSecretKey: vi.fn(),
 }));
 
@@ -69,7 +69,12 @@ describe("<OriginationOperationSignPage />", () => {
     vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
     vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
-    render(<OriginationOperationSignPage message={message} operation={operation} />);
+    // ghostnet is no longer a default network — simulate a user-added network
+    // matching the dApp's requested network type
+    const store = makeStore();
+    store.dispatch(networksActions.upsertNetwork(GHOSTNET));
+
+    render(<OriginationOperationSignPage message={message} operation={operation} />, { store });
 
     await act(() => user.type(screen.getByLabelText("Password"), "Password"));
 

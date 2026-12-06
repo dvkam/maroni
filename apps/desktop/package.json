@@ -1,15 +1,11 @@
 {
   "name": "@umami/desktop",
-  "productName": "umami",
   "version": "2.3.8",
-  "author": "Trilitech <umami-admin@trili.tech>",
   "description": "Tezos Desktop Wallet",
   "homepage": "https://umamiwallet.com",
-  "repository": "https://github.com/trilitech/umami-v2",
   "license": "MIT",
-  "engines": {
-    "node": ">=22.12.0 <23"
-  },
+  "author": "Trilitech <umami-admin@trili.tech>",
+  "repository": "https://github.com/trilitech/umami-v2",
   "type": "commonjs",
   "main": "build/electron.js",
   "scripts": {
@@ -26,18 +22,24 @@
     "electron:package:mac": "APPLE_TEAM_ID=JHLP96SU5D electron-builder -m",
     "electron:package:win": "electron-builder -w",
     "electron:start": "electronmon .",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint src --ext .js,.jsx,.ts,.tsx --max-warnings=0",
-    "lint": "eslint src --ext .js,.jsx,.ts,.tsx --fix",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
     "preview": "vite preview --host 127.0.0.1 --port 3000",
     "test:watch": "cross-env TZ=CET vitest --watch --config ../../vitest.config.mts",
     "test": "cross-env TZ=CET vitest run --coverage --config ../../vitest.config.mts",
     "theme:watch": "chakra-cli tokens src/style/theme.ts --watch",
     "theme": "chakra-cli tokens src/style/theme.ts"
   },
+  "dependencies": {
+    "electron-log": "^5.2.4",
+    "electron-updater": "6.3.9",
+    "level": "^9.0.0",
+    "level-supports": "^6.0.0",
+    "level-transcoder": "^1.0.1"
+  },
   "devDependencies": {
-    "@ecadlabs/beacon-wallet": "4.9.0-ecad",
     "@babel/runtime": "^7.26.0",
     "@chakra-ui/anatomy": "2.3.4",
     "@chakra-ui/cli": "^3.2.5",
@@ -46,6 +48,7 @@
     "@chakra-ui/styled-system": "2.12.0",
     "@chakra-ui/system": "^2.6.2",
     "@chriscdn/promise-semaphore": "^2.0.9",
+    "@ecadlabs/beacon-wallet": "4.9.0-ecad",
     "@electron/fuses": "^1.8.0",
     "@electron/notarize": "^2.5.0",
     "@emotion/is-prop-valid": "^1.3.1",
@@ -81,7 +84,6 @@
     "@umami/core": "workspace:^",
     "@umami/crypto": "workspace:^",
     "@umami/data-polling": "workspace:^",
-    "@umami/eslint-config": "workspace:^",
     "@umami/multisig": "workspace:^",
     "@umami/social-auth": "workspace:^",
     "@umami/state": "workspace:^",
@@ -99,19 +101,15 @@
     "electron": "33.2.1",
     "electron-builder": "^25.1.8",
     "electronmon": "^2.0.3",
-    "eslint": "^8.57.0",
     "framer-motion": "^11.15.0",
     "immer": "^10.1.1",
     "lodash": "^4.17.21",
     "madge": "^8.0.0",
     "md5": "^2.3.0",
     "mockdate": "^3.0.5",
-    "node-fetch": "2.7.0",
     "ordinal": "^1.0.3",
     "papaparse": "^5.4.1",
     "pluralize": "^8.0.0",
-    "prettier": "^3.4.2",
-    "prettier-plugin-gherkin": "^3.1.1",
     "process": "^0.11.10",
     "promise-retry": "^2.0.1",
     "react": "^18.3.1",
@@ -137,15 +135,11 @@
     "vite-plugin-checker": "^0.8.0",
     "vite-plugin-node-polyfills": "^0.17.0",
     "vite-plugin-sri": "^0.0.2",
-    "zod": "^3.24.1",
-    "vitest-canvas-mock": "^1.2.0"
+    "vitest-canvas-mock": "^1.2.0",
+    "zod": "^3.24.1"
   },
-  "packageManager": "pnpm@9.9.0",
-  "dependencies": {
-    "electron-log": "^5.2.4",
-    "electron-updater": "6.3.9",
-    "level": "^9.0.0",
-    "level-supports": "^6.0.0",
-    "level-transcoder": "^1.0.1"
-  }
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "productName": "umami"
 }

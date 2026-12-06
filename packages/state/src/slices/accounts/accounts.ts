@@ -10,7 +10,7 @@ import {
 import { type EncryptedData } from "@umami/crypto";
 import { type RawPkh } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { remove } from "lodash";
+import remove from "lodash/remove";
 
 import { type AccountsState } from "./State";
 import { changeMnemonicPassword } from "../../thunks/changeMnemonicPassword";
@@ -30,7 +30,7 @@ export const accountsInitialState: AccountsState = {
  * Stores accounts info.
  *
  * Actions related to adding or renaming accounts do not check for uniqueness of the account name.
- * In prod code use them with {@link utils/mnemonic#useGetNextAvailableAccountLabels} hook to generate unique account names.
+ * Generate unique account names with `useGetNextAvailableAccountLabels` in `hooks/labels.ts`.
  */
 export const accountsSlice = createSlice({
   name: "accounts",
@@ -44,7 +44,7 @@ export const accountsSlice = createSlice({
   },
   reducers: {
     reset: () => accountsInitialState,
-    // Do not call this directly, use useRemoveMnemonic from setAccountDataHooks
+    // Use useRemoveMnemonic from hooks/setAccountData.
     removeMnemonicAndAccounts: (
       state,
       { payload }: { type: string; payload: { fingerPrint: string } }
@@ -56,7 +56,7 @@ export const accountsSlice = createSlice({
       state.items = newAccounts;
       delete state.seedPhrases[fingerPrint];
     },
-    // Do not call this directly, use useRemoveNonMnemonic from setAccountDataHooks
+    // Use useRemoveNonMnemonic from hooks/setAccountData.
     removeNonMnemonicAccounts: (
       state,
       { payload }: { type: string; payload: { accountType: AccountType } }
@@ -69,7 +69,7 @@ export const accountsSlice = createSlice({
         state.secretKeys = {};
       }
     },
-    // Do not call this directly, use useRemoveAccount from setAccountDataHooks
+    // Use useRemoveAccount from hooks/setAccountData.
     removeAccount: (
       state,
       { payload }: { type: string; payload: SocialAccount | LedgerAccount | SecretKeyAccount }

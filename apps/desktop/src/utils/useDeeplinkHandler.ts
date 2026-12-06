@@ -10,7 +10,7 @@ export const useDeeplinkHandler = () => {
   const addPeerRef = useRef(addPeer);
   const toastRef = useRef(toast);
 
-  const handleDeepLink = (_: any, _url: string) => {
+  const handleDeepLink = (_: unknown, _url: string) => {
     // on Windows we have /// instead of // like on other platforms
     const url = _url.replace(":///", "://");
 
@@ -42,9 +42,11 @@ export const useDeeplinkHandler = () => {
   };
 
   useEffect(() => {
-    const internalWindows = window as any;
-    if (internalWindows && internalWindows.electronAPI) {
-      internalWindows.electronAPI.onDeeplink(handleDeepLink);
+    const electronAPI = (window as { electronAPI?: Window["electronAPI"] }).electronAPI;
+    if (electronAPI) {
+      electronAPI.onDeeplink(
+        handleDeepLink as unknown as Parameters<Window["electronAPI"]["onDeeplink"]>[0]
+      );
     }
 
     return () => {

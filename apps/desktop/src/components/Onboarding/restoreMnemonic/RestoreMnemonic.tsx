@@ -77,7 +77,7 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
 
   return (
     <ModalContentWrapper
-      icon={<KeyIcon width="24px" height="24px" />}
+      icon=<KeyIcon width="24px" height="24px" />
       subtitle="Please fill in the Seed Phrase in sequence."
       title="Import Seed Phrase"
     >
@@ -89,7 +89,7 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
                 height="48px"
                 color={colors.gray[450]}
                 data-testid="select"
-                icon={<ChevronDownIcon />}
+                icon=<ChevronDownIcon />
                 onChange={event => handleMnemonicSizeChange(event.target.value)}
                 value={mnemonicSize}
               >

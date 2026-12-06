@@ -18,7 +18,7 @@ import { Activity } from "./Activity";
 import { render, screen, waitFor } from "../../testUtils";
 
 vi.mock("@umami/tzkt", async () => ({
-  ...(await vi.importActual<any>("@umami/tzkt")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tzkt")),
   getCombinedOperations: vi.fn(),
   getRelatedTokenTransfers: vi.fn(),
 }));

@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../moc
 const goToStepMock = vi.fn();
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   selectRandomElements: vi.fn(),
 }));
 

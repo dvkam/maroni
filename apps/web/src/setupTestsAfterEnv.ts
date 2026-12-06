@@ -4,7 +4,7 @@ import { mockToast } from "@umami/state";
 import { mockLocalStorage, mockSessionStorage } from "@umami/test-utils";
 import { type Mock } from "vitest";
 
-(window as any).gtag = vi.fn();
+(window as Window & { gtag?: (...args: unknown[]) => void }).gtag = vi.fn();
 
 const writeText = vi.fn();
 
@@ -64,14 +64,14 @@ const mockIntersectionObserver = class MockIntersectionObserver {
 vi.mock("./env", () => ({ IS_DEV: false }));
 
 vi.doMock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<any>("@chakra-ui/react")),
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(),
   useToast: () => mockToast,
   useColorMode: () => ({ colorMode: "light", toggleColorMode: vi.fn() }),
 }));
 
 vi.mock("@umami/utils", async () => ({
-  ...(await vi.importActual<any>("@umami/utils")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/utils")),
   useCustomToast: () => mockToast,
 }));
 

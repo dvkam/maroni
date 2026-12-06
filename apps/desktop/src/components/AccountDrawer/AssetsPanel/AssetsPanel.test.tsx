@@ -8,12 +8,12 @@ import { AssetsPanel } from "./AssetsPanel";
 import { render, screen } from "../../../mocks/testUtils";
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   estimate: vi.fn(),
 }));
 
 vi.mock("@umami/tzkt", async () => ({
-  ...(await vi.importActual<any>("@umami/tzkt")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tzkt")),
   getCombinedOperations: vi.fn(),
   getRelatedTokenTransfers: vi.fn(),
 }));

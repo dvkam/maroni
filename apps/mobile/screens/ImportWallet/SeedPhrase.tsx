@@ -86,7 +86,7 @@ export const SeedPhrase = () => {
                 flex={1}
                 height={48}
                 borderRadius="$10"
-                icon={<ClipboardPaste size={24} />}
+                icon=<ClipboardPaste size={24} />
                 onPress={pasteMnemonic}
                 variant="outlined"
               >
@@ -96,7 +96,7 @@ export const SeedPhrase = () => {
                 flex={1}
                 height={48}
                 borderRadius="$10"
-                icon={<Trash2 size={24} />}
+                icon=<Trash2 size={24} />
                 onPress={clearAll}
                 variant="outlined"
               >

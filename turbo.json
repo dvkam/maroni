@@ -30,16 +30,20 @@
       "dependsOn": ["^build:quick"]
     },
     "format": {
-      "dependsOn": ["lint"]
+      "dependsOn": ["lint"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxfmt.config.mts"]
     },
     "format:ci": {
-      "dependsOn": ["lint:ci"]
+      "dependsOn": ["lint:ci"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxfmt.config.mts"]
     },
     "lint": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.config.mts"]
     },
     "lint:ci": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/oxlint.config.mts"]
     },
     "preview": {
       "persistent": true,

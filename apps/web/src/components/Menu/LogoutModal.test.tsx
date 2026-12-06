@@ -1,14 +1,19 @@
-import { logout } from "@umami/state";
+import { WalletClient, logout } from "@umami/state";
+import { mockWindowLocation, restoreOriginalWindowLocation } from "@umami/test-utils";
 
 import { LogoutModal } from "./LogoutModal";
 import { renderInModal, screen, userEvent, waitFor } from "../../testUtils";
+import { getAnalyticsConsent, setAnalyticsConsent } from "../../utils/analyticsConsent";
+import { handleRemoveDefaultAccount } from "../AccountSelectorModal/RemoveAccountModal";
+
+const browserStorage = window.localStorage;
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   logout: vi.fn(),
 }));
 vi.mock("../../utils/persistor", () => ({
-  persistor: vi.fn(),
+  persistor: { pause: vi.fn() },
   setupPersistor: vi.fn(),
 }));
 
@@ -35,5 +40,40 @@ describe("<LogoutModal />", () => {
     await user.click(screen.getByRole("button", { name: "Log out" }));
 
     expect(logout).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["Sign Out", false],
+    ["Remove & off-board", true],
+  ] as const)("preserves analytics consent during %s", async (action, allowed) => {
+    const mockedStorage = window.localStorage;
+    Object.defineProperty(window, "localStorage", { value: browserStorage });
+    mockWindowLocation();
+    window.location.replace = vi.fn();
+    const destroy = vi.spyOn(WalletClient, "destroy").mockResolvedValue(undefined);
+    const { logout: actualLogout } = await vi.importActual<{ logout: typeof logout }>(
+      "@umami/state"
+    );
+    vi.mocked(logout).mockImplementation(actualLogout);
+
+    try {
+      setAnalyticsConsent(allowed);
+      localStorage.setItem("persist:root", "wallet-data");
+      if (action === "Sign Out") {
+        const user = userEvent.setup();
+        await renderInModal(<LogoutModal />);
+        await user.click(screen.getByRole("button", { name: "Log out" }));
+      } else {
+        await handleRemoveDefaultAccount();
+      }
+      await waitFor(() => expect(window.location.replace).toHaveBeenCalledWith("/"));
+      expect(localStorage.getItem("persist:root")).toBeNull();
+      expect(getAnalyticsConsent()).toBe(allowed ? "allowed" : "declined");
+    } finally {
+      browserStorage.clear();
+      destroy.mockRestore();
+      restoreOriginalWindowLocation();
+      Object.defineProperty(window, "localStorage", { value: mockedStorage });
+    }
   });
 });

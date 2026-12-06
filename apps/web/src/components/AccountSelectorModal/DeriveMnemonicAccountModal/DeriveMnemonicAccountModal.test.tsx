@@ -14,7 +14,7 @@ import {
 let store: UmamiStore;
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useDeriveMnemonicAccount: vi.fn(),
 }));
 

@@ -20,7 +20,7 @@ import { BeaconSignPage } from "../../components/SendFlow/Beacon/BeaconSignPage"
 import { act, dynamicModalContextMock, renderHook, screen, waitFor } from "../../mocks/testUtils";
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   estimate: vi.fn(),
 }));
 
@@ -320,7 +320,7 @@ describe("<useHandleBeaconMessage />", () => {
         operationDetails: [],
         senderId: "mockSenderId",
         id: "mockMessageId",
-        network: { type: "Whatever" as any },
+        network: { type: "Whatever" as NetworkType },
         appMetadata: { name: "mockDappName", senderId: "mockSenderId" },
         sourceAddress: account.address.pkh,
       };

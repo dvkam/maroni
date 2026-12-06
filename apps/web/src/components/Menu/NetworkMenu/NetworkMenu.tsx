@@ -9,7 +9,6 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useDynamicDrawerContext } from "@umami/components";
 import {
   networksActions,
@@ -23,6 +22,7 @@ import { type Network, isDefault } from "@umami/tezos";
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { ActionsDropdown } from "../../ActionsDropdown";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
@@ -81,7 +81,7 @@ const NetworkMenuItem = ({ network, isDefault }: NetworkMenuItemProps) => {
             color={color("500")}
             aria-label="Network actions"
             data-testid="popover-menu"
-            icon={<ThreeDotsIcon />}
+            icon=<ThreeDotsIcon />
             onClick={event => event.stopPropagation()}
           />
         </ActionsDropdown>
@@ -114,13 +114,7 @@ export const NetworkMenu = () => {
       title="Network"
     >
       <RadioGroup onChange={selectNetwork} value={currentNetwork.name}>
-        <VStack
-          alignItems="flex-start"
-          gap="24px"
-          marginTop="24px"
-          divider={<Divider />}
-          spacing="0"
-        >
+        <VStack alignItems="flex-start" gap="24px" marginTop="24px" divider=<Divider /> spacing="0">
           {availableNetworks.map(network => (
             <NetworkMenuItem key={network.name} isDefault={isDefault(network)} network={network} />
           ))}

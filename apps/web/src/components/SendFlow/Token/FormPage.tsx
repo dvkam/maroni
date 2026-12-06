@@ -9,7 +9,6 @@ import {
   ModalContent,
   ModalFooter,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,
@@ -24,6 +23,7 @@ import { type RawPkh, parseContractPkh, parsePkh } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
+import hj from "../../../utils/hotjar";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { TokenTile } from "../../AssetTiles";
 import { FormPageHeader } from "../FormPageHeader";

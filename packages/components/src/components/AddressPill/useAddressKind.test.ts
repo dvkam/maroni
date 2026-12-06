@@ -77,7 +77,7 @@ describe("useAddressKind", () => {
 
     it("returns empty label if name is not present", () => {
       const withoutName = cloneDeep(tokenBalance);
-      delete (withoutName.token.metadata as any).name;
+      delete (withoutName.token.metadata as { name?: string }).name;
       store.dispatch(
         tokensActions.addTokens({
           network: MAINNET,

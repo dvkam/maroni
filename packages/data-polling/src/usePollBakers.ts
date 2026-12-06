@@ -28,7 +28,9 @@ export const usePollBakers = () => {
     bakers && dispatch(assetsActions.updateBakers(bakers));
   }, [dispatch, bakers]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

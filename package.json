@@ -1,20 +1,10 @@
 {
   "name": "umami",
-  "author": "Trilitech <umami-admin@trili.tech>",
   "description": "Tezos Wallet",
   "homepage": "https://umamiwallet.com",
-  "repository": "https://github.com/trilitech/umami-v2",
   "license": "MIT",
-  "engines": {
-    "node": ">=22.12.0 <23",
-    "pnpm": ">=9.7.0"
-  },
-  "packageManager": "pnpm@9.9.0",
-  "pnpm": {
-    "overrides": {
-      "@trilitech-umami/umami-embed>@airgap/beacon-types": "npm:@ecadlabs/beacon-types@4.9.0-ecad"
-    }
-  },
+  "author": "Trilitech <umami-admin@trili.tech>",
+  "repository": "https://github.com/trilitech/umami-v2",
   "scripts": {
     "build": "turbo build",
     "build:watch": "turbo watch build:quick --filter=./packages/\\*",
@@ -22,7 +12,8 @@
     "test": "turbo test --filter=!@umami/mobile --filter=!@umami/web",
     "lint": "turbo lint",
     "format": "turbo format --filter=!@umami/mobile --filter=!@umami/web",
-    "ci": "turbo check-types lint:ci format:ci check-circular-deps  --filter=!@umami/mobile --filter=!@umami/web",
+    "check:repo": "node scripts/check-repository.mjs",
+    "ci": "pnpm check:repo && turbo check-types lint:ci format:ci check-circular-deps --filter=!@umami/mobile --filter=!@umami/web",
     "check-types": "turbo check-types",
     "test:e2e": "turbo test:e2e",
     "dev:desktop": "turbo dev --filter=@umami/desktop",
@@ -34,23 +25,18 @@
   "devDependencies": {
     "@vitest/coverage-istanbul": "4.1.12",
     "jsdom": "^26.1.0",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
     "rimraf": "^6.0.1",
-    "turbo": "^2.3.3",
+    "tsrs": "7.1.0-rc.1",
+    "turbo": "^2.11.13",
     "vite": "^6.0.6",
     "vite-plugin-svgr": "^4.3.0",
     "vitest": "4.1.12"
   },
-  "resolutions": {
-    "@typescript-eslint/utils": "^7.15.0",
-    "esbuild": "^0.23.0",
-    "rollup": "^4.22.4",
-    "body-parser": "^1.20.3",
-    "path-to-regexp": "^0.1.11",
-    "send": "^0.19.0",
-    "serve-static": "^1.16.0",
-    "express": "^4.20.0",
-    "micromatch": "^4.0.8",
-    "cookie": "^0.7.2",
-    "elliptic": "^6.6.1"
-  }
+  "engines": {
+    "node": ">=22.18.0",
+    "pnpm": ">=12.27.0 <13"
+  },
+  "packageManager": "pnpm@12.27.0"
 }

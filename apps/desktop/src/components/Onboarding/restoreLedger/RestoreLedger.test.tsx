@@ -11,7 +11,7 @@ import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 const closeModalMock = vi.fn(() => {});
 
 vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<any>("@umami/tezos")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
   getLedgerPublicKeyPair: vi.fn(),
 }));
 

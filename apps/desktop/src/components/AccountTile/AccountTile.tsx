@@ -136,6 +136,7 @@ export const AccountTile = ({ account }: { account: Account }) => {
       }}
       cursor="pointer"
       data-testid="account-tile-container"
+      data-umami-control={`Select account: ${account.label} (${pkh})`}
       onClick={() => selectAccount(account)}
       paddingX="21px"
     >
@@ -145,8 +146,8 @@ export const AccountTile = ({ account }: { account: Account }) => {
         padding={0}
         border="none"
         data-testid={`account-tile-${pkh}` + (isSelected ? "-selected" : "")}
-        icon={<AccountTileIcon account={account} size="lg" />}
-        leftElement={<LabelAndAddress label={addressKind.label} pkh={pkh} />}
+        icon=<AccountTileIcon account={account} size="lg" />
+        leftElement=<LabelAndAddress label={addressKind.label} pkh={pkh} />
         rightElement={
           <Flex flexDirection="column">
             {balance && (

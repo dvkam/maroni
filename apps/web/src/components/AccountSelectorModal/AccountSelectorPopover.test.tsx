@@ -17,7 +17,7 @@ import { RenameAccountPage } from "./RenameAccountModal";
 import { act, dynamicModalContextMock, render, screen, userEvent, waitFor } from "../../testUtils";
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useSelectedNetwork: vi.fn(),
 }));
 
@@ -25,7 +25,7 @@ const mockAccount = mockImplicitAccount(0, "social");
 const mockLinkHandler = vi.fn();
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<any>("@chakra-ui/react")),
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
   Link: (props: LinkProps) => {
     mockLinkHandler(props);
     return <div>{props.children}</div>;

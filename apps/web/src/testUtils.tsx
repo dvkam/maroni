@@ -146,7 +146,7 @@ const DummyForm = ({
   defaultValues,
   nextPage,
 }: {
-  defaultValues: Record<string, any>;
+  defaultValues: Record<string, unknown>;
   nextPage: ReactElement;
 }) => {
   const { openWith } = useDynamicModalContext();
@@ -164,14 +164,19 @@ const DummyForm = ({
 export const renderInModal = async (
   component: ReactElement,
   store?: UmamiStore,
-  allFormValues?: Record<string, any>
+  allFormValues?: Record<string, unknown>
 ) => {
   const { result, store: _store } = customRenderHook(useDynamicModalContext, { store });
 
   if (allFormValues) {
     await act(() =>
       result.current.openWith(
-        <DummyForm defaultValues={allFormValues.current ?? allFormValues} nextPage={component} />
+        <DummyForm
+          defaultValues={
+            (allFormValues.current as Record<string, unknown> | undefined) ?? allFormValues
+          }
+          nextPage={component}
+        />
       )
     );
     fireEvent.click(screen.getByRole("button"));

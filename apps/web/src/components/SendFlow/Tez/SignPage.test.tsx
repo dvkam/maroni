@@ -9,7 +9,7 @@ import { render, screen, waitFor } from "../../../testUtils";
 import { type SignPageProps } from "../utils";
 
 vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<any>("@chakra-ui/react")),
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
   useBreakpointValue: vi.fn(),
 }));
 

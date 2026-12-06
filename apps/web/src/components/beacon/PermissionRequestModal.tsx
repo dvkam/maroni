@@ -30,7 +30,7 @@ import {
   useAsyncActionHandler,
   useGetImplicitAccount,
 } from "@umami/state";
-import { capitalize } from "lodash";
+import capitalize from "lodash/capitalize";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { CodeSandboxIcon } from "../../assets/icons";
@@ -94,7 +94,7 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
             <Image
               borderRadius="4px"
               objectFit="cover"
-              fallback={<CodeSandboxIcon width="36px" height="36px" />}
+              fallback=<CodeSandboxIcon width="36px" height="36px" />
               src={request.appMetadata.icon}
             />
           </AspectRatio>

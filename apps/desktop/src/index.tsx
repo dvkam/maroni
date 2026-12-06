@@ -1,6 +1,7 @@
 /* istanbul ignore file */
 import "./index.css";
 
+import { installUmamiUi } from "@umami/components";
 import { errorsActions } from "@umami/state";
 import { getErrorContext } from "@umami/utils";
 import { StrictMode } from "react";
@@ -26,12 +27,13 @@ const logError = (error: Error, info: { componentStack?: string | null }) => {
 Object.defineProperty(window, "reduxStore", { value: store });
 
 const root = createRoot(document.getElementById("root") as HTMLElement);
+installUmamiUi(window);
 root.render(
   <StrictMode>
     <UmamiTheme>
       <Provider store={store}>
-        <PersistGate loading={<Loader />} persistor={persistor}>
-          <ErrorBoundary fallback={<ErrorPage />} onError={logError}>
+        <PersistGate loading=<Loader /> persistor={persistor}>
+          <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
             <ReactQueryProvider>
               <Router />
               {/* Uncomment to use react-query devtools */}

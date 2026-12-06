@@ -13,7 +13,7 @@ const config = {
     dryRun: false,
     failFast: true,
     paths: ["src/features/*"],
-    require: ["src/**/*.ts"],
+    require: ["src/steps/**/*.ts"],
     requireModule: ["ts-node/register"],
     format: ["html:test-results/cucumber-report.html", "json:test-results/cucumber-report.json"],
   },

@@ -9,7 +9,7 @@ import { renderHook } from "../testUtils";
 import { walletKit } from "../walletConnect";
 
 vi.mock("../walletConnect", async () => ({
-  ...(await vi.importActual<any>("../walletConnect")),
+  ...(await vi.importActual<Record<string, unknown>>("../walletConnect")),
   walletKit: {
     disconnectSession: vi.fn(),
     getPendingSessionProposals: vi.fn(),
@@ -18,7 +18,7 @@ vi.mock("../walletConnect", async () => ({
 }));
 
 vi.mock("./WalletConnect", async () => ({
-  ...(await vi.importActual<any>("./WalletConnect")),
+  ...(await vi.importActual<Record<string, unknown>>("./WalletConnect")),
   useToggleWcPeerListUpdated: vi.fn(),
 }));
 

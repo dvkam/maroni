@@ -40,7 +40,7 @@ export const RestoreBackupFile = () => {
 
   return (
     <ModalContentWrapper
-      icon={<RotateIcon />}
+      icon=<RotateIcon />
       subtitle="Select a JSON backup file and enter the password you used to encrypt it."
       title="Restore from Backup"
     >

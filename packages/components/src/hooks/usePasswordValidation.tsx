@@ -2,7 +2,6 @@ import { List, ListIcon, ListItem, Text } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
-import zxcvbn from "zxcvbn";
 
 import { CheckmarkIcon } from "../assets/icons";
 

@@ -21,22 +21,22 @@ import {
 import { SuccessStep } from "../SuccessStep";
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   executeOperations: vi.fn(),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<any>("@umami/tezos")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
   makeToolkit: vi.fn(),
 }));
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useGetSecretKey: vi.fn(),
 }));
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 describe("<TezSignPage />", () => {
@@ -57,6 +57,9 @@ describe("<TezSignPage />", () => {
       operations: [mockTezOperation(0)],
       estimates: [executeParams({ fee: 123 })],
     };
+    // ghostnet is no longer a default network — simulate a user-added network
+    // matching the dApp's requested network type
+    store.dispatch(networksActions.upsertNetwork(GHOSTNET));
     store.dispatch(networksActions.setCurrent(MAINNET));
     vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
 

@@ -9,13 +9,13 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { type Account } from "@umami/core";
 import { QRCode } from "react-qrcode-logo";
 
 import { CopyIcon } from "../../assets/icons";
 import { light } from "../../styles/colors";
 import { useColor } from "../../styles/useColor";
+import hj from "../../utils/hotjar";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
 import { CopyButton } from "../CopyButton/CopyButton";

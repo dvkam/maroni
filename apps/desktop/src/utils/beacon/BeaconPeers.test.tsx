@@ -12,7 +12,7 @@ import { formatPkh } from "@umami/tezos";
 import { BeaconPeers } from "./BeaconPeers";
 import { act, render, screen, userEvent, waitFor, within } from "../../mocks/testUtils";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const peersData: ExtendedPeerInfo[] = [

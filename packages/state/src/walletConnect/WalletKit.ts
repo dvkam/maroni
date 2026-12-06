@@ -1,9 +1,12 @@
-import { type IWalletKit, WalletKit } from "@reown/walletkit";
-import { Core } from "@walletconnect/core";
+import { type IWalletKit } from "@reown/walletkit";
 
 export let walletKit: IWalletKit;
 
 export const createWalletKit = async () => {
+  const [{ Core }, { WalletKit }] = await Promise.all([
+    import("@walletconnect/core"),
+    import("@reown/walletkit"),
+  ]);
   const core = new Core({
     projectId: "27cab1157f006c2d45f5c10fc2c7c4d4",
   });

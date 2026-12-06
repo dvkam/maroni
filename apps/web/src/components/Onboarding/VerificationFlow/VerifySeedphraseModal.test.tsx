@@ -6,7 +6,7 @@ import { VerifySeedphraseModal } from "./VerifySeedphraseModal";
 import { act, fireEvent, renderInModal, screen, userEvent, waitFor } from "../../../testUtils";
 
 vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<any>("@umami/core")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
   selectRandomElements: vi.fn(),
 }));
 

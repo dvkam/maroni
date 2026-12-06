@@ -1,7 +1,8 @@
 {
   "name": "@umami/mobile",
-  "main": "index.js",
   "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
@@ -10,15 +11,15 @@
     "web": "expo start --web",
     "test": "vitest run --coverage --config ../../vitest.config.mts",
     "test:watch": "vitest --watch --config ../../vitest.config.mts",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint . --ext .ts,.tsx --max-warnings=0",
-    "lint": "eslint . --ext .ts,.tsx --fix"
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings .",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix ."
   },
   "dependencies": {
+    "@chriscdn/promise-semaphore": "^2.0.9",
     "@ecadlabs/beacon-types": "4.9.0-ecad",
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",
-    "@chriscdn/promise-semaphore": "^2.0.9",
     "@expo/vector-icons": "^14.0.2",
     "@ledgerhq/devices": "^8.4.4",
     "@ledgerhq/hw-transport-webusb": "6.27.1",
@@ -95,14 +96,9 @@
     "@babel/core": "^7.25.2",
     "@types/react": "~18.3.12",
     "@types/react-test-renderer": "^18.3.0",
-    "@umami/eslint-config": "workspace:^",
     "@umami/typescript-config": "workspace:^",
-    "eslint": "^8.57.0",
-    "eslint-config-expo": "~8.0.1",
     "patch-package": "^8.0.0",
-    "prettier": "3.4.2",
     "react-test-renderer": "18.3.1",
     "typescript": "^5.7.3"
-  },
-  "private": true
+  }
 }

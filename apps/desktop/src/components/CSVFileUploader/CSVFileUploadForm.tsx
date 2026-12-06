@@ -74,8 +74,10 @@ export const CSVFileUploadForm = () => {
         const row = rows.data[i];
         try {
           operations.push(parseOperation(senderAccount.address, row, getToken));
-        } catch (error: any) {
-          throw new CustomError(`Error at row #${i + 1}: ${error?.message}`);
+        } catch (error: unknown) {
+          throw new CustomError(
+            `Error at row #${i + 1}: ${error instanceof Error ? error.message : String(error)}`
+          );
         }
       }
 

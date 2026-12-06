@@ -128,7 +128,9 @@ describe("helpers", () => {
 
     it("returns a LedgerSigner for ledger config", async () => {
       vi.spyOn(TransportWebUSB, "list").mockResolvedValue([]);
-      vi.spyOn(TransportWebUSB, "create").mockResolvedValue({ setScrambleKey: vi.fn() } as any);
+      vi.spyOn(TransportWebUSB, "create").mockResolvedValue({
+        setScrambleKey: vi.fn(),
+      } as unknown as Awaited<ReturnType<typeof TransportWebUSB.create>>);
 
       const signer = await makeSigner({
         type: "ledger",

@@ -12,10 +12,10 @@ import {
 } from "../../../testUtils";
 
 vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<any>("@umami/state")),
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
   useAppDispatch: () => vi.fn(),
   networksActions: {
-    ...(await vi.importActual<any>("@umami/state")).networksActions,
+    ...(await vi.importActual<Record<string, unknown>>("@umami/state")).networksActions,
     removeNetwork: vi.fn(),
   },
 }));

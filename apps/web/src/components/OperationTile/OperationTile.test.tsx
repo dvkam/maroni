@@ -71,7 +71,13 @@ describe("<OperationTile />", () => {
     it("renders Transaction if token info is missing/incorrect", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       store.dispatch(
-        assetsActions.updateTokenTransfers([tokenTransferFixture({ token: {} as any })])
+        assetsActions.updateTokenTransfers([
+          tokenTransferFixture({
+            token: {} as unknown as NonNullable<
+              Parameters<typeof tokenTransferFixture>[0]
+            >["token"],
+          }),
+        ])
       );
 
       render(<OperationTile operation={tokenTransferTransaction} />, { store });
@@ -93,7 +99,16 @@ describe("<OperationTile />", () => {
     it("renders nothing if token is invalid", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
 
-      render(<OperationTile operation={tokenTransferFixture({ token: {} as any })} />, { store });
+      render(
+        <OperationTile
+          operation={tokenTransferFixture({
+            token: {} as unknown as NonNullable<
+              Parameters<typeof tokenTransferFixture>[0]
+            >["token"],
+          })}
+        />,
+        { store }
+      );
       expect(screen.queryByTestId(/operation-tile/)).not.toBeInTheDocument();
     });
   });

@@ -21,13 +21,17 @@ export const StakeTile = ({ operation, ...props }: { operation: StakeOperation }
       destination="outgoing"
       fee={fee}
       from={operation.sender}
-      icon={
-        <Icon as={DelegateIcon} width="22px" height="22px" marginRight="8px" color={color("400")} />
-      }
+      icon=<Icon
+        as={DelegateIcon}
+        width="22px"
+        height="22px"
+        marginRight="8px"
+        color={color("400")}
+      />
       operationType="Stake"
       status={status}
       timestamp={operation.timestamp}
-      title={<StakeTileTitle amount={amount} counter={operation.counter} hash={operation.hash} />}
+      title=<StakeTileTitle amount={amount} counter={operation.counter} hash={operation.hash} />
       to={operation.baker}
       {...props}
     />

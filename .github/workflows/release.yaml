@@ -13,8 +13,6 @@ jobs:
         uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9.9.0
 
       - name: Cache turbo build
         uses: actions/cache@v4
@@ -27,11 +25,11 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: package.json
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm ci
 
       - name: Build project
         working-directory: apps/desktop
@@ -64,17 +62,15 @@ jobs:
         uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9.9.0
 
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: package.json
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm ci
 
       - name: Cache turbo build
         uses: actions/cache@v4
@@ -128,8 +124,6 @@ jobs:
         uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9.9.0
 
       - name: Setup Python version
         uses: actions/setup-python@v5
@@ -139,11 +133,11 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: package.json
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm ci
 
       - name: Cache turbo build
         uses: actions/cache@v4

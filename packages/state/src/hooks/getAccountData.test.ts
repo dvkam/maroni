@@ -9,6 +9,7 @@ import {
   mockSocialAccount,
   rawAccountFixture,
 } from "@umami/core";
+import { type EncryptedData } from "@umami/crypto";
 import { encryptedMnemonic1 } from "@umami/test-utils";
 
 import {
@@ -63,14 +64,14 @@ describe("getAccountDataHooks", () => {
             mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
             mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
           ],
-          encryptedMnemonic: {} as any,
+          encryptedMnemonic: {} as EncryptedData,
         })
       );
       store.dispatch(
         accountsActions.addMnemonicAccounts({
           seedFingerprint: "mockPrint2",
           accounts: [mockImplicitAccount(2, undefined, "mockPrint2") as MnemonicAccount],
-          encryptedMnemonic: {} as any,
+          encryptedMnemonic: {} as EncryptedData,
         })
       );
     });
@@ -185,7 +186,10 @@ describe("getAccountDataHooks", () => {
         result: { current: result },
       } = renderHook(() => useValidateMasterPassword(), { store });
 
-      await waitFor(async () => expect(await result!("123123123")).toEqual(undefined));
+      // the real PBKDF2 derivation can exceed waitFor's 1s default under parallel test load
+      await waitFor(async () => expect(await result!("123123123")).toEqual(undefined), {
+        timeout: 10000,
+      });
       await expect(result!("wrong password")).rejects.toThrow(
         "Error decrypting data: Invalid password"
       );

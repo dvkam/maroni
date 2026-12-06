@@ -1,3 +1,4 @@
+import { type AddressKind } from "@umami/components";
 import { mockContractAddress } from "@umami/tezos";
 
 import { LeftIcon } from "./LeftIcon";
@@ -9,11 +10,13 @@ describe("<LeftIcon />", () => {
     type => {
       render(
         <LeftIcon
-          addressKind={{
-            type,
-            pkh: mockContractAddress(0).pkh,
-            label: "label" as any,
-          }}
+          addressKind={
+            {
+              type,
+              pkh: mockContractAddress(0).pkh,
+              label: "label",
+            } as AddressKind
+          }
         />
       );
 
@@ -24,11 +27,13 @@ describe("<LeftIcon />", () => {
   it.each(["ledger", "social", "secret_key", "social", "unknown"])("returns null for %s", type => {
     render(
       <LeftIcon
-        addressKind={{
-          type: type as any,
-          pkh: mockContractAddress(0).pkh,
-          label: "label",
-        }}
+        addressKind={
+          {
+            type,
+            pkh: mockContractAddress(0).pkh,
+            label: "label",
+          } as AddressKind
+        }
       />
     );
 

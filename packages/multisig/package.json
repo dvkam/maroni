@@ -1,7 +1,6 @@
 {
   "name": "@umami/multisig",
   "type": "module",
-  "packageManager": "pnpm@9.9.0",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -21,10 +20,10 @@
     "check-types:watch": "pnpm check-types --watch",
     "clean": "rimraf build dist .turbo",
     "dev": "tsup-node --watch",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "lint": "eslint src --ext .ts --fix",
-    "lint:ci": "eslint src --ext .ts --max-warnings=0",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
     "test": "vitest run --coverage --config ../../vitest.config.mts",
     "test:watch": "vitest --watch --config ../../vitest.config.mts"
   },
@@ -38,16 +37,12 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@types/eslint": "^8.56.10",
     "@types/lodash": "^4",
     "@umami/core": "workspace:^",
-    "@umami/eslint-config": "workspace:^",
     "@umami/typescript-config": "workspace:^",
     "@umami/utils": "workspace:^",
     "depcheck": "^1.4.7",
-    "eslint": "^8.57.0",
     "madge": "^8.0.0",
-    "prettier": "^3.4.2",
     "rimraf": "^6.0.1",
     "tsup": "^8.5.0",
     "typescript": "^5.8.2"

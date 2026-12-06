@@ -26,7 +26,7 @@ export const useAsyncActionHandler = () => {
   const handleAsyncActionUnsafe = useCallback(
     async <T>(
       fn: () => Promise<T>,
-      toastOptions?: ToastOptions | ((error: any) => ToastOptions)
+      toastOptions?: ToastOptions | ((error: Error) => ToastOptions)
     ): Promise<T | void> => {
       if (isLoadingRef.current) {
         return;
@@ -35,20 +35,26 @@ export const useAsyncActionHandler = () => {
       setIsLoading(true);
       try {
         return await fn();
-      } catch (error: any) {
+      } catch (error: unknown) {
         const errorContext = getErrorContext(error, true);
 
         // Prevent double toast and record of the same error if case of nested handleAsyncActionUnsafe calls.
         // Still we need to re-throw the error to propagate it to the caller.
         // There is no problem with handleAsyncAction calls as they stop the propagation of the error.
-        if (!error.processed) {
-          error.processed = true;
+        const processedError =
+          typeof error === "object" && error !== null
+            ? (error as { processed?: boolean })
+            : undefined;
+        if (!processedError?.processed) {
+          if (processedError) {
+            processedError.processed = true;
+          }
 
           toast({
             description: errorContext.description,
             status: "error",
             isClosable: true,
-            ...(typeof toastOptions === "function" ? toastOptions(error) : toastOptions),
+            ...(typeof toastOptions === "function" ? toastOptions(error as Error) : toastOptions),
           });
 
           dispatch(errorsActions.add(errorContext));
@@ -66,7 +72,7 @@ export const useAsyncActionHandler = () => {
   const handleAsyncAction = useCallback(
     async <T>(
       fn: () => Promise<T>,
-      toastOptions?: ToastOptions | ((error: any) => ToastOptions)
+      toastOptions?: ToastOptions | ((error: Error) => ToastOptions)
     ): Promise<T | void> => handleAsyncActionUnsafe(fn, toastOptions).catch(() => {}),
     [handleAsyncActionUnsafe]
   );

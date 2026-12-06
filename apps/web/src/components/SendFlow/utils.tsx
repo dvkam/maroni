@@ -21,7 +21,7 @@ import {
   useSelectedNetwork,
 } from "@umami/state";
 import { type ExecuteParams, type Network, type RawPkh } from "@umami/tezos";
-import { repeat } from "lodash";
+import repeat from "lodash/repeat";
 import { useState } from "react";
 import { useForm, useFormContext } from "react-hook-form";
 
@@ -56,7 +56,7 @@ export type CalculatedSignProps = {
   fee: number;
   isSigning: boolean;
   onSign: (tezosToolkit: TezosToolkit) => Promise<void>;
-  network: any;
+  network: Network;
 };
 
 export type sdkType = "beacon" | "walletconnect";

@@ -9,7 +9,7 @@ import { type OnboardingStep } from "../OnboardingStep";
 export const Eula = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
   const [isChecked, setIsChecked] = useState(false);
   return (
-    <ModalContentWrapper icon={<DocumentIcon />} title="Accept to Continue">
+    <ModalContentWrapper icon=<DocumentIcon /> title="Accept to Continue">
       <>
         <Checkbox
           marginTop="-20px"

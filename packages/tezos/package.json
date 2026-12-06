@@ -1,9 +1,8 @@
 {
   "name": "@umami/tezos",
-  "packageManager": "pnpm@9.9.0",
   "type": "module",
-  "module": "./dist/index.js",
   "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
@@ -13,20 +12,6 @@
       "types": "./dist/index.d.ts"
     }
   },
-  "devDependencies": {
-    "@types/eslint": "^8",
-    "@umami/eslint-config": "workspace:^",
-    "@umami/test-utils": "workspace:^",
-    "@umami/typescript-config": "workspace:^",
-    "depcheck": "^1.4.7",
-    "eslint": "^8.57.0",
-    "madge": "^8.0.0",
-    "mockdate": "^3.0.5",
-    "prettier": "^3.4.2",
-    "rimraf": "^6.0.1",
-    "tsup": "^8.3.5",
-    "typescript": "^5.7.2"
-  },
   "scripts": {
     "build": "tsup-node --dts",
     "build:quick": "tsup-node",
@@ -35,22 +20,12 @@
     "check-types:watch": "pnpm check-types --watch",
     "check-types": "tsc",
     "dev": "tsup-node --watch",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint src --ext .ts --max-warnings=0",
-    "lint": "eslint src --ext .ts --fix",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
     "test:watch": "vitest --watch --config ../../vitest.config.mts",
     "test": "vitest run --coverage --config ../../vitest.config.mts"
-  },
-  "tsup": {
-    "entry": [
-      "src/index.ts"
-    ],
-    "clean": true,
-    "format": [
-      "cjs",
-      "esm"
-    ]
   },
   "dependencies": {
     "@ledgerhq/hw-transport-webusb": "6.27.1",
@@ -62,5 +37,25 @@
     "@taquito/utils": "25.2.0",
     "@umami/utils": "workspace:^",
     "bignumber.js": "^9.1.2"
+  },
+  "devDependencies": {
+    "@umami/test-utils": "workspace:^",
+    "@umami/typescript-config": "workspace:^",
+    "depcheck": "^1.4.7",
+    "madge": "^8.0.0",
+    "mockdate": "^3.0.5",
+    "rimraf": "^6.0.1",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  },
+  "tsup": {
+    "entry": [
+      "src/index.ts"
+    ],
+    "clean": true,
+    "format": [
+      "cjs",
+      "esm"
+    ]
   }
 }
