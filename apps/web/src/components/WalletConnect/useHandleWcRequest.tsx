@@ -115,6 +115,13 @@ export const useHandleWcRequest = () => {
               session
             );
           }
+          if (!request.params.payload) {
+            throw new WalletConnectError(
+              "Missing payload in request",
+              WcErrorCode.INVALID_PARAMS,
+              session
+            );
+          }
           const signer = getImplicitAccount(request.params.account);
           const network = findNetwork(chainId.split(":")[1]);
           if (!network) {
@@ -126,11 +133,11 @@ export const useHandleWcRequest = () => {
             );
           }
 
-          const signingType: SigningType = getSigningTypeFromPayload(request.params.payload ?? "");
+          const signingType: SigningType = getSigningTypeFromPayload(request.params.payload);
           const signPayloadProps: SignPayloadProps = {
             appName: session.peer.metadata.name,
             appIcon: session.peer.metadata.icons[0],
-            payload: request.params.payload ?? "",
+            payload: request.params.payload,
             isScam: event.verifyContext.verified.isScam,
             validationStatus: event.verifyContext.verified.validation,
             signer,
