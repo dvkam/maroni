@@ -1,6 +1,5 @@
 import { PrefixV2, b58Encode } from "@taquito/utils";
-import {
-  type default as CustomAuth,
+import CustomAuth, {
   type TorusAggregateLoginResponse,
   type TorusLoginResponse,
 } from "@toruslabs/customauth";
@@ -20,8 +19,7 @@ export abstract class Auth {
   abstract clientId: string;
 
   /* istanbul ignore next */
-  protected async getTorusClient(): Promise<CustomAuth> {
-    const { default: CustomAuth } = await import("@toruslabs/customauth");
+  protected async withTorusClient<T>(login: (torus: CustomAuth) => Promise<T>): Promise<T> {
     const torus = new CustomAuth({
       web3AuthClientId: WEB3_AUTH_CLIENT_ID,
       baseUrl: "https://auth.umamiwallet.com/",
@@ -33,9 +31,10 @@ export abstract class Auth {
       network: "mainnet",
     });
 
-    await torus.init({ skipSw: true });
-
-    return torus;
+    // With both options set, Torus initializes synchronously before the popup needs user activation.
+    const initialized = torus.init({ skipSw: true, skipPrefetch: true });
+    const [, result] = await Promise.all([initialized, login(torus)]);
+    return result;
   }
 
   abstract login(): Promise<TorusAggregateLoginResponse | TorusLoginResponse>;
