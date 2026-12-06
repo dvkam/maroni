@@ -5,7 +5,7 @@ packages:
 nodeLinker: hoisted
 
 allowBuilds:
-  "@react-native-google-signin/google-signin@https://codeload.github.com/react-native-google-signin/google-signin/tar.gz/27bf08cee1a75c49a7f5e016357c5fbe9e94de3a": true
+  "@parcel/watcher": true
   "@swc/core": true
   "@taquito/taquito": true
   classic-level: true

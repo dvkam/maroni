@@ -1,9 +1,9 @@
-import { type Operations } from "@umami/core";
+import { type EstimatedAccountOperations } from "@umami/core";
 
 export interface SignDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  operations: Operations;
+  operations: EstimatedAccountOperations;
   mode: "single" | "batch";
   data?: unknown;
 }
