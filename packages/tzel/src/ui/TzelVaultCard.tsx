@@ -35,14 +35,14 @@ const hexToBytes = (hex: string): Uint8Array | null => {
 
 const loadOrCreatePersistedSeed = (storageKey: string): Uint8Array => {
   try {
-    const existing = globalThis.localStorage?.getItem(storageKey);
+    const existing = globalThis.localStorage.getItem(storageKey);
     const parsed = existing ? hexToBytes(existing) : null;
     if (parsed) {
       return parsed;
     }
     const fresh = new Uint8Array(32);
     globalThis.crypto.getRandomValues(fresh);
-    globalThis.localStorage?.setItem(storageKey, bytesToHex(fresh));
+    globalThis.localStorage.setItem(storageKey, bytesToHex(fresh));
     return fresh;
   } catch {
     const fallback = new Uint8Array(32);

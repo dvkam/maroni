@@ -150,7 +150,10 @@ describe("TzelProverClient & validation", () => {
 
     const memos = await client.fetchDetectedNotes("tag1", TZEL_ALLOWED_NETWORK);
     expect(memos).toHaveLength(1);
-    const maxSpent = await client.fetchSpentLeafIndex("tzel1recipient0000000000000000000000000000", TZEL_ALLOWED_NETWORK);
+    const maxSpent = await client.fetchSpentLeafIndex(
+      "tzel1recipient0000000000000000000000000000",
+      TZEL_ALLOWED_NETWORK
+    );
     expect(maxSpent).toBe(7);
   });
 
