@@ -6,8 +6,6 @@ import {
   parseImplicitPkh,
 } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import compact from "lodash/compact";
-import every from "lodash/every";
 
 import {
   getAllMultisigContracts,
@@ -39,7 +37,7 @@ export const getRelevantMultisigContracts = async (
   return multisigs
     .filter(({ storage: { signers } }) => {
       // For now, we assume the signer is always an implicit account
-      if (!every(signers, isValidImplicitPkh)) {
+      if (!signers.every(isValidImplicitPkh)) {
         return false;
       }
       const intersection = signers.filter(signer => accountPkhs.has(signer));
@@ -104,5 +102,5 @@ export const getPendingOperations = async (
 
   const response = await getPendingOperationsForMultisigs(bigmapIds, network);
 
-  return compact(response.map(parseMultisigOperation));
+  return response.map(parseMultisigOperation).filter(Boolean);
 };

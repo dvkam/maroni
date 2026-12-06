@@ -31,7 +31,6 @@
     "@chriscdn/promise-semaphore": "^2.0.9",
     "@tzkt/sdk-api": "^2.2.1",
     "@umami/tezos": "workspace:^",
-    "lodash": "^4.17.21",
     "promise-retry": "^2.0.1",
     "zod": "^3.24.1"
   },
@@ -39,7 +38,6 @@
     "@babel/core": "^7.26.0",
     "@types/babel__core": "^7.20.5",
     "@types/jest": "^29.5.14",
-    "@types/lodash": "^4",
     "@types/promise-retry": "^1.1.6",
     "@umami/jest-config": "workspace:^",
     "@umami/typescript-config": "workspace:^",

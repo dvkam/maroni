@@ -8,7 +8,6 @@ import {
 import { decrypt } from "@umami/crypto";
 import { type RawPkh, deriveSecretKey } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import maxBy from "lodash/maxBy";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 
@@ -162,7 +161,14 @@ export const useGetMostFundedImplicitAccount = () => {
   const getAccountBalance = useGetAccountBalance();
 
   return (accounts: ImplicitAccount[]) =>
-    maxBy(accounts, signer => Number(getAccountBalance(signer.address.pkh) || "0"))!;
+    accounts.reduce<ImplicitAccount | undefined>((best, signer) => {
+      if (!best) {
+        return signer;
+      }
+      const bestBalance = Number(getAccountBalance(best.address.pkh) || "0");
+      const signerBalance = Number(getAccountBalance(signer.address.pkh) || "0");
+      return signerBalance > bestBalance ? signer : best;
+    }, undefined)!;
 };
 
 export const useGetSecretKey = () => {

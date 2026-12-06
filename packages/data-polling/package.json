@@ -41,7 +41,6 @@
     "@umami/tzkt": "workspace:^",
     "date-fns": "^4.1.0",
     "framer-motion": "^11.15.0",
-    "lodash": "^4.17.21",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-redux": "^9.2.0"
@@ -52,7 +51,6 @@
     "@testing-library/react": "^16.1.0",
     "@types/babel__core": "^7.20.5",
     "@types/jest": "^29.5.14",
-    "@types/lodash": "^4",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@umami/jest-config": "workspace:^",

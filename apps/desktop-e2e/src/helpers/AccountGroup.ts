@@ -1,7 +1,6 @@
 import { InMemorySigner } from "@taquito/signer";
 import { type RawPkh, derivePublicKeyPair, makeDerivationPath } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import lodash from "lodash";
 
 export type AccountGroup = {
   type: "mnemonic" | "secret_key";
@@ -37,7 +36,10 @@ export class AccountGroupBuilder {
     if (this.accountGroup.type === "secret_key") {
       this.accountGroup.label = "Secret Key Accounts";
     }
-    this.accountGroup.accounts = lodash.times(accountsAmount, () => ({ name: "", pkh: "" }));
+    this.accountGroup.accounts = Array.from({ length: accountsAmount }, () => ({
+      name: "",
+      pkh: "",
+    }));
   }
 
   setDerivationPathTemplate(derivationPathTemplate: string): void {

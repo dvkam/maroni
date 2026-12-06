@@ -33,14 +33,12 @@
     "@tzkt/sdk-api": "^2.2.1",
     "@umami/tezos": "workspace:^",
     "@umami/tzkt": "workspace:^",
-    "lodash": "^4.17.21",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
     "@types/babel__core": "^7.20.5",
     "@types/jest": "^29.5.14",
-    "@types/lodash": "^4",
     "@umami/core": "workspace:^",
     "@umami/jest-config": "workspace:^",
     "@umami/typescript-config": "workspace:^",

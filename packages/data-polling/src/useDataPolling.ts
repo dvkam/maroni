@@ -1,6 +1,5 @@
 import { assetsActions, useAppDispatch } from "@umami/state";
 import { fromUnixTime } from "date-fns";
-import max from "lodash/max";
 import { useEffect } from "react";
 
 import { usePollAccountStates } from "./usePollAccountStates";
@@ -29,7 +28,7 @@ export const useDataPolling = () => {
   ];
 
   const isFetching = pollers.some(poller => poller.isFetching);
-  const lastUpdatedAt = max(pollers.map(poller => poller.dataUpdatedAt));
+  const lastUpdatedAt = Math.max(...pollers.map(poller => poller.dataUpdatedAt));
 
   useEffect(() => {
     dispatch(assetsActions.setIsLoading(isFetching));

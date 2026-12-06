@@ -7,7 +7,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { type RawPkh } from "@umami/tezos";
 import { useCustomToast } from "@umami/utils";
-import uniq from "lodash/uniq";
 import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";
@@ -29,12 +28,13 @@ export const useGetBeaconConnectionInfo = (
 export const useGetBeaconPeersForAccounts = () => {
   const beaconConnections = useAppSelector(s => s.beacon);
 
-  return (pkhs: RawPkh[]) =>
-    uniq(
+  return (pkhs: RawPkh[]) => [
+    ...new Set(
       Object.entries(beaconConnections)
         .filter(([_, connectionInfo]) => pkhs.includes(connectionInfo.accountPkh))
         .map(([dAppId, _]) => dAppId)
-    );
+    ),
+  ];
 };
 
 /**

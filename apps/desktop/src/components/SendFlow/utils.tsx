@@ -20,7 +20,6 @@ import {
   useSelectedNetwork,
 } from "@umami/state";
 import { type ExecuteParams, type RawPkh } from "@umami/tezos";
-import { repeat } from "lodash";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
@@ -199,7 +198,7 @@ export const getSmallestUnit = (decimals: number): string => {
     decimals = 0;
   }
 
-  const leadingZeroes = decimals === 0 ? "" : "0." + repeat("0", decimals - 1);
+  const leadingZeroes = decimals === 0 ? "" : "0." + "0".repeat(decimals - 1);
   return `${leadingZeroes}1`;
 };
 

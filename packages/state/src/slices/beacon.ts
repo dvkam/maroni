@@ -1,7 +1,6 @@
 import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { createSlice } from "@reduxjs/toolkit";
 import { type RawPkh } from "@umami/tezos";
-import fromPairs from "lodash/fromPairs";
 
 export type DAppBeaconConnectionInfo = {
   accountPkh: RawPkh;
@@ -35,7 +34,7 @@ export const beaconSlice = createSlice({
     },
 
     removeConnections: (state, { payload: pkhs }: { payload: RawPkh[] }) =>
-      fromPairs(
+      Object.fromEntries(
         Object.entries(state).filter(
           ([_, connectionInfo]) => !pkhs.includes(connectionInfo.accountPkh)
         )

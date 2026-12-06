@@ -1,6 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { DefaultNetworks, MAINNET, type Network, isDefault } from "@umami/tezos";
-import remove from "lodash/remove";
 
 type State = {
   available: Network[];
@@ -42,7 +41,7 @@ export const networksSlice = createSlice({
       if (isDefault(network)) {
         return;
       }
-      remove(state.available, n => n.name === network.name);
+      state.available = state.available.filter(n => n.name !== network.name);
     },
   },
 });

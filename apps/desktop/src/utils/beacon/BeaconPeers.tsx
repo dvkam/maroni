@@ -12,7 +12,6 @@ import {
 import { type ExtendedPeerInfo } from "@ecadlabs/beacon-wallet";
 import { useBeaconPeers, useGetBeaconConnectionInfo, useRemoveBeaconPeer } from "@umami/state";
 import { parsePkh } from "@umami/tezos";
-import capitalize from "lodash/capitalize";
 import { Fragment } from "react";
 
 import { TrashIcon } from "../../assets/icons";
@@ -107,7 +106,8 @@ const StoredPeerInfo = ({ peerInfo }: { peerInfo: ExtendedPeerInfo }) => {
         Network:
       </Text>
       <Text marginTop="2px" color={colors.white} data-testid="dapp-connection-network" size="sm">
-        {capitalize(connectionInfo.networkType)}
+        {connectionInfo.networkType[0].toUpperCase() +
+          connectionInfo.networkType.slice(1).toLowerCase()}
       </Text>
     </Flex>
   );

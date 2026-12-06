@@ -1,11 +1,10 @@
 import { type UnknownAction, createAction } from "@reduxjs/toolkit";
 import { type AccountOperations } from "@umami/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
-import fromPairs from "lodash/fromPairs";
 
 type State = Record<NetworkName, AccountOperations[] | undefined>;
 
-export const batchesInitialState: State = fromPairs(
+export const batchesInitialState: State = Object.fromEntries(
   DefaultNetworks.map(network => [network.name, []])
 );
 
@@ -76,7 +75,7 @@ const batchesReducer = (state: State = batchesInitialState, action: UnknownActio
 
   if (batchesActions.removeByAccounts.match(action)) {
     const pkhs = action.payload;
-    return fromPairs(
+    return Object.fromEntries(
       Object.entries(state).map(([networkName, batches]) => {
         const newBatches = (batches || []).filter(
           batch => !pkhs.includes(batch.sender.address.pkh)

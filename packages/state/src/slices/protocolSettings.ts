@@ -1,6 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { DefaultNetworks, type Network, type NetworkName } from "@umami/tezos";
-import fromPairs from "lodash/fromPairs";
 
 type ProtocolSettings = {
   // cycles until an unstake request becomes finalizable; exposed directly by the RPC
@@ -16,7 +15,7 @@ export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
   consensusRightsDelay: 2,
 };
 
-export const protocolSettingsInitialState: State = fromPairs(
+export const protocolSettingsInitialState: State = Object.fromEntries(
   DefaultNetworks.map(network => [network.name, DEFAULT_PROTOCOL_SETTINGS])
 );
 

@@ -7,7 +7,6 @@ import {
   type RawTzktTokenMetadata,
 } from "@umami/tzkt";
 import { BigNumber } from "bignumber.js";
-import repeat from "lodash/repeat";
 
 export type TokenId = string;
 
@@ -198,7 +197,7 @@ export const getSmallestUnit = (decimals: number): string => {
     decimals = 0;
   }
 
-  const leadingZeroes = decimals === 0 ? "" : "0." + repeat("0", decimals - 1);
+  const leadingZeroes = decimals === 0 ? "" : "0." + "0".repeat(decimals - 1);
   return `${leadingZeroes}1`;
 };
 

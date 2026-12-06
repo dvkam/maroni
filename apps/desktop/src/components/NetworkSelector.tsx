@@ -9,7 +9,6 @@ import {
   useDisclosure,
 } from "@chakra-ui/react";
 import { useAvailableNetworks, useSelectNetwork, useSelectedNetwork } from "@umami/state";
-import { capitalize } from "lodash";
 import { Fragment } from "react";
 
 import { ChevronDownIcon, ChevronUpIcon } from "../assets/icons";
@@ -30,7 +29,9 @@ export const NetworkSelector = () => {
           data-testid="network-selector"
           variant="unstyled"
         >
-          {capitalize(currentNetwork.name)}
+          {currentNetwork.name
+            ? currentNetwork.name[0].toUpperCase() + currentNetwork.name.slice(1).toLowerCase()
+            : ""}
 
           {isOpen ? (
             <ChevronUpIcon marginTop="-2px" stroke="currentcolor" />
@@ -63,7 +64,9 @@ export const NetworkSelector = () => {
                   }}
                   variant="unstyled"
                 >
-                  {capitalize(network.name)}
+                  {network.name
+                    ? network.name[0].toUpperCase() + network.name.slice(1).toLowerCase()
+                    : ""}
                 </Button>
                 {index < availableNetworks.length - 1 && <Divider />}
               </Fragment>
