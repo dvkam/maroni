@@ -88,6 +88,14 @@ export const mainStoreMigrations = {
       current: { name: string; rpcUrl?: string };
       available: { name: string; rpcUrl?: string }[];
     };
+    protocolSettings?: Record<
+      string,
+      {
+        maxSlashingPeriod?: number;
+        unstakeFinalizationDelay?: number;
+        consensusRightsDelay?: number;
+      }
+    >;
   }) =>
     produce(state, draft => {
       const fixMainnetRpc = (network: { name: string; rpcUrl?: string }) => {
@@ -109,6 +117,26 @@ export const mainStoreMigrations = {
         draft.networks.current = SHADOWNET;
       } else {
         fixMainnetRpc(draft.networks.current);
+      }
+
+      if (draft.protocolSettings) {
+        delete draft.protocolSettings.ghostnet;
+        for (const [networkName, settings] of Object.entries(draft.protocolSettings)) {
+          const consensusRightsDelay = settings.consensusRightsDelay ?? 2;
+          const unstakeFinalizationDelay =
+            settings.unstakeFinalizationDelay ??
+            (settings.maxSlashingPeriod !== undefined
+              ? settings.maxSlashingPeriod + consensusRightsDelay
+              : 4);
+          draft.protocolSettings[networkName] = {
+            unstakeFinalizationDelay,
+            consensusRightsDelay,
+          };
+        }
+        draft.protocolSettings.shadownet ??= {
+          unstakeFinalizationDelay: 4,
+          consensusRightsDelay: 2,
+        };
       }
     }),
 } as any;

@@ -1,7 +1,7 @@
 import { MAINNET, SHADOWNET } from "@umami/tezos";
 
 import { useGetProtocolSettings } from "./protocolSettings";
-import { protocolSettingsActions } from "../slices";
+import { networksActions, protocolSettingsActions } from "../slices";
 import { makeStore } from "../store";
 import { renderHook } from "../testUtils";
 
@@ -26,5 +26,18 @@ describe("useGetProtocolSettings", () => {
     } = renderHook(() => useGetProtocolSettings(), { store });
 
     expect(protocolSettings).toEqual({ unstakeFinalizationDelay: 6, consensusRightsDelay: 3 });
+  });
+
+  it("falls back to default protocol settings when the selected network has none cached", () => {
+    const store = makeStore();
+    const customNetwork = { ...SHADOWNET, name: "custom" };
+    store.dispatch(networksActions.upsertNetwork(customNetwork));
+    store.dispatch(networksActions.setCurrent(customNetwork));
+
+    const {
+      result: { current: protocolSettings },
+    } = renderHook(() => useGetProtocolSettings(), { store });
+
+    expect(protocolSettings).toEqual({ unstakeFinalizationDelay: 4, consensusRightsDelay: 2 });
   });
 });

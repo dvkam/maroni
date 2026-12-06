@@ -165,6 +165,14 @@ describe("migrations", () => {
           current: { name: string; rpcUrl?: string };
           available: { name: string; rpcUrl?: string }[];
         };
+        protocolSettings?: Record<
+          string,
+          {
+            maxSlashingPeriod?: number;
+            unstakeFinalizationDelay?: number;
+            consensusRightsDelay?: number;
+          }
+        >;
       };
       const migration = mainStoreMigrations[11] as (state: Migration11State) => Migration11State;
 
@@ -224,6 +232,29 @@ describe("migrations", () => {
           { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
           SHADOWNET,
         ]);
+      });
+
+      it("migrates legacy protocolSettings and seeds shadownet defaults", () => {
+        const initialState: Migration11State = {
+          networks: {
+            current: { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            available: [
+              { name: "mainnet", rpcUrl: "https://mainnet.tezos.ecadinfra.com" },
+              { name: "ghostnet", rpcUrl: "https://ghostnet.tezos.ecadinfra.com" },
+            ],
+          },
+          protocolSettings: {
+            mainnet: { maxSlashingPeriod: 2, consensusRightsDelay: 2 },
+            ghostnet: { maxSlashingPeriod: 2, consensusRightsDelay: 2 },
+          },
+        };
+
+        const migratedState = migration(initialState);
+
+        expect(migratedState.protocolSettings).toEqual({
+          mainnet: { unstakeFinalizationDelay: 4, consensusRightsDelay: 2 },
+          shadownet: { unstakeFinalizationDelay: 4, consensusRightsDelay: 2 },
+        });
       });
     });
   });
