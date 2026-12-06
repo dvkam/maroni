@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: package.json
           cache: "pnpm"
 
       - name: Install dependencies
@@ -70,7 +70,7 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: package.json
           cache: "pnpm"
 
       - name: Install dependencies
@@ -139,7 +139,7 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: package.json
           cache: "pnpm"
 
       - name: Install dependencies

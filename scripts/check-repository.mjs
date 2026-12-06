@@ -1,0 +1,502 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const read = file => readFileSync(resolve(root, file), "utf8");
+const json = file => JSON.parse(read(file));
+const git = (...args) =>
+  execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }).trimEnd();
+
+function checkFrameAncestors() {
+  const config = json("apps/embed-iframe-mainnet/vercel.json");
+  const permissions = json("apps/embed-iframe/src/mainnet-client-permissions.json");
+  const headers = config.headers
+    .filter(rule => rule.source === "/(.*)")
+    .flatMap(rule => rule.headers)
+    .filter(header => header.key.toLowerCase() === "content-security-policy");
+  assert.equal(headers.length, 1, "Expected one mainnet CSP covering every path");
+  const directives = headers[0].value.split(";").map(directive => directive.trim().split(/\s+/));
+  const [name, ...ancestors] = directives.find(([name]) => name === "frame-ancestors") ?? [];
+  assert.equal(name, "frame-ancestors", "Mainnet CSP is missing frame-ancestors");
+  for (const { origins } of Object.values(permissions)) {
+    for (const origin of origins) {
+      assert(ancestors.includes(origin), `Mainnet CSP frame-ancestors is missing ${origin}`);
+    }
+  }
+}
+
+async function checkDesktopWindow() {
+  const file = "apps/desktop/public/electron.js";
+  const require = createRequire(import.meta.url);
+  const noop = () => {};
+  const webRequest = { onHeadersReceived: noop, onBeforeRequest: noop };
+  const session = {
+    webRequest,
+    setDevicePermissionHandler: noop,
+    setPermissionCheckHandler: noop,
+    setPermissionRequestHandler: noop,
+  };
+  for (const isPackaged of [false, true]) {
+    const windows = [];
+    let startup;
+    const modules = {
+      electron: {
+        app: {
+          isPackaged,
+          getPath: () => "/unused",
+          isDefaultProtocolClient: () => true,
+          requestSingleInstanceLock: () => true,
+          whenReady: () => ({
+            then: ready => {
+              startup = Promise.resolve().then(ready);
+              return startup;
+            },
+          }),
+          on: noop,
+        },
+        BrowserWindow: class {
+          webContents = { session, setWindowOpenHandler: noop };
+          loadURL = noop;
+          on = noop;
+          once = noop;
+          constructor(options) {
+            windows.push(options);
+          }
+        },
+        ipcMain: { handle: noop, on: noop },
+        protocol: { handle: noop, registerSchemesAsPrivileged: noop },
+      },
+      "electron-updater": { autoUpdater: { checkForUpdatesAndNotify: noop, on: noop } },
+      "electron-log": { transports: { file: {} }, error: noop },
+      fs: { existsSync: () => false },
+      level: {},
+      path: require("node:path"),
+      process: require("node:process"),
+      url: require("node:url"),
+    };
+    runInNewContext(
+      read(file),
+      {
+        __dirname: resolve(root, "apps/desktop/public"),
+        require: name => {
+          assert(Object.hasOwn(modules, name), `Unexpected Electron dependency: ${name}`);
+          return modules[name];
+        },
+      },
+      { filename: file, timeout: 1000 }
+    );
+    assert(startup, "Expected desktop startup to wait for Electron");
+    await startup;
+    assert.equal(windows.length, 1, "Expected startup to create one window");
+    assert.equal(
+      windows[0].webPreferences?.devTools,
+      false,
+      `DevTools must default to false in the ${isPackaged ? "packaged" : "development"} window`
+    );
+  }
+}
+
+function nodeSelectorFromFile(file) {
+  const contents = read(file).trim();
+  let manifest;
+  try {
+    manifest = JSON.parse(contents);
+  } catch {
+    return contents.match(/^(?:node(?:js)?\s+)?v?([^\s]+)$/m)?.[1] ?? contents;
+  }
+  return typeof manifest === "object" ? manifest?.volta?.node ?? manifest?.engines?.node : contents;
+}
+
+const compareVersions = ([a, b, c], [x, y, z]) => a - x || b - y || c - z;
+
+function versionRange(selector) {
+  const interval = /^>=\s*(\d+(?:\.\d+){0,2})(?:\s+<\s*(\d+(?:\.\d+){0,2}))?$/.exec(selector);
+  if (interval) {
+    const tuple = value => [...value.split(".").map(Number), 0, 0].slice(0, 3);
+    const minimum = tuple(interval[1]);
+    const upper = interval[2] && tuple(interval[2]);
+    if (!upper || compareVersions(minimum, upper) < 0) return { minimum, upper };
+    return undefined;
+  }
+  const fixed = /^v?(\d+)(?:\.(?:(\d+)(?:\.(?:(\d+)|x))?|x))?$/i.exec(selector);
+  if (!fixed) return undefined;
+  const [, majorText, minorText, patchText] = fixed;
+  const minimum = [majorText, minorText ?? "0", patchText ?? "0"].map(Number);
+  const [major, minor, patch] = minimum;
+  const upper = patchText !== undefined
+    ? [major, minor, patch + 1]
+    : minorText !== undefined
+      ? [major, minor + 1, 0]
+      : [major + 1, 0, 0];
+  return { minimum, upper };
+}
+
+const containsRange = (outer, inner) =>
+  inner &&
+  compareVersions(inner.minimum, outer.minimum) >= 0 &&
+  (!outer.upper || (inner.upper && compareVersions(inner.upper, outer.upper) <= 0));
+
+function checkToolVersions() {
+  const { engines, packageManager } = json("package.json");
+  const [, pnpm] = /^pnpm@(\d+\.\d+\.\d+)(?:\+\S+)?$/.exec(packageManager) ?? [];
+  assert(pnpm, "Expected packageManager to pin an exact pnpm version");
+  const nodeRange = versionRange(engines.node);
+  const pnpmRange = versionRange(engines.pnpm);
+  assert(nodeRange, `Unsupported Node engine range: ${engines.node}`);
+  assert(pnpmRange, `Unsupported pnpm engine range: ${engines.pnpm}`);
+  assert(
+    containsRange(pnpmRange, versionRange(pnpm)),
+    "packageManager does not satisfy engines.pnpm"
+  );
+  for (const dir of ["apps", "packages"]) {
+    for (const entry of readdirSync(resolve(root, dir), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = `${dir}/${entry.name}/package.json`;
+      let local;
+      try {
+        local = json(file).packageManager;
+      } catch (error) {
+        if (error.code === "ENOENT") continue;
+        throw error;
+      }
+      if (local) assert.equal(local, packageManager, `${file}: packageManager must match the root`);
+    }
+  }
+  const path = ".github/workflows";
+  let nodeSteps = 0;
+  let pnpmSteps = 0;
+  for (const file of readdirSync(resolve(root, path)).filter(file => /\.ya?ml$/.test(file))) {
+    const workflow = read(`${path}/${file}`);
+    const steps = workflow.split(/^\s*- (?:name|uses|run):/m).slice(1);
+    for (const step of steps) {
+      if (/actions\/setup-node@/.test(step)) {
+        nodeSteps++;
+        const input = name => {
+          const value = step.match(new RegExp(`^[ \\t]*${name}:[ \\t]*([^\\r\\n#]+)`, "m"))?.[1];
+          return value?.trim().replace(/^["']|["']$/g, "");
+        };
+        const versionFile = input("node-version-file");
+        const selector = input("node-version") || (versionFile && nodeSelectorFromFile(versionFile));
+        const matches = selector?.split("||")
+          .every(part => containsRange(nodeRange, versionRange(part.trim())));
+        assert(
+          matches,
+          `${file}: setup-node must select a version supported by engines.node`
+        );
+      }
+      if (/pnpm\/action-setup@/.test(step)) {
+        pnpmSteps++;
+        const override = step.match(/^\s*version:[ \t]*([^\r\n#]*)/m)?.[1];
+        if (override !== undefined) {
+          assert.equal(
+            override.trim().replace(/^["']|["']$/g, ""),
+            pnpm,
+            `${file}: pnpm/action-setup must match the root packageManager pin`
+          );
+        }
+      }
+    }
+  }
+  assert(nodeSteps && pnpmSteps, "Expected workflows to set up Node and pnpm");
+}
+
+const todo = /^\s*(?:TODO|FIXME)\b/i;
+const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
+const quoted = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/;
+const markupComment = /<!--(?<markup>[\s\S]*?)-->/g;
+const blockComment = /\/\*(?<block>[\s\S]*?)\*\//;
+const hashComments = /(?<hashRun>^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
+const slashLineComments = /(?<slashRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*)/;
+const otherComments = new RegExp(
+  [quoted, markupComment, blockComment, slashLineComments, hashComments]
+    .map(pattern => pattern.source)
+    .join("|"),
+  "gm"
+);
+const jsLikeSource = /\.[cm]?[jt]sx?$/;
+const todoSource = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson|html|xml)$/;
+
+const regexPrevKeywords = new Set([
+  "return", "case", "throw", "in", "instanceof", "typeof", "void", "delete", "new", "yield", "await", "of",
+]);
+
+function* scanJsComments(text, jsx) {
+  let i = 0;
+  let line = 1;
+  let canStartRegex = true;
+  const templateBraceDepths = [];
+  let lineRunStart = 0;
+  let lineRunLines = [];
+
+  const flushLineRun = () => {
+    if (lineRunLines.length === 0) return null;
+    const entry = { line: lineRunStart, lines: lineRunLines };
+    lineRunLines = [];
+    return entry;
+  };
+
+  while (i < text.length) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (ch === "\n") {
+      line++;
+      i++;
+      continue;
+    }
+    if (ch === " " || ch === "\t" || ch === "\r") {
+      i++;
+      continue;
+    }
+
+    if (ch === "/" && next === "/") {
+      const startLine = line;
+      i += 2;
+      const bodyStart = i;
+      while (i < text.length && text[i] !== "\n" && text[i] !== "\r") i++;
+      const body = text.slice(bodyStart, i);
+      if (lineRunLines.length > 0 && startLine === lineRunStart + lineRunLines.length) {
+        lineRunLines.push(body);
+      } else {
+        const flushed = flushLineRun();
+        if (flushed) yield flushed;
+        lineRunStart = startLine;
+        lineRunLines = [body];
+      }
+      continue;
+    }
+
+    const flushed = flushLineRun();
+    if (flushed) yield flushed;
+
+    if (ch === "/" && next === "*") {
+      const startLine = line;
+      i += 2;
+      const bodyStart = i;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") line++;
+        i++;
+      }
+      const body = text.slice(bodyStart, i);
+      i += 2;
+      yield {
+        line: startLine,
+        lines: body.split(/\r?\n/).map(value => value.replace(/^[ \t]*\*+/, "")),
+      };
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      i++;
+      while (i < text.length && text[i] !== ch && text[i] !== "\n") {
+        if (text[i] === "\\") i++;
+        i++;
+      }
+      if (i < text.length && text[i] === ch) i++;
+      canStartRegex = false;
+      continue;
+    }
+
+    if (ch === "`" || (ch === "}" && templateBraceDepths.length > 0 && templateBraceDepths[templateBraceDepths.length - 1] === 0)) {
+      if (ch === "}") templateBraceDepths.pop();
+      i++;
+      while (i < text.length) {
+        if (text[i] === "\\") {
+          if (text[i + 1] === "\n") line++;
+          i += 2;
+          continue;
+        }
+        if (text[i] === "`") {
+          i++;
+          canStartRegex = false;
+          break;
+        }
+        if (text[i] === "$" && text[i + 1] === "{") {
+          i += 2;
+          templateBraceDepths.push(0);
+          canStartRegex = true;
+          break;
+        }
+        if (text[i] === "\n") line++;
+        i++;
+      }
+      continue;
+    }
+
+    if (jsx && ch === "<" && next === "/") {
+      const closingTag = /^<\/(?:[A-Za-z_$][\w$.:\-]*[ \t]*)?>/.exec(text.slice(i));
+      if (closingTag) {
+        i += closingTag[0].length;
+        canStartRegex = false;
+        continue;
+      }
+    }
+    if (jsx && ch === "/" && next === ">" && !canStartRegex) {
+      i += 2;
+      continue;
+    }
+
+    if (ch === "/" && canStartRegex) {
+      i++;
+      let inClass = false;
+      while (i < text.length && text[i] !== "\n") {
+        if (text[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (text[i] === "[") inClass = true;
+        else if (text[i] === "]") inClass = false;
+        else if (text[i] === "/" && !inClass) {
+          i++;
+          break;
+        }
+        i++;
+      }
+      while (i < text.length && /[a-z]/i.test(text[i])) i++;
+      canStartRegex = false;
+      continue;
+    }
+
+    if (ch === "{" && templateBraceDepths.length > 0) {
+      templateBraceDepths[templateBraceDepths.length - 1]++;
+      canStartRegex = true;
+      i++;
+      continue;
+    }
+    if (ch === "}" && templateBraceDepths.length > 0) {
+      templateBraceDepths[templateBraceDepths.length - 1]--;
+      canStartRegex = false;
+      i++;
+      continue;
+    }
+
+    if (/[A-Za-z_$]/.test(ch)) {
+      const start = i;
+      while (i < text.length && /[A-Za-z0-9_$]/.test(text[i])) i++;
+      canStartRegex = regexPrevKeywords.has(text.slice(start, i));
+      continue;
+    }
+
+    if (/[0-9]/.test(ch)) {
+      while (i < text.length && /[0-9a-zA-Z._]/.test(text[i])) i++;
+      canStartRegex = false;
+      continue;
+    }
+
+    if ((ch === "+" || ch === "-") && next === ch) {
+      i += 2;
+      continue;
+    }
+
+    canStartRegex = !/[)\]]/.test(ch);
+    i++;
+  }
+
+  const tail = flushLineRun();
+  if (tail) yield tail;
+}
+
+function* unlinkedFromBlock(startLine, lines) {
+  let hasLeadingTask = false;
+  let pendingTodo;
+  for (const [index, value] of lines.entries()) {
+    if (todo.test(value)) {
+      if (pendingTodo !== undefined) yield pendingTodo;
+      pendingTodo = hasLeadingTask || task.test(value.replace(todo, "")) ? undefined : startLine + index;
+      hasLeadingTask = false;
+    } else if (task.test(value)) {
+      if (pendingTodo !== undefined) {
+        pendingTodo = undefined;
+      } else {
+        hasLeadingTask = true;
+      }
+    }
+  }
+  if (pendingTodo !== undefined) yield pendingTodo;
+}
+
+function* unlinkedTodoLines(file) {
+  const text = read(file);
+  if (jsLikeSource.test(file)) {
+    for (const block of scanJsComments(text, /\.[jt]sx$/.test(file))) {
+      yield* unlinkedFromBlock(block.line, block.lines);
+    }
+    return;
+  }
+  const pattern = /\.(?:html|xml|mdx?)$/.test(file) ? markupComment : otherComments;
+  let offset = 0;
+  let line = 1;
+  for (const match of text.matchAll(pattern)) {
+    const { markup, block, hashRun, slashRun } = match.groups;
+    const lineRun = hashRun ?? slashRun;
+    const body = markup ?? block ?? lineRun;
+    if (body === undefined) continue;
+    const prefix = lineRun !== undefined ? /^[ \t]*(?:\/\/|#)/ : /^[ \t]*\*+/;
+    const lines = body
+      .split(/\r?\n/)
+      .map(value => (markup !== undefined ? value : value.replace(prefix, "")));
+    line += text.slice(offset, match.index).split("\n").length - 1;
+    offset = match.index;
+    yield* unlinkedFromBlock(line, lines);
+  }
+}
+
+function checkTodoReferences() {
+  const ref = process.env.TODO_BASE || "origin/main";
+  const base = git("merge-base", ref, "HEAD");
+  const baselineDiff = git(
+    "diff", "--diff-filter=AMR", "--no-ext-diff", "--find-renames", "--unified=0", "--no-color",
+    base, "--", ":!pnpm-lock.yaml"
+  );
+  const addedLines = new Map();
+  let added;
+  let line = 0;
+  for (const entry of baselineDiff.split("\n")) {
+    if (entry.startsWith("+++ b/")) {
+      const file = entry.slice(6).trimEnd();
+      added = undefined;
+      if (todoSource.test(file)) {
+        added = new Set();
+        addedLines.set(file, added);
+      }
+    } else if (entry.startsWith("@@")) {
+      line = Number(entry.match(/ \+(\d+)/)?.[1]);
+    } else if (entry.startsWith("+")) {
+      added?.add(line);
+      line++;
+    }
+  }
+  const problems = [];
+  for (const [file, added] of addedLines) {
+    for (const line of unlinkedTodoLines(file)) {
+      if (added.has(line)) problems.push(`${file}:${line}`);
+    }
+  }
+  if (!process.env.CI) {
+    for (const file of git("ls-files", "--others", "--exclude-standard", "-z").split("\0")) {
+      if (!todoSource.test(file)) continue;
+      for (const line of unlinkedTodoLines(file)) problems.push(`${file}:${line}`);
+    }
+  }
+  assert.equal(problems.length, 0, `Link new TODO/FIXME comments to a task:\n${problems.join("\n")}`);
+}
+
+for (const [name, check] of [
+  ["Mainnet iframe origins", checkFrameAncestors],
+  ["Desktop DevTools default", checkDesktopWindow],
+  ["Node and pnpm versions", checkToolVersions],
+  ["New TODO/FIXME task references", checkTodoReferences],
+]) {
+  try {
+    await check();
+    console.log(`PASS ${name}`);
+  } catch (error) {
+    process.exitCode = 1;
+    console.error(`FAIL ${name}: ${error.message}`);
+  }
+}
