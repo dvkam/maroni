@@ -165,6 +165,9 @@ describe("migrations", () => {
           current: { name: string; rpcUrl?: string };
           available: { name: string; rpcUrl?: string }[];
         };
+        assets?: {
+          accountStates?: Record<string, unknown>;
+        };
         protocolSettings?: Record<
           string,
           {
@@ -186,11 +189,15 @@ describe("migrations", () => {
               { name: "testnet", rpcUrl: "" },
             ],
           },
+          assets: {
+            accountStates: { tz1Ghostnet: { balance: 1000000 } },
+          },
         };
 
         const migratedState = migration(initialState);
 
         expect(migratedState.networks.current).toEqual(SHADOWNET);
+        expect(migratedState.assets?.accountStates).toEqual({});
         expect(migratedState.networks.available).toEqual([
           { name: "mainnet", rpcUrl: "https://rpc.tzbeta.net" },
           SHADOWNET,

@@ -88,6 +88,9 @@ export const mainStoreMigrations = {
       current: { name: string; rpcUrl?: string };
       available: { name: string; rpcUrl?: string }[];
     };
+    assets?: {
+      accountStates?: Record<string, unknown>;
+    };
     protocolSettings?: Record<
       string,
       {
@@ -115,6 +118,9 @@ export const mainStoreMigrations = {
 
       if (draft.networks.current.name === "ghostnet") {
         draft.networks.current = SHADOWNET;
+        if (draft.assets) {
+          draft.assets.accountStates = {};
+        }
       } else {
         fixMainnetRpc(draft.networks.current);
       }
