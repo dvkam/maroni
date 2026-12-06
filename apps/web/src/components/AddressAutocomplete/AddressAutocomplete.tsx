@@ -16,7 +16,6 @@ import {
   useImplicitAccounts,
 } from "@umami/state";
 import { isAddressValid, parsePkh } from "@umami/tezos";
-import get from "lodash/get";
 import { useId, useState } from "react";
 import { type FieldValues, type Path, useFormContext } from "react-hook-form";
 
@@ -26,6 +25,19 @@ import { Suggestions } from "./Suggestions";
 import { ChevronDownIcon, StubIcon as XMarkIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { AddressTile } from "../AddressTile/AddressTile";
+
+const getDefaultStringValue = (obj: unknown, path: string): string | undefined => {
+  const value = path
+    .replace(/\[(\d+)\]/g, ".$1")
+    .split(".")
+    .reduce<unknown>((acc, key) => {
+      if (acc !== null && typeof acc === "object" && key in acc) {
+        return (acc as Record<string, unknown>)[key];
+      }
+      return undefined;
+    }, obj);
+  return typeof value === "string" ? value : undefined;
+};
 
 export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
   contacts,
@@ -59,7 +71,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
     if (keepValid || !defaultValues) {
       return "";
     }
-    const defaultAddress = get(defaultValues, inputName);
+    const defaultAddress = getDefaultStringValue(defaultValues, inputName);
     if (!defaultAddress) {
       return "";
     }

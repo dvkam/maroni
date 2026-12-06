@@ -25,7 +25,6 @@ import {
   parseImplicitPkh,
   parsePkh,
 } from "@umami/tezos";
-import { cloneDeep } from "lodash";
 
 import { useAddressKind } from "./useAddressKind";
 import { renderHook } from "../../testUtils";
@@ -76,8 +75,15 @@ describe("useAddressKind", () => {
     const tokenContractAddress = parseContractPkh(tokenBalance.token.contract.address);
 
     it("returns empty label if name is not present", () => {
-      const withoutName = cloneDeep(tokenBalance);
-      delete (withoutName.token.metadata as any).name;
+      const metadata = { ...tokenBalance.token.metadata } as Record<string, unknown>;
+      delete metadata.name;
+      const withoutName = {
+        ...tokenBalance,
+        token: {
+          ...tokenBalance.token,
+          metadata,
+        },
+      };
       store.dispatch(
         tokensActions.addTokens({
           network: MAINNET,

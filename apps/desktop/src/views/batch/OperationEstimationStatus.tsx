@@ -1,6 +1,5 @@
 import { Center, Flex, Text } from "@chakra-ui/react";
 import type { OperationContentsAndResult, OperationResultStatusEnum } from "@taquito/rpc";
-import { get } from "lodash";
 import { type ReactNode } from "react";
 
 import { CheckmarkIcon, ExclamationIcon, WarningIcon } from "../../assets/icons";
@@ -14,9 +13,10 @@ export const OperationEstimationStatus = ({
   if (!estimationResult) {
     return null;
   }
-  const status = get(estimationResult, "metadata.operation_result.status") as
-    | OperationResultStatusEnum
-    | undefined;
+  const status =
+    "metadata" in estimationResult && "operation_result" in estimationResult.metadata
+      ? (estimationResult.metadata.operation_result.status as OperationResultStatusEnum | undefined)
+      : undefined;
 
   if (!status) {
     return null;

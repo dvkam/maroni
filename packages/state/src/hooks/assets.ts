@@ -8,8 +8,6 @@ import {
 import { type RawPkh, mutezToTez } from "@umami/tezos";
 import { type TokenTransferOperation } from "@umami/tzkt";
 import { BigNumber } from "bignumber.js";
-import compact from "lodash/compact";
-import fromPairs from "lodash/fromPairs";
 
 import { useGetToken } from "./tokens";
 import { useAppSelector } from "./useAppSelector";
@@ -50,7 +48,9 @@ export const useAllNfts = (): Record<RawPkh, NFTBalance[] | undefined> => {
   const getAccountNFTs = useGetAccountNFTs();
   const accountStates = useGetAccountStates();
 
-  return fromPairs(Object.keys(accountStates).map(address => [address, getAccountNFTs(address)]));
+  return Object.fromEntries(
+    Object.keys(accountStates).map(address => [address, getAccountNFTs(address)])
+  );
 };
 
 const useGetAccountAssets = () => {
@@ -60,12 +60,12 @@ const useGetAccountAssets = () => {
   return (pkh: string): TokenBalanceWithToken[] => {
     const tokenBalances = getAccountState(pkh)?.tokens || [];
 
-    return compact(
-      tokenBalances.map(({ contract, tokenId, ...rest }) => {
+    return tokenBalances
+      .map(({ contract, tokenId, ...rest }) => {
         const token = getToken(contract, tokenId);
         return token && { ...token, ...rest };
       })
-    );
+      .filter((item): item is TokenBalanceWithToken => Boolean(item));
   };
 };
 

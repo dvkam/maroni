@@ -3,7 +3,6 @@ import { type StdioOptions, execSync } from "child_process";
 import { type Page } from "@playwright/test";
 import { type RawPkh } from "@umami/tezos";
 import { getAccounts } from "@umami/tzkt";
-import { noop } from "lodash";
 
 import { TEST_NETWORK } from "./constants";
 
@@ -87,7 +86,7 @@ const runAndWaitUntilRefetch = async (page: Page, action: () => Promise<void>) =
             resolve(undefined);
           }
         })
-        .catch(noop);
+        .catch(() => {});
     }, 100);
   });
 };

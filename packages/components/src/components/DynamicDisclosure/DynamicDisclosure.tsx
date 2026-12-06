@@ -6,8 +6,6 @@ import {
   ModalOverlay,
   type ThemingProps,
 } from "@chakra-ui/react";
-import cloneDeep from "lodash/cloneDeep";
-import merge from "lodash/merge";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -18,6 +16,47 @@ import {
   useState,
 } from "react";
 import { RemoveScroll } from "react-remove-scroll";
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
+const deepClone = <T,>(value: T): T => {
+  if (Array.isArray(value)) {
+    return value.map(deepClone) as T;
+  }
+  if (isPlainObject(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, deepClone(item)])
+    ) as T;
+  }
+  return value;
+};
+
+export const deepMerge = (
+  target: Record<string, unknown>,
+  source: Record<string, unknown>
+): Record<string, unknown> => {
+  for (const [key, value] of Object.entries(source)) {
+    if (key === "__proto__" || key === "constructor" || key === "prototype") {
+      continue;
+    }
+    if (value === undefined && key in target) {
+      continue;
+    }
+    const existing = target[key];
+    if (isPlainObject(existing) && isPlainObject(value)) {
+      deepMerge(existing, value);
+    } else {
+      target[key] = value;
+    }
+  }
+  return target;
+};
 
 interface DynamicDisclosureContextType {
   openWith: (
@@ -142,7 +181,7 @@ export const useDynamicDisclosure = () => {
 
   allFormValues.current = stackRef.current
     .map(item => item.formValues)
-    .reduce((acc, curr) => merge(acc, cloneDeep(curr)), {});
+    .reduce((acc, curr) => deepMerge(acc, deepClone(curr)), {});
 
   return {
     isOpen: !!currentItem,

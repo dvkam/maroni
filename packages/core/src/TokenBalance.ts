@@ -1,6 +1,5 @@
 import { type RawPkh } from "@umami/tezos";
 import { type RawTzktTokenBalance } from "@umami/tzkt";
-import orderBy from "lodash/orderBy";
 
 import { type FA12Token, type FA2Token, type NFT, fromRawToken as fromRawToken } from "./Token";
 
@@ -21,5 +20,39 @@ export const fromRawTokenBalance = (raw: RawTzktTokenBalance): TokenBalanceWithT
   return { balance: raw.balance, lastLevel: raw.lastLevel, ...token };
 };
 
+const getOwner = (nft: NFTBalance): string | undefined =>
+  "owner" in nft && typeof nft.owner === "string" ? nft.owner : undefined;
+
+const compareNumbersDesc = (a: number | undefined, b: number | undefined): number => {
+  if (a === b) {
+    return 0;
+  }
+  if (a === undefined) {
+    return -1;
+  }
+  if (b === undefined) {
+    return 1;
+  }
+  return b - a;
+};
+
+const compareStringsAsc = (a: string | undefined, b: string | undefined): number => {
+  if (a === b) {
+    return 0;
+  }
+  if (a === undefined) {
+    return 1;
+  }
+  if (b === undefined) {
+    return -1;
+  }
+  return a < b ? -1 : 1;
+};
+
 export const sortedByLastUpdate = <T extends NFTBalance>(nfts: T[]): T[] =>
-  orderBy(nfts, ["lastLevel", "id", "owner"], ["desc"]);
+  [...nfts].sort(
+    (a, b) =>
+      compareNumbersDesc(a.lastLevel, b.lastLevel) ||
+      a.id - b.id ||
+      compareStringsAsc(getOwner(a), getOwner(b))
+  );

@@ -20,7 +20,6 @@ import {
 } from "@umami/state";
 import { type ExecuteParams, type Network, type RawPkh } from "@umami/tezos";
 import * as WebBrowser from "expo-web-browser";
-import { repeat } from "lodash";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert } from "react-native";
@@ -229,7 +228,7 @@ export const getSmallestUnit = (decimals: number): string => {
     decimals = 0;
   }
 
-  const leadingZeroes = decimals === 0 ? "" : "0." + repeat("0", decimals - 1);
+  const leadingZeroes = decimals === 0 ? "" : "0." + "0".repeat(decimals - 1);
   return `${leadingZeroes}1`;
 };
 

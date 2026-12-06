@@ -2,13 +2,10 @@ import { createSlice } from "@reduxjs/toolkit";
 import { type Token, type TokenId, fromRawToken } from "@umami/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
 import { type RawTzktTokenInfo } from "@umami/tzkt";
-import compact from "lodash/compact";
-import fromPairs from "lodash/fromPairs";
-import setWith from "lodash/setWith";
 
 type State = Record<NetworkName, Record<RawPkh, Record<TokenId, Token>> | undefined>;
 
-export const tokensInitialState: State = fromPairs(
+export const tokensInitialState: State = Object.fromEntries(
   DefaultNetworks.map(network => [network.name, {}])
 );
 
@@ -23,9 +20,14 @@ export const tokensSlice = createSlice({
         payload: { network, tokens },
       }: { payload: { network: Network; tokens: RawTzktTokenInfo[] } }
     ) => {
-      compact(tokens.map(fromRawToken)).forEach(token => {
-        setWith(state, [network.name, token.contract, token.tokenId], token, Object);
-      });
+      tokens
+        .map(fromRawToken)
+        .filter((token): token is Token => Boolean(token))
+        .forEach(token => {
+          const networkTokens = (state[network.name] ??= {});
+          const contractTokens = (networkTokens[token.contract] ??= {});
+          contractTokens[token.tokenId] = token;
+        });
     },
   },
 });

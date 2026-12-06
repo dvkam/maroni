@@ -1,7 +1,6 @@
-import merge from "lodash/merge";
 import { type FieldValues, type UseFormProps, type UseFormReturn, useForm } from "react-hook-form";
 
-import { useDynamicDrawerContext, useDynamicModalContext } from "./DynamicDisclosure";
+import { deepMerge, useDynamicDrawerContext, useDynamicModalContext } from "./DynamicDisclosure";
 
 export const useMultiForm = <
   TFieldValues extends FieldValues = FieldValues,
@@ -33,7 +32,7 @@ export const useMultiForm = <
     form.handleSubmit(
       ((submittedValues: any) => {
         // update current context values
-        merge(formDefaultValues, submittedValues);
+        deepMerge(formDefaultValues, submittedValues);
         return onValid(submittedValues);
       }) as any,
       onInvalid

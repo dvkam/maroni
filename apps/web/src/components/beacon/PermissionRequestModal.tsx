@@ -30,7 +30,6 @@ import {
   useAsyncActionHandler,
   useGetImplicitAccount,
 } from "@umami/state";
-import capitalize from "lodash/capitalize";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { CodeSandboxIcon } from "../../assets/icons";
@@ -118,7 +117,7 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
               Network:
             </Heading>
             <Text color={color("700")} fontWeight="400">
-              {capitalize(request.network.type)}
+              {request.network.type[0].toUpperCase() + request.network.type.slice(1).toLowerCase()}
             </Text>
           </Flex>
         </Flex>

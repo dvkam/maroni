@@ -6,7 +6,6 @@ import { BLOCK_TIME } from "@umami/tezos";
 import { getOperationsByHash } from "@umami/tzkt";
 import { CustomError } from "@umami/utils";
 import { minutesToMilliseconds } from "date-fns";
-import { some } from "lodash";
 
 import { BASE_URL } from "./onboarding";
 import { type CustomWorld } from "./world";
@@ -96,7 +95,7 @@ When(
         // eslint-disable-next-line playwright/no-wait-for-timeout
         await this.page.waitForTimeout(1000);
         operations = await getOperationsByHash(this.lastOperationHash, TEST_NETWORK);
-      } while (operations.length === 0 || some(operations, op => op.status !== "applied"));
+      } while (operations.length === 0 || operations.some(op => op.status !== "applied"));
 
       return;
     }

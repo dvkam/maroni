@@ -16,7 +16,6 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { type ContractOrigination } from "@umami/core";
-import { capitalize } from "lodash";
 import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
@@ -45,7 +44,8 @@ export const OriginationOperationSignPage = ({ operation, message }: BeaconSignP
                 Network:
               </Heading>
               <Text color={colors.gray[400]} size="sm">
-                {capitalize(message.network.type)}
+                {message.network.type[0].toUpperCase() +
+                  message.network.type.slice(1).toLowerCase()}
               </Text>
             </Flex>
           </ModalHeader>

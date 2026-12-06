@@ -2,7 +2,6 @@ import { Flex, IconButton, Text } from "@chakra-ui/react";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
 import { makeStore } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";
-import { noop } from "lodash";
 import { type PropsWithChildren, type ReactNode } from "react";
 import { Provider } from "react-redux";
 
@@ -96,7 +95,7 @@ const meta: Meta<StoryProps> = {
           minWidth="300px"
           background={highlighted ? color("50") : undefined}
           account={account}
-          onClick={noop}
+          onClick={() => {}}
         >
           {children}
         </AccountTile>

@@ -1,12 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { type AccountOperations } from "@umami/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
-import findIndex from "lodash/findIndex";
-import fromPairs from "lodash/fromPairs";
 
 type State = Record<NetworkName, AccountOperations[] | undefined>;
 
-export const batchesInitialState: State = fromPairs(
+export const batchesInitialState: State = Object.fromEntries(
   DefaultNetworks.map(network => [network.name, []])
 );
 
@@ -41,7 +39,7 @@ export const batchesSlice = createSlice({
       { payload: { pkh, network } }: { type: string; payload: { pkh: RawPkh; network: Network } }
     ) => {
       const batches = state[network.name] || [];
-      const index = findIndex(batches, batch => batch.sender.address.pkh === pkh);
+      const index = batches.findIndex(batch => batch.sender.address.pkh === pkh);
       if (index === -1) {
         return;
       }
@@ -54,7 +52,7 @@ export const batchesSlice = createSlice({
       }: { payload: { pkh: RawPkh; index: number; network: Network } }
     ) => {
       const batches = state[network.name] || [];
-      const batchIndex = findIndex(batches, batch => batch.sender.address.pkh === pkh);
+      const batchIndex = batches.findIndex(batch => batch.sender.address.pkh === pkh);
       if (batchIndex === -1) {
         return;
       }
@@ -67,7 +65,7 @@ export const batchesSlice = createSlice({
       }
     },
     removeByAccounts: (state, { payload: pkhs }: { payload: RawPkh[] }) =>
-      fromPairs(
+      Object.fromEntries(
         Object.entries(state).map(([networkName, batches]) => {
           const newBatches = (batches || []).filter(
             batch => !pkhs.includes(batch.sender.address.pkh)

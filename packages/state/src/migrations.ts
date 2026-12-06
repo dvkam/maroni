@@ -1,10 +1,10 @@
 import { getNetworksForContracts } from "@umami/multisig";
 import { SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@umami/tezos";
 import { produce } from "immer";
-import fromPairs from "lodash/fromPairs";
-import identity from "lodash/identity";
 
 import { announcementInitialState as announcementsInitialState } from "./slices/announcement";
+
+const identity = <T>(value: T): T => value;
 
 export const VERSION = 11;
 
@@ -54,7 +54,7 @@ export const mainStoreMigrations = {
     ]);
 
     return produce(state, (draft: any) => {
-      draft.contacts = fromPairs([...implicitAccounts, ...contractAccounts]);
+      draft.contacts = Object.fromEntries([...implicitAccounts, ...contractAccounts]);
     });
   },
   7: (state: any) =>

@@ -68,7 +68,6 @@
     "@tzkt/sdk-api": "^2.2.1",
     "@umami/jest-config": "workspace:^",
     "jest": "^29.7.0",
-    "lodash": "^4.17.21",
     "zod": "^3.24.1"
   }
 }

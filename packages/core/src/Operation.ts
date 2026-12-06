@@ -2,7 +2,6 @@ import { type MichelsonV1Expression, type TransactionOperationParameter } from "
 import { MANAGER_LAMBDA } from "@taquito/taquito";
 import { type Address, type ContractAddress, type ImplicitAddress } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import isEqual from "lodash/isEqual";
 
 export type TezTransfer = {
   type: "tez";
@@ -120,8 +119,33 @@ const makeContractCallOperation = (
   amount,
 });
 
+const isDeepEqual = (a: unknown, b: unknown): boolean => {
+  if (Object.is(a, b)) {
+    return true;
+  }
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) {
+    return false;
+  }
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, index) => isDeepEqual(item, b[index]))
+    );
+  }
+  const entriesA = Object.entries(a);
+  const recordB = b as Record<string, unknown>;
+  if (entriesA.length !== Object.keys(recordB).length) {
+    return false;
+  }
+  return entriesA.every(
+    ([key, value]) => Object.hasOwn(recordB, key) && isDeepEqual(value, recordB[key])
+  );
+};
+
 export const headlessLambda = (lambda: MichelsonV1Expression[]): MichelsonV1Expression[] => {
-  if (isEqual(lambda.slice(0, 2), LAMBDA_HEADER)) {
+  if (isDeepEqual(lambda.slice(0, 2), LAMBDA_HEADER)) {
     return lambda.slice(2);
   }
   return lambda;

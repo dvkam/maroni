@@ -1,8 +1,6 @@
 import { useCheckboxGroup } from "@chakra-ui/react";
 import { sortedByLastUpdate, tokenContractName } from "@umami/core";
 import { useCurrentAccount, useGetAccountNFTs } from "@umami/state";
-import groupBy from "lodash/groupBy";
-import sortBy from "lodash/sortBy";
 import { useEffect } from "react";
 
 /**
@@ -17,12 +15,14 @@ export const useNFTFilter = () => {
   const account = useCurrentAccount()!;
   const address = account.address.pkh;
   const allNFTs = useGetAccountNFTs()(address);
-  const options = sortBy(
-    Object.entries(groupBy(allNFTs, tokenContractName)).map(
-      ([name, group]): [string, (typeof group)[number]["contract"]] => [name, group[0].contract]
-    ),
-    ([name]) => name
-  );
+  const groupedNFTs = allNFTs.reduce<Record<string, typeof allNFTs>>((acc, nft) => {
+    const key = tokenContractName(nft);
+    (acc[key] ??= []).push(nft);
+    return acc;
+  }, {});
+  const options = Object.entries(groupedNFTs)
+    .map(([name, group]): [string, (typeof group)[number]["contract"]] => [name, group[0].contract])
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
   // when we change a user, we should clear the selected filters
   useEffect(() => {
