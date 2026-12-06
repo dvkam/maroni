@@ -24,7 +24,6 @@ import { NFTTile } from "./NFTTile";
 import { SignPage } from "./SignPage";
 import { ChevronDownIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
-import hj from "../../../utils/hotjar";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { FormPageHeader } from "../FormPageHeader";
 import { usePreviewOperation } from "../onSubmitFormActionHooks";
@@ -51,8 +50,6 @@ export const FormPage = (props: FormPageProps<FormValues> & { nft: NFTBalance })
     register,
     handleSubmit,
   } = form;
-
-  hj.stateChange("send_flow/nft_form_page");
 
   return (
     <FormProvider {...form}>

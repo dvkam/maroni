@@ -2,7 +2,6 @@ import { Box, Button, Divider, Flex, Heading, Link, Text, VStack } from "@maroni
 import { errorsActions, useAppDispatch, useAppSelector } from "@maroni/state";
 
 import { useColor } from "../../../styles/useColor";
-import hj from "../../../utils/hotjar";
 import { EmptyMessage } from "../../EmptyMessage";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
@@ -12,8 +11,6 @@ export const ErrorLogsMenu = () => {
   const dispatch = useAppDispatch();
 
   const clearErrors = () => dispatch(errorsActions.reset());
-
-  hj.stateChange("menu/errorLogs");
 
   return (
     <DrawerContentWrapper

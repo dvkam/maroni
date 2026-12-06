@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
-import ts from "typescript";
+import { parseSync } from "oxc-parser";
 
 const root = resolve(__dirname, "../../../..");
 const sources = ["apps/desktop/src", "apps/web/src", "packages/components/src"];
@@ -72,6 +72,35 @@ const composedControls = new Set([
   "Tag",
 ]);
 
+interface AstNode {
+  type: string;
+  start?: number;
+  end?: number;
+  [key: string]: unknown;
+}
+
+const isAstNode = (value: unknown): value is AstNode =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as { type?: unknown }).type === "string";
+
+const getLineNumber = (content: string, offset: number): number => {
+  let line = 1;
+  for (let i = 0; i < offset && i < content.length; i++) {
+    if (content.charCodeAt(i) === 10) {
+      line++;
+    }
+  }
+  return line;
+};
+
+const sliceNode = (content: string, node: AstNode | null | undefined): string => {
+  if (!node || typeof node.start !== "number" || typeof node.end !== "number") {
+    return "";
+  }
+  return content.slice(node.start, node.end);
+};
+
 const walk = (directory: string): string[] =>
   readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const path = join(directory, entry.name);
@@ -86,23 +115,26 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
   let handlers = 0;
 
   for (const file of sources.flatMap(source => walk(join(root, source)))) {
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(file, "utf8"),
-      ts.ScriptTarget.Latest,
-      true
-    );
-    const isCataloged = (node: ts.JsxOpeningLikeElement) => {
-      const attributes = new Map(
-        node.attributes.properties
-          .filter(ts.isJsxAttribute)
-          .map(attribute => [attribute.name.getText(source), attribute.initializer])
-      );
-      const value = (name: string) => {
+    const content = readFileSync(file, "utf8");
+    const { program } = parseSync(file, content);
+
+    const isCataloged = (opening: AstNode) => {
+      const attributes = new Map<string, AstNode | null>();
+      const rawAttributes = Array.isArray(opening["attributes"]) ? opening["attributes"] : [];
+      for (const attr of rawAttributes) {
+        if (isAstNode(attr) && attr.type === "JSXAttribute" && isAstNode(attr["name"])) {
+          const name = sliceNode(content, attr["name"]);
+          const val = isAstNode(attr["value"]) ? attr["value"] : null;
+          attributes.set(name, val);
+        }
+      }
+      const value = (name: string): string | undefined => {
         const initial = attributes.get(name);
-        return initial && ts.isStringLiteral(initial) ? initial.text : undefined;
+        return initial && initial.type === "Literal" && typeof initial["value"] === "string"
+          ? initial["value"]
+          : undefined;
       };
-      const tag = node.tagName.getText(source);
+      const tag = isAstNode(opening["name"]) ? sliceNode(content, opening["name"]) : "";
       const nativeTag = value("as") ?? tag;
       const hasNativeTarget =
         nativeControls.has(nativeTag) && (nativeTag !== "a" || attributes.has("href"));
@@ -120,28 +152,36 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
         (role !== undefined && roleControls.has(role));
       return { attributes, tag, hasTarget };
     };
-    const visit = (node: ts.Node) => {
+
+    const visit = (node: unknown) => {
+      if (!isAstNode(node)) {
+        return;
+      }
+
       if (
-        ts.isJsxElement(node) &&
-        node.openingElement.tagName.getText(source) === "PopoverTrigger"
+        node.type === "JSXElement" &&
+        isAstNode(node["openingElement"]) &&
+        isAstNode(node["openingElement"]["name"]) &&
+        sliceNode(content, node["openingElement"]["name"]) === "PopoverTrigger" &&
+        Array.isArray(node["children"])
       ) {
-        for (const child of node.children) {
-          const trigger = ts.isJsxElement(child)
-            ? child.openingElement
-            : ts.isJsxSelfClosingElement(child)
-              ? child
-              : null;
-          if (!trigger) {
-            continue;
-          }
-          const { tag, hasTarget } = isCataloged(trigger);
-          if (!hasTarget) {
-            const { line } = source.getLineAndCharacterOfPosition(trigger.getStart());
-            unlisted.push(`${relative(root, file)}:${line + 1} <PopoverTrigger><${tag}>`);
+        for (const child of node["children"]) {
+          if (
+            isAstNode(child) &&
+            child.type === "JSXElement" &&
+            isAstNode(child["openingElement"])
+          ) {
+            const trigger = child["openingElement"];
+            const { tag, hasTarget } = isCataloged(trigger);
+            if (!hasTarget) {
+              const line = getLineNumber(content, trigger.start ?? 0);
+              unlisted.push(`${relative(root, file)}:${line} <PopoverTrigger><${tag}>`);
+            }
           }
         }
       }
-      if (ts.isJsxOpeningLikeElement(node)) {
+
+      if (node.type === "JSXOpeningElement") {
         const { attributes, tag, hasTarget } = isCataloged(node);
 
         for (const [name, initializer] of attributes) {
@@ -155,16 +195,26 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
           handlers++;
           if (
             !hasTarget &&
-            !/=>\s*\w+\.stopPropagation\(\)\s*}/.test(initializer?.getText(source) ?? "")
+            !/=>\s*\w+\.stopPropagation\(\)\s*}/.test(sliceNode(content, initializer))
           ) {
-            const { line } = source.getLineAndCharacterOfPosition(node.getStart());
-            unlisted.push(`${relative(root, file)}:${line + 1} <${tag} ${name}>`);
+            const line = getLineNumber(content, node.start ?? 0);
+            unlisted.push(`${relative(root, file)}:${line} <${tag} ${name}>`);
           }
         }
       }
-      ts.forEachChild(node, visit);
+
+      for (const value of Object.values(node)) {
+        if (Array.isArray(value)) {
+          for (const item of value) {
+            visit(item);
+          }
+        } else if (isAstNode(value)) {
+          visit(value);
+        }
+      }
     };
-    visit(source);
+
+    visit(program);
   }
 
   expect(handlers).toBeGreaterThan(0);

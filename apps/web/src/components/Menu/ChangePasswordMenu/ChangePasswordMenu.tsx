@@ -10,7 +10,6 @@ import { useCustomToast } from "@maroni/utils";
 import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
-import hj from "../../../utils/hotjar";
 import { PasswordInput } from "../../PasswordInput";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
@@ -39,8 +38,6 @@ export const ChangePasswordMenu = () => {
   useEffect(() => {
     void trigger("newPasswordConfirmation"); // Revalidate confirmation field when newPassword changes
   }, [newPassword, trigger]);
-
-  hj.stateChange("menu/change_password");
 
   const onSubmit = ({ currentPassword, newPassword }: ChangePasswordMenuValues) =>
     handleAsyncAction(async () => {

@@ -23,7 +23,6 @@ import { type RawPkh, parseContractPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
-import hj from "../../../utils/hotjar";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { TokenTile } from "../../AssetTiles";
 import { FormPageHeader } from "../FormPageHeader";
@@ -59,8 +58,6 @@ export const FormPage = (
   });
 
   const addToBatch = useAddToBatchFormAction(toOperation(token));
-
-  hj.stateChange("send_flow/token_form_page");
 
   const {
     onFormSubmitActionHandlers: [onSingleSubmit],

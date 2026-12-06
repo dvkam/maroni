@@ -4,8 +4,6 @@ import { mockToast } from "@maroni/state";
 import { mockLocalStorage, mockSessionStorage } from "@maroni/test-utils";
 import { type Mock } from "vitest";
 
-(window as Window & { gtag?: (...args: unknown[]) => void }).gtag = vi.fn();
-
 const writeText = vi.fn();
 
 Object.assign(navigator, {
@@ -61,7 +59,7 @@ const mockIntersectionObserver = class MockIntersectionObserver {
   }
 };
 
-vi.mock("./env", () => ({ IS_DEV: false, HOTJAR_SITE_ID: 5317317, SENTRY_DSN_KEY: "" }));
+vi.mock("./env", () => ({ IS_DEV: false }));
 
 vi.doMock("@maroni/components/ui", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),

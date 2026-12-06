@@ -1,9 +1,4 @@
 {
   "extends": "@maroni/typescript-config/tsconfig.json",
-  "include": [
-    "../../vitest-env.d.ts",
-    "src",
-    "../../apps/desktop/src/components/AddressPill/AddressPill.test.tsx",
-    "../../apps/desktop/src/components/AddressPill/AddressPill.tsx"
-  ]
+  "include": ["../../vitest-env.d.ts", "src"]
 }

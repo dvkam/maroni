@@ -3,7 +3,7 @@ import { CODEC, type ProtocolsHash, Uint8ArrayConsumer, getCodec } from "@taquit
 import { DefaultProtocol, type MichelsonData, unpackData } from "@taquito/michel-codec";
 import { bytesToString, hex2buf } from "@taquito/utils";
 
-import { CustomError } from "../../utils/src/ErrorContext";
+import { CustomError } from "@maroni/utils";
 
 /**
  * Decodes a sign request payload string.
