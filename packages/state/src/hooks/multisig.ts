@@ -1,4 +1,3 @@
-import { skipToken, useQuery } from "@tanstack/react-query";
 import { type MultisigAccount } from "@umami/core";
 import {
   type Multisig,
@@ -9,7 +8,7 @@ import { useMemo } from "react";
 
 import { useSelectedNetwork } from "./network";
 import { useAppSelector } from "./useAppSelector";
-import { queryKeys } from "../queries";
+import { queryKeys, useQueryCacheData } from "../queries";
 
 const EMPTY_MULTISIGS: Multisig[] = [];
 const EMPTY_PENDING_OPERATIONS: MultisigPendingOperations = {};
@@ -17,12 +16,7 @@ const EMPTY_PENDING_OPERATIONS: MultisigPendingOperations = {};
 export const useMultisigAccounts = (): MultisigAccount[] => {
   const network = useSelectedNetwork();
   const labelsMap = useAppSelector(s => s.multisigs.labelsMap);
-  const { data } = useQuery<Multisig[]>({
-    queryKey: queryKeys.multisigs(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<Multisig[]>(queryKeys.multisigs(network));
   const multisigs = data ?? EMPTY_MULTISIGS;
 
   return useMemo(
@@ -38,12 +32,7 @@ export const useMultisigAccounts = (): MultisigAccount[] => {
 
 export const useGetPendingMultisigOperations = (): ((account: Multisig) => MultisigOperation[]) => {
   const network = useSelectedNetwork();
-  const { data } = useQuery<MultisigPendingOperations>({
-    queryKey: queryKeys.pendingOperations(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<MultisigPendingOperations>(queryKeys.pendingOperations(network));
   const pendingOperations = data ?? EMPTY_PENDING_OPERATIONS;
 
   return (account: Multisig) => {

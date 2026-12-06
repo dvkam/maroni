@@ -1,4 +1,4 @@
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   type Delegate,
   type FA12TokenBalance,
@@ -24,6 +24,7 @@ import {
   type TokenTransfersMap,
   queryKeys,
   refetchAllPolling,
+  useQueryCacheData,
 } from "../queries";
 
 const EMPTY_ACCOUNT_STATES: AccountStatesMap = {};
@@ -34,34 +35,19 @@ const EMPTY_BAKERS: Delegate[] = [];
 
 const useAccountStatesMap = (): AccountStatesMap => {
   const network = useSelectedNetwork();
-  const { data } = useQuery<AccountStatesMap>({
-    queryKey: queryKeys.accountStates(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<AccountStatesMap>(queryKeys.accountStates(network));
   return data ?? EMPTY_ACCOUNT_STATES;
 };
 
 const useTokenBalancesMap = (): AccountTokenBalancesMap => {
   const network = useSelectedNetwork();
-  const { data } = useQuery<AccountTokenBalancesMap>({
-    queryKey: queryKeys.tokenBalances(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<AccountTokenBalancesMap>(queryKeys.tokenBalances(network));
   return data ?? EMPTY_TOKEN_BALANCES;
 };
 
 export const useUnstakeRequestsMap = (): AccountUnstakeRequestsMap => {
   const network = useSelectedNetwork();
-  const { data } = useQuery<AccountUnstakeRequestsMap>({
-    queryKey: queryKeys.unstakeRequests(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<AccountUnstakeRequestsMap>(queryKeys.unstakeRequests(network));
   return data ?? EMPTY_UNSTAKE_REQUESTS;
 };
 
@@ -108,12 +94,7 @@ export const useGetAccountBalance = () => {
 // Tenderbake guarantees block finality after 2 confirmations
 export const useIsBlockFinalised = (level: number) => {
   const network = useSelectedNetwork();
-  const { data } = useQuery<BlockInfo>({
-    queryKey: queryKeys.latestBlock(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<BlockInfo>(queryKeys.latestBlock(network));
   const currentLevel = data?.level;
 
   return currentLevel ? currentLevel - level >= 2 : null;
@@ -175,12 +156,7 @@ export const useGetAccountNFTs = () => {
 
 export const useGetTokenTransfer = () => {
   const network = useSelectedNetwork();
-  const { data } = useQuery<TokenTransfersMap>({
-    queryKey: queryKeys.tokenTransfers(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<TokenTransfersMap>(queryKeys.tokenTransfers(network));
   const tokenTransfers = data ?? EMPTY_TOKEN_TRANSFERS;
 
   return (transactionId: number): TokenTransferOperation | undefined => {
@@ -190,13 +166,7 @@ export const useGetTokenTransfer = () => {
 };
 
 const useConversionRate = () => {
-  const { data } = useQuery<number | undefined>({
-    queryKey: queryKeys.conversionRate(),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
-  return data;
+  return useQueryCacheData<number | undefined>(queryKeys.conversionRate());
 };
 
 export const useTezToDollar = () => {
@@ -252,12 +222,7 @@ export const useSpendableBalanceOfAllAccounts = () => {
 
 export const useBakerList = (): Delegate[] => {
   const network = useSelectedNetwork();
-  const { data } = useQuery<Delegate[]>({
-    queryKey: queryKeys.bakers(network),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<Delegate[]>(queryKeys.bakers(network));
   return data ?? EMPTY_BAKERS;
 };
 
@@ -267,12 +232,7 @@ export const useGetBaker = () => {
 };
 
 const usePollingStatus = (): PollingStatus => {
-  const { data } = useQuery<PollingStatus>({
-    queryKey: queryKeys.pollingStatus(),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<PollingStatus>(queryKeys.pollingStatus());
   return data ?? DEFAULT_POLLING_STATUS;
 };
 
@@ -281,12 +241,7 @@ export const useIsLoading = () => usePollingStatus().isLoading;
 export const useLastTimeUpdated = () => usePollingStatus().lastTimeUpdated;
 
 export const useRefetchTrigger = (): number => {
-  const { data } = useQuery<number>({
-    queryKey: queryKeys.refetchTrigger(),
-    queryFn: skipToken,
-    enabled: false,
-    gcTime: Infinity,
-  });
+  const data = useQueryCacheData<number>(queryKeys.refetchTrigger());
   return data ?? 0;
 };
 

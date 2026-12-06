@@ -1,23 +1,28 @@
-import { type QueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { mockBaker, rawAccountFixture } from "@umami/core";
 import { MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { BigNumber } from "bignumber.js";
 
 import {
   useBakerList,
+  useGetAccountBalance,
   useGetAccountDelegate,
   useIsBlockFinalised,
   useSpendableBalanceOfAllAccounts,
 } from "./assets";
 import {
+  type AccountStatesMap,
   makeQueryClient,
+  queryKeys,
+  refetchAllPolling,
   setAccountStatesData,
   setBakersData,
   setConversionRateData,
   setLatestBlockData,
+  transformAccountStates,
 } from "../queries";
 import { type UmamiStore, makeStore } from "../store";
-import { renderHook } from "../testUtils";
+import { act, renderHook, waitFor } from "../testUtils";
 
 let store: UmamiStore;
 let queryClient: QueryClient;
@@ -105,5 +110,38 @@ describe("useGetAccountDelegate", () => {
     } = renderHook(() => useGetAccountDelegate(), { store, queryClient });
 
     expect(getDelegate(address)).toEqual({ address: delegateAddress });
+  });
+});
+
+describe("refetchAllPolling", () => {
+  it("refetches polling queries even after a read-only subscriber mounts", async () => {
+    const address = mockImplicitAddress(0).pkh;
+    let callCount = 0;
+    const queryFn = vi.fn(async (): Promise<AccountStatesMap> => {
+      callCount += 1;
+      return transformAccountStates([rawAccountFixture({ address, balance: callCount * 1000 })]);
+    });
+
+    const { result } = renderHook(
+      () => {
+        useQuery({
+          queryKey: queryKeys.accountStates(MAINNET),
+          queryFn,
+          gcTime: Infinity,
+        });
+        return useGetAccountBalance();
+      },
+      { store, queryClient }
+    );
+
+    await waitFor(() => expect(result.current(address)).toBe(1000));
+    expect(queryFn).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      refetchAllPolling(queryClient);
+    });
+
+    await waitFor(() => expect(result.current(address)).toBe(2000));
+    expect(queryFn).toHaveBeenCalledTimes(2);
   });
 });

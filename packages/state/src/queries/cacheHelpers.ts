@@ -1,4 +1,5 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, hashKey, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useSyncExternalStore } from "react";
 import { type Delegate } from "@umami/core";
 import {
   type Multisig,
@@ -33,6 +34,25 @@ import {
 } from "./transforms";
 
 export const makeQueryClient = () => new QueryClient();
+
+export const useQueryCacheData = <T>(queryKey: readonly unknown[]): T | undefined => {
+  const queryClient = useQueryClient();
+  const queryHash = hashKey(queryKey);
+
+  return useSyncExternalStore(
+    useCallback(
+      onStoreChange =>
+        queryClient.getQueryCache().subscribe(event => {
+          if (event.query.queryHash === queryHash) {
+            onStoreChange();
+          }
+        }),
+      [queryClient, queryHash]
+    ),
+    () => queryClient.getQueryData<T>(queryKey),
+    () => queryClient.getQueryData<T>(queryKey)
+  );
+};
 
 export const setAccountStatesData = (
   queryClient: QueryClient,
@@ -191,6 +211,9 @@ export const removePendingOperationsFromCache = (
 export const refetchAllPolling = (queryClient: QueryClient) => {
   queryClient.setQueryData<number>(queryKeys.refetchTrigger(), prev => (prev ?? 0) + 1);
   void queryClient.refetchQueries({
-    predicate: query => isPollingQueryKey(query.queryKey),
+    predicate: query =>
+      isPollingQueryKey(query.queryKey) &&
+      (typeof query.options.queryFn === "function" ||
+        query.observers.some(obs => typeof obs.options.queryFn === "function")),
   });
 };
