@@ -17,7 +17,11 @@ beforeAll(() => {
   window.location = { reload: jest.fn() } as any;
 });
 afterAll(() => {
-  window.location = originalWindowLocation;
+  Object.defineProperty(window, "location", {
+    value: originalWindowLocation,
+    configurable: true,
+    writable: true,
+  });
 });
 
 const backup = {

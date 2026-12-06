@@ -43,7 +43,7 @@
     "clean": "rimraf build dist .turbo",
     "check-circular-deps": "madge --circular src/index.ts",
     "check-types:watch": "pnpm check-types --watch",
-    "check-types": "tsc",
+    "check-types": "node ../../node_modules/typescript/bin/tsc",
     "dev": "tsup-node --watch",
     "format:ci": "prettier --ignore-path ../../.gitignore --check .",
     "format": "prettier --ignore-path ../../.gitignore --write .",

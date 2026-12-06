@@ -12,6 +12,7 @@ export const batchesInitialState: State = fromPairs(
 export const batchesSlice = createSlice({
   name: "batches",
   initialState: batchesInitialState,
+  // @ts-ignore: TypeScript 7 expands Immer's recursive draft types for the reducers.
   reducers: {
     reset: () => batchesInitialState,
     // Don't use this action directly. Use thunk estimateAndUpdateBatch

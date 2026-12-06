@@ -40,7 +40,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
             useFlatConfig: false,
           },
         }),
-      sri({ algorithm: "sha384" }),
+      sri(),
     ].filter(Boolean),
     build: {
       outDir: "build",

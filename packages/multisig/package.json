@@ -16,7 +16,7 @@
   "scripts": {
     "build": "tsup-node",
     "check-circular-deps": "madge --circular src/index.ts",
-    "check-types": "tsc",
+    "check-types": "node ../../node_modules/typescript/bin/tsc",
     "check-types:watch": "pnpm check-types --watch",
     "clean": "rimraf build dist .turbo",
     "dev": "tsup-node --watch",

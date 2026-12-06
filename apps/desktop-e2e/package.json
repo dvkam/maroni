@@ -5,7 +5,7 @@
     "clean": "rimraf dist .turbo",
     "check-circular-deps": "madge --extensions ts --circular src/*",
     "check-types:watch": "pnpm check-types --watch",
-    "check-types": "tsc",
+    "check-types": "node ../../node_modules/typescript/bin/tsc",
     "format:ci": "prettier --ignore-path ../../.gitignore --check .",
     "format": "prettier --ignore-path ../../.gitignore --write .",
     "lint:ci": "eslint src --ext .ts,.tsx --max-warnings=0",
