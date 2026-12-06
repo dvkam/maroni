@@ -9,7 +9,6 @@ import {
   TabPanels,
   Tabs,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useImplicitAccounts } from "@umami/state";
 import { useSearchParams } from "react-router-dom";
 
@@ -19,6 +18,7 @@ import { SecretKeyTab } from "./SecretKeyTab";
 import { SeedPhraseTab } from "./SeedPhraseTab";
 import { LoginIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { ModalBackButton } from "../../BackButton";
 import { ModalCloseButton } from "../../CloseButton";
 import { TabSwitch } from "../../TabSwitch/TabSwitch";

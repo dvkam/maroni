@@ -1,11 +1,11 @@
 import { Button, FormControl, FormErrorMessage, FormLabel, Input, VStack } from "@chakra-ui/react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import hj from "@hotjar/browser";
 import { getNetworkValidationScheme, useDynamicDrawerContext } from "@umami/components";
 import { networksActions, useAppDispatch, useAvailableNetworks } from "@umami/state";
 import { type Network } from "@umami/tezos";
 import { useForm } from "react-hook-form";
 
+import hj from "../../../utils/hotjar";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
 type EditNetworkMenuProps = {

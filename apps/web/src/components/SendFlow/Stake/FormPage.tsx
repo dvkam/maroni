@@ -13,12 +13,12 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { type Stake } from "@umami/core";
 import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
+import hj from "../../../utils/hotjar";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import {
   useAddToBatchFormAction,
