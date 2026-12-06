@@ -39,7 +39,8 @@ export const ViewOverlay = ({ iconType }: ViewOverlayProps) => {
       height="100%"
       color={currentColor}
       opacity="0.1"
-      z-index="0"
+      pointerEvents="none"
+      zIndex={0}
     >
       <Icon
         as={getIcon()}

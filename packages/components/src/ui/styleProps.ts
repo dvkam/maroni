@@ -546,6 +546,7 @@ const STYLE_PROP_KEYS = new Set<string>([
   "insetStart",
   "insetEnd",
   "zIndex",
+  "z-index",
   "color",
   "background",
   "bg",
@@ -663,10 +664,7 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
     if (key === "style") {
       continue;
     }
-    if (
-      options?.preserveSvgAttrs &&
-      (key === "fill" || key === "stroke" || key === "width" || key === "height")
-    ) {
+    if (options?.preserveSvgAttrs && (key === "fill" || key === "stroke")) {
       rest[key] = rawValue;
       continue;
     }
@@ -1078,6 +1076,9 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
       case "css":
       case "colorScheme":
         // Handled via static CSS Module rules rather than runtime CSS-in-JS
+        break;
+      case "z-index":
+        style.zIndex = resolveResponsive(rawValue) as CSSProperties["zIndex"];
         break;
       default: {
         const resolved = resolveResponsive(rawValue as ResponsiveValue<string | number>);
