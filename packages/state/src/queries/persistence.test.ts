@@ -7,6 +7,7 @@ import {
   MAX_PERSISTED_OPERATIONS_PAGES,
   QUERY_CACHE_STORAGE_KEY,
   attachQueryPersistence,
+  clearAllPersistedQueryCaches,
   clearPersistedQueryCache,
   stripSensitiveData,
 } from "./persistence";
@@ -240,6 +241,34 @@ describe("query persistence", () => {
       await expect(failingPersistence.persistNow()).resolves.toBeUndefined();
       await expect(failingPersistence.clear()).resolves.toBeUndefined();
       failingPersistence.unsubscribe();
+    });
+
+    it("clears active query caches and prevents re-persistence on logout", async () => {
+      const storage = createMemoryQueryStorage();
+      const client = makeQueryClient();
+      const persistence = attachQueryPersistence(client, { storage });
+
+      setAccountStatesData(client, MAINNET, [
+        {
+          address: mockImplicitAccount(0).address.pkh,
+          balance: 1_000_000,
+          delegate: null,
+          stakedBalance: 0,
+          unstakedBalance: 0,
+          rollupBonds: 0,
+          smartRollupBonds: 0,
+        },
+      ]);
+      await persistence.persistNow();
+      expect(await storage.getItem(QUERY_CACHE_STORAGE_KEY)).not.toBeNull();
+
+      await clearAllPersistedQueryCaches();
+      expect(await storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+      expect(client.getQueryCache().getAll()).toHaveLength(0);
+
+      // Subsequent pagehide persistNow must not re-write cleared data
+      await persistence.persistNow();
+      expect(await storage.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
     });
   });
 });

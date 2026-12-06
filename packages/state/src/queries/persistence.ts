@@ -133,12 +133,18 @@ const isValidEnvelope = (value: unknown): value is PersistedQueryCacheEnvelope =
 const OBSERVERLESS_PERSISTENT_ROOTS = new Set(["tokens", "tokenTransfers"]);
 
 const persistedCacheClearers = new WeakMap<QueryClient, () => Promise<void>>();
+const activePersistedCacheResets = new Set<() => Promise<void>>();
 
 export const clearPersistedQueryCache = async (queryClient: QueryClient): Promise<void> => {
   const clearer = persistedCacheClearers.get(queryClient);
   if (clearer) {
     await clearer();
   }
+};
+
+export const clearAllPersistedQueryCaches = async (): Promise<void> => {
+  const resets = Array.from(activePersistedCacheResets);
+  await Promise.all(resets.map(reset => reset().catch(() => {})));
 };
 
 export type AttachQueryPersistenceOptions = {
@@ -312,10 +318,19 @@ export const attachQueryPersistence = (
     }
   });
 
+  const resetAndClear = async (): Promise<void> => {
+    unsubscribe();
+    queryClient.clear();
+    await clear();
+  };
+
+  activePersistedCacheResets.add(resetAndClear);
+
   const unsubscribe = () => {
     lifecycle.disposed = true;
     cancelScheduledPersist();
     unsubscribeCache();
+    activePersistedCacheResets.delete(resetAndClear);
     if (persistedCacheClearers.get(queryClient) === clear) {
       persistedCacheClearers.delete(queryClient);
     }

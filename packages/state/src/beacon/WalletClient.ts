@@ -8,6 +8,8 @@ import {
 } from "@ecadlabs/beacon-wallet";
 import { type Persistor } from "redux-persist";
 
+import { clearAllPersistedQueryCaches } from "../queries/persistence";
+
 const createWalletClient = () => {
   const selectedNode = localStorage.getItem(StorageKey.MATRIX_SELECTED_NODE);
   if (selectedNode?.endsWith(".papers.tech")) {
@@ -45,7 +47,7 @@ export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnv
 export const logout = (persistor: Persistor, keepLocalStorageKeys: readonly string[] = []) =>
   WalletClient.destroy()
     .catch(() => {})
-    .finally(() => {
+    .finally(async () => {
       persistor.pause();
       const migrationCompleted = localStorage.getItem("migration_to_2_3_5_completed");
 
@@ -62,6 +64,8 @@ export const logout = (persistor: Persistor, keepLocalStorageKeys: readonly stri
       if (migrationCompleted) {
         localStorage.setItem("migration_to_2_3_5_completed", "true");
       }
+
+      await clearAllPersistedQueryCaches();
 
       window.location.replace("/"); // TODO: fix for react-native
     });
