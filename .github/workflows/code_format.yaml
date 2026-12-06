@@ -1,6 +1,14 @@
 name: Check Format and Lint
 
-on: push
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check-format-and-lint:
@@ -9,9 +17,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - uses: jwalton/gh-find-current-pr@v1
-        id: findPr
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -23,6 +28,23 @@ jobs:
 
       - run: pnpm ci
 
-      - run: pnpm run ci
+      - name: Cache turbo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-ci-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            turbo-ci-${{ runner.os }}-
+
+      - name: Check repository rules
+        run: pnpm check:repo
         env:
-          TODO_BASE: ${{ github.ref_name == 'main' && github.event.before || 'origin/main' }}
+          TODO_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
+      - name: Run full workspace CI checks (main)
+        if: github.event_name != 'pull_request'
+        run: node scripts/ci-affected.mjs -- check-types lint:ci format:ci check-circular-deps
+
+      - name: Run affected CI checks (PR)
+        if: github.event_name == 'pull_request'
+        run: node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" -- check-types lint:ci format:ci check-circular-deps
