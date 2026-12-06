@@ -210,8 +210,8 @@ const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.c
 const quoted = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/;
 const markupComment = /<!--(?<markup>[\s\S]*?)-->/g;
 const blockComment = /\/\*(?<block>[\s\S]*?)\*\//;
-const hashComments = /(?<lineRun>^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
-const slashLineComments = /(?<lineRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*)/;
+const hashComments = /(?<hashRun>^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
+const slashLineComments = /(?<slashRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*)/;
 const otherComments = new RegExp(
   [quoted, markupComment, blockComment, slashLineComments, hashComments]
     .map(pattern => pattern.source)
@@ -414,7 +414,8 @@ function* unlinkedTodoLines(file) {
   let offset = 0;
   let line = 1;
   for (const match of text.matchAll(pattern)) {
-    const { markup, block, lineRun } = match.groups;
+    const { markup, block, hashRun, slashRun } = match.groups;
+    const lineRun = hashRun ?? slashRun;
     const body = markup ?? block ?? lineRun;
     if (body === undefined) continue;
     const prefix = lineRun !== undefined ? /^[ \t]*(?:\/\/|#)/ : /^[ \t]*\*+/;
