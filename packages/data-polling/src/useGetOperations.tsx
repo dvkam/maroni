@@ -1,11 +1,15 @@
 /* istanbul ignore file */
-import { type InfiniteQueryObserverBaseResult, useInfiniteQuery } from "@tanstack/react-query";
+import {
+  type InfiniteQueryObserverBaseResult,
+  type QueryClient,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { type Account } from "@umami/core";
 import {
-  type AppDispatch,
-  assetsActions,
-  tokensActions,
-  useAppDispatch,
+  mergeTokenTransfersData,
+  mergeTokensData,
+  queryKeys,
   useSelectedNetwork,
 } from "@umami/state";
 import { BLOCK_TIME, type Network } from "@umami/tezos";
@@ -59,11 +63,12 @@ type UseGetOperationsResult = {
  */
 export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetOperationsResult => {
   const network = useSelectedNetwork();
-  const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
   const refetchTrigger = useRefetchTrigger();
   const handleError = useReactQueryErrorHandler();
 
   const triggerRef = useRef<HTMLDivElement>(null);
+  const addresses = accounts.map(acc => acc.address.pkh);
 
   const {
     isFetching,
@@ -75,8 +80,8 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     error,
   } = useInfiniteQuery({
     queryFn: ({ pageParam }: { pageParam: QueryParams }) =>
-      fetchOperationsAndUpdateTokensInfo(dispatch, network, accounts, pageParam),
-    queryKey: ["operations", accounts, dispatch, network],
+      fetchOperationsAndUpdateTokensInfo(queryClient, network, accounts, pageParam),
+    queryKey: queryKeys.operations(network, addresses),
     initialPageParam: {} as QueryParams,
     enabled: isEnabled,
     retry: 3,
@@ -179,7 +184,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
 // and merge it with all token transfers related to our accounts (by destination AND source)
 // TODO: Add tests
 const fetchOperationsAndUpdateTokensInfo = async (
-  dispatch: AppDispatch,
+  queryClient: QueryClient,
   network: Network,
   accounts: Account[],
   options?: QueryParams
@@ -208,8 +213,12 @@ const fetchOperationsAndUpdateTokensInfo = async (
     ...allTokenTransfersRelatedToOwnedAccounts,
   ];
 
-  dispatch(assetsActions.updateTokenTransfers(allTokenTransfers));
-  dispatch(tokensActions.addTokens({ network, tokens: allTokenTransfers.map(t => t.token) }));
+  mergeTokenTransfersData(queryClient, network, allTokenTransfers);
+  mergeTokensData(
+    queryClient,
+    network,
+    allTokenTransfers.map(t => t.token)
+  );
   return operations;
 };
 

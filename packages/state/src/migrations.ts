@@ -8,7 +8,7 @@ import { announcementInitialState as announcementsInitialState } from "./slices/
 
 const identity = <T>(value: T): T => value;
 
-export const VERSION = 11;
+export const VERSION = 12;
 
 type MigrationNetwork = Network & { buyTezUrl?: string; rpcUrl: string };
 type MigrationContact = { pkh: string; network?: string | undefined; [key: string]: unknown };
@@ -67,8 +67,20 @@ type Migration11State = NonNullable<PersistedState> & {
   >;
 };
 
+type Migration12State = NonNullable<PersistedState> & {
+  assets?: unknown;
+  protocolSettings?: unknown;
+  tokens?: unknown;
+  multisigs?: {
+    items?: { address: { pkh: string }; label?: string }[];
+    pendingOperations?: unknown;
+    labelsMap?: Record<string, string>;
+  };
+};
+
 const asMainState = (state: MigrationState) => state as MainStoreMigrationState;
 const asMigration11State = (state: MigrationState) => state as Migration11State;
+const asMigration12State = (state: MigrationState) => state as Migration12State;
 const asAccountsState = (state: MigrationState) => state as AccountsMigrationState;
 
 export const mainStoreMigrations: MigrationManifest = {
@@ -220,6 +232,24 @@ export const mainStoreMigrations: MigrationManifest = {
             consensusRightsDelay: 2,
           };
         }
+      }
+    }),
+  // Polled server state (assets, protocolSettings, tokens, multisig items & pendingOperations)
+  // moved from Redux to TanStack Query; preserve any custom multisig labels in labelsMap.
+  12: state =>
+    produce(asMigration12State(state), draft => {
+      delete draft.assets;
+      delete draft.protocolSettings;
+      delete draft.tokens;
+
+      if (draft.multisigs) {
+        const labelsMap: Record<string, string> = { ...(draft.multisigs.labelsMap ?? {}) };
+        for (const item of draft.multisigs.items ?? []) {
+          if (item.label && !labelsMap[item.address.pkh]) {
+            labelsMap[item.address.pkh] = item.label;
+          }
+        }
+        draft.multisigs = { labelsMap };
       }
     }),
 };

@@ -17,7 +17,8 @@ import {
   useSortedContacts,
   useValidateNewContactPkh,
 } from "./contacts";
-import { contactsActions, multisigsActions, networksActions } from "../slices";
+import { makeQueryClient } from "../queries";
+import { contactsActions, networksActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { addTestAccount, renderHook } from "../testUtils";
 
@@ -181,16 +182,13 @@ describe("contactsHooks", () => {
       mockMnemonicAccount(3),
       mockMultisigAccount(0),
     ])("fails for address used for $type account", account => {
+      const queryClient = makeQueryClient();
       store.dispatch(contactsActions.reset());
-      if (account.type !== "multisig") {
-        addTestAccount(store, account);
-      } else {
-        store.dispatch(multisigsActions.setMultisigs([account]));
-      }
+      addTestAccount(store, account, queryClient);
 
       const {
         result: { current: validatePkh },
-      } = renderHook(() => useValidateNewContactPkh(), { store });
+      } = renderHook(() => useValidateNewContactPkh(), { store, queryClient });
 
       expect(validatePkh(account.address.pkh)).toEqual("Address is already used in accounts");
     });

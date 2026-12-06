@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   estimate,
   makeAccountOperations,
@@ -8,6 +9,7 @@ import {
 import {
   type UmamiStore,
   addTestAccount,
+  makeQueryClient,
   makeStore,
   mockToast,
   useGetAccountBalanceDetails,
@@ -44,9 +46,11 @@ vi.mock("@umami/state", async () => ({
 }));
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   vi.mocked(useGetAccountBalanceDetails).mockReturnValue({
     spendableBalance: BigNumber(1000000),
     totalBalance: BigNumber(1000000),
@@ -174,7 +178,7 @@ describe("<Form />", () => {
   describe("single transaction", () => {
     beforeEach(() => {
       addTestAccount(store, mockMnemonicAccount(0));
-      addTestAccount(store, mockMultisigAccount(0));
+      addTestAccount(store, mockMultisigAccount(0), queryClient);
     });
 
     it("correctly validates insufficient balance", async () => {
@@ -242,7 +246,9 @@ describe("<Form />", () => {
               prettyAmount: "0.5",
             }}
           />,
-          store
+          store,
+          undefined,
+          queryClient
         );
         const submitButton = screen.getByText("Preview");
         await waitFor(() => expect(submitButton).toBeEnabled());

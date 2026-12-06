@@ -1,38 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
 import { getRelevantMultisigContracts } from "@umami/multisig";
-import {
-  multisigsActions,
-  useAppDispatch,
-  useImplicitAccounts,
-  useSelectedNetwork,
-} from "@umami/state";
+import { queryKeys, useImplicitAccounts, useSelectedNetwork } from "@umami/state";
 import { BLOCK_TIME } from "@umami/tezos";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
-import { useRefetchTrigger } from "./useRefetchTrigger";
 
 export const usePollMultisigs = () => {
-  const dispatch = useAppDispatch();
   const handleError = useReactQueryErrorHandler();
-  const refetchTrigger = useRefetchTrigger();
   const network = useSelectedNetwork();
   const addresses = useImplicitAccounts().map(account => account.address.pkh);
+  const addressesKey = addresses.join(",");
+  const prevAddressesKeyRef = useRef(addressesKey);
 
   const query = useQuery({
-    queryKey: ["multisigs", network, addresses, refetchTrigger],
+    queryKey: queryKeys.multisigs(network),
     queryFn: () => getRelevantMultisigContracts(new Set(addresses), network),
     retry: false, // retries are handled by the underlying functions
-    refetchInterval: query => (query.state.data?.length === 0 ? 3 * BLOCK_TIME : BLOCK_TIME),
+    refetchInterval: q => (q.state.data?.length === 0 ? 3 * BLOCK_TIME : BLOCK_TIME),
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
+    gcTime: Infinity,
   });
 
-  const multisigs = query.data;
-
   useEffect(() => {
-    multisigs && dispatch(multisigsActions.setMultisigs(multisigs));
-  }, [multisigs, dispatch]);
+    if (prevAddressesKeyRef.current !== addressesKey) {
+      prevAddressesKeyRef.current = addressesKey;
+      void query.refetch();
+    }
+  }, [addressesKey, query]);
 
   useEffect(() => {
     handleError(query.error);

@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   mockContractContact,
   mockImplicitContact,
@@ -10,14 +11,17 @@ import {
 import { MAINNET } from "@umami/tezos";
 
 import { PROHIBITED_CHARACTERS, useGetNextAvailableAccountLabels, useValidateName } from "./labels";
-import { contactsActions, multisigsActions, networksActions } from "../slices";
+import { makeQueryClient, setMultisigsData } from "../queries";
+import { contactsActions, networksActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 import { renameAccount } from "../thunks";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("labelsHooks", () => {
@@ -25,7 +29,7 @@ describe("labelsHooks", () => {
     it.each(PROHIBITED_CHARACTERS)("fails if name contains `%s` special character", char => {
       const {
         result: { current: validateName },
-      } = renderHook(() => useValidateName(), { store });
+      } = renderHook(() => useValidateName(), { store, queryClient });
 
       expect(validateName(`Some ${char} name`)).toEqual("Name contains special character(s)");
     });
@@ -33,7 +37,7 @@ describe("labelsHooks", () => {
     it("fails if name exceeds 256 characters", () => {
       const {
         result: { current: validateName },
-      } = renderHook(() => useValidateName(), { store });
+      } = renderHook(() => useValidateName(), { store, queryClient });
 
       expect(validateName("a".repeat(257))).toEqual("Name should not exceed 256 characters");
     });
@@ -47,7 +51,7 @@ describe("labelsHooks", () => {
       it("returns true if the name is valid", () => {
         const {
           result: { current: validateName },
-        } = renderHook(() => useValidateName(), { store });
+        } = renderHook(() => useValidateName(), { store, queryClient });
 
         expect(validateName(untrimName("Valid Name"))).toEqual(true);
       });
@@ -55,7 +59,7 @@ describe("labelsHooks", () => {
       it("fails for empty name", () => {
         const {
           result: { current: validateName },
-        } = renderHook(() => useValidateName(), { store });
+        } = renderHook(() => useValidateName(), { store, queryClient });
 
         expect(validateName(untrimName(""))).toEqual("Name should not be empty");
       });
@@ -63,7 +67,7 @@ describe("labelsHooks", () => {
       it("fails for unchanged name", () => {
         const {
           result: { current: validateName },
-        } = renderHook(() => useValidateName("Unchanged Name"), { store });
+        } = renderHook(() => useValidateName("Unchanged Name"), { store, queryClient });
 
         expect(validateName(untrimName("Unchanged Name"))).toEqual("Name was not changed");
       });
@@ -83,7 +87,7 @@ describe("labelsHooks", () => {
           mockSecretKeyAccount(2, "Secret Key Account Label"),
           mockMnemonicAccount(3, { label: "Mnemonic Account Label" }),
         ]);
-        store.dispatch(multisigsActions.setMultisigs([mockMultisigAccount(0)]));
+        setMultisigsData(queryClient, MAINNET, [mockMultisigAccount(0)]);
         store.dispatch(renameAccount(mockMultisigAccount(0), "Multisig Account Label"));
         store.dispatch(
           contactsActions.upsert({
@@ -103,7 +107,7 @@ describe("labelsHooks", () => {
 
         const {
           result: { current: validateName },
-        } = renderHook(() => useValidateName(), { store });
+        } = renderHook(() => useValidateName(), { store, queryClient });
 
         expect(validateName(untrimName(takenName))).toEqual(
           "Name must be unique across all accounts and contacts"
@@ -141,7 +145,7 @@ describe("labelsHooks", () => {
 
         const {
           result: { current: getNextAvailableLabels },
-        } = renderHook(() => useGetNextAvailableAccountLabels(), { store });
+        } = renderHook(() => useGetNextAvailableAccountLabels(), { store, queryClient });
 
         expect(getNextAvailableLabels("Test acc", 4)).toEqual([
           "Test acc",
@@ -153,15 +157,13 @@ describe("labelsHooks", () => {
     });
 
     it("among multisig accounts returns unique labels", () => {
-      store.dispatch(
-        multisigsActions.setMultisigs([mockMultisigAccount(0), mockMultisigAccount(1)])
-      );
+      setMultisigsData(queryClient, MAINNET, [mockMultisigAccount(0), mockMultisigAccount(1)]);
       store.dispatch(renameAccount(mockMultisigAccount(0), "Test acc 2"));
       store.dispatch(renameAccount(mockMultisigAccount(1), "Test acc 4"));
 
       const {
         result: { current: getNextAvailableLabels },
-      } = renderHook(() => useGetNextAvailableAccountLabels(), { store });
+      } = renderHook(() => useGetNextAvailableAccountLabels(), { store, queryClient });
 
       expect(getNextAvailableLabels("Test acc", 4)).toEqual([
         "Test acc",
@@ -178,7 +180,7 @@ describe("labelsHooks", () => {
 
       const {
         result: { current: getNextAvailableLabels },
-      } = renderHook(() => useGetNextAvailableAccountLabels(), { store });
+      } = renderHook(() => useGetNextAvailableAccountLabels(), { store, queryClient });
 
       expect(getNextAvailableLabels("Test acc", 4)).toEqual([
         "Test acc",

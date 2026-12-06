@@ -11,7 +11,7 @@ import { addTestAccount } from "../testUtils";
 let store: UmamiStore;
 beforeEach(() => {
   store = makeStore();
-  [mockMnemonicAccount(0), mockMnemonicAccount(1), ...multisigsFixture].forEach(account =>
+  [mockMnemonicAccount(0), mockMnemonicAccount(1)].forEach(account =>
     addTestAccount(store, account)
   );
 });
@@ -25,13 +25,7 @@ describe("renameAccount", () => {
         mockMnemonicAccount(0),
         mockMnemonicAccount(1),
       ]);
-      expect(store.getState().multisigs.items).toEqual(
-        multisigsFixture.map((multisig, i) => ({
-          ...multisig,
-          label: `Multisig Account ${i}`,
-          type: "multisig",
-        }))
-      );
+      expect(store.getState().multisigs.labelsMap).toEqual({});
     });
 
     it("does nothing for existing contact name", () => {
@@ -45,13 +39,7 @@ describe("renameAccount", () => {
         mockMnemonicAccount(0),
         mockMnemonicAccount(1),
       ]);
-      expect(store.getState().multisigs.items).toEqual(
-        multisigsFixture.map((multisig, i) => ({
-          ...multisig,
-          label: `Multisig Account ${i}`,
-          type: "multisig",
-        }))
-      );
+      expect(store.getState().multisigs.labelsMap).toEqual({});
     });
 
     it("check contact names across all networks", () => {
@@ -64,13 +52,7 @@ describe("renameAccount", () => {
         mockMnemonicAccount(0),
         mockMnemonicAccount(1),
       ]);
-      expect(store.getState().multisigs.items).toEqual(
-        multisigsFixture.map((multisig, i) => ({
-          ...multisig,
-          label: `Multisig Account ${i}`,
-          type: "multisig",
-        }))
-      );
+      expect(store.getState().multisigs.labelsMap).toEqual({});
     });
   });
 
@@ -84,7 +66,7 @@ describe("renameAccount", () => {
       ]);
     });
 
-    it("updates multisig account name", () => {
+    it("updates multisig account name in labelsMap", () => {
       const multisigAccount: MultisigAccount = {
         ...multisigsFixture[0]!,
         label: `Multisig Account ${0}`,
@@ -93,13 +75,9 @@ describe("renameAccount", () => {
 
       store.dispatch(renameAccount(multisigAccount, "new name"));
 
-      expect(store.getState().multisigs.items).toEqual(
-        multisigsFixture.map((multisig, i) => ({
-          ...multisig,
-          label: i === 0 ? "new name" : `Multisig Account ${i}`,
-          type: "multisig",
-        }))
-      );
+      expect(store.getState().multisigs.labelsMap).toEqual({
+        [multisigAccount.address.pkh]: "new name",
+      });
     });
   });
 });

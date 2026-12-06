@@ -304,6 +304,35 @@ describe("migrations", () => {
         ]);
       });
     });
+
+    describe("12", () => {
+      it("removes polled server slices and preserves multisig labelsMap", () => {
+        const migratedState = mainStoreMigrations[12]!({
+          assets: { accountStates: { tz1abc: { balance: 100 } } },
+          protocolSettings: { mainnet: { unstakeFinalizationDelay: 4, consensusRightsDelay: 2 } },
+          tokens: { mainnet: {} },
+          multisigs: {
+            items: [
+              { address: { pkh: "KT1a" }, label: "Custom Label" },
+              { address: { pkh: "KT1b" }, label: "Other Label" },
+            ],
+            pendingOperations: { "0": [] },
+            labelsMap: { KT1a: "Existing Map Label" },
+          },
+          contacts: { tz1x: { name: "Alice", pkh: "tz1x" } },
+        });
+
+        expect(migratedState).toEqual({
+          multisigs: {
+            labelsMap: {
+              KT1a: "Existing Map Label",
+              KT1b: "Other Label",
+            },
+          },
+          contacts: { tz1x: { name: "Alice", pkh: "tz1x" } },
+        });
+      });
+    });
   });
 
   describe("account migrations", () => {

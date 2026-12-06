@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { type UmamiUi, installUmamiUi } from "@umami/components";
 import {
   mockImplicitAccount,
@@ -10,9 +11,10 @@ import {
 import {
   type UmamiStore,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
-  tokensActions,
+  mergeTokensData,
+  setTokenBalancesData,
 } from "@umami/state";
 import { MAINNET } from "@umami/tezos";
 import { type RawTzktTokenBalance } from "@umami/tzkt";
@@ -22,9 +24,11 @@ import { act, render, screen, userEvent } from "../../mocks/testUtils";
 import { SelectedAccountContext } from "../../views/home/SelectedAccountContext";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("<AccountTile />", () => {
@@ -69,16 +73,16 @@ describe("<AccountTile />", () => {
       account: mockMultisigAccount(0),
     },
   ])("$account.type account", ({ iconTestId, account }) => {
-    beforeEach(() => addTestAccount(store, account));
+    beforeEach(() => addTestAccount(store, account, queryClient));
 
     it("renders icon", () => {
-      render(<AccountTile account={account} />, { store });
+      render(<AccountTile account={account} />, { store, queryClient });
 
       expect(screen.getByTestId(iconTestId)).toBeInTheDocument();
     });
 
     it("renders label", () => {
-      render(<AccountTile account={account} />, { store });
+      render(<AccountTile account={account} />, { store, queryClient });
 
       expect(screen.getByText(account.label)).toBeInTheDocument();
     });
@@ -150,12 +154,14 @@ describe("<AccountTile />", () => {
 
       it("renders NFTs if there are any", () => {
         const balances = [mockNFTRaw(0, account.address.pkh), mockNFTRaw(1, account.address.pkh)];
-        store.dispatch(assetsActions.updateTokenBalance(balances));
-        store.dispatch(
-          tokensActions.addTokens({ network: MAINNET, tokens: balances.map(b => b.token) })
+        setTokenBalancesData(queryClient, MAINNET, balances);
+        mergeTokensData(
+          queryClient,
+          MAINNET,
+          balances.map(b => b.token)
         );
 
-        render(<AccountTile account={account} />, { store });
+        render(<AccountTile account={account} />, { store, queryClient });
 
         expect(screen.getByTestId("nfts-list")).toBeInTheDocument();
       });
@@ -169,12 +175,14 @@ describe("<AccountTile />", () => {
           balances.push(nextTokenBalance);
         }
 
-        store.dispatch(assetsActions.updateTokenBalance(balances));
-        store.dispatch(
-          tokensActions.addTokens({ network: MAINNET, tokens: balances.map(b => b.token) })
+        setTokenBalancesData(queryClient, MAINNET, balances);
+        mergeTokensData(
+          queryClient,
+          MAINNET,
+          balances.map(b => b.token)
         );
 
-        render(<AccountTile account={account} />, { store });
+        render(<AccountTile account={account} />, { store, queryClient });
 
         expect(screen.getByTestId("nfts-list")).toBeInTheDocument();
         expect(screen.getAllByTestId("nft-link")).toHaveLength(6);
@@ -195,12 +203,14 @@ describe("<AccountTile />", () => {
           balances[i]!.token.tokenId = String(balances.length - i - 1);
         }
 
-        store.dispatch(assetsActions.updateTokenBalance(balances));
-        store.dispatch(
-          tokensActions.addTokens({ network: MAINNET, tokens: balances.map(b => b.token) })
+        setTokenBalancesData(queryClient, MAINNET, balances);
+        mergeTokensData(
+          queryClient,
+          MAINNET,
+          balances.map(b => b.token)
         );
 
-        render(<AccountTile account={account} />, { store });
+        render(<AccountTile account={account} />, { store, queryClient });
 
         expect(screen.getByTestId("nfts-list")).toBeInTheDocument();
         const urlPrefix = `/#/home/${account.address.pkh}/${balances[0]!.token.contract.address}`;

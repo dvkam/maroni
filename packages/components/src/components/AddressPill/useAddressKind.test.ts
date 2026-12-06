@@ -1,3 +1,4 @@
+import { type QueryClient } from "@tanstack/react-query";
 import {
   mockBaker,
   mockLedgerAccount,
@@ -9,12 +10,13 @@ import { multisigsFixture } from "@umami/multisig";
 import {
   type UmamiStore,
   addTestAccount,
-  assetsActions,
   contactsActions,
+  makeQueryClient,
   makeStore,
-  multisigsActions,
+  mergeTokensData,
   networksActions,
-  tokensActions,
+  setBakersData,
+  setMultisigsData,
 } from "@umami/state";
 import { hedgehoge, uUSD } from "@umami/test-utils";
 import {
@@ -30,9 +32,11 @@ import { useAddressKind } from "./useAddressKind";
 import { renderHook } from "../../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   store.dispatch(networksActions.setCurrent(MAINNET));
 });
 
@@ -44,6 +48,7 @@ describe("useAddressKind", () => {
 
     const { result: addressKindRef } = renderHook(() => useAddressKind(account.address), {
       store,
+      queryClient,
     });
 
     expect(addressKindRef.current).toEqual({
@@ -54,11 +59,11 @@ describe("useAddressKind", () => {
   });
 
   it("returns owned multisig account", () => {
-    store.dispatch(multisigsActions.setMultisigs(multisigsFixture));
+    setMultisigsData(queryClient, MAINNET, multisigsFixture);
 
     const { result: addressKindRef } = renderHook(
       () => useAddressKind(multisigsFixture[0]!.address),
-      { store }
+      { store, queryClient }
     );
 
     expect(addressKindRef.current).toEqual({
@@ -84,15 +89,11 @@ describe("useAddressKind", () => {
           metadata,
         },
       };
-      store.dispatch(
-        tokensActions.addTokens({
-          network: MAINNET,
-          tokens: [withoutName.token],
-        })
-      );
+      mergeTokensData(queryClient, MAINNET, [withoutName.token]);
 
       const { result: addressKindRef } = renderHook(() => useAddressKind(tokenContractAddress), {
         store,
+        queryClient,
       });
 
       expect(addressKindRef.current).toEqual({
@@ -103,15 +104,11 @@ describe("useAddressKind", () => {
     });
 
     it("returns label if name is present", () => {
-      store.dispatch(
-        tokensActions.addTokens({
-          network: MAINNET,
-          tokens: [tokenBalance.token],
-        })
-      );
+      mergeTokensData(queryClient, MAINNET, [tokenBalance.token]);
 
       const { result: addressKindRef } = renderHook(() => useAddressKind(tokenContractAddress), {
         store,
+        queryClient,
       });
 
       expect(addressKindRef.current).toEqual({
@@ -124,11 +121,11 @@ describe("useAddressKind", () => {
 
   test("returns baker account", () => {
     const baker = mockBaker(2);
-    store.dispatch(assetsActions.updateBakers([baker]));
+    setBakersData(queryClient, MAINNET, [baker]);
 
     const { result: addressKindRef } = renderHook(
       () => useAddressKind(parseImplicitPkh(baker.address)),
-      { store }
+      { store, queryClient }
     );
 
     expect(addressKindRef.current).toEqual({
@@ -145,6 +142,7 @@ describe("useAddressKind", () => {
 
       const { result: addressKindRef } = renderHook(() => useAddressKind(parsePkh(contact1.pkh)), {
         store,
+        queryClient,
       });
 
       expect(addressKindRef.current).toEqual({
@@ -161,6 +159,7 @@ describe("useAddressKind", () => {
 
       const { result: addressKindRef } = renderHook(() => useAddressKind(parsePkh(contact1.pkh)), {
         store,
+        queryClient,
       });
 
       expect(addressKindRef.current).toEqual({
@@ -187,14 +186,12 @@ describe("useAddressKind", () => {
       addTestAccount(store, mockSocialAccount(1));
       addTestAccount(store, mockLedgerAccount(2));
       addTestAccount(store, mockSecretKeyAccount(3));
-      store.dispatch(multisigsActions.setMultisigs(multisigsFixture));
-      store.dispatch(
-        tokensActions.addTokens({
-          network: MAINNET,
-          tokens: [hedgehoge(mockImplicitAddress(0)).token, uUSD(mockImplicitAddress(0)).token],
-        })
-      );
-      store.dispatch(assetsActions.updateBakers([mockBaker(4)]));
+      setMultisigsData(queryClient, MAINNET, multisigsFixture);
+      mergeTokensData(queryClient, MAINNET, [
+        hedgehoge(mockImplicitAddress(0)).token,
+        uUSD(mockImplicitAddress(0)).token,
+      ]);
+      setBakersData(queryClient, MAINNET, [mockBaker(4)]);
       store.dispatch(
         contactsActions.upsert({
           name: "name1",
@@ -205,6 +202,7 @@ describe("useAddressKind", () => {
 
       const { result: addressKindRef } = renderHook(() => useAddressKind(parsePkh(address)), {
         store,
+        queryClient,
       });
 
       expect(addressKindRef.current.type).toEqual(type);
@@ -214,7 +212,10 @@ describe("useAddressKind", () => {
   it("returns unknown if nothing matched", () => {
     const unknown = mockImplicitAddress(3);
 
-    const { result: addressKindRef } = renderHook(() => useAddressKind(unknown), { store });
+    const { result: addressKindRef } = renderHook(() => useAddressKind(unknown), {
+      store,
+      queryClient,
+    });
 
     expect(addressKindRef.current).toEqual({
       type: "unknown",

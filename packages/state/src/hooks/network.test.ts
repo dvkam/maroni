@@ -1,6 +1,8 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { rawAccountFixture } from "@umami/core";
 import { MAINNET, SHADOWNET, mockImplicitAddress } from "@umami/tezos";
 
+import { useGetAccountState } from "./assets";
 import {
   useAvailableNetworks,
   useBuyTezUrl,
@@ -8,13 +10,16 @@ import {
   useSelectNetwork,
   useSelectedNetwork,
 } from "./network";
-import { assetsActions, networksActions } from "../slices";
+import { makeQueryClient, setAccountStatesData } from "../queries";
+import { networksActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
-import { renderHook } from "../testUtils";
+import { act, renderHook } from "../testUtils";
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
 });
 
 describe("networkHooks", () => {
@@ -78,41 +83,39 @@ describe("networkHooks", () => {
 
   describe("useSelectNetwork", () => {
     beforeEach(() =>
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({
-            balance: 10000,
-            delegate: null,
-            stakedBalance: 1,
-            unstakedBalance: 1234,
-          }),
-        ])
-      )
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({
+          balance: 10000,
+          delegate: null,
+          stakedBalance: 1,
+          unstakedBalance: 1234,
+        }),
+      ])
     );
 
-    it("changes the current network", () => {
-      const {
-        result: { current: selectNetwork },
-      } = renderHook(() => useSelectNetwork(), { store });
-      selectNetwork("shadownet");
+    it("changes the current network and switches to the target network cache", () => {
+      const { result } = renderHook(
+        () => ({ selectNetwork: useSelectNetwork(), getAccountState: useGetAccountState() }),
+        { store, queryClient }
+      );
+      act(() => result.current.selectNetwork("shadownet"));
 
       expect(store.getState().networks.current.name).toEqual("shadownet");
-      expect(store.getState().assets.accountStates).toEqual({});
+      expect(result.current.getAccountState(mockImplicitAddress(0).pkh)).toBeUndefined();
     });
 
     it("does nothing if network is not found", () => {
-      const {
-        result: { current: selectNetwork },
-      } = renderHook(() => useSelectNetwork(), { store });
-      selectNetwork("shadownet234");
+      const { result } = renderHook(
+        () => ({ selectNetwork: useSelectNetwork(), getAccountState: useGetAccountState() }),
+        { store, queryClient }
+      );
+      act(() => result.current.selectNetwork("shadownet234"));
 
       expect(store.getState().networks.current.name).toEqual("mainnet");
-      expect(store.getState().assets.accountStates).toEqual({
-        [mockImplicitAddress(0).pkh]: {
-          balance: 8765,
-          delegate: null,
-          stakedBalance: 1,
-        },
+      expect(result.current.getAccountState(mockImplicitAddress(0).pkh)).toEqual({
+        balance: 8765,
+        delegate: null,
+        stakedBalance: 1,
       });
     });
   });

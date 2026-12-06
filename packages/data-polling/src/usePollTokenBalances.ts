@@ -1,46 +1,46 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  assetsActions,
-  tokensActions,
+  mergeTokensData,
+  queryKeys,
+  transformTokenBalances,
   useAllAccounts,
-  useAppDispatch,
   useSelectedNetwork,
 } from "@umami/state";
 import { BLOCK_TIME } from "@umami/tezos";
 import { getTokenBalances } from "@umami/tzkt";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
-import { useRefetchTrigger } from "./useRefetchTrigger";
 
 export const usePollTokenBalances = () => {
-  const dispatch = useAppDispatch();
+  const queryClient = useQueryClient();
   const handleError = useReactQueryErrorHandler();
   const network = useSelectedNetwork();
-  const refetchTrigger = useRefetchTrigger();
   const addresses = useAllAccounts().map(account => account.address.pkh);
+  const addressesKey = addresses.join(",");
+  const prevAddressesKeyRef = useRef(addressesKey);
 
   const query = useQuery({
-    queryKey: ["tokenBalances", network, addresses, refetchTrigger],
-    queryFn: () => getTokenBalances(addresses, network),
+    queryKey: queryKeys.tokenBalances(network),
+    queryFn: async () => {
+      const rawBalances = (await getTokenBalances(addresses, network)).flat();
+      const tokens = rawBalances.map(({ token, lastLevel }) => ({ ...token, lastLevel }));
+      mergeTokensData(queryClient, network, tokens);
+      return transformTokenBalances(rawBalances);
+    },
     retry: false, // retries are handled by the underlying functions
     refetchInterval: BLOCK_TIME,
-    select: tokenBalances => tokenBalances.flat(),
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
+    gcTime: Infinity,
   });
 
-  const tokenBalances = query.data;
-
   useEffect(() => {
-    if (!tokenBalances) {
-      return;
+    if (prevAddressesKeyRef.current !== addressesKey) {
+      prevAddressesKeyRef.current = addressesKey;
+      void query.refetch();
     }
-
-    const tokens = tokenBalances.map(({ token, lastLevel }) => ({ ...token, lastLevel }));
-    dispatch(tokensActions.addTokens({ network, tokens }));
-    dispatch(assetsActions.updateTokenBalance(tokenBalances));
-  }, [dispatch, tokenBalances, network]);
+  }, [addressesKey, query]);
 
   useEffect(() => {
     handleError(query.error);

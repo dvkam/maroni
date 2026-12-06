@@ -1,4 +1,5 @@
 import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
+import { type QueryClient } from "@tanstack/react-query";
 import {
   makeAccountOperations,
   mockImplicitAccount,
@@ -10,7 +11,13 @@ import { GHOSTNET, MAINNET } from "@umami/tezos";
 
 import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import { WalletClient } from "../beacon/WalletClient";
-import { assetsActions, batchesActions, beaconActions, multisigsActions } from "../slices";
+import {
+  makeQueryClient,
+  queryKeys,
+  setAccountStatesData,
+  setPendingOperationsData,
+} from "../queries";
+import { batchesActions, beaconActions, multisigsActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { act, addTestAccount, renderHook } from "../testUtils";
 
@@ -18,9 +25,11 @@ import { act, addTestAccount, renderHook } from "../testUtils";
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 let store: UmamiStore;
+let queryClient: QueryClient;
 
 beforeEach(() => {
   store = makeStore();
+  queryClient = makeQueryClient();
   vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
 });
 
@@ -123,38 +132,36 @@ describe("useRemoveDependenciesAndMultisigs", () => {
     });
 
     it("removes assets data directly related to the given accounts", () => {
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({
-            address: account0.address.pkh,
-            balance: 11,
-            stakedBalance: 1,
-            unstakedBalance: 1,
-            delegate: null,
-          }),
-          rawAccountFixture({
-            address: account1.address.pkh,
-            balance: 22,
-            stakedBalance: 1,
-            unstakedBalance: 1,
-            delegate: null,
-          }),
-          rawAccountFixture({
-            address: account2.address.pkh,
-            balance: 33,
-            stakedBalance: 1,
-            unstakedBalance: 1,
-            delegate: null,
-          }),
-        ])
-      );
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({
+          address: account0.address.pkh,
+          balance: 11,
+          stakedBalance: 1,
+          unstakedBalance: 1,
+          delegate: null,
+        }),
+        rawAccountFixture({
+          address: account1.address.pkh,
+          balance: 22,
+          stakedBalance: 1,
+          unstakedBalance: 1,
+          delegate: null,
+        }),
+        rawAccountFixture({
+          address: account2.address.pkh,
+          balance: 33,
+          stakedBalance: 1,
+          unstakedBalance: 1,
+          delegate: null,
+        }),
+      ]);
 
       const {
         result: { current: removeAccountsDependencies },
-      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store, queryClient });
       act(() => removeAccountsDependencies([account0, account2]));
 
-      expect(store.getState().assets.accountStates).toEqual({
+      expect(queryClient.getQueryData(queryKeys.accountStates(MAINNET))).toEqual({
         [account1.address.pkh]: {
           balance: 20,
           delegate: null,
@@ -182,18 +189,22 @@ describe("useRemoveDependenciesAndMultisigs", () => {
 
     beforeEach(() =>
       [account1, account2, multisig0, multisig1, multisig2].forEach(account =>
-        addTestAccount(store, account)
+        addTestAccount(store, account, queryClient)
       )
     );
 
-    it("does not removes multisigs from the storage", () => {
+    it("does not removes multisigs from the cache", () => {
       const {
         result: { current: removeMultisigs },
-      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store, queryClient });
 
       act(() => removeMultisigs([account0, account1]));
 
-      expect(store.getState().multisigs.items).toEqual([multisig0, multisig1, multisig2]);
+      expect(queryClient.getQueryData(queryKeys.multisigs(MAINNET))).toEqual([
+        multisig0,
+        multisig1,
+        multisig2,
+      ]);
     });
 
     it("removes multisig labels from the storage", () => {
@@ -209,7 +220,7 @@ describe("useRemoveDependenciesAndMultisigs", () => {
 
       const {
         result: { current: removeMultisigs },
-      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store, queryClient });
 
       act(() => removeMultisigs([account0, account1]));
 
@@ -218,7 +229,7 @@ describe("useRemoveDependenciesAndMultisigs", () => {
       });
     });
 
-    it("removes multisig pending operations from the storage", () => {
+    it("removes multisig pending operations from the cache", () => {
       const multisigOperationFixture = {
         id: "1",
         bigmapId: 0,
@@ -227,22 +238,20 @@ describe("useRemoveDependenciesAndMultisigs", () => {
         approvals: [{ type: "implicit" as const, pkh: "pkh" }],
       };
       // pendingOperationsBigmapId is the same as multisig's index
-      store.dispatch(
-        multisigsActions.setPendingOperations([
-          { ...multisigOperationFixture, id: "0", bigmapId: 0 },
-          { ...multisigOperationFixture, id: "1", bigmapId: 0 },
-          { ...multisigOperationFixture, id: "2", bigmapId: 1 },
-          { ...multisigOperationFixture, id: "3", bigmapId: 1 },
-          { ...multisigOperationFixture, id: "4", bigmapId: 2 },
-        ])
-      );
+      setPendingOperationsData(queryClient, MAINNET, [
+        { ...multisigOperationFixture, id: "0", bigmapId: 0 },
+        { ...multisigOperationFixture, id: "1", bigmapId: 0 },
+        { ...multisigOperationFixture, id: "2", bigmapId: 1 },
+        { ...multisigOperationFixture, id: "3", bigmapId: 1 },
+        { ...multisigOperationFixture, id: "4", bigmapId: 2 },
+      ]);
       const {
         result: { current: removeMultisigs },
-      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store, queryClient });
 
       act(() => removeMultisigs([account0, account1]));
 
-      expect(store.getState().multisigs.pendingOperations).toEqual({
+      expect(queryClient.getQueryData(queryKeys.pendingOperations(MAINNET))).toEqual({
         "1": [
           { ...multisigOperationFixture, id: "2", bigmapId: 1 },
           { ...multisigOperationFixture, id: "3", bigmapId: 1 },
@@ -268,7 +277,7 @@ describe("useRemoveDependenciesAndMultisigs", () => {
 
       const {
         result: { current: removeAccountsDependencies },
-      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store, queryClient });
       act(() => removeAccountsDependencies([account0, account1]));
 
       expect(store.getState().batches[MAINNET.name]).toEqual([accountOperations2]);
@@ -276,38 +285,36 @@ describe("useRemoveDependenciesAndMultisigs", () => {
     });
 
     it("removes assets data directly related to the obsolete multisig accounts", () => {
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          rawAccountFixture({
-            address: multisig0.address.pkh,
-            balance: 11,
-            stakedBalance: 1,
-            unstakedBalance: 1,
-            delegate: null,
-          }),
-          rawAccountFixture({
-            address: multisig1.address.pkh,
-            balance: 22,
-            stakedBalance: 1,
-            unstakedBalance: 1,
-            delegate: null,
-          }),
-          rawAccountFixture({
-            address: multisig2.address.pkh,
-            balance: 33,
-            stakedBalance: 1,
-            unstakedBalance: 1,
-            delegate: null,
-          }),
-        ])
-      );
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({
+          address: multisig0.address.pkh,
+          balance: 11,
+          stakedBalance: 1,
+          unstakedBalance: 1,
+          delegate: null,
+        }),
+        rawAccountFixture({
+          address: multisig1.address.pkh,
+          balance: 22,
+          stakedBalance: 1,
+          unstakedBalance: 1,
+          delegate: null,
+        }),
+        rawAccountFixture({
+          address: multisig2.address.pkh,
+          balance: 33,
+          stakedBalance: 1,
+          unstakedBalance: 1,
+          delegate: null,
+        }),
+      ]);
 
       const {
         result: { current: removeAccountsDependencies },
-      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+      } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store, queryClient });
       act(() => removeAccountsDependencies([account0, account1]));
 
-      expect(store.getState().assets.accountStates).toEqual({
+      expect(queryClient.getQueryData(queryKeys.accountStates(MAINNET))).toEqual({
         [multisig1.address.pkh]: {
           balance: 20,
           delegate: null,
