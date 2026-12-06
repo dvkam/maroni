@@ -1,6 +1,6 @@
 import { Grid, GridItem } from "@chakra-ui/react";
 import { useDynamicModalContext } from "@umami/components";
-import { useDataPolling } from "@umami/data-polling";
+import { useDataPolling, usePrefetchOperations } from "@umami/data-polling";
 import { accountsActions, useAppDispatch, useCurrentAccount, useGetUserAlerts } from "@umami/state";
 import { useEffect } from "react";
 
@@ -11,6 +11,7 @@ import { Navbar } from "./components/Navbar";
 import { SecurityWarningModal } from "./components/SecurityWarningModal";
 import { Sidebar } from "./components/Sidebar";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
+import { preloadWebRoute } from "./routePreloaders";
 
 export const Layout = () => {
   useDataPolling();
@@ -18,6 +19,28 @@ export const Layout = () => {
   const currentUser = useCurrentAccount();
   const getUserAlerts = useGetUserAlerts();
   const dispatch = useAppDispatch();
+  const prefetchOperations = usePrefetchOperations();
+
+  useEffect(() => {
+    if (!currentUser || import.meta.env.MODE === "test") {
+      return;
+    }
+
+    const warmRoutes = () => {
+      preloadWebRoute("/activity");
+      preloadWebRoute("/earn");
+      preloadWebRoute("/nfts");
+      prefetchOperations([currentUser]);
+    };
+
+    if (typeof window.requestIdleCallback === "function") {
+      const idleId = window.requestIdleCallback(warmRoutes, { timeout: 1500 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+
+    const timer = setTimeout(warmRoutes, 150);
+    return () => clearTimeout(timer);
+  }, [currentUser, prefetchOperations]);
 
   useEffect(() => {
     const CLOSING_DELAY = 300;

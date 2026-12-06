@@ -1,12 +1,14 @@
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockImplicitAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
 import {
-  type UmamiStore,
   accountsActions,
   addTestAccount,
-  assetsActions,
+  makeQueryClient,
   makeStore,
+  setAccountStatesData,
 } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 import { ToastProvider } from "@umami/utils";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -18,6 +20,8 @@ import { FormPage as SendTezFormPage } from "./components/SendFlow/Tez/FormPage"
 import { ModalProvider, useModal } from "./providers/ModalProvider";
 import { Home } from "./screens/Home/Home";
 import { Onboarding } from "./screens/Onboarding/Onboarding";
+
+type UmamiStore = ReturnType<typeof makeStore>;
 
 const mockAuthHandlers = {
   onGoogleLogin: vi.fn().mockResolvedValue(undefined),
@@ -47,11 +51,21 @@ vi.mock("./components/SendFlow/Tez/SignPage", () => ({
   SignPage: () => <Text>Sign Transaction</Text>,
 }));
 
-const MobileProviders = ({ store, children }: { store: UmamiStore; children: ReactNode }) => (
+const MobileProviders = ({
+  store,
+  queryClient,
+  children,
+}: {
+  store: UmamiStore;
+  queryClient?: QueryClient;
+  children: ReactNode;
+}) => (
   <ToastProvider toast={() => undefined}>
-    <Provider store={store}>
-      <ModalProvider>{children}</ModalProvider>
-    </Provider>
+    <QueryClientProvider client={queryClient ?? makeQueryClient()}>
+      <Provider store={store}>
+        <ModalProvider>{children}</ModalProvider>
+      </Provider>
+    </QueryClientProvider>
   </ToastProvider>
 );
 
@@ -81,27 +95,27 @@ const ModalHarness = () => {
 
 describe("Mobile React Native Testing Library UI regression baseline", () => {
   let store: UmamiStore;
+  let queryClient: QueryClient;
   const account0 = mockMnemonicAccount(0, { label: "Mobile Primary" });
   const recipientAccount = mockImplicitAccount(5);
 
   beforeEach(() => {
     vi.clearAllMocks();
     store = makeStore();
+    queryClient = makeQueryClient();
     addTestAccount(store, account0);
     store.dispatch(accountsActions.setCurrent(account0.address.pkh));
-    store.dispatch(
-      assetsActions.updateAccountStates([
-        {
-          address: account0.address.pkh,
-          balance: 15_000_000,
-          delegate: null,
-          stakedBalance: 0,
-          unstakedBalance: 0,
-          rollupBonds: 0,
-          smartRollupBonds: 0,
-        },
-      ])
-    );
+    setAccountStatesData(queryClient, MAINNET, [
+      {
+        address: account0.address.pkh,
+        balance: 15_000_000,
+        delegate: null,
+        stakedBalance: 0,
+        unstakedBalance: 0,
+        rollupBonds: 0,
+        smartRollupBonds: 0,
+      },
+    ]);
   });
 
   describe("Onboarding screen", () => {

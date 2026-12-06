@@ -7,9 +7,11 @@ import {
 } from "@tanstack/react-query";
 import { type Account } from "@umami/core";
 import {
+  isOptimisticOperation,
   mergeTokenTransfersData,
   mergeTokensData,
   queryKeys,
+  reconcileOptimisticOperations,
   useSelectedNetwork,
 } from "@umami/state";
 import { BLOCK_TIME, type Network } from "@umami/tezos";
@@ -19,10 +21,12 @@ import {
   getCombinedOperations,
   getRelatedTokenTransfers,
 } from "@umami/tzkt";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
 import { useRefetchTrigger } from "./useRefetchTrigger";
+
+const OPERATIONS_GC_TIME_MS = 30 * 60 * 1000;
 
 type QueryParams =
   | {
@@ -68,7 +72,9 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
   const handleError = useReactQueryErrorHandler();
 
   const triggerRef = useRef<HTMLDivElement>(null);
-  const addresses = accounts.map(acc => acc.address.pkh);
+  const prevRefetchTriggerRef = useRef(refetchTrigger);
+  const validAccounts = accounts.filter(acc => Object.hasOwn(acc, "address"));
+  const addresses = validAccounts.map(acc => acc.address.pkh);
 
   const {
     isFetching,
@@ -80,20 +86,22 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     error,
   } = useInfiniteQuery({
     queryFn: ({ pageParam }: { pageParam: QueryParams }) =>
-      fetchOperationsAndUpdateTokensInfo(queryClient, network, accounts, pageParam),
+      fetchOperationsAndUpdateTokensInfo(queryClient, network, validAccounts, pageParam),
     queryKey: queryKeys.operations(network, addresses),
     initialPageParam: {} as QueryParams,
-    enabled: isEnabled,
+    enabled: isEnabled && addresses.length > 0,
     retry: 3,
     retryDelay: retryCount => retryCount * 2000,
-    gcTime: 0,
+    staleTime: BLOCK_TIME,
+    gcTime: OPERATIONS_GC_TIME_MS,
     refetchOnWindowFocus: false,
     // next page here means the older operations
     // whilst previous page means the newer operations
     // that's done that way because react-query prepends
     // previous pages to the beginning of the pages list
     getNextPageParam: lastPage => {
-      const lastOperation = lastPage[lastPage.length - 1];
+      const confirmedOps = lastPage.filter(op => !isOptimisticOperation(op));
+      const lastOperation = confirmedOps[confirmedOps.length - 1];
       if (!lastOperation) {
         return null;
       }
@@ -105,7 +113,9 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
         .flat()
         .reduce<number | undefined>(
           (maxId, operation) =>
-            maxId === undefined || operation.id > maxId ? operation.id : maxId,
+            !isOptimisticOperation(operation) && (maxId === undefined || operation.id > maxId)
+              ? operation.id
+              : maxId,
           undefined
         );
 
@@ -114,9 +124,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
       return lastId ? { lastId, sort: "asc" as const } : {};
     },
     select: ({ pages }) =>
-      filterDuplicatedTokenTransfers(
-        [[...(pages[0] ?? [])].sort((a, b) => (a.id < b.id ? 1 : -1)), ...pages.slice(1)].flat()
-      ),
+      filterDuplicatedTokenTransfers(reconcileOptimisticOperations(pages.flat())),
   });
 
   useEffect(() => {
@@ -136,6 +144,11 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
   }, [fetchPreviousPage, isEnabled]);
 
   useEffect(() => {
+    if (prevRefetchTriggerRef.current === refetchTrigger) {
+      return;
+    }
+    prevRefetchTriggerRef.current = refetchTrigger;
+
     if (!isEnabled) {
       return;
     }
@@ -220,6 +233,49 @@ const fetchOperationsAndUpdateTokensInfo = async (
     allTokenTransfers.map(t => t.token)
   );
   return operations;
+};
+
+export const prefetchOperations = async (
+  queryClient: QueryClient,
+  network: Network,
+  accounts: Account[]
+): Promise<void> => {
+  const validAccounts = accounts.filter(acc => Object.hasOwn(acc, "address"));
+  if (validAccounts.length === 0) {
+    return;
+  }
+
+  const addresses = validAccounts.map(acc => acc.address.pkh);
+  await queryClient
+    .infiniteQuery({
+      queryKey: queryKeys.operations(network, addresses),
+      queryFn: ({ pageParam }: { pageParam: QueryParams }) =>
+        fetchOperationsAndUpdateTokensInfo(queryClient, network, validAccounts, pageParam),
+      initialPageParam: {} as QueryParams,
+      getNextPageParam: (lastPage: TzktCombinedOperation[]): QueryParams | null => {
+        const confirmedOps = lastPage.filter(op => !isOptimisticOperation(op));
+        const lastOp = confirmedOps[confirmedOps.length - 1];
+        if (!lastOp) {
+          return null;
+        }
+        return { lastId: lastOp.id };
+      },
+      staleTime: BLOCK_TIME,
+      gcTime: OPERATIONS_GC_TIME_MS,
+    })
+    .catch(() => undefined);
+};
+
+export const usePrefetchOperations = () => {
+  const queryClient = useQueryClient();
+  const network = useSelectedNetwork();
+
+  return useCallback(
+    (accounts: Account[]) => {
+      void prefetchOperations(queryClient, network, accounts);
+    },
+    [queryClient, network]
+  );
 };
 
 // when we fetch token transfers related to our accounts we might fetch

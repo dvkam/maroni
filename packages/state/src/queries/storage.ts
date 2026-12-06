@@ -1,0 +1,135 @@
+export type AsyncQueryStorage = {
+  getItem: (key: string) => Promise<string | null>;
+  setItem: (key: string, value: string) => Promise<void>;
+  removeItem: (key: string) => Promise<void>;
+};
+
+export type IndexedDBStorageOptions = {
+  dbName?: string;
+  storeName?: string;
+};
+
+const DEFAULT_DB_NAME = "umami-query-cache";
+const DEFAULT_STORE_NAME = "cache";
+const DB_VERSION = 1;
+
+export const createMemoryQueryStorage = (): AsyncQueryStorage => {
+  const map = new Map<string, string>();
+  return {
+    getItem: key => Promise.resolve(map.get(key) ?? null),
+    setItem: (key, value) => {
+      map.set(key, value);
+      return Promise.resolve();
+    },
+    removeItem: key => {
+      map.delete(key);
+      return Promise.resolve();
+    },
+  };
+};
+
+export const createIndexedDBStorage = (options?: IndexedDBStorageOptions): AsyncQueryStorage => {
+  const dbName = options?.dbName ?? DEFAULT_DB_NAME;
+  const storeName = options?.storeName ?? DEFAULT_STORE_NAME;
+  let dbPromise: Promise<IDBDatabase | null> | null = null;
+
+  const openDb = (): Promise<IDBDatabase | null> => {
+    if (typeof indexedDB === "undefined") {
+      return Promise.resolve(null);
+    }
+    if (dbPromise) {
+      return dbPromise;
+    }
+
+    dbPromise = new Promise<IDBDatabase | null>(resolve => {
+      try {
+        const request = indexedDB.open(dbName, DB_VERSION);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(storeName)) {
+            db.createObjectStore(storeName);
+          }
+        };
+        request.onsuccess = () => {
+          const db = request.result;
+          db.onversionchange = () => {
+            db.close();
+            dbPromise = null;
+          };
+          resolve(db);
+        };
+        request.onerror = () => {
+          dbPromise = null;
+          resolve(null);
+        };
+        request.onblocked = () => {
+          dbPromise = null;
+          resolve(null);
+        };
+      } catch {
+        dbPromise = null;
+        resolve(null);
+      }
+    });
+
+    return dbPromise;
+  };
+
+  return {
+    getItem: async key => {
+      const db = await openDb();
+      if (!db) {
+        return null;
+      }
+      return new Promise<string | null>(resolve => {
+        try {
+          const tx = db.transaction(storeName, "readonly");
+          const store = tx.objectStore(storeName);
+          const req = store.get(key);
+          req.onsuccess = () => {
+            resolve(typeof req.result === "string" ? req.result : null);
+          };
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+    },
+
+    setItem: async (key, value) => {
+      const db = await openDb();
+      if (!db) {
+        return;
+      }
+      return new Promise<void>(resolve => {
+        try {
+          const tx = db.transaction(storeName, "readwrite");
+          const store = tx.objectStore(storeName);
+          const req = store.put(value, key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    },
+
+    removeItem: async key => {
+      const db = await openDb();
+      if (!db) {
+        return;
+      }
+      return new Promise<void>(resolve => {
+        try {
+          const tx = db.transaction(storeName, "readwrite");
+          const store = tx.objectStore(storeName);
+          const req = store.delete(key);
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    },
+  };
+};

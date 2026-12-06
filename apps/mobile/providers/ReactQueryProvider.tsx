@@ -1,10 +1,30 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { type ComponentProps } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { attachQueryPersistence, makeQueryClient } from "@umami/state";
+import { type PropsWithChildren, useEffect } from "react";
+import { AppState, type AppStateStatus } from "react-native";
 
-const queryClient = new QueryClient();
+export const queryClient = makeQueryClient();
 
-export const ReactQueryProvider = ({
-  children,
-}: Pick<ComponentProps<typeof QueryClientProvider>, "children">) => (
-  <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-);
+const persistence = attachQueryPersistence(queryClient, {
+  storage: AsyncStorage,
+});
+
+// Non-blocking async hydration from AsyncStorage so cached balances paint
+// immediately without adding synchronous work on app boot.
+void persistence.hydrate();
+
+export const ReactQueryProvider = ({ children }: PropsWithChildren) => {
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      if (nextState === "background" || nextState === "inactive") {
+        void persistence.persistNow();
+      }
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+};

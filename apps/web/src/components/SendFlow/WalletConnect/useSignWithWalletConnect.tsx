@@ -1,8 +1,10 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import { executeOperations, totalFee } from "@umami/core";
 import {
   WcScenarioType,
+  applyOptimisticOperations,
   useAsyncActionHandler,
   useValidateWcRequest,
   walletKit,
@@ -21,6 +23,7 @@ export const useSignWithWalletConnect = ({
   const { isLoading: isSigning, handleAsyncAction } = useAsyncActionHandler();
   const { openWith, goBack } = useDynamicModalContext();
   const validateWcRequest = useValidateWcRequest();
+  const queryClient = useQueryClient();
 
   const form = useForm({ defaultValues: { executeParams: operation.estimates } });
   const requestId = headerProps.requestId;
@@ -39,10 +42,9 @@ export const useSignWithWalletConnect = ({
       async () => {
         validateWcRequest("request", requestId.id, WcScenarioType.APPROVE, goBack);
 
-        const { opHash } = await executeOperations(
-          { ...operation, estimates: form.watch("executeParams") },
-          tezosToolkit
-        );
+        const executedOperations = { ...operation, estimates: form.watch("executeParams") };
+        const { opHash } = await executeOperations(executedOperations, tezosToolkit);
+        applyOptimisticOperations(queryClient, headerProps.network, executedOperations, opHash);
 
         try {
           const response = formatJsonRpcResult(requestId.id, {

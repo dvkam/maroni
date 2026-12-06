@@ -238,6 +238,7 @@ export const createDesktopRouter = (history?: RouterHistory) =>
   createRouter({
     routeTree: desktopRouteTree,
     history: history ?? createHashHistory(),
+    defaultPreload: "intent",
     parseSearch: parseDesktopSearch,
     stringifySearch: stringifyDesktopSearch,
     defaultErrorComponent: RethrowRouteError,

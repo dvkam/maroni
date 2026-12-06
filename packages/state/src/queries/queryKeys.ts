@@ -14,9 +14,23 @@ export const POLLING_QUERY_KEYS = [
 
 export type PollingQueryKeyRoot = (typeof POLLING_QUERY_KEYS)[number];
 
+export const PERSISTABLE_QUERY_KEYS = [
+  ...POLLING_QUERY_KEYS,
+  "tokens",
+  "tokenTransfers",
+  "operations",
+] as const;
+
+export type PersistableQueryKeyRoot = (typeof PERSISTABLE_QUERY_KEYS)[number];
+
 export const isPollingQueryKey = (queryKey: readonly unknown[]): boolean => {
   const root = queryKey[0];
   return typeof root === "string" && (POLLING_QUERY_KEYS as readonly string[]).includes(root);
+};
+
+export const isPersistableQueryKey = (queryKey: readonly unknown[]): boolean => {
+  const root = queryKey[0];
+  return typeof root === "string" && (PERSISTABLE_QUERY_KEYS as readonly string[]).includes(root);
 };
 
 export const queryKeys = {
