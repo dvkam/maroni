@@ -1,9 +1,8 @@
-import { ArrowLeftCircle } from "@tamagui/lucide-icons";
 import { useRouter } from "expo-router";
-import { TouchableOpacity } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Text, YStack } from "tamagui";
 
+import { ArrowLeftCircle, colors, fontSizes, fontWeights, spacing } from "../../theme";
 import {
   ButtonLabel,
   PrimaryButton,
@@ -15,18 +14,16 @@ export const ImportWallet = () => {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
-      <YStack flex={1} paddingTop="$4" backgroundColor="white" paddingHorizontal="$4" gap="$4">
-        <TouchableOpacity onPress={() => router.back()}>
-          <ArrowLeftCircle size="$2" />
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
+          <ArrowLeftCircle size={28} />
         </TouchableOpacity>
 
-        <YStack flex={1}>
-          <Text fontSize="$8" fontWeight="bold">
-            How would you like to import your wallet?
-          </Text>
+        <View style={styles.content}>
+          <Text style={styles.heading}>How would you like to import your wallet?</Text>
 
-          <YStack justifyContent="flex-end" flex={1} gap="12px">
+          <View style={styles.actions}>
             <PrimaryButton onPress={() => router.push("/seed-phrase")}>
               <PrimaryButtonLabel>Seed Phrase</PrimaryButtonLabel>
             </PrimaryButton>
@@ -36,9 +33,36 @@ export const ImportWallet = () => {
             <SecondaryButton>
               <ButtonLabel>Secret Key</ButtonLabel>
             </SecondaryButton>
-          </YStack>
-        </YStack>
-      </YStack>
+          </View>
+        </View>
+      </View>
     </SafeAreaView>
   );
 };
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  container: {
+    flex: 1,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.background,
+    gap: spacing.lg,
+  },
+  content: {
+    flex: 1,
+  },
+  heading: {
+    fontSize: fontSizes.xxl,
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+  },
+  actions: {
+    flex: 1,
+    justifyContent: "flex-end",
+    gap: spacing.md,
+  },
+});

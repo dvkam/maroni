@@ -1,7 +1,7 @@
-import { ArrowLeft } from "@tamagui/lucide-icons";
-import { Button, styled } from "tamagui";
+import { StyleSheet, TouchableOpacity } from "react-native";
 
 import { useModal } from "../../providers/ModalProvider";
+import { ArrowLeft, colors, radii, spacing } from "../../theme";
 
 type ModalBackButtonProps = {
   goBack?: () => void;
@@ -10,16 +10,25 @@ type ModalBackButtonProps = {
 export const ModalBackButton = ({ goBack }: ModalBackButtonProps) => {
   const { hideModal } = useModal();
 
-  return <BackButton icon=<ArrowLeft /> onPress={goBack ?? hideModal} />;
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      onPress={goBack ?? hideModal}
+      style={styles.button}
+    >
+      <ArrowLeft />
+    </TouchableOpacity>
+  );
 };
 
-const BackButton = styled(Button, {
-  position: "absolute",
-  top: 12,
-  left: 12,
-  zIndex: 1000,
-  borderRadius: 100,
-  width: "auto",
-  height: "auto",
-  padding: 10,
+const styles = StyleSheet.create({
+  button: {
+    position: "absolute",
+    top: spacing.md,
+    left: spacing.md,
+    zIndex: 1000,
+    borderRadius: radii.pill,
+    padding: 10,
+    backgroundColor: colors.surfaceSubtle,
+  },
 });

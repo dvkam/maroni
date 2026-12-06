@@ -1,9 +1,20 @@
-import { Text, YStack } from "tamagui";
+import { StyleSheet, Text, View } from "react-native";
+
+import { colors, spacing } from "../../../theme";
 
 export default function Explore() {
   return (
-    <YStack alignItems="center" flex={1} paddingTop={20} backgroundColor="white">
+    <View style={styles.container}>
       <Text>Explore screen</Text>
-    </YStack>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: "center",
+    paddingTop: spacing.xl,
+    backgroundColor: colors.background,
+  },
+});

@@ -1,5 +1,7 @@
 import type React from "react";
-import { Label, Switch, XStack } from "tamagui";
+import { StyleSheet, Switch, Text, View } from "react-native";
+
+import { spacing } from "../../../../theme";
 
 interface NetworkSwitchProps {
   network: { name: string };
@@ -7,15 +9,20 @@ interface NetworkSwitchProps {
 }
 
 export const NetworkSwitch: React.FC<NetworkSwitchProps> = ({ network, selectNetwork }) => (
-  <XStack alignItems="center" gap={8}>
-    <Label htmlFor="network-switch">Current network</Label>
+  <View style={styles.container}>
+    <Text>Current network</Text>
     <Switch
-      checked={network.name === "mainnet"}
-      id="network-switch"
-      onCheckedChange={checked => selectNetwork(checked ? "mainnet" : "shadownet")}
-      size="$4"
-    >
-      <Switch.Thumb animation="quick" />
-    </Switch>
-  </XStack>
+      onValueChange={checked => selectNetwork(checked ? "mainnet" : "shadownet")}
+      testID="network-switch"
+      value={network.name === "mainnet"}
+    />
+  </View>
 );
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+});

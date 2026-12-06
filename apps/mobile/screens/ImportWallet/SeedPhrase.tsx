@@ -1,17 +1,25 @@
-import { ArrowLeftCircle, ClipboardPaste, Trash2 } from "@tamagui/lucide-icons";
 import { CustomError } from "@umami/utils";
 import { validateMnemonic } from "bip39";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
-import { TouchableOpacity } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, Text, XStack, YStack } from "tamagui";
 
-import { ButtonLabel, PrimaryButton, PrimaryButtonLabel } from "../Onboarding/onboardingStyles";
 import { MnemonicGrid } from "./components/MnemonicGrid";
 import { MnemonicPasswordModal } from "./components/MnemonicPasswordModal";
 import { useModal } from "../../providers/ModalProvider";
+import {
+  ArrowLeftCircle,
+  ClipboardPaste,
+  Trash2,
+  colors,
+  fontSizes,
+  fontWeights,
+  radii,
+  spacing,
+} from "../../theme";
+import { ButtonLabel, PrimaryButton, PrimaryButtonLabel } from "../Onboarding/onboardingStyles";
 
 type FormValues = {
   mnemonic: { val: string }[];
@@ -61,55 +69,100 @@ export const SeedPhrase = () => {
 
   return (
     <FormProvider {...form}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
-        <YStack flex={1} paddingTop="$4" backgroundColor="white" paddingHorizontal="$4" gap="$4">
-          <TouchableOpacity onPress={() => router.back()}>
-            <ArrowLeftCircle size="$2" />
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
+            <ArrowLeftCircle size={28} />
           </TouchableOpacity>
 
-          <YStack>
-            <Text paddingBottom="$4" fontSize="$8" fontWeight="bold">
-              Seed Phrase
-            </Text>
-            <Text paddingBottom="$2" color="$gray11">
-              Enter your seed phrase to import wallet.
-            </Text>
-            <Text color="$blue10" fontSize="$3" onPress={() => {}}>
+          <View>
+            <Text style={styles.heading}>Seed Phrase</Text>
+            <Text style={styles.subtitle}>Enter your seed phrase to import wallet.</Text>
+            <Text onPress={() => undefined} style={styles.helpLink}>
               Where can I find this?
             </Text>
-          </YStack>
-          <YStack justifyContent="center" flex={1}>
+          </View>
+          <View style={styles.gridWrapper}>
             <MnemonicGrid fields={fields} />
-          </YStack>
-          <YStack justifyContent="flex-end" flex={1} paddingBottom="$5">
-            <XStack justifyContent="space-between" gap="$2">
-              <Button
-                flex={1}
-                height={48}
-                borderRadius="$10"
-                icon=<ClipboardPaste size={24} />
-                onPress={pasteMnemonic}
-                variant="outlined"
+          </View>
+          <View style={styles.footer}>
+            <View style={styles.secondaryActions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => void pasteMnemonic()}
+                style={styles.outlinedButton}
               >
+                <ClipboardPaste size={24} />
                 <ButtonLabel>Paste</ButtonLabel>
-              </Button>
-              <Button
-                flex={1}
-                height={48}
-                borderRadius="$10"
-                icon=<Trash2 size={24} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
                 onPress={clearAll}
-                variant="outlined"
+                style={styles.outlinedButton}
               >
+                <Trash2 size={24} />
                 <ButtonLabel>Clear</ButtonLabel>
-              </Button>
-            </XStack>
+              </TouchableOpacity>
+            </View>
             <PrimaryButton onPress={() => void handleSubmit(onSubmit)()}>
               <PrimaryButtonLabel>Import</PrimaryButtonLabel>
             </PrimaryButton>
-          </YStack>
-        </YStack>
+          </View>
+        </View>
       </SafeAreaView>
     </FormProvider>
   );
 };
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  container: {
+    flex: 1,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.background,
+    gap: spacing.lg,
+  },
+  heading: {
+    paddingBottom: spacing.lg,
+    fontSize: fontSizes.xxl,
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+  },
+  subtitle: {
+    paddingBottom: spacing.sm,
+    color: colors.textMuted,
+  },
+  helpLink: {
+    color: colors.link,
+    fontSize: fontSizes.sm,
+  },
+  gridWrapper: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  footer: {
+    flex: 1,
+    justifyContent: "flex-end",
+    paddingBottom: spacing.xl,
+  },
+  secondaryActions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  outlinedButton: {
+    flex: 1,
+    height: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.sm,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+});
