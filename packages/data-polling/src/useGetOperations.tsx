@@ -101,14 +101,26 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     // whilst previous page means the newer operations
     // that's done that way because react-query prepends
     // previous pages to the beginning of the pages list
-    getNextPageParam: lastPage => {
+    getNextPageParam: (lastPage, allPages) => {
       const confirmedOps = lastPage.filter(op => !isOptimisticOperation(op));
-      const lastOperation = confirmedOps[confirmedOps.length - 1];
-      if (!lastOperation) {
+      if (confirmedOps.length === 0) {
         return null;
       }
 
-      return { lastId: lastOperation.id };
+      const minId = allPages
+        .flat()
+        .reduce<number | undefined>(
+          (min, operation) =>
+            !isOptimisticOperation(operation) && (min === undefined || operation.id < min)
+              ? operation.id
+              : min,
+          undefined
+        );
+      if (minId === undefined) {
+        return null;
+      }
+
+      return { lastId: minId };
     },
     getPreviousPageParam: (_, pages) => {
       const lastId = pages

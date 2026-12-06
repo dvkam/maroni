@@ -146,6 +146,45 @@ describe("query persistence", () => {
       expect(restored?.pages[1]?.map(op => op.hash)).toEqual(["opConfirmed2"]);
     });
 
+    it("normalizes ascending polling pages to descending order and drops empty polling pages", async () => {
+      const storage = createMemoryQueryStorage();
+      const pkh = mockImplicitAccount(0).address.pkh;
+      const makeTx = (id: number, hash: string): TransactionOperation =>
+        transactionFixture({
+          id,
+          level: 100 + id,
+          hash,
+          sender: { address: pkh },
+          target: { address: mockImplicitAccount(1).address.pkh },
+          amount: 1_000_000,
+        });
+
+      const client1 = makeQueryClient();
+      const persistence1 = attachQueryPersistence(client1, { storage });
+
+      client1.setQueryData(queryKeys.operations(MAINNET, [pkh]), {
+        pages: [[], [makeTx(11, "op11"), makeTx(12, "op12")], [makeTx(10, "op10")]],
+        pageParams: [{ lastId: 12, sort: "asc" }, { lastId: 10, sort: "asc" }, {}],
+      });
+
+      await persistence1.persistNow();
+      persistence1.unsubscribe();
+
+      const client2 = makeQueryClient();
+      const persistence2 = attachQueryPersistence(client2, { storage });
+      await persistence2.hydrate();
+      persistence2.unsubscribe();
+
+      const restored = client2.getQueryData<{
+        pages: TransactionOperation[][];
+        pageParams: unknown[];
+      }>(queryKeys.operations(MAINNET, [pkh]));
+
+      expect(restored?.pages).toHaveLength(2);
+      expect(restored?.pages[0]?.map(op => op.id)).toEqual([12, 11]);
+      expect(restored?.pages[1]?.map(op => op.id)).toEqual([10]);
+    });
+
     it("rejects expired or mismatched-version caches and removes them", async () => {
       const storage = createMemoryQueryStorage();
       await storage.setItem(

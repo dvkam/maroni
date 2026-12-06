@@ -75,10 +75,30 @@ const isConfirmedOperation = (entry: unknown): boolean => {
   return true;
 };
 
+const getNumericId = (entry: unknown): number | undefined => {
+  if (typeof entry !== "object" || entry === null) {
+    return undefined;
+  }
+  const id = (entry as Record<string, unknown>)["id"];
+  return typeof id === "number" ? id : undefined;
+};
+
+const sortPageDescending = (page: unknown[]): unknown[] =>
+  [...page].sort((a, b) => {
+    const idA = getNumericId(a);
+    const idB = getNumericId(b);
+    if (idA === undefined || idB === undefined) {
+      return 0;
+    }
+    return idB - idA;
+  });
+
 const sanitizeQueryData = (queryKey: readonly unknown[], data: unknown): unknown => {
   if (queryKey[0] === "operations" && isInfiniteOperationsData(data)) {
     const cleanedEntries = data.pages.map((page, index) => ({
-      page: Array.isArray(page) ? page.filter(isConfirmedOperation).map(stripSensitiveData) : page,
+      page: Array.isArray(page)
+        ? sortPageDescending(page.filter(isConfirmedOperation).map(stripSensitiveData))
+        : page,
       pageParam: data.pageParams[index],
     }));
     const nonEmptyEntries = cleanedEntries.filter(
