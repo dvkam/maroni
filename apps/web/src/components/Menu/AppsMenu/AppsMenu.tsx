@@ -1,15 +1,17 @@
 import { Box, Button, Flex } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useAddPeer } from "@umami/state";
 
-import { useOnWalletConnect } from "../../WalletConnect";
+import hj from "../../../utils/hotjar";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 import { GenericConnections } from "./GenericConnections";
 import { InfoMark } from "../../InfoMark";
 
-export const AppsMenu = () => {
+export const AppsMenu = ({
+  onWalletConnect,
+}: {
+  onWalletConnect: (uri: string) => Promise<void>;
+}) => {
   const onBeaconConnect = useAddPeer();
-  const onWalletConnect = useOnWalletConnect();
 
   hj.stateChange("menu/apps");
 

@@ -1,16 +1,23 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { DefaultNetworks, type Network, type NetworkName } from "@umami/tezos";
-import { fromPairs } from "lodash";
+import fromPairs from "lodash/fromPairs";
 
 type ProtocolSettings = {
-  maxSlashingPeriod: number;
+  // cycles until an unstake request becomes finalizable; exposed directly by the RPC
+  // since Rio (022), previously max_slashing_period + consensus_rights_delay
+  unstakeFinalizationDelay: number;
   consensusRightsDelay: number;
 };
 
 type State = Record<NetworkName, ProtocolSettings>;
 
+export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
+  unstakeFinalizationDelay: 4,
+  consensusRightsDelay: 2,
+};
+
 export const protocolSettingsInitialState: State = fromPairs(
-  DefaultNetworks.map(network => [network.name, { maxSlashingPeriod: 2, consensusRightsDelay: 2 }])
+  DefaultNetworks.map(network => [network.name, DEFAULT_PROTOCOL_SETTINGS])
 );
 
 export const protocolSettingsSlice = createSlice({

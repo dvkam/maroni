@@ -1,5 +1,4 @@
 import { Button, Center, Divider, Flex, Heading, Text } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useDynamicModalContext } from "@umami/components";
 import { type PropsWithChildren } from "react";
 
@@ -9,6 +8,7 @@ import { OnboardWithRedditButton } from "./OnboardWithRedditButton";
 import { OnboardWithTwitterButton } from "./OnboardWithTwitterButton";
 import { useColor } from "../../../styles/useColor";
 import { trackAccountEvent, trackOnboardingEvent } from "../../../utils/analytics";
+import hj from "../../../utils/hotjar";
 import { AccountTileWrapper } from "../../AccountTile";
 import { NameAccountModal } from "../../NameAccountModal";
 import { ImportWallet } from "../ImportWallet";

@@ -7,20 +7,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: jwalton/gh-find-current-pr@v1
         id: findPr
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9.9.0
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.x
+          node-version-file: package.json
           cache: "pnpm"
 
-      - run: pnpm install
+      - run: pnpm ci
 
       - run: pnpm run ci
+        env:
+          TODO_BASE: ${{ github.ref_name == 'main' && github.event.before || 'origin/main' }}

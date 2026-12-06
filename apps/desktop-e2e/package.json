@@ -1,6 +1,5 @@
 {
   "name": "@umami/desktop-e2e",
-  "packageManager": "pnpm@9.9.0",
   "scripts": {
     "clean": "rimraf dist .turbo",
     "check-circular-deps": "madge --extensions ts --circular src/*",

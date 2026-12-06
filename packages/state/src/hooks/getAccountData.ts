@@ -8,7 +8,7 @@ import {
 import { decrypt } from "@umami/crypto";
 import { type RawPkh, deriveSecretKey } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { maxBy } from "lodash";
+import maxBy from "lodash/maxBy";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 

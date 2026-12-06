@@ -8,12 +8,12 @@ import {
   ModalHeader,
   Text,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { type Delegation } from "@umami/core";
 import { type RawPkh, parseImplicitPkh, parsePkh } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
+import hj from "../../../utils/hotjar";
 import { BakersAutocomplete, OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
 import {
   useAddToBatchFormAction,

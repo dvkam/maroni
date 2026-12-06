@@ -1,6 +1,5 @@
 {
   "name": "@umami/chains",
-  "packageManager": "pnpm@9.9.0",
   "type": "module",
   "module": "./dist/index.js",
   "main": "./dist/index.cjs",

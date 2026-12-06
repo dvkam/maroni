@@ -12,7 +12,7 @@ export const NetworkSwitch: React.FC<NetworkSwitchProps> = ({ network, selectNet
     <Switch
       checked={network.name === "mainnet"}
       id="network-switch"
-      onCheckedChange={checked => selectNetwork(checked ? "mainnet" : "ghostnet")}
+      onCheckedChange={checked => selectNetwork(checked ? "mainnet" : "shadownet")}
       size="$4"
     >
       <Switch.Thumb animation="quick" />

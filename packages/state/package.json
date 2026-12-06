@@ -1,6 +1,5 @@
 {
   "name": "@umami/state",
-  "packageManager": "pnpm@9.9.0",
   "type": "module",
   "module": "./dist/index.js",
   "main": "./dist/index.cjs",
@@ -55,16 +54,6 @@
     "lint": "eslint src --ext .ts --fix",
     "test:watch": "jest --watch",
     "test": "jest"
-  },
-  "tsup": {
-    "entry": [
-      "src/index.ts"
-    ],
-    "clean": true,
-    "format": [
-      "cjs",
-      "esm"
-    ]
   },
   "dependencies": {
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",

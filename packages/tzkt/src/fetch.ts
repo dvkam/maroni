@@ -13,7 +13,9 @@ import {
 } from "@tzkt/sdk-api";
 import * as tzktApi from "@tzkt/sdk-api";
 import { type Network, type RawPkh } from "@umami/tezos";
-import { identity, pickBy, sortBy } from "lodash";
+import identity from "lodash/identity";
+import pickBy from "lodash/pickBy";
+import sortBy from "lodash/sortBy";
 
 import {
   type DelegationOperation,

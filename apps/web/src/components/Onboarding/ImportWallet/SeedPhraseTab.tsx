@@ -18,7 +18,7 @@ import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@umami/
 import { useAsyncActionHandler } from "@umami/state";
 import { CustomError } from "@umami/utils";
 import { validateMnemonic } from "bip39";
-import { range } from "lodash";
+import range from "lodash/range";
 import { useState } from "react";
 import { FormProvider, useFieldArray } from "react-hook-form";
 
