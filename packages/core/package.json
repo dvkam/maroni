@@ -14,7 +14,7 @@
     }
   },
   "devDependencies": {
-    "@airgap/beacon-wallet": "^4.4.0",
+    "@ecadlabs/beacon-wallet": "4.9.0-ecad",
     "@types/eslint": "^8",
     "@types/lodash": "^4",
     "@umami/eslint-config": "workspace:^",
@@ -54,13 +54,13 @@
     ]
   },
   "dependencies": {
-    "@airgap/beacon-wallet": "^4.4.0",
-    "@taquito/local-forging": "^23.0.0-beta.0",
-    "@taquito/michel-codec": "^23.0.0-beta.0",
-    "@taquito/rpc": "^23.0.0-beta.0",
-    "@taquito/signer": "^23.0.0-beta.0",
-    "@taquito/taquito": "^23.0.0-beta.0",
-    "@taquito/utils": "^23.0.0-beta.0",
+    "@ecadlabs/beacon-wallet": "4.9.0-ecad",
+    "@taquito/local-forging": "25.2.0",
+    "@taquito/michel-codec": "25.2.0",
+    "@taquito/rpc": "25.2.0",
+    "@taquito/signer": "25.2.0",
+    "@taquito/taquito": "25.2.0",
+    "@taquito/utils": "25.2.0",
     "@tzkt/sdk-api": "^2.2.1",
     "@umami/social-auth": "workspace:^",
     "@umami/tezos": "workspace:^",

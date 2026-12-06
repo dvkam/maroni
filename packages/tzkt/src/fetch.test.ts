@@ -88,6 +88,10 @@ describe("tezos utils fetch", () => {
 
       const res = await getLatestBlock(network);
 
+      expect(blocksGet).toHaveBeenCalledWith(
+        { limit: 1, select: { fields: ["level,cycle"] }, sort: { desc: "id" } },
+        { baseUrl: network.tzktApiUrl }
+      );
       expect(res).toEqual({ level: 123, cycle: 5 });
     });
 

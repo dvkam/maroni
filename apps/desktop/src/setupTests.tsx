@@ -38,7 +38,6 @@ vi.mock("./env", () => ({ IS_DEV: false }));
 
 Object.defineProperties(global, {
   scrollTo: { value: vi.fn(), writable: true },
-  fetch: { value: vi.fn(), writable: true },
 });
 
 beforeEach(() => {

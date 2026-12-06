@@ -1,6 +1,5 @@
 import * as api from "@tzkt/sdk-api";
 import { DefaultNetworks, GHOSTNET, mockImplicitAddress } from "@umami/tezos";
-import range from "lodash/range";
 
 import {
   CODE_HASH,
@@ -162,19 +161,10 @@ describe("multisig fetch", () => {
 
   describe("getAllMultiSigContracts", () => {
     it("fetches all multisig contracts", async () => {
-      mockedContractsGetCount.mockResolvedValue(multisigContracts.length);
       mockedContractsGet.mockResolvedValue(multisigContracts);
       const result = await getAllMultisigContracts(GHOSTNET);
 
-      expect(mockedContractsGetCount).toHaveBeenCalledTimes(1);
-      expect(mockedContractsGetCount).toHaveBeenCalledWith(
-        {
-          kind: { eq: "smart_contract" },
-          typeHash: { eq: TYPE_HASH },
-          codeHash: { eq: CODE_HASH },
-        },
-        { baseUrl: GHOSTNET.tzktApiUrl }
-      );
+      expect(mockedContractsGetCount).not.toHaveBeenCalled();
       expect(mockedContractsGet).toHaveBeenCalledTimes(1);
       expect(mockedContractsGet).toHaveBeenCalledWith(
         {
@@ -185,6 +175,7 @@ describe("multisig fetch", () => {
           includeStorage: true,
           limit: 10000,
           offset: { pg: 0 },
+          sort: { asc: "id" },
         },
         { baseUrl: GHOSTNET.tzktApiUrl }
       );
@@ -197,25 +188,20 @@ describe("multisig fetch", () => {
       ).toEqual(expectedMockedMultisigContracts);
     });
 
-    it("handles pagination", async () => {
-      mockedContractsGetCount.mockResolvedValue(79123);
-      mockedContractsGet.mockResolvedValue([]);
+    it("continues after a full page and stops at the first short page", async () => {
+      const fullPage = Array.from({ length: 10000 }, (_, i) => ({
+        ...multisigContracts[0],
+        id: i,
+      }));
+      const lastPage = [{ ...multisigContracts[1], id: fullPage.length }];
+      mockedContractsGet.mockResolvedValueOnce(fullPage).mockResolvedValueOnce(lastPage);
 
-      await getAllMultisigContracts(GHOSTNET);
-
-      expect(mockedContractsGetCount).toHaveBeenCalledTimes(1);
-      expect(mockedContractsGetCount).toHaveBeenCalledWith(
-        {
-          kind: { eq: "smart_contract" },
-          typeHash: { eq: TYPE_HASH },
-          codeHash: { eq: CODE_HASH },
-        },
-        { baseUrl: GHOSTNET.tzktApiUrl }
-      );
-
-      expect(mockedContractsGet).toHaveBeenCalledTimes(8);
-      range(8).forEach(index => {
-        expect(mockedContractsGet).toHaveBeenCalledWith(
+      expect(await getAllMultisigContracts(GHOSTNET)).toEqual([...fullPage, ...lastPage]);
+      expect(mockedContractsGetCount).not.toHaveBeenCalled();
+      expect(mockedContractsGet).toHaveBeenCalledTimes(2);
+      [0, 1].forEach(index => {
+        expect(mockedContractsGet).toHaveBeenNthCalledWith(
+          index + 1,
           {
             kind: { eq: "smart_contract" },
             typeHash: { eq: TYPE_HASH },
@@ -224,6 +210,7 @@ describe("multisig fetch", () => {
             includeStorage: true,
             limit: 10000,
             offset: { pg: index },
+            sort: { asc: "id" },
           },
           { baseUrl: GHOSTNET.tzktApiUrl }
         );

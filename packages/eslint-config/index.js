@@ -134,7 +134,7 @@ module.exports = {
   },
   overrides: [
     {
-      files: ["vite.config.ts", "*.ts", "*.tsx"],
+      files: ["vite.config.ts", "vite.config.mts", "*.ts", "*.tsx"],
       rules: {
         "import/no-unused-modules": "off",
       },

@@ -1,4 +1,4 @@
-import { SigningType } from "@airgap/beacon-wallet";
+import { SigningType } from "@ecadlabs/beacon-wallet";
 import { CODEC, type ProtocolsHash, Uint8ArrayConsumer, getCodec } from "@taquito/local-forging";
 import { DefaultProtocol, type MichelsonData, unpackData } from "@taquito/michel-codec";
 import { bytesToString, hex2buf } from "@taquito/utils";

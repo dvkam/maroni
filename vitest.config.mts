@@ -30,8 +30,8 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@airgap\/beacon-wallet$/,
-        replacement: require.resolve("@airgap/beacon-wallet"),
+        find: /^@ecadlabs\/beacon-wallet$/,
+        replacement: require.resolve("@ecadlabs/beacon-wallet"),
       },
     ],
   },

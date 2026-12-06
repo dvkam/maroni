@@ -5,7 +5,7 @@
     "src",
     "scripts",
     "public",
-    "vite.config.ts",
+    "vite.config.mts",
     ".eslintrc.js"
   ],
   "typedocOptions": {

@@ -6,10 +6,15 @@
   "repository": "https://github.com/trilitech/umami-v2",
   "license": "MIT",
   "engines": {
-    "node": ">=20 <21.0.0",
+    "node": ">=22.12.0 <23",
     "pnpm": ">=9.7.0"
   },
   "packageManager": "pnpm@9.9.0",
+  "pnpm": {
+    "overrides": {
+      "@trilitech-umami/umami-embed>@airgap/beacon-types": "npm:@ecadlabs/beacon-types@4.9.0-ecad"
+    }
+  },
   "scripts": {
     "build": "turbo build",
     "build:watch": "turbo watch build:quick --filter=./packages/\\*",
