@@ -622,6 +622,9 @@
   margin-bottom: 12px;
   font-size: 16px;
 }
+:global(:root[data-app-theme="desktop"]) .formLabel {
+  color: #ffffff;
+}
 
 .formErrorMessage {
   display: flex;
@@ -979,6 +982,7 @@
 }
 :global(:root[data-app-theme="desktop"]) .modalPopup {
   background: var(--umami-color-gray-900);
+  color: #ffffff;
   border: 1px solid var(--umami-color-gray-700);
   border-radius: 8px;
   padding: 40px;
@@ -1056,6 +1060,7 @@
 }
 :global(:root[data-app-theme="desktop"]) .drawerPopup {
   background: var(--umami-color-gray-900);
+  color: #ffffff;
   max-width: 594px;
 }
 
