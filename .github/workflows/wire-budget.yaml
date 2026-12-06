@@ -43,9 +43,15 @@ jobs:
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
-      - name: Install Playwright Chromium
+      - name: Resolve Chromium binary
         if: steps.affected.outputs.run == 'true'
-        run: pnpm --filter=./apps/desktop-e2e exec playwright install chromium --with-deps
+        id: browser
+        run: |
+          chrome_bin="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser || true)"
+          if [ -z "$chrome_bin" ]; then
+            pnpm --filter=./apps/desktop-e2e exec playwright install chromium --only-shell --with-deps
+          fi
+          echo "chrome=$chrome_bin" >> "$GITHUB_OUTPUT"
 
       - name: Build @umami/web
         if: steps.affected.outputs.run == 'true'
@@ -53,7 +59,12 @@ jobs:
 
       - name: Run wire-byte budget check
         if: steps.affected.outputs.run == 'true'
-        run: pnpm --filter @umami/web run check:wire-budget --report wire-budget-report.json
+        run: |
+          if [ -n "${{ steps.browser.outputs.chrome }}" ]; then
+            pnpm --filter @umami/web run check:wire-budget -- --chrome "${{ steps.browser.outputs.chrome }}" --report wire-budget-report.json
+          else
+            pnpm --filter @umami/web run check:wire-budget -- --report wire-budget-report.json
+          fi
 
       - name: Upload wire-byte report
         if: always() && steps.affected.outputs.run == 'true'
