@@ -210,8 +210,8 @@ const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.c
 const quoted = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/;
 const markupComment = /<!--(?<markup>[\s\S]*?)-->/g;
 const blockComment = /\/\*(?<block>[\s\S]*?)\*\//;
-const hashComments = /(?<lineRun>^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
-const slashLineComments = /(?<lineRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*)/;
+const hashComments = /(?<hashRun>^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
+const slashLineComments = /(?<slashRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*)/;
 const otherComments = new RegExp(
   [quoted, markupComment, blockComment, slashLineComments, hashComments]
     .map(pattern => pattern.source)
@@ -225,7 +225,7 @@ const regexPrevKeywords = new Set([
   "return", "case", "throw", "in", "instanceof", "typeof", "void", "delete", "new", "yield", "await", "of",
 ]);
 
-function* scanJsComments(text) {
+function* scanJsComments(text, jsx) {
   let i = 0;
   let line = 1;
   let canStartRegex = true;
@@ -328,6 +328,19 @@ function* scanJsComments(text) {
       continue;
     }
 
+    if (jsx && ch === "<" && next === "/") {
+      const closingTag = /^<\/(?:[A-Za-z_$][\w$.:\-]*[ \t]*)?>/.exec(text.slice(i));
+      if (closingTag) {
+        i += closingTag[0].length;
+        canStartRegex = false;
+        continue;
+      }
+    }
+    if (jsx && ch === "/" && next === ">" && !canStartRegex) {
+      i += 2;
+      continue;
+    }
+
     if (ch === "/" && canStartRegex) {
       i++;
       let inClass = false;
@@ -375,6 +388,11 @@ function* scanJsComments(text) {
       continue;
     }
 
+    if ((ch === "+" || ch === "-") && next === ch) {
+      i += 2;
+      continue;
+    }
+
     canStartRegex = !/[)\]]/.test(ch);
     i++;
   }
@@ -405,16 +423,17 @@ function* unlinkedFromBlock(startLine, lines) {
 function* unlinkedTodoLines(file) {
   const text = read(file);
   if (jsLikeSource.test(file)) {
-    for (const block of scanJsComments(text)) {
+    for (const block of scanJsComments(text, /\.[jt]sx$/.test(file))) {
       yield* unlinkedFromBlock(block.line, block.lines);
     }
     return;
   }
-  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : otherComments;
+  const pattern = /\.(?:html|xml|mdx?)$/.test(file) ? markupComment : otherComments;
   let offset = 0;
   let line = 1;
   for (const match of text.matchAll(pattern)) {
-    const { markup, block, lineRun } = match.groups;
+    const { markup, block, hashRun, slashRun } = match.groups;
+    const lineRun = hashRun ?? slashRun;
     const body = markup ?? block ?? lineRun;
     if (body === undefined) continue;
     const prefix = lineRun !== undefined ? /^[ \t]*(?:\/\/|#)/ : /^[ \t]*\*+/;
