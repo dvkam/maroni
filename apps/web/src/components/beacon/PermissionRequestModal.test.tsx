@@ -3,7 +3,7 @@ import {
   NetworkType,
   type PermissionRequestOutput,
   PermissionScope,
-} from "@airgap/beacon-wallet";
+} from "@ecadlabs/beacon-wallet";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { mockMnemonicAccount } from "@umami/core";
 import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@umami/state";

@@ -1,6 +1,6 @@
 import type EventEmitter from "events";
 
-import { type NetworkType } from "@airgap/beacon-wallet";
+import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
 import { useDynamicModalContext } from "@umami/components";
 import {
