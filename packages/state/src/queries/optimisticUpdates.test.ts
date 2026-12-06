@@ -1,6 +1,7 @@
 import {
   type EstimatedAccountOperations,
   mockImplicitAccount,
+  mockMultisigAccount,
   transactionFixture,
 } from "@umami/core";
 import { MAINNET, mockImplicitAddress } from "@umami/tezos";
@@ -197,5 +198,62 @@ describe("optimisticUpdates", () => {
       [20, "opConfirmed"],
       [19, "opOlder"],
     ]);
+  });
+
+  it("skips optimistic balance and operation updates for multisig proposals", () => {
+    const queryClient = makeQueryClient();
+    const multisig = mockMultisigAccount(0);
+
+    setAccountStatesData(queryClient, MAINNET, [
+      {
+        address: multisig.address.pkh,
+        balance: 50_000_000,
+        delegate: null,
+        stakedBalance: 0,
+        unstakedBalance: 0,
+        rollupBonds: 0,
+        smartRollupBonds: 0,
+      },
+      {
+        address: recipient.address.pkh,
+        balance: 5_000_000,
+        delegate: null,
+        stakedBalance: 0,
+        unstakedBalance: 0,
+        rollupBonds: 0,
+        smartRollupBonds: 0,
+      },
+    ]);
+    queryClient.setQueryData(queryKeys.operations(MAINNET, [recipient.address.pkh]), {
+      pages: [[]],
+      pageParams: [{}],
+    });
+
+    const proposalOps: EstimatedAccountOperations = {
+      type: "proposal",
+      sender: multisig,
+      signer: sender,
+      operations: [
+        {
+          type: "tez",
+          amount: "10000000",
+          recipient: recipient.address,
+        },
+      ],
+      estimates: [{ fee: 1000, gasLimit: 1000, storageLimit: 0, execute: () => Promise.resolve() }],
+    };
+
+    applyOptimisticOperations(queryClient, MAINNET, proposalOps, "opProposalHash", {
+      triggerRefetch: false,
+    });
+
+    const states = queryClient.getQueryData<AccountStatesMap>(queryKeys.accountStates(MAINNET));
+    expect(states?.[multisig.address.pkh]?.balance).toBe(50_000_000);
+    expect(states?.[recipient.address.pkh]?.balance).toBe(5_000_000);
+
+    const recipientOps = queryClient.getQueryData<{ pages: TzktCombinedOperation[][] }>(
+      queryKeys.operations(MAINNET, [recipient.address.pkh])
+    );
+    expect(recipientOps?.pages[0]).toHaveLength(0);
   });
 });

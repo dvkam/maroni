@@ -170,6 +170,14 @@ export const applyOptimisticOperations = (
   opHash: string,
   options?: { triggerRefetch?: boolean }
 ): (() => void) => {
+  // Multisig proposals only register a proposal on-chain rather than executing the underlying transfer
+  if (estimatedOperations.type === "proposal") {
+    if (options?.triggerRefetch !== false) {
+      refetchAllPolling(queryClient);
+    }
+    return () => {};
+  }
+
   const senderPkh = estimatedOperations.sender.address.pkh;
   const signerPkh = estimatedOperations.signer.address.pkh;
   const fee = totalFee(estimatedOperations.estimates);
