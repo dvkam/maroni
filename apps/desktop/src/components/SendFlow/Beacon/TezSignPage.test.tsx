@@ -20,20 +20,20 @@ import {
 } from "../../../mocks/testUtils";
 import { SuccessStep } from "../SuccessStep";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  executeOperations: jest.fn(),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  executeOperations: vi.fn(),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetSecretKey: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useGetSecretKey: vi.fn(),
 }));
 
 // oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
@@ -61,10 +61,10 @@ describe("<TezSignPage />", () => {
     // matching the dApp's requested network type
     store.dispatch(networksActions.upsertNetwork(GHOSTNET));
     store.dispatch(networksActions.setCurrent(MAINNET));
-    jest.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+    vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
 
-    jest.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
-    jest.spyOn(WalletClient, "respond").mockResolvedValue();
+    vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     render(<TezSignPage message={message} operation={operation} />, { store });
 

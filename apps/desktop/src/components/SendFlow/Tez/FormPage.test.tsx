@@ -29,9 +29,9 @@ const fixture = (props: FormPageProps<FormValues> = {}) => (
   </Modal>
 );
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  estimate: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -241,7 +241,7 @@ describe("<Form />", () => {
       );
       const submitButton = screen.getByText("Preview");
       await waitFor(() => expect(submitButton).toBeEnabled());
-      const estimateMock = jest.mocked(estimate);
+      const estimateMock = vi.mocked(estimate);
       estimateMock.mockRejectedValue(new CustomError("Some error occurred"));
 
       await act(() => user.click(submitButton));
@@ -282,7 +282,7 @@ describe("<Form />", () => {
           estimates: [executeParams()],
         };
 
-        jest.mocked(estimate).mockResolvedValueOnce(operations);
+        vi.mocked(estimate).mockResolvedValueOnce(operations);
         await act(() => user.click(submitButton));
 
         expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(

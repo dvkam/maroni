@@ -3,7 +3,7 @@ import { mnemonic1 } from "@umami/test-utils";
 import { DerivationPath, normalizeDerivationPath, validateDerivationPath } from "./DerivationPath";
 import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
 
-const goToStepMock = jest.fn();
+const goToStepMock = vi.fn();
 
 describe("<DerivationPath />", () => {
   describe.each([

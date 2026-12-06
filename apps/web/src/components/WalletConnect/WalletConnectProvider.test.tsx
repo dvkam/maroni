@@ -3,13 +3,13 @@ import { createWalletKit, walletKit } from "@umami/state";
 import { WalletConnectProvider, useOnWalletConnect } from "./WalletConnectProvider";
 import { render, screen, userEvent, waitFor } from "../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  createWalletKit: jest.fn().mockResolvedValue(undefined),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  createWalletKit: vi.fn().mockResolvedValue(undefined),
   walletKit: {
-    on: jest.fn(),
-    off: jest.fn(),
-    pair: jest.fn(),
+    on: vi.fn(),
+    off: vi.fn(),
+    pair: vi.fn(),
   },
 }));
 
@@ -19,12 +19,12 @@ const Connect = () => {
 };
 
 describe("WalletConnectProvider", () => {
-  const databases = jest.fn();
-  const open = jest.fn();
+  const databases = vi.fn();
+  const open = vi.fn();
   const originalIndexedDb = globalThis.indexedDB;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     Object.defineProperty(globalThis, "indexedDB", {
       configurable: true,
       value: { databases, open },
@@ -58,7 +58,7 @@ describe("WalletConnectProvider", () => {
 
   const setIndexedDbState = (entries: Record<string, { expiry: number; active?: boolean }[]>) => {
     databases.mockResolvedValue([{ name: "WALLET_CONNECT_V2_INDEXED_DB" }]);
-    const read = jest.fn((key: string) => {
+    const read = vi.fn((key: string) => {
       const value = entries[key];
       const readRequest = {
         result: value === undefined ? undefined : JSON.stringify(value),
@@ -71,7 +71,7 @@ describe("WalletConnectProvider", () => {
       result: {
         objectStoreNames: { contains: () => true },
         transaction: () => ({ objectStore: () => ({ get: read }) }),
-        close: jest.fn(),
+        close: vi.fn(),
       },
       onsuccess: () => {},
     };

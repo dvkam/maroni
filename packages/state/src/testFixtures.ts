@@ -18,6 +18,6 @@ export const addTestAccounts = (store: UmamiStore, accounts: (Account | Multisig
 };
 
 const noop = () => undefined;
-export const mockToast = Object.assign(typeof jest === "undefined" ? noop : jest.fn(), {
-  close: typeof jest === "undefined" ? noop : jest.fn(),
+export const mockToast = Object.assign(typeof vi === "undefined" ? noop : vi.fn(), {
+  close: typeof vi === "undefined" ? noop : vi.fn(),
 });

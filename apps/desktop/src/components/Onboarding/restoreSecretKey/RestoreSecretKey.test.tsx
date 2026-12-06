@@ -59,7 +59,7 @@ describe("<RestoreSecretKey />", () => {
     },
   ])("goes to the name account step with $title", async ({ password, secretKey }) => {
     const user = userEvent.setup();
-    const goToStepMock = jest.fn();
+    const goToStepMock = vi.fn();
     render(<RestoreSecretKey goToStep={goToStepMock} />);
 
     await act(() => user.type(screen.getByTestId("secret-key"), `  \t ${secretKey} `));

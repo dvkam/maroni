@@ -7,15 +7,14 @@ import { getAnalyticsConsent, setAnalyticsConsent } from "../../utils/analyticsC
 import { handleRemoveDefaultAccount } from "../AccountSelectorModal/RemoveAccountModal";
 
 const browserStorage = window.localStorage;
-const actualLogout = jest.requireActual<{ logout: typeof logout }>("@umami/state").logout;
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  logout: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  logout: vi.fn(),
 }));
-jest.mock("../../utils/persistor", () => ({
-  persistor: { pause: jest.fn() },
-  setupPersistor: jest.fn(),
+vi.mock("../../utils/persistor", () => ({
+  persistor: { pause: vi.fn() },
+  setupPersistor: vi.fn(),
 }));
 
 describe("<LogoutModal />", () => {
@@ -50,9 +49,12 @@ describe("<LogoutModal />", () => {
     const mockedStorage = window.localStorage;
     Object.defineProperty(window, "localStorage", { value: browserStorage });
     mockWindowLocation();
-    window.location.replace = jest.fn();
-    const destroy = jest.spyOn(WalletClient, "destroy").mockResolvedValue(undefined);
-    jest.mocked(logout).mockImplementation(actualLogout);
+    window.location.replace = vi.fn();
+    const destroy = vi.spyOn(WalletClient, "destroy").mockResolvedValue(undefined);
+    const { logout: actualLogout } = await vi.importActual<{ logout: typeof logout }>(
+      "@umami/state"
+    );
+    vi.mocked(logout).mockImplementation(actualLogout);
 
     try {
       setAnalyticsConsent(allowed);

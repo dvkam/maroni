@@ -11,7 +11,7 @@ import { DefaultNetworks } from "@umami/tezos";
 import { estimateAndUpdateBatch } from "./estimateAndUpdateBatch";
 import { makeStore } from "../store";
 
-jest.mock("@umami/core");
+vi.mock("@umami/core");
 
 describe("estimateAndUpdateBatch", () => {
   describe.each(DefaultNetworks)("on $name", network => {
@@ -19,7 +19,7 @@ describe("estimateAndUpdateBatch", () => {
       const store = makeStore();
 
       const operation = mockTezOperation(1);
-      jest.mocked(estimate).mockResolvedValueOnce({
+      vi.mocked(estimate).mockResolvedValueOnce({
         type: "implicit",
         operations: [],
         sender: mockImplicitAccount(0),
@@ -47,7 +47,7 @@ describe("estimateAndUpdateBatch", () => {
         [operation]
       );
 
-      jest.mocked(estimate).mockResolvedValueOnce({
+      vi.mocked(estimate).mockResolvedValueOnce({
         ...accountOperations,
         estimates: [executeParams()],
       });
@@ -62,10 +62,10 @@ describe("estimateAndUpdateBatch", () => {
         operations: [failedOperation],
       };
       const action = estimateAndUpdateBatch(failedFormOperations, network);
-      jest.mocked(estimate).mockRejectedValueOnce(new Error("Estimation failed"));
+      vi.mocked(estimate).mockRejectedValueOnce(new Error("Estimation failed"));
 
       await expect(() => store.dispatch(action)).rejects.toThrow("Estimation failed");
-      expect(jest.mocked(estimate)).toHaveBeenCalledWith(accountOperations, network);
+      expect(vi.mocked(estimate)).toHaveBeenCalledWith(accountOperations, network);
       expect(store.getState().batches[network.name]).toEqual([accountOperations]);
     });
   });

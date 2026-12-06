@@ -4,6 +4,7 @@
     "customConditions": []
   },
   "include": [
+    "../../vitest-env.d.ts",
     "./**/*.ts",
     "./**/*.tsx",
     ".expo/types/**/*.ts",

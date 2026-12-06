@@ -4,13 +4,13 @@ import { getTezosPriceInUSD } from "@umami/tzkt";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollConversionRate } from "./usePollConversionRate";
 
-jest.mock("@umami/tzkt");
+vi.mock("@umami/tzkt");
 
 describe("usePollConversionRate", () => {
   it("fetches conversion rate and updates the state", async () => {
     const store = makeStore();
 
-    jest.mocked(getTezosPriceInUSD).mockResolvedValue(123);
+    vi.mocked(getTezosPriceInUSD).mockResolvedValue(123);
 
     renderHook(() => usePollConversionRate(), { store });
 

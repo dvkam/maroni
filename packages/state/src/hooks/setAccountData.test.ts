@@ -40,19 +40,19 @@ beforeEach(() => {
   store = makeStore();
 });
 
-jest.mock("./removeAccountDependencies");
-jest.mock("@umami/crypto", () => ({
-  encrypt: jest.fn(),
-  decrypt: jest.fn(),
+vi.mock("./removeAccountDependencies");
+vi.mock("@umami/crypto", () => ({
+  encrypt: vi.fn(),
+  decrypt: vi.fn(),
 }));
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  generateHash: jest.fn(),
-  isAccountRevealed: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+  generateHash: vi.fn(),
+  isAccountRevealed: vi.fn(),
 }));
 
-const mockedUseRemoveDependenciesAndMultisigs = jest.mocked(useRemoveDependenciesAndMultisigs);
-const mockedRemoveAccountsDependencies = jest.fn();
+const mockedUseRemoveDependenciesAndMultisigs = vi.mocked(useRemoveDependenciesAndMultisigs);
+const mockedRemoveAccountsDependencies = vi.fn();
 
 beforeEach(() =>
   mockedUseRemoveDependenciesAndMultisigs.mockReturnValue(mockedRemoveAccountsDependencies)
@@ -94,8 +94,8 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
 
       describe("useRestoreFromMnemonic", () => {
         beforeEach(() => {
-          jest.mocked(generateHash).mockReturnValue(MOCK_FINGERPRINT);
-          jest.mocked(encrypt).mockReturnValue(Promise.resolve(MOCK_ENCRYPTED));
+          vi.mocked(generateHash).mockReturnValue(MOCK_FINGERPRINT);
+          vi.mocked(encrypt).mockReturnValue(Promise.resolve(MOCK_ENCRYPTED));
         });
 
         it("restores only one account if none revealed", async () => {
@@ -136,11 +136,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
             await mnemonicAccount(4, `${LABEL_BASE} 5`, curve),
             await mnemonicAccount(5, `${LABEL_BASE} 6`, curve),
           ];
-          jest
-            .mocked(isAccountRevealed)
-            .mockImplementation(
-              fakeIsAccountRevealed(revealedAccounts.map(account => account.address))
-            );
+          vi.mocked(isAccountRevealed).mockImplementation(
+            fakeIsAccountRevealed(revealedAccounts.map(account => account.address))
+          );
 
           const {
             result: { current: restoreFromMnemonic },
@@ -179,9 +177,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
             await mnemonicAccount(2, `${LABEL_BASE} 5`, curve),
           ];
           // Reveal mnemonic accounts
-          jest
-            .mocked(isAccountRevealed)
-            .mockImplementation(fakeIsAccountRevealed(expected.map(account => account.address)));
+          vi.mocked(isAccountRevealed).mockImplementation(
+            fakeIsAccountRevealed(expected.map(account => account.address))
+          );
 
           const {
             result: { current: restoreFromMnemonic },
@@ -204,7 +202,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
       });
 
       describe("useDeriveMnemonicAccount", () => {
-        beforeEach(() => jest.mocked(decrypt).mockResolvedValue(mnemonic1));
+        beforeEach(() => vi.mocked(decrypt).mockResolvedValue(mnemonic1));
 
         it("throws if we try to derive from an unknown seedphrase", async () => {
           const UNKNOWN_FINGERPRINT = "unknown fingerprint";
@@ -262,7 +260,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           expect(store.getState().accounts.seedPhrases).toEqual({
             [MOCK_FINGERPRINT]: MOCK_ENCRYPTED,
           });
-          expect(jest.mocked(decrypt)).toHaveBeenCalledWith(MOCK_ENCRYPTED, PASSWORD);
+          expect(vi.mocked(decrypt)).toHaveBeenCalledWith(MOCK_ENCRYPTED, PASSWORD);
         });
 
         it("uses decrypt with encrypted mnemonic stored for the group", async () => {
@@ -289,7 +287,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
             })
           );
 
-          expect(jest.mocked(decrypt)).toHaveBeenCalledWith(MOCK_ENCRYPTED, PASSWORD);
+          expect(vi.mocked(decrypt)).toHaveBeenCalledWith(MOCK_ENCRYPTED, PASSWORD);
         });
 
         it("assigns unique label to derived account", async () => {

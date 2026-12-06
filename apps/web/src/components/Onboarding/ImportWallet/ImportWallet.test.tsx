@@ -4,9 +4,9 @@ import { addTestAccount, makeStore } from "@umami/state";
 import { ImportWallet } from "./ImportWallet";
 import { renderInModal, screen, waitFor } from "../../../testUtils";
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useBreakpointValue: jest.fn(map => map["lg"]),
+vi.mock("@chakra-ui/react", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+  useBreakpointValue: vi.fn(map => map["lg"]),
 }));
 
 describe("<ImportWallet />", () => {

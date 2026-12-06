@@ -6,9 +6,9 @@ import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
 import { UpsertContactModal } from "./UpsertContactModal";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";
 
-jest.mock("@umami/multisig", () => ({
-  ...jest.requireActual("@umami/multisig"),
-  getNetworksForContracts: jest.fn(),
+vi.mock("@umami/multisig", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
+  getNetworksForContracts: vi.fn(),
 }));
 
 const contact1 = mockImplicitContact(1);
@@ -113,9 +113,7 @@ describe("<UpsertContactModal />", () => {
       });
 
       it("fetches network for contract addresses", async () => {
-        jest
-          .mocked(getNetworksForContracts)
-          .mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
         const user = userEvent.setup();
         render(modalComponent, { store });
 
@@ -142,7 +140,7 @@ describe("<UpsertContactModal />", () => {
       });
 
       it("shows error toast on unknown network for contract addresses", async () => {
-        jest.mocked(getNetworksForContracts).mockResolvedValue(new Map());
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map());
         const user = userEvent.setup();
         render(modalComponent, { store });
 
@@ -234,9 +232,7 @@ describe("<UpsertContactModal />", () => {
       });
 
       it("fetches network for contract addresses", async () => {
-        jest
-          .mocked(getNetworksForContracts)
-          .mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
         const user = userEvent.setup();
         render(
           <UpsertContactModal
@@ -267,7 +263,7 @@ describe("<UpsertContactModal />", () => {
       });
 
       it("shows error toast on unknown network for contract addresses", async () => {
-        jest.mocked(getNetworksForContracts).mockResolvedValue(new Map());
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map());
         const user = userEvent.setup();
         render(
           <UpsertContactModal

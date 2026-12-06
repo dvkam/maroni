@@ -4,7 +4,7 @@ import { getBakers } from "@umami/tzkt";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollBakers } from "./usePollBakers";
 
-jest.mock("@umami/tzkt");
+vi.mock("@umami/tzkt");
 
 describe("usePollBakers", () => {
   it("fetches baker data and updates the state", async () => {
@@ -26,7 +26,7 @@ describe("usePollBakers", () => {
         stakingBalance: 1,
       },
     ];
-    jest.mocked(getBakers).mockResolvedValue(mockBakers);
+    vi.mocked(getBakers).mockResolvedValue(mockBakers);
 
     renderHook(() => usePollBakers(), { store });
 
@@ -36,12 +36,10 @@ describe("usePollBakers", () => {
 
   it("logs a query error only once across re-renders", async () => {
     const store = makeStore();
-    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-    jest
-      .mocked(getBakers)
-      .mockRejectedValue(
-        new Error('Fetching data from tzkt failed with: 400, {"code":400,"errors":{"sort":"bad"}}')
-      );
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(getBakers).mockRejectedValue(
+      new Error('Fetching data from tzkt failed with: 400, {"code":400,"errors":{"sort":"bad"}}')
+    );
 
     const { rerender } = renderHook(() => usePollBakers(), { store });
 

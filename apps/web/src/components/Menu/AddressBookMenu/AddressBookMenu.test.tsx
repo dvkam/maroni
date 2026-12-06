@@ -4,14 +4,14 @@ import { getButtonByName } from "@umami/test-utils";
 import { AddressBookMenu } from "./AddressBookMenu";
 import { renderInDrawer, screen } from "../../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useSortedContacts: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useSortedContacts: vi.fn(),
 }));
 
 describe("<AddressBookMenu />", () => {
   beforeEach(() => {
-    jest.mocked(useSortedContacts).mockReturnValue([
+    vi.mocked(useSortedContacts).mockReturnValue([
       {
         name: "randomName",
         pkh: "randomPkh",

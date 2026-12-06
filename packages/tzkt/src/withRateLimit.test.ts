@@ -59,7 +59,7 @@ describe("withRateLimit", () => {
     });
 
     it("serializes structured JSON tzkt error data instead of [object Object]", async () => {
-      const fn = jest.fn(() => {
+      const fn = vi.fn(() => {
         throw new HTTPErrorMock(400, {
           code: 400,
           errors: { sort: "Sorting by the specified field is not allowed." },

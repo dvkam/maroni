@@ -1,7 +1,7 @@
 import { Eula } from "./Eula";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-const setStepMock = jest.fn();
+const setStepMock = vi.fn();
 
 const fixture = () => <Eula goToStep={setStepMock} />;
 

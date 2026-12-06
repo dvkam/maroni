@@ -5,13 +5,13 @@ import { mnemonic1 } from "@umami/test-utils";
 import { RestoreMnemonic } from "./RestoreMnemonic";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-const goToStepMock = jest.fn();
+const goToStepMock = vi.fn();
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  selectRandomElements: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  selectRandomElements: vi.fn(),
 }));
-const selectRandomElementsMock = jest.mocked(selectRandomElements);
+const selectRandomElementsMock = vi.mocked(selectRandomElements);
 
 const fixture = () => <RestoreMnemonic goToStep={goToStepMock} />;
 

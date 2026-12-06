@@ -3,7 +3,7 @@ import { defaultDerivationPathTemplate } from "@umami/tezos";
 import { NameAccountModal } from "./NameAccountModal";
 import { act, renderInModal, screen, userEvent, waitFor } from "../../testUtils";
 
-const mockOnSubmit = jest.fn();
+const mockOnSubmit = vi.fn();
 
 describe("NameAccountModal", () => {
   it("renders with custom title and subtitle", async () => {

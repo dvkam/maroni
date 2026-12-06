@@ -22,25 +22,25 @@ import {
 import { CURVES } from "../AdvancedAccountSettings";
 import { ImportantNoticeModal } from "../VerificationFlow/ImportantNoticeModal";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useRestoreFromMnemonic: jest.fn(),
-  useRestoreFromSecretKey: jest.fn(),
-  generate24WordMnemonic: jest.fn(),
-  useGetDecryptedMnemonic: jest.fn(),
-  useIsPasswordSet: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useRestoreFromMnemonic: vi.fn(),
+  useRestoreFromSecretKey: vi.fn(),
+  generate24WordMnemonic: vi.fn(),
+  useGetDecryptedMnemonic: vi.fn(),
+  useIsPasswordSet: vi.fn(),
 }));
 
 // mock the persistor
-jest.mock("../../../utils/persistor", () => ({
-  persistor: jest.fn(),
-  setupPersistor: jest.fn(),
+vi.mock("../../../utils/persistor", () => ({
+  persistor: vi.fn(),
+  setupPersistor: vi.fn(),
 }));
 
 const password = "Qwerty123123!23vcxz";
 
 beforeEach(() => {
-  jest.mocked(useGetDecryptedMnemonic).mockReturnValue(() => Promise.resolve(mnemonic1));
+  vi.mocked(useGetDecryptedMnemonic).mockReturnValue(() => Promise.resolve(mnemonic1));
 });
 
 describe("<SetupPassword />", () => {
@@ -110,8 +110,8 @@ describe("<SetupPassword />", () => {
           secretKeyPassword: "",
         },
       };
-      const mockRestoreFromSecretKey = jest.fn();
-      jest.mocked(useRestoreFromSecretKey).mockReturnValue(mockRestoreFromSecretKey);
+      const mockRestoreFromSecretKey = vi.fn();
+      vi.mocked(useRestoreFromSecretKey).mockReturnValue(mockRestoreFromSecretKey);
 
       await renderInModal(<SetupPassword mode="secret_key" />, store, allFormValues);
 
@@ -139,11 +139,11 @@ describe("<SetupPassword />", () => {
     const allFormValues = {
       current: { mnemonic: mnemonic1.split(" ").map(word => ({ val: word })) },
     };
-    const mockRestoreFromMnemonic = jest.fn();
+    const mockRestoreFromMnemonic = vi.fn();
 
     beforeEach(() => {
       store = makeStore();
-      jest.mocked(useRestoreFromMnemonic).mockReturnValue(mockRestoreFromMnemonic);
+      vi.mocked(useRestoreFromMnemonic).mockReturnValue(mockRestoreFromMnemonic);
     });
 
     it("renders advanced section", async () => {
@@ -241,11 +241,11 @@ describe("<SetupPassword />", () => {
 
   describe("adding new account mode", () => {
     const store = makeStore();
-    const mockRestoreFromMnemonic = jest.fn();
+    const mockRestoreFromMnemonic = vi.fn();
 
     beforeEach(() => {
-      jest.mocked(useRestoreFromMnemonic).mockReturnValue(mockRestoreFromMnemonic);
-      jest.mocked(generate24WordMnemonic).mockResolvedValue(mnemonic1);
+      vi.mocked(useRestoreFromMnemonic).mockReturnValue(mockRestoreFromMnemonic);
+      vi.mocked(generate24WordMnemonic).mockResolvedValue(mnemonic1);
     });
 
     it.each(["new_mnemonic", "add_account"] as const)(
@@ -289,7 +289,7 @@ describe("<SetupPassword />", () => {
     });
 
     it("calls restoreFromMnemonic with predefined mnemonic for add_account mode", async () => {
-      jest.mocked(useIsPasswordSet).mockReturnValue(true);
+      vi.mocked(useIsPasswordSet).mockReturnValue(true);
       const user = userEvent.setup();
 
       await renderInModal(<SetupPassword mode="add_account" />, store);
@@ -317,7 +317,7 @@ describe("<SetupPassword />", () => {
 
   describe("verification mode", () => {
     it("renders the verification screen", async () => {
-      jest.mocked(useIsPasswordSet).mockReturnValue(true);
+      vi.mocked(useIsPasswordSet).mockReturnValue(true);
       const { openWith } = dynamicModalContextMock;
       const user = userEvent.setup();
 

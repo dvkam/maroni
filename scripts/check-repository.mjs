@@ -109,7 +109,9 @@ function nodeSelectorFromFile(file) {
   } catch {
     return contents.match(/^(?:node(?:js)?\s+)?v?([^\s]+)$/m)?.[1] ?? contents;
   }
-  return typeof manifest === "object" ? manifest?.volta?.node ?? manifest?.engines?.node : contents;
+  return typeof manifest === "object"
+    ? (manifest?.volta?.node ?? manifest?.engines?.node)
+    : contents;
 }
 
 const compareVersions = ([a, b, c], [x, y, z]) => a - x || b - y || c - z;
@@ -128,11 +130,12 @@ function versionRange(selector) {
   const [, majorText, minorText, patchText] = fixed;
   const minimum = [majorText, minorText ?? "0", patchText ?? "0"].map(Number);
   const [major, minor, patch] = minimum;
-  const upper = patchText !== undefined
-    ? [major, minor, patch + 1]
-    : minorText !== undefined
-      ? [major, minor + 1, 0]
-      : [major + 1, 0, 0];
+  const upper =
+    patchText !== undefined
+      ? [major, minor, patch + 1]
+      : minorText !== undefined
+        ? [major, minor + 1, 0]
+        : [major + 1, 0, 0];
   return { minimum, upper };
 }
 
@@ -181,13 +184,12 @@ function checkToolVersions() {
           return value?.trim().replace(/^["']|["']$/g, "");
         };
         const versionFile = input("node-version-file");
-        const selector = input("node-version") || (versionFile && nodeSelectorFromFile(versionFile));
-        const matches = selector?.split("||")
+        const selector =
+          input("node-version") || (versionFile && nodeSelectorFromFile(versionFile));
+        const matches = selector
+          ?.split("||")
           .every(part => containsRange(nodeRange, versionRange(part.trim())));
-        assert(
-          matches,
-          `${file}: setup-node must select a version supported by engines.node`
-        );
+        assert(matches, `${file}: setup-node must select a version supported by engines.node`);
       }
       if (/pnpm\/action-setup@/.test(step)) {
         pnpmSteps++;
@@ -206,7 +208,8 @@ function checkToolVersions() {
 }
 
 const todo = /^\s*(?:TODO|FIXME)\b/i;
-const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
+const task =
+  /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
 const quoted = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/;
 const markupComment = /<!--(?<markup>[\s\S]*?)-->/g;
 const blockComment = /\/\*(?<block>[\s\S]*?)\*\//;
@@ -219,10 +222,22 @@ const otherComments = new RegExp(
   "gm"
 );
 const jsLikeSource = /\.[cm]?[jt]sx?$/;
-const todoSource = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson|html|xml)$/;
+const todoSource =
+  /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson|html|xml)$/;
 
 const regexPrevKeywords = new Set([
-  "return", "case", "throw", "in", "instanceof", "typeof", "void", "delete", "new", "yield", "await", "of",
+  "return",
+  "case",
+  "throw",
+  "in",
+  "instanceof",
+  "typeof",
+  "void",
+  "delete",
+  "new",
+  "yield",
+  "await",
+  "of",
 ]);
 
 function* scanJsComments(text, jsx) {
@@ -302,7 +317,12 @@ function* scanJsComments(text, jsx) {
       continue;
     }
 
-    if (ch === "`" || (ch === "}" && templateBraceDepths.length > 0 && templateBraceDepths[templateBraceDepths.length - 1] === 0)) {
+    if (
+      ch === "`" ||
+      (ch === "}" &&
+        templateBraceDepths.length > 0 &&
+        templateBraceDepths[templateBraceDepths.length - 1] === 0)
+    ) {
       if (ch === "}") templateBraceDepths.pop();
       i++;
       while (i < text.length) {
@@ -407,7 +427,8 @@ function* unlinkedFromBlock(startLine, lines) {
   for (const [index, value] of lines.entries()) {
     if (todo.test(value)) {
       if (pendingTodo !== undefined) yield pendingTodo;
-      pendingTodo = hasLeadingTask || task.test(value.replace(todo, "")) ? undefined : startLine + index;
+      pendingTodo =
+        hasLeadingTask || task.test(value.replace(todo, "")) ? undefined : startLine + index;
       hasLeadingTask = false;
     } else if (task.test(value)) {
       if (pendingTodo !== undefined) {
@@ -450,8 +471,15 @@ function checkTodoReferences() {
   const ref = process.env.TODO_BASE || "origin/main";
   const base = git("merge-base", ref, "HEAD");
   const baselineDiff = git(
-    "diff", "--diff-filter=AMR", "--no-ext-diff", "--find-renames", "--unified=0", "--no-color",
-    base, "--", ":!pnpm-lock.yaml"
+    "diff",
+    "--diff-filter=AMR",
+    "--no-ext-diff",
+    "--find-renames",
+    "--unified=0",
+    "--no-color",
+    base,
+    "--",
+    ":!pnpm-lock.yaml"
   );
   const addedLines = new Map();
   let added;
@@ -483,7 +511,11 @@ function checkTodoReferences() {
       for (const line of unlinkedTodoLines(file)) problems.push(`${file}:${line}`);
     }
   }
-  assert.equal(problems.length, 0, `Link new TODO/FIXME comments to a task:\n${problems.join("\n")}`);
+  assert.equal(
+    problems.length,
+    0,
+    `Link new TODO/FIXME comments to a task:\n${problems.join("\n")}`
+  );
 }
 
 for (const [name, check] of [

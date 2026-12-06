@@ -3,7 +3,7 @@ import { type UmamiStore, announcementActions, makeStore } from "@umami/state";
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";
 
-const mockedFetch = jest.spyOn(global, "fetch");
+const mockedFetch = vi.spyOn(global, "fetch");
 
 let store: UmamiStore;
 

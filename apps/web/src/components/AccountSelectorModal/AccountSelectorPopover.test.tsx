@@ -16,16 +16,16 @@ import { RemoveAccountModal } from "./RemoveAccountModal";
 import { RenameAccountPage } from "./RenameAccountModal";
 import { act, dynamicModalContextMock, render, screen, userEvent, waitFor } from "../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useSelectedNetwork: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useSelectedNetwork: vi.fn(),
 }));
 
 const mockAccount = mockImplicitAccount(0, "social");
-const mockLinkHandler = jest.fn();
+const mockLinkHandler = vi.fn();
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
+vi.mock("@chakra-ui/react", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
   Link: (props: LinkProps) => {
     mockLinkHandler(props);
     return <div>{props.children}</div>;
@@ -34,7 +34,7 @@ jest.mock("@chakra-ui/react", () => ({
 
 describe("AccountSelectorPopover", () => {
   beforeEach(() => {
-    jest.mocked(useSelectedNetwork).mockReturnValue(MAINNET);
+    vi.mocked(useSelectedNetwork).mockReturnValue(MAINNET);
   });
 
   it("renders correctly with initial values", () => {

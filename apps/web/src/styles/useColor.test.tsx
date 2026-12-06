@@ -1,16 +1,17 @@
 import { useColorMode } from "@chakra-ui/react";
 import { renderHook } from "@testing-library/react";
+import { type Mock } from "vitest";
 
 import { dark, light } from "./colors";
 import { useColor } from "./useColor";
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useColorMode: jest.fn(),
+vi.mock("@chakra-ui/react", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+  useColorMode: vi.fn(),
 }));
 
 describe("useColor", () => {
-  const mockUseColorMode = useColorMode as jest.Mock;
+  const mockUseColorMode = useColorMode as Mock;
 
   it("returns correct grey color based on color mode", () => {
     mockUseColorMode.mockReturnValue({ colorMode: "light" });

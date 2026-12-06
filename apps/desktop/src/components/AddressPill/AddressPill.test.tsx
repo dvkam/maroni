@@ -40,7 +40,7 @@ describe("<AddressPill />", () => {
   });
 
   it("is removable", () => {
-    render(<AddressPill address={parseImplicitPkh(contact.pkh)} onRemove={jest.fn()} />, { store });
+    render(<AddressPill address={parseImplicitPkh(contact.pkh)} onRemove={vi.fn()} />, { store });
     expect(screen.getByTestId("xmark-icon-path")).toBeInTheDocument();
   });
 
@@ -50,7 +50,7 @@ describe("<AddressPill />", () => {
     store.dispatch(networksActions.setCurrent(MAINNET));
     store.dispatch(tokensActions.addTokens({ network: MAINNET, tokens: [fa1.token] }));
     render(
-      <AddressPill address={parseContractPkh(fa1.token.contract.address)} onRemove={jest.fn()} />,
+      <AddressPill address={parseContractPkh(fa1.token.contract.address)} onRemove={vi.fn()} />,
       { store }
     );
     expect(screen.getByTestId("address-pill-left-icon")).toBeInTheDocument();

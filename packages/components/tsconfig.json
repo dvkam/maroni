@@ -1,8 +1,8 @@
 {
   "extends": "@umami/typescript-config/tsconfig.json",
   "include": [
+    "../../vitest-env.d.ts",
     "src",
-    "jest.config.ts",
     "../../apps/desktop/src/components/AddressPill/AddressPill.test.tsx",
     "../../apps/desktop/src/components/AddressPill/AddressPill.tsx"
   ]

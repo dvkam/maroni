@@ -4,8 +4,8 @@ import { act, render, screen, userEvent } from "../mocks/testUtils";
 describe("<RenameRemoveMenu />", () => {
   it("rename and remove button works", async () => {
     const user = userEvent.setup();
-    const mockOnRename = jest.fn();
-    const mockOnRemove = jest.fn();
+    const mockOnRename = vi.fn();
+    const mockOnRemove = vi.fn();
     render(<RenameRemoveMenu onRemove={mockOnRemove} onRename={mockOnRename} />);
 
     await act(() => user.click(screen.getByTestId("popover-cta")));
@@ -20,7 +20,7 @@ describe("<RenameRemoveMenu />", () => {
 
   it("hides remove button", async () => {
     const user = userEvent.setup();
-    const mockOnRename = jest.fn();
+    const mockOnRename = vi.fn();
     render(<RenameRemoveMenu onRename={mockOnRename} />);
 
     await act(() => user.click(screen.getByTestId("popover-cta")));

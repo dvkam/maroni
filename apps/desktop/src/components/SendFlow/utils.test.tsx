@@ -39,8 +39,8 @@ describe("SendFlow utils", () => {
 
   describe("<FormSubmitButtons />", () => {
     it("renders submit single and add to batch buttons", () => {
-      const mockSingle = jest.fn();
-      const mockAddToBatch = jest.fn();
+      const mockSingle = vi.fn();
+      const mockAddToBatch = vi.fn();
       render(
         <FormSubmitButtons
           isLoading={false}
@@ -92,7 +92,7 @@ describe("SendFlow utils", () => {
     });
 
     it("returns 1 if decimals is negative", () => {
-      jest.spyOn(console, "warn").mockImplementation();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
       expect(getSmallestUnit(-1)).toEqual("1");
     });
   });

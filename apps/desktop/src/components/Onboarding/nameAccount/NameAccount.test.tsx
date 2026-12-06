@@ -23,7 +23,7 @@ import { NameAccount } from "./NameAccount";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 import type { NameAccountStep } from "../OnboardingStep";
 
-const goToStepMock = jest.fn();
+const goToStepMock = vi.fn();
 
 const fixture = (account: NameAccountStep["account"]) => (
   <NameAccount account={account} goToStep={goToStepMock} />

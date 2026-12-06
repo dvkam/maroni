@@ -4,12 +4,12 @@ import { getProtocolSettings } from "@umami/tezos";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollProtocolSettings } from "./usePollProtocolSettings";
 
-jest.mock("@umami/tezos");
+vi.mock("@umami/tezos");
 
 describe("usePollProtocolSettings", () => {
   it("derives the unstake finalization delay from pre-Rio constants", async () => {
     const store = makeStore();
-    jest.mocked(getProtocolSettings).mockResolvedValue({
+    vi.mocked(getProtocolSettings).mockResolvedValue({
       max_slashing_period: 5,
       consensus_rights_delay: 123,
       adaptive_issuance_activation_vote_enable: false,
@@ -33,7 +33,7 @@ describe("usePollProtocolSettings", () => {
   it("uses the unstake_finalization_delay constant exposed since Rio (022)", async () => {
     const store = makeStore();
     type ProtocolSettingsResponse = Awaited<ReturnType<typeof getProtocolSettings>>;
-    jest.mocked(getProtocolSettings).mockResolvedValue({
+    vi.mocked(getProtocolSettings).mockResolvedValue({
       denunciation_period: 1,
       slashing_delay: 1,
       unstake_finalization_delay: 3,

@@ -3,7 +3,7 @@ const originalWindowLocation = typeof window === "undefined" ? undefined : windo
 export const mockWindowLocation = () => {
   Object.defineProperty(window, "location", {
     value: {
-      reload: jest.fn(),
+      reload: vi.fn(),
       pathname: "",
     },
     configurable: true,

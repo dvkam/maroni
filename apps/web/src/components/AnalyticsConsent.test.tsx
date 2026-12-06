@@ -1,4 +1,5 @@
 import { mockWindowLocation, restoreOriginalWindowLocation } from "@umami/test-utils";
+import { type Mock } from "vitest";
 
 import { AnalyticsConsent } from "./AnalyticsConsent";
 import { render, screen, userEvent, waitFor } from "../testUtils";
@@ -10,11 +11,11 @@ import {
 } from "../utils/analyticsConsent";
 import hotjar from "../utils/hotjar";
 
-const mockInit = jest.fn();
-const mockStateChange = jest.fn();
-const gtag = (window as Window & { gtag?: jest.Mock }).gtag;
+const mockInit = vi.fn();
+const mockStateChange = vi.fn();
+const gtag = (window as Window & { gtag?: Mock }).gtag;
 
-jest.mock("@hotjar/browser", () => ({
+vi.mock("@hotjar/browser", () => ({
   __esModule: true,
   default: {
     init: (...args: unknown[]) => mockInit(...args),

@@ -38,19 +38,19 @@ const operation = {
   estimates: [executeParams({ fee: 123 })],
 };
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  executeOperations: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  executeOperations: vi.fn(),
 }));
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetSecretKey: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useGetSecretKey: vi.fn(),
 }));
 
 describe("<OriginationOperationSignPage />", () => {
@@ -64,10 +64,10 @@ describe("<OriginationOperationSignPage />", () => {
     const user = userEvent.setup();
     const testToolkit = new TezosToolkit("test-tezos-toolkit");
 
-    jest.mocked(makeToolkit).mockImplementation(() => Promise.resolve(testToolkit));
-    jest.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
-    jest.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
-    jest.spyOn(WalletClient, "respond").mockResolvedValue();
+    vi.mocked(makeToolkit).mockImplementation(() => Promise.resolve(testToolkit));
+    vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+    vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     // ghostnet is no longer a default network — simulate a user-added network
     // matching the dApp's requested network type

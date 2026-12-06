@@ -15,7 +15,7 @@ const originalWindowLocation = window.location;
 beforeAll(() => {
   Object.defineProperty(window, "location", {
     configurable: true,
-    value: { reload: jest.fn() },
+    value: { reload: vi.fn() },
   });
 });
 afterAll(() => {
@@ -92,7 +92,7 @@ describe("useDownloadBackupFile", () => {
   });
 
   it("fetches an encrypted state backup", () => {
-    const linkMock = { click: jest.fn(), download: "", href: "" };
+    const linkMock = { click: vi.fn(), download: "", href: "" };
 
     localStorage.setItem("persist:accounts", backup["persist:accounts"]);
     localStorage.setItem("persist:root", backup["persist:root"]);
@@ -104,9 +104,9 @@ describe("useDownloadBackupFile", () => {
       store,
     });
 
-    jest
-      .spyOn(document, "createElement")
-      .mockReturnValueOnce(linkMock as unknown as HTMLAnchorElement);
+    vi.spyOn(document, "createElement").mockReturnValueOnce(
+      linkMock as unknown as HTMLAnchorElement
+    );
 
     downloadBackupFile();
 

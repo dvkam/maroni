@@ -40,7 +40,7 @@ describe("<AddressPill />", () => {
 
   it("copies text on click", async () => {
     const user = userEvent.setup();
-    jest.spyOn(navigator.clipboard, "writeText");
+    vi.spyOn(navigator.clipboard, "writeText");
 
     render(<AddressPill address={parseImplicitPkh(contact.pkh)} />, { store });
 

@@ -9,8 +9,8 @@ import {
   getPendingOperationsForMultisigs,
 } from "./fetch";
 
-const mockedContractsGet = jest.spyOn(api, "contractsGet");
-const mockedContractsGetCount = jest.spyOn(api, "contractsGetCount");
+const mockedContractsGet = vi.spyOn(api, "contractsGet");
+const mockedContractsGetCount = vi.spyOn(api, "contractsGetCount");
 
 const multisigContracts = [
   {
@@ -254,7 +254,7 @@ describe("multisig fetch", () => {
 
   describe("getPendingOperations", () => {
     it("fetches pending operation", async () => {
-      jest.spyOn(global, "fetch").mockResolvedValue({
+      vi.spyOn(global, "fetch").mockResolvedValue({
         json: () =>
           Promise.resolve([
             {

@@ -24,8 +24,8 @@ describe("<DAppsDrawerCard />", () => {
     const user = userEvent.setup();
     const payload =
       "btunoo2sZmmMB6k9Bef8tgYs7PsS6g6DFdUiDzVuwMxv7nGJN71eFCtGxGfq321pFy4eT2ckDWWzTdBhvje7VUzy2ZciQSe9rGMCF6Fpx5MCM3q2CWyUt4nhqSFigPhcUHaLAzAwcSTXbSRn9YZ8QJwwaWzdsNF6UW4PrWeCbABvHArBDpeLRNxJRjMpAVndoCCf9Vbu7YRXF2FcxWxUrcqfj1i3hr34M8zRTtP5QuVqita8MW5A6Ub3tB3bDvykqa8aYFvxbWr47USytTQjVqnnFUdBo8rm3cJyUq39hJwUdbvZEyoGUWnfuhFHYcbyZP86CPef1p7Eh1KUEwVKxLxQwNX84Eg1eBkZowRtNKcqqShMhKT7ZEELyfh1ji7NckRF8RJuwuco4dqBg6msuZjZqta4CsJvQw4A66RbePC8LxwKEb3Nhha8cygtbQVC4Scb7PaLY9qwQJjYL7n";
-    jest.spyOn(navigator.clipboard, "readText").mockResolvedValue(payload);
-    const mockAddPeer = jest.spyOn(WalletClient, "addPeer");
+    vi.spyOn(navigator.clipboard, "readText").mockResolvedValue(payload);
+    const mockAddPeer = vi.spyOn(WalletClient, "addPeer");
 
     render(<DAppsDrawerCard />);
 

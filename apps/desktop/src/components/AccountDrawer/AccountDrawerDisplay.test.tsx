@@ -32,11 +32,11 @@ const pkh = selectedAccount.address.pkh;
 
 let store: UmamiStore;
 
-jest.mock("@umami/data-polling");
+vi.mock("@umami/data-polling");
 
 beforeEach(() => {
   store = makeStore();
-  jest.mocked(useGetOperations).mockReturnValue({
+  vi.mocked(useGetOperations).mockReturnValue({
     operations: [
       {
         ...mockTzktTezTransfer(pkh, mockImplicitAccount(1).address.pkh, 1000000),
@@ -50,7 +50,7 @@ beforeEach(() => {
     hasMore: false,
     isFirstLoad: false,
     isLoading: false,
-    loadMore: jest.fn(),
+    loadMore: vi.fn(),
     triggerRef: { current: null },
   });
   store.dispatch(networksActions.setCurrent(MAINNET));
@@ -286,7 +286,7 @@ describe("<AccountDrawerDisplay />", () => {
     const multisigAccount = { ...mockMultisigAccount(0), ...multisigsFixture[2] };
 
     beforeEach(() => {
-      jest.mocked(useGetOperations).mockReturnValue({
+      vi.mocked(useGetOperations).mockReturnValue({
         operations: [
           {
             ...mockTzktTezTransfer(pkh, multisigAccount.address.pkh, 1000000),
@@ -300,7 +300,7 @@ describe("<AccountDrawerDisplay />", () => {
         hasMore: false,
         isFirstLoad: false,
         isLoading: false,
-        loadMore: jest.fn(),
+        loadMore: vi.fn(),
         triggerRef: { current: null },
       });
       multisigsFixture.forEach(account => addTestAccount(store, account));

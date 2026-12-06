@@ -22,14 +22,14 @@ beforeEach(() => {
   store.dispatch(accountsActions.setCurrent(account.address.pkh));
 });
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetAccountBalanceDetails: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useGetAccountBalanceDetails: vi.fn(),
 }));
 
 describe("<AccountButtons />", () => {
   beforeEach(() => {
-    jest.mocked(useGetAccountBalanceDetails).mockReturnValue({
+    vi.mocked(useGetAccountBalanceDetails).mockReturnValue({
       spendableBalance: BigNumber(1000000),
       totalBalance: BigNumber(1000000),
       stakedBalance: 0,
@@ -94,7 +94,7 @@ describe("<AccountButtons />", () => {
     });
 
     it("if user has insufficient balance", async () => {
-      jest.mocked(useGetAccountBalanceDetails).mockReturnValue({
+      vi.mocked(useGetAccountBalanceDetails).mockReturnValue({
         spendableBalance: BigNumber(0),
         totalBalance: BigNumber(0),
         stakedBalance: 0,

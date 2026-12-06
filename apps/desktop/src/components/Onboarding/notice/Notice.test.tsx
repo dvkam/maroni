@@ -4,13 +4,13 @@ import { mnemonic1 } from "@umami/test-utils";
 import { Notice } from "./Notice";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  generate24WordMnemonic: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  generate24WordMnemonic: vi.fn(),
 }));
 
-const generate24WordMnemonicMock = jest.mocked(generate24WordMnemonic);
-const goToStepMock = jest.fn();
+const generate24WordMnemonicMock = vi.mocked(generate24WordMnemonic);
+const goToStepMock = vi.fn();
 
 describe("<Eula />", () => {
   describe("When shown", () => {

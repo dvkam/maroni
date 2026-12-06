@@ -18,10 +18,10 @@ import { contactsActions, networksActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { addTestAccount, fakeIsAccountRevealed, renderHook } from "../testUtils";
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  isAccountRevealed: jest.fn(),
-  generateHash: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+  isAccountRevealed: vi.fn(),
+  generateHash: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -75,15 +75,13 @@ const testPublicKeys = {
 };
 
 beforeEach(() => {
-  jest.mocked(generateHash).mockReturnValue("mockFingerPrint");
+  vi.mocked(generateHash).mockReturnValue("mockFingerPrint");
 });
 
 describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve => {
   describe("restoreRevealedPublicKeyPairs", () => {
     it("restores existing accounts", async () => {
-      jest
-        .mocked(isAccountRevealed)
-        .mockImplementation(fakeIsAccountRevealed(testPublicKeys[curve]));
+      vi.mocked(isAccountRevealed).mockImplementation(fakeIsAccountRevealed(testPublicKeys[curve]));
 
       const result = await restoreRevealedPublicKeyPairs({
         mnemonic: mnemonic1,
@@ -96,7 +94,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
     });
 
     it("restores first account if none exists", async () => {
-      jest.mocked(isAccountRevealed).mockImplementation(fakeIsAccountRevealed([]));
+      vi.mocked(isAccountRevealed).mockImplementation(fakeIsAccountRevealed([]));
 
       const result = await restoreRevealedPublicKeyPairs({
         mnemonic: mnemonic1,
@@ -109,11 +107,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
     });
 
     it("stops at first unrevealed account", async () => {
-      jest
-        .mocked(isAccountRevealed)
-        .mockImplementation(
-          fakeIsAccountRevealed([testPublicKeys[curve][0], testPublicKeys[curve][2]])
-        );
+      vi.mocked(isAccountRevealed).mockImplementation(
+        fakeIsAccountRevealed([testPublicKeys[curve][0], testPublicKeys[curve][2]])
+      );
 
       const result = await restoreRevealedPublicKeyPairs({
         mnemonic: mnemonic1,
@@ -142,9 +138,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
         isVerified: true,
       }));
 
-      jest
-        .mocked(isAccountRevealed)
-        .mockImplementation(fakeIsAccountRevealed(expected.map(account => account.address)));
+      vi.mocked(isAccountRevealed).mockImplementation(
+        fakeIsAccountRevealed(expected.map(account => account.address))
+      );
 
       const {
         result: { current: restoreRevealedMnemonicsHook },
@@ -162,7 +158,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
     });
 
     it("restores one account if none were revealed", async () => {
-      jest.mocked(isAccountRevealed).mockImplementation(fakeIsAccountRevealed([]));
+      vi.mocked(isAccountRevealed).mockImplementation(fakeIsAccountRevealed([]));
 
       const {
         result: { current: restoreRevealedMnemonicsHook },
@@ -185,9 +181,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
     });
 
     it("sets unique labels for restored accounts", async () => {
-      jest
-        .mocked(isAccountRevealed)
-        .mockImplementation(fakeIsAccountRevealed(testPublicKeys[curve].slice(0, 3)));
+      vi.mocked(isAccountRevealed).mockImplementation(
+        fakeIsAccountRevealed(testPublicKeys[curve].slice(0, 3))
+      );
       store.dispatch(networksActions.setCurrent(MAINNET));
       store.dispatch(contactsActions.upsert(mockImplicitContact(1, CUSTOM_LABEL)));
       store.dispatch(
@@ -225,9 +221,9 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
     });
 
     it("restores existing accounts with a custom derivation path", async () => {
-      jest
-        .mocked(isAccountRevealed)
-        .mockImplementation(fakeIsAccountRevealed(testPublicKeys[curve].slice(0, 2)));
+      vi.mocked(isAccountRevealed).mockImplementation(
+        fakeIsAccountRevealed(testPublicKeys[curve].slice(0, 2))
+      );
 
       const {
         result: { current: restoreRevealedMnemonicsHook },

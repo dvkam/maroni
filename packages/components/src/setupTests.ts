@@ -1,6 +1,6 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 
-const writeText = jest.fn();
+const writeText = vi.fn();
 
 Object.assign(navigator, {
   clipboard: {
@@ -8,14 +8,14 @@ Object.assign(navigator, {
   },
 });
 
-jest.mock("@walletconnect/core", () => ({
-  Core: jest.fn().mockImplementation(config => ({
+vi.mock("@walletconnect/core", () => ({
+  Core: vi.fn().mockImplementation(config => ({
     projectId: config.projectId,
   })),
 }));
-jest.mock("@reown/walletkit", () => ({
-  WalletKit: jest.fn(),
+vi.mock("@reown/walletkit", () => ({
+  WalletKit: vi.fn(),
 }));
-jest.mock("@walletconnect/utils", () => ({
-  WalletConnect: jest.fn(),
+vi.mock("@walletconnect/utils", () => ({
+  WalletConnect: vi.fn(),
 }));
