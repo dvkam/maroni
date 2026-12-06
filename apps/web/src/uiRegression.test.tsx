@@ -1,15 +1,18 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { type UmamiUi, installUmamiUi } from "@umami/components";
 import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
-  assetsActions,
   contactsActions,
+  makeQueryClient,
   makeStore,
   networksActions,
+  setAccountStatesData,
   walletKit,
 } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 
 import { App } from "./components/App/App";
 import { Menu } from "./components/Menu/Menu";
@@ -126,27 +129,27 @@ describe("Web UI regression baseline", () => {
   describe("Signed-in layout, navigation, modals, and drawers", () => {
     const account0 = mockMnemonicAccount(0, { label: "Primary Account" });
     const account1 = { ...mockImplicitAccount(1), label: "Secondary Account" };
+    let queryClient: QueryClient;
 
     beforeEach(() => {
+      queryClient = makeQueryClient();
       addTestAccount(store, account0);
       addTestAccount(store, account1);
       store.dispatch(accountsActions.setCurrent(account0.address.pkh));
       store.dispatch(accountsActions.setDefaultAccount());
       store.dispatch(accountsActions.setAlerts({ key: "isExtensionsWarningShown", value: true }));
       store.dispatch(accountsActions.setAlerts({ key: "isSocialLoginWarningShown", value: true }));
-      store.dispatch(
-        assetsActions.updateAccountStates([
-          {
-            address: account0.address.pkh,
-            balance: 15_000_000,
-            delegate: null,
-            stakedBalance: 0,
-            unstakedBalance: 0,
-            rollupBonds: 0,
-            smartRollupBonds: 0,
-          },
-        ])
-      );
+      setAccountStatesData(queryClient, MAINNET, [
+        {
+          address: account0.address.pkh,
+          balance: 15_000_000,
+          delegate: null,
+          stakedBalance: 0,
+          unstakedBalance: 0,
+          rollupBonds: 0,
+          smartRollupBonds: 0,
+        },
+      ]);
     });
 
     it("renders signed-in shell with navbar tabs, account card, and switches accounts via AccountSelectorModal", async () => {
@@ -281,7 +284,7 @@ describe("Web UI regression baseline", () => {
 
     it("validates Send Tez form fields inside modal", async () => {
       const user = userEvent.setup();
-      await renderInModal(<SendTezFormPage sender={account0} />, store);
+      await renderInModal(<SendTezFormPage sender={account0} />, store, queryClient);
 
       await waitFor(() => {
         expect(screen.getByTestId("available-balance")).toBeVisible();
