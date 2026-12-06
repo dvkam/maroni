@@ -8,22 +8,48 @@ import {
 import { useState } from "react";
 
 import { useColor } from "../../../styles/useColor";
+import { useIsAccountVerified } from "../../Onboarding/VerificationFlow";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
+
+const isValidLabsEndpoint = (raw: string): boolean => {
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.search || parsed.hash) {
+      return false;
+    }
+    const isHttps = parsed.protocol === "https:";
+    const isLocalHttp =
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+    return isHttps || isLocalHttp;
+  } catch {
+    return false;
+  }
+};
 
 export const LabsMenu = () => {
   const color = useColor();
   const network = useSelectedNetwork();
+  const isAccountVerified = useIsAccountVerified();
   const { tzelEnabled, tzelProverUrl, tzelDetectionUrl } = useLabsSettings();
   const setTzelEnabled = useSetTzelEnabled();
   const setTzelEndpoints = useSetTzelEndpoints();
 
   const [proverUrl, setProverUrl] = useState(tzelProverUrl);
   const [detectionUrl, setDetectionUrl] = useState(tzelDetectionUrl);
+  const [endpointError, setEndpointError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const isShadownet = network.name.toLowerCase() === "shadownet";
 
   const handleSaveEndpoints = () => {
+    if (!isValidLabsEndpoint(proverUrl) || !isValidLabsEndpoint(detectionUrl)) {
+      setEndpointError(
+        "Endpoints must be valid HTTPS URLs (or http://localhost) without query strings or fragments."
+      );
+      return;
+    }
+    setEndpointError(null);
     setTzelEndpoints(proverUrl, detectionUrl);
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 1800);
@@ -64,12 +90,19 @@ export const LabsMenu = () => {
 
         {tzelEnabled && !isShadownet && (
           <Text color={color("700")} fontSize="12px" role="status">
-            Current network is {network.name}. Switch to Shadownet in Network settings to activate
-            the Private PQ Vault.
+            Current network is {network.name}.{" "}
+            {isAccountVerified
+              ? "Switch to Shadownet in Network settings to activate the Private PQ Vault."
+              : "Verify your account, then switch to Shadownet in Network settings to activate the Private PQ Vault."}
           </Text>
         )}
 
         <VStack alignItems="stretch" gap="10px">
+          {endpointError && (
+            <Text color={color("900")} fontSize="12px" role="alert">
+              {endpointError}
+            </Text>
+          )}
           <Box>
             <Text color={color("700")} fontSize="12px" marginBottom="4px">
               Delegated Prover URL

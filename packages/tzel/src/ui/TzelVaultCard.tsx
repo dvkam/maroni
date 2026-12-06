@@ -63,18 +63,20 @@ export const TzelVaultCard = ({
   const [copied, setCopied] = useState(false);
   const [scanning, setScanning] = useState(false);
 
+  const [endpointError, setEndpointError] = useState<string | null>(null);
+
   const controller = useMemo(
     () =>
       externalController ??
       new TzelVaultController({
         network: networkName,
         proverClient: new TzelProverClient({
-          proverUrl,
-          detectionServiceUrl,
+          proverUrl: DEFAULT_TZEL_PROVER_URL,
+          detectionServiceUrl: DEFAULT_TZEL_DETECTION_URL,
           allowSimulatedFallback,
         }),
       }),
-    [externalController, networkName, proverUrl, detectionServiceUrl, allowSimulatedFallback]
+    [externalController, networkName, allowSimulatedFallback]
   );
 
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -86,8 +88,9 @@ export const TzelVaultCard = ({
   useEffect(() => {
     try {
       controller.setEndpoints(proverUrl, detectionServiceUrl);
-    } catch {
-      // Invalid endpoints are surfaced when submitting operations.
+      setEndpointError(null);
+    } catch (error) {
+      setEndpointError(error instanceof Error ? error.message : String(error));
     }
   }, [controller, proverUrl, detectionServiceUrl]);
 
@@ -436,6 +439,12 @@ export const TzelVaultCard = ({
                 Op: {truncateAddress(snapshot.proverProgress.operationHash)}
               </div>
             )}
+        </div>
+      )}
+
+      {endpointError && (
+        <div className="maroni-tzel-error" data-testid="tzel-endpoint-error" role="alert">
+          {endpointError} Using default Shadownet endpoints until updated in Labs settings.
         </div>
       )}
 

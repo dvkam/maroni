@@ -24,8 +24,14 @@ export const labsSlice = createSlice({
       state,
       action: PayloadAction<{ proverUrl: string; detectionUrl: string }>
     ) => {
-      state.tzelProverUrl = action.payload.proverUrl.trim();
-      state.tzelDetectionUrl = action.payload.detectionUrl.trim();
+      const proverUrl = action.payload.proverUrl.trim();
+      const detectionUrl = action.payload.detectionUrl.trim();
+      if (proverUrl) {
+        state.tzelProverUrl = proverUrl;
+      }
+      if (detectionUrl) {
+        state.tzelDetectionUrl = detectionUrl;
+      }
     },
   },
 });

@@ -48,6 +48,22 @@ export const LabsDrawerCard = () => {
   );
 };
 
+const isValidLabsEndpoint = (raw: string): boolean => {
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.search || parsed.hash) {
+      return false;
+    }
+    const isHttps = parsed.protocol === "https:";
+    const isLocalHttp =
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+    return isHttps || isLocalHttp;
+  } catch {
+    return false;
+  }
+};
+
 const LabsDrawerBody = () => {
   const network = useSelectedNetwork();
   const { tzelEnabled, tzelProverUrl, tzelDetectionUrl } = useLabsSettings();
@@ -56,11 +72,19 @@ const LabsDrawerBody = () => {
 
   const [proverUrl, setProverUrl] = useState(tzelProverUrl);
   const [detectionUrl, setDetectionUrl] = useState(tzelDetectionUrl);
+  const [endpointError, setEndpointError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const isShadownet = network.name.toLowerCase() === "shadownet";
 
   const handleSave = () => {
+    if (!isValidLabsEndpoint(proverUrl) || !isValidLabsEndpoint(detectionUrl)) {
+      setEndpointError(
+        "Endpoints must be valid HTTPS URLs (or http://localhost) without query strings or fragments."
+      );
+      return;
+    }
+    setEndpointError(null);
     setTzelEndpoints(proverUrl, detectionUrl);
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 1800);
@@ -97,6 +121,11 @@ const LabsDrawerBody = () => {
       )}
 
       <VStack alignItems="stretch" gap="10px">
+        {endpointError && (
+          <Text color={colors.gray[400]} size="sm" role="alert">
+            {endpointError}
+          </Text>
+        )}
         <Box>
           <Text color={colors.gray[400]} size="sm" marginBottom="4px">
             Delegated Prover URL
