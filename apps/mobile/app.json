@@ -3,7 +3,7 @@
     "name": "mobile",
     "slug": "mobile",
     "platforms": ["ios", "android"],
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "umami",
@@ -45,7 +45,7 @@
       }
     },
     "owner": "mariotrili",
-    "runtimeVersion": "1.0.0",
+    "runtimeVersion": "0.1.0",
     "updates": {
       "url": "https://u.expo.dev/3bb0b2d5-bf83-4e1d-9a02-7aa9ba46bb8c"
     }
