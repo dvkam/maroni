@@ -1,14 +1,18 @@
+import { type Curves } from "@taquito/signer";
 import { defaultDerivationPathTemplate } from "@umami/tezos";
-import { Controller, type FieldValues, useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Input, Spinner, Text, XStack, YStack } from "tamagui";
 
 import { ModalCloseButton } from "../../../components/ModalCloseButton";
 import { useModal } from "../../../providers/ModalProvider";
 import { PrimaryButton, PrimaryButtonLabel } from "../../Onboarding/onboardingStyles";
-import { useGetSetupPasswordSubmitHandler } from "../useGetSetupPasswordSubmitHandler";
+import {
+  type SetupPasswordFormValues,
+  useGetSetupPasswordSubmitHandler,
+} from "../useGetSetupPasswordSubmitHandler";
 
 type MnemonicPasswordModalProps = {
-  mnemonic: FieldValues;
+  mnemonic: { val: string }[];
 };
 
 const ONBOARDING_MODE = "mnemonic";
@@ -16,7 +20,11 @@ const ONBOARDING_MODE = "mnemonic";
 export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) => {
   const { hideModal } = useModal();
 
-  const form = useForm({
+  const form = useForm<{
+    password: string;
+    derivationPath: string;
+    curve: Curves;
+  }>({
     mode: "onBlur",
     defaultValues: {
       password: "",
@@ -27,7 +35,7 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
 
   const { onSubmit, isLoading } = useGetSetupPasswordSubmitHandler(ONBOARDING_MODE);
 
-  const handleSuccessSubmit = async (formValues: FieldValues) => {
+  const handleSuccessSubmit = async (formValues: SetupPasswordFormValues) => {
     await onSubmit(formValues, { mnemonic });
     hideModal();
   };
@@ -66,7 +74,7 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
           <Text data-testid="amount-error">{form.formState.errors.password.message}</Text>
         )}
       </YStack>
-      <PrimaryButton onPress={form.handleSubmit(handleSuccessSubmit)}>
+      <PrimaryButton onPress={() => void form.handleSubmit(handleSuccessSubmit)()}>
         <XStack alignItems="center" gap="$2">
           {isLoading && <Spinner color="white" size="small" />}
           <PrimaryButtonLabel>Import</PrimaryButtonLabel>

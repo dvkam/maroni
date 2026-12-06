@@ -1,9 +1,9 @@
 declare module "*.png" {
-  const value: string;
+  const value: number;
   export default value;
 }
 
 declare module "*.webp" {
-  const value: string;
+  const value: number;
   export default value;
 }

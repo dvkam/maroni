@@ -1,4 +1,4 @@
-import { b58cencode, prefix } from "@taquito/utils";
+import { PrefixV2, b58Encode } from "@taquito/utils";
 import { type LoginParams } from "@web3auth/react-native-sdk";
 
 import { web3auth } from "./AuthClient";
@@ -70,7 +70,7 @@ export abstract class Auth {
   }> {
     const { privateKey, userInfo } = await this.login();
 
-    const secretKey = b58cencode(privateKey, prefix.spsk);
+    const secretKey = b58Encode(privateKey, PrefixV2.Secp256k1SecretKey);
 
     return {
       secretKey,

@@ -1,3 +1,4 @@
+import { type Curves } from "@taquito/signer";
 import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@umami/core";
 import {
   accountsActions,
@@ -14,13 +15,26 @@ import { decryptSecretKey } from "@umami/tezos";
 
 export type Mode = "mnemonic" | "secret_key" | "new_mnemonic" | "verification" | "add_account";
 
+export type SetupPasswordFormValues = {
+  password: string;
+  curve?: Curves;
+  derivationPath?: string;
+};
+
+export type SetupPasswordAllFormValues = {
+  secretKey?: string;
+  secretKeyPassword?: string;
+  mnemonic?: { val: string }[];
+  accountName?: string;
+};
+
 const useGetSecretKeyHandler = () => {
   const restoreFromSecretKey = useRestoreFromSecretKey();
 
-  return async (password: string, allFormValues: any) => {
+  return async (password: string, allFormValues: SetupPasswordAllFormValues) => {
     const secretKey = await decryptSecretKey(
-      allFormValues.secretKey,
-      allFormValues.secretKeyPassword
+      allFormValues.secretKey ?? "",
+      allFormValues.secretKeyPassword ?? ""
     );
     await restoreFromSecretKey(secretKey, password, DEFAULT_ACCOUNT_LABEL);
   };
@@ -34,13 +48,13 @@ const useGetMnemonicHandler = () => {
   const label = getNextAvailableAccountLabels(DEFAULT_ACCOUNT_LABEL)[0];
 
   return async (
-    { password, curve, derivationPath }: any,
-    allFormValues: any,
+    { password, curve = "ed25519", derivationPath = "" }: SetupPasswordFormValues,
+    allFormValues: SetupPasswordAllFormValues,
     isNewMnemonic: boolean
   ) => {
     const mnemonic = isNewMnemonic
       ? generate24WordMnemonic()
-      : allFormValues.mnemonic.map(({ val }: { val: string }) => val).join(" ");
+      : (allFormValues.mnemonic ?? []).map(({ val }) => val).join(" ");
 
     const accounts = await restoreFromMnemonic({
       mnemonic,
@@ -81,7 +95,7 @@ export const useGetSetupPasswordSubmitHandler = (mode: Mode) => {
   const isNewMnemonic = mode === "new_mnemonic" || mode === "add_account";
 
   return {
-    onSubmit: (formValues: any, allFormValues: any) =>
+    onSubmit: (formValues: SetupPasswordFormValues, allFormValues: SetupPasswordAllFormValues) =>
       handleAsyncAction(async () => {
         const { password } = formValues;
         // TODO: turn on password validation

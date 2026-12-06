@@ -4,7 +4,8 @@ import { validateMnemonic } from "bip39";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
-import { SafeAreaView, TouchableOpacity } from "react-native";
+import { TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Text, XStack, YStack } from "tamagui";
 
 import { ButtonLabel, PrimaryButton, PrimaryButtonLabel } from "../Onboarding/onboardingStyles";
@@ -103,7 +104,7 @@ export const SeedPhrase = () => {
                 <ButtonLabel>Clear</ButtonLabel>
               </Button>
             </XStack>
-            <PrimaryButton onPress={handleSubmit(onSubmit)}>
+            <PrimaryButton onPress={() => void handleSubmit(onSubmit)()}>
               <PrimaryButtonLabel>Import</PrimaryButtonLabel>
             </PrimaryButton>
           </YStack>

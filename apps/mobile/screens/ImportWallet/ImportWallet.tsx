@@ -1,6 +1,7 @@
 import { ArrowLeftCircle } from "@tamagui/lucide-icons";
 import { useRouter } from "expo-router";
-import { SafeAreaView, TouchableOpacity } from "react-native";
+import { TouchableOpacity } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Text, YStack } from "tamagui";
 
 import {

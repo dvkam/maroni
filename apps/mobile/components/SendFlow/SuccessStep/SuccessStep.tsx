@@ -45,7 +45,7 @@ export const SuccessStep = ({ open, onOpenChange, hash }: SuccessStepProps) => {
               Operation Submitted
             </Dialog.Title>
 
-            <Text color="$gray11" textAlign="center" size="$5">
+            <Text color="$gray11" fontSize="$5" textAlign="center">
               You can follow this operation's progress in the Operations section.{"\n"}
               It may take up to 30 seconds to appear.
             </Text>

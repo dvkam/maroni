@@ -20,7 +20,6 @@ import {
 } from "@umami/state";
 import { type ExecuteParams, type Network, type RawPkh } from "@umami/tezos";
 import * as WebBrowser from "expo-web-browser";
-import { repeat } from "lodash";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert } from "react-native";
@@ -57,7 +56,7 @@ export type CalculatedSignProps = {
   fee: number;
   isSigning: boolean;
   onSign: (tezosToolkit: TezosToolkit) => Promise<void>;
-  network: any;
+  network: Network;
 };
 
 export type sdkType = "beacon" | "walletconnect";
@@ -98,13 +97,16 @@ export type SignPayloadProps = {
   signingType: SigningType;
 };
 
-export const FormSubmitButton = ({ title = "Preview", ...props }: ButtonProps) => (
+export const FormSubmitButton = ({
+  title = "Preview",
+  isLoading,
+  ...props
+}: ButtonProps & { title?: string; isLoading?: boolean }) => (
   <Button
     width="100%"
-    disabled={props.isLoading}
-    icon={props.isLoading ? <Spinner color="white" size="small" /> : null}
-    type="submit"
-    variant="primary"
+    disabled={isLoading}
+    icon={isLoading ? <Spinner color="white" size="small" /> : null}
+    theme="active"
     {...props}
   >
     {title}
@@ -229,7 +231,7 @@ export const getSmallestUnit = (decimals: number): string => {
     decimals = 0;
   }
 
-  const leadingZeroes = decimals === 0 ? "" : "0." + repeat("0", decimals - 1);
+  const leadingZeroes = decimals === 0 ? "" : "0." + "0".repeat(decimals - 1);
   return `${leadingZeroes}1`;
 };
 

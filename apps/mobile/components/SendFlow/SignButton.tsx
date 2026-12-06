@@ -87,8 +87,8 @@ export const SignButton = ({
           })
         );
       },
-      (error: any) => ({
-        description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,
+      (error: unknown) => ({
+        description: `${error instanceof Error ? error.message : String(error)} Please connect your ledger, open Tezos app and try submitting transaction again`,
         status: "error",
       })
     ).finally(() => toast.close("ledger-sign-toast"));
@@ -99,8 +99,8 @@ export const SignButton = ({
       return (
         <View width="100%">
           <FormProvider {...form}>
-            <YStack alignItems="start" space="$4" spacing="30px">
-              <YStack isInvalid={!!errors.password}>
+            <YStack alignItems="flex-start" space="$4">
+              <YStack>
                 <Label>Password</Label>
                 <Controller
                   control={form.control}
@@ -121,11 +121,10 @@ export const SignButton = ({
                 width="100%"
                 disabled={isButtonDisabled || isLoading}
                 icon={isLoading ? <Spinner color="white" size="small" /> : null}
-                onPress={handleSubmit(
-                  signer.type === "mnemonic" ? onMnemonicSign : onSecretKeySign
-                )}
-                type="submit"
-                variant="primary"
+                onPress={() =>
+                  void handleSubmit(signer.type === "mnemonic" ? onMnemonicSign : onSecretKeySign)()
+                }
+                theme="active"
               >
                 {text}
               </Button>
@@ -140,7 +139,7 @@ export const SignButton = ({
           disabled={isDisabled || isLoading}
           icon={isLoading ? <Spinner color="white" size="small" /> : null}
           onPress={onSocialSign}
-          variant="primary"
+          theme="active"
         >
           {text}
         </Button>
@@ -152,7 +151,7 @@ export const SignButton = ({
           disabled={isDisabled || isLoading}
           icon={isLoading ? <Spinner color="white" size="small" /> : null}
           onPress={onLedgerSign}
-          variant="primary"
+          theme="active"
         >
           {text}
         </Button>

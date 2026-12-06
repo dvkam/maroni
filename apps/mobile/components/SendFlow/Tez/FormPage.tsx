@@ -1,4 +1,4 @@
-import { type TezTransfer, getSmallestUnit } from "@umami/core";
+import { type TezTransfer } from "@umami/core";
 import { useGetAccountBalance, useTezToDollar } from "@umami/state";
 import {
   type RawPkh,
@@ -79,7 +79,7 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
       <Form>
         <ModalCloseButton />
         <YStack padding="$4" paddingTop="$10">
-          <YStack data-testid="available-balance" isInvalid={!!errors.sender}>
+          <YStack data-testid="available-balance">
             <Label fontSize="$6" fontWeight="bold">
               Available Balance
             </Label>
@@ -90,7 +90,7 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
             </Text>
             {getDollarBalance() && <Text>{getDollarBalance()}</Text>}
           </YStack>
-          <YStack isInvalid={!!errors.prettyAmount}>
+          <YStack>
             <Label fontSize="$5" fontWeight="bold">
               Amount
             </Label>
@@ -100,11 +100,10 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
               render={({ field }) => (
                 <Input
                   {...field}
-                  isDisabled={isLoading}
+                  disabled={isLoading}
+                  keyboardType="decimal-pad"
                   onChangeText={field.onChange}
                   placeholder="0.000000"
-                  step={getSmallestUnit(TEZ_DECIMALS)}
-                  type="number"
                 />
               )}
               rules={{
@@ -116,7 +115,7 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
               <Text data-testid="amount-error">{errors.prettyAmount.message}</Text>
             )}
           </YStack>
-          <YStack isInvalid={!!errors.recipient}>
+          <YStack>
             <Label fontSize="$5" fontWeight="bold">
               To
             </Label>
@@ -135,7 +134,10 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
             )}
           </YStack>
           <XStack justifyContent="flex-end" marginTop="$4">
-            <FormSubmitButton isLoading={isLoading} onPress={handleSubmit(onSingleSubmit)} />
+            <FormSubmitButton
+              isLoading={isLoading}
+              onPress={() => void handleSubmit(onSingleSubmit)()}
+            />
           </XStack>
         </YStack>
       </Form>
