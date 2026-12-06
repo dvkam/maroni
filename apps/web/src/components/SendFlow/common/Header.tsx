@@ -1,5 +1,5 @@
 import { AspectRatio, Flex, Heading, Image, Text } from "@chakra-ui/react";
-import { capitalize } from "lodash";
+import capitalize from "lodash/capitalize";
 
 import { CodeSandboxIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";

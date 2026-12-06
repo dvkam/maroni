@@ -1,20 +1,27 @@
 import { useToast } from "@chakra-ui/react";
 import { errorsActions, useAppDispatch } from "@umami/state";
 import { getErrorContext } from "@umami/utils";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 
 export const useReactQueryErrorHandler = () => {
   const dispatch = useAppDispatch();
   const toast = useToast();
   const toastId = "data-fetching-error";
+  const lastHandledErrorRef = useRef<unknown>(null);
 
   return useCallback(
     (error: unknown) => {
       if (!error) {
+        lastHandledErrorRef.current = null;
         return;
       }
-      dispatch(errorsActions.add(getErrorContext(error)));
+      if (lastHandledErrorRef.current === error) {
+        return;
+      }
+      lastHandledErrorRef.current = error;
+
       const context = getErrorContext(error);
+      dispatch(errorsActions.add(context));
 
       if (!toast.isActive(toastId)) {
         toast({

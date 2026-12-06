@@ -1,26 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as testLib from "@testing-library/react";
-import { type Account } from "@umami/core";
-import { type Multisig } from "@umami/multisig";
 import { type RawPkh } from "@umami/tezos";
 import { type PropsWithChildren, act } from "react";
 import { Provider } from "react-redux";
 
-import { accountsActions, multisigsActions } from "./slices";
 import { type UmamiStore, makeStore } from "./store";
 
-export const addTestAccount = (store: UmamiStore, account: Account | Multisig) => {
-  if (!("type" in account) || account.type === "multisig") {
-    store.dispatch(multisigsActions.mockAddAccount(account));
-    return;
-  }
-
-  store.dispatch(accountsActions.addAccount(account));
-};
-
-export const addTestAccounts = (store: UmamiStore, accounts: (Account | Multisig)[]) => {
-  accounts.forEach(account => addTestAccount(store, account));
-};
+export { addTestAccount, addTestAccounts, mockToast } from "./testFixtures";
 
 const customRenderHook = <
   Result,
@@ -53,9 +39,3 @@ export { customRenderHook as renderHook, act };
 
 export const fakeIsAccountRevealed = (revealedKeyPairs: { pkh: RawPkh }[]) => (pkh: RawPkh) =>
   Promise.resolve(revealedKeyPairs.map(keyPair => keyPair.pkh).includes(pkh));
-
-// TODO: clean it
-export const mockToast: ((...args: unknown[]) => unknown) & {
-  close?: (...args: unknown[]) => unknown;
-} = typeof jest !== "undefined" ? jest.fn() : () => {};
-mockToast.close = typeof jest !== "undefined" ? jest.fn() : () => {};

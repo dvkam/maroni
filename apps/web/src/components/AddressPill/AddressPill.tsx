@@ -73,6 +73,7 @@ export const AddressPill = memo(
         textOverflow="ellipsis"
         cursor="pointer"
         data-testid="address-pill"
+        data-umami-control="Address actions"
         onMouseEnter={() => setIsMouseHover(true)}
         onMouseLeave={() => setIsMouseHover(false)}
         paddingY="3px"
@@ -86,6 +87,7 @@ export const AddressPill = memo(
               width="fit-content"
               _focus={{ boxShadow: "none" }}
               data-testid="address-pill-copy-button"
+              data-umami-control="Copy address"
               marginX="10px"
               onClick={e => e.stopPropagation()}
             >

@@ -1,5 +1,5 @@
-import { type SigningType } from "@airgap/beacon-wallet";
 import { Button, type ButtonProps } from "@chakra-ui/react";
+import { type SigningType } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import {
@@ -21,7 +21,7 @@ import {
   useSelectedNetwork,
 } from "@umami/state";
 import { type ExecuteParams, type Network, type RawPkh } from "@umami/tezos";
-import { repeat } from "lodash";
+import repeat from "lodash/repeat";
 import { useState } from "react";
 import { useForm, useFormContext } from "react-hook-form";
 

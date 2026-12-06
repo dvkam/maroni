@@ -15,7 +15,13 @@
       "require": "./dist/index.cjs",
       "types": "./dist/index.d.ts"
     },
-    "./backups/*": "./src/fixtures/backups/*"
+    "./backups/*": "./src/fixtures/backups/*",
+    "./fa2Tokens": {
+      "@umami/source": "./src/fa2Tokens.ts",
+      "import": "./dist/fa2Tokens.js",
+      "require": "./dist/fa2Tokens.cjs",
+      "types": "./dist/fa2Tokens.d.ts"
+    }
   },
   "scripts": {
     "build": "tsup-node --dts",
@@ -33,8 +39,8 @@
     "test": "jest"
   },
   "dependencies": {
-    "@taquito/rpc": "^23.0.0-beta.0",
-    "@taquito/utils": "^23.0.0-beta.0",
+    "@taquito/rpc": "25.2.0",
+    "@taquito/utils": "25.2.0",
     "@types/jest": "^29.5.14",
     "@tzkt/sdk-api": "^2.2.1",
     "@umami/jest-config": "workspace:^",
@@ -53,7 +59,8 @@
   "packageManager": "pnpm@9.9.0",
   "tsup": {
     "entry": [
-      "src/index.ts"
+      "src/index.ts",
+      "src/fa2Tokens.ts"
     ],
     "clean": true,
     "format": [

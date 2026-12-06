@@ -1,4 +1,3 @@
-import { type NetworkType } from "@airgap/beacon-wallet";
 import {
   Box,
   Button,
@@ -14,6 +13,7 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
+import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
 import { useDynamicModalContext } from "@umami/components";
 import {

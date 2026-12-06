@@ -1,4 +1,3 @@
-import { BeaconMessageType, type SignPayloadResponseInput } from "@airgap/beacon-wallet";
 import { WarningIcon } from "@chakra-ui/icons";
 import {
   AspectRatio,
@@ -12,6 +11,7 @@ import {
   Switch,
   Text,
 } from "@chakra-ui/react";
+import { BeaconMessageType, type SignPayloadResponseInput } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import { decodeBeaconPayload } from "@umami/core";

@@ -2,12 +2,13 @@ import {
   BeaconErrorType,
   BeaconMessageType,
   type Network as BeaconNetwork,
-  type BeaconRequestOutputMessage,
-} from "@airgap/beacon-wallet";
+  type WalletRequestOutputMessage,
+} from "@ecadlabs/beacon-wallet";
 import { useDynamicModalContext } from "@umami/components";
 import { type ImplicitAccount, estimate, toAccountOperations } from "@umami/core";
 import {
   WalletClient,
+  rejectUnsupportedBeaconV3Request,
   useAsyncActionHandler,
   useFindNetwork,
   useGetImplicitAccount,
@@ -82,7 +83,11 @@ export const useHandleBeaconMessage = () => {
     return network;
   };
 
-  return (message: BeaconRequestOutputMessage) => {
+  return (message: WalletRequestOutputMessage) => {
+    if ("message" in message) {
+      return rejectUnsupportedBeaconV3Request(message);
+    }
+
     void handleAsyncAction(
       async () => {
         let modal;

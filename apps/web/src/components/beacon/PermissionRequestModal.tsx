@@ -1,9 +1,4 @@
 import {
-  BeaconMessageType,
-  type BeaconResponseInputMessage,
-  type PermissionRequestOutput,
-} from "@airgap/beacon-wallet";
-import {
   Accordion,
   AccordionButton,
   AccordionIcon,
@@ -23,6 +18,11 @@ import {
   ModalHeader,
   Text,
 } from "@chakra-ui/react";
+import {
+  BeaconMessageType,
+  type BeaconResponseInputMessage,
+  type PermissionRequestOutput,
+} from "@ecadlabs/beacon-wallet";
 import { useDynamicModalContext } from "@umami/components";
 import {
   WalletClient,
@@ -30,7 +30,7 @@ import {
   useAsyncActionHandler,
   useGetImplicitAccount,
 } from "@umami/state";
-import { capitalize } from "lodash";
+import capitalize from "lodash/capitalize";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { CodeSandboxIcon } from "../../assets/icons";

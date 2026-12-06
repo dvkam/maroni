@@ -62,7 +62,7 @@ describe("<MnemonicAutocomplete />", () => {
       expect(screen.queryByTestId("suggestions")).not.toBeInTheDocument();
     });
 
-    it("shows up when the input is focused and there are suggestions", () => {
+    it("shows up when the input is focused and there are suggestions", async () => {
       render(<Fixture />);
 
       const input = screen.getByTestId("mnemonic-input");
@@ -70,7 +70,7 @@ describe("<MnemonicAutocomplete />", () => {
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: "abs" } });
 
-      expect(screen.getByTestId("suggestions")).toBeInTheDocument();
+      expect(await screen.findByTestId("suggestions")).toBeInTheDocument();
       expect(screen.getAllByTestId("suggestion").map(el => el.textContent)).toEqual([
         "absent",
         "absorb",
@@ -113,7 +113,7 @@ describe("<MnemonicAutocomplete />", () => {
       expect(screen.queryByTestId("suggestions")).not.toBeInTheDocument();
     });
 
-    it("still shows the only suggestion if it's not an exact match yet", () => {
+    it("still shows the only suggestion if it's not an exact match yet", async () => {
       render(<Fixture />);
 
       const input = screen.getByTestId("mnemonic-input");
@@ -121,7 +121,7 @@ describe("<MnemonicAutocomplete />", () => {
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: "absen" } });
 
-      expect(screen.getByTestId("suggestions")).toBeInTheDocument();
+      expect(await screen.findByTestId("suggestions")).toBeInTheDocument();
       expect(screen.getByTestId("suggestion")).toHaveTextContent("absent");
     });
 
@@ -132,7 +132,7 @@ describe("<MnemonicAutocomplete />", () => {
 
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: "abs" } });
-      fireEvent.mouseDown(screen.getByText("absent"));
+      fireEvent.mouseDown(await screen.findByText("absent"));
 
       await waitFor(() => expect(input).toHaveValue("absent"));
     });

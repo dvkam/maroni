@@ -1,5 +1,4 @@
 import { Button, Divider, VStack } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import {
   accountsActions,
   changeMnemonicPassword,
@@ -11,6 +10,7 @@ import { useCustomToast } from "@umami/utils";
 import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
+import hj from "../../../utils/hotjar";
 import { PasswordInput } from "../../PasswordInput";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 

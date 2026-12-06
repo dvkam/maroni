@@ -11,6 +11,8 @@ import {
   mockPk,
 } from "@umami/tezos";
 
+import { uUSD } from "@umami/test-utils/fa2Tokens";
+
 import {
   type DelegationOperation,
   type FinalizeUnstakeOperation,
@@ -23,7 +25,6 @@ import {
   type TransactionOperation,
   type UnstakeOperation,
 } from "@umami/tzkt";
-import { uUSD } from "@umami/test-utils";
 
 import {
   type Account,

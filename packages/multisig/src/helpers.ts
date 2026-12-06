@@ -6,7 +6,8 @@ import {
   parseImplicitPkh,
 } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { compact, every } from "lodash";
+import compact from "lodash/compact";
+import every from "lodash/every";
 
 import {
   getAllMultisigContracts,
@@ -31,6 +32,9 @@ export const getRelevantMultisigContracts = async (
   accountPkhs: Set<string>,
   network: Network
 ): Promise<Multisig[]> => {
+  if (accountPkhs.size === 0) {
+    return [];
+  }
   const multisigs = await getAllMultisigContracts(network);
   return multisigs
     .filter(({ storage: { signers } }) => {

@@ -9,7 +9,6 @@ import {
   Text,
   VStack,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useDynamicDrawerContext } from "@umami/components";
 import {
   networksActions,
@@ -23,6 +22,7 @@ import { type Network, isDefault } from "@umami/tezos";
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { ActionsDropdown } from "../../ActionsDropdown";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 

@@ -1,2 +1,2 @@
 export { parsePeerInfo } from "./PeerInfo";
-export { WalletClient, logout } from "./WalletClient";
+export { WalletClient, logout, rejectUnsupportedBeaconV3Request } from "./WalletClient";

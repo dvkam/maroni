@@ -28,6 +28,7 @@
     "test": "jest"
   },
   "dependencies": {
+    "@ecadlabs/beacon-types": "4.9.0-ecad",
     "bignumber.js": "^9.1.2",
     "lodash": "^4.17.21",
     "sanitize-html": "^2.14.0"

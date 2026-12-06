@@ -1,7 +1,7 @@
-import { type NetworkType } from "@airgap/beacon-wallet";
+import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { createSlice } from "@reduxjs/toolkit";
 import { type RawPkh } from "@umami/tezos";
-import { fromPairs } from "lodash";
+import fromPairs from "lodash/fromPairs";
 
 export type DAppBeaconConnectionInfo = {
   accountPkh: RawPkh;

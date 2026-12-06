@@ -1,7 +1,8 @@
 import { getNetworksForContracts } from "@umami/multisig";
 import { type Network, isValidContractPkh, isValidImplicitPkh } from "@umami/tezos";
 import { produce } from "immer";
-import { fromPairs, identity } from "lodash";
+import fromPairs from "lodash/fromPairs";
+import identity from "lodash/identity";
 import { type PersistedState } from "redux-persist";
 
 import { type MigrationManifest, type MigrationState } from "./createAsyncMigrate";

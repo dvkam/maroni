@@ -6,6 +6,7 @@ const config: Config = {
 
   testTimeout: 10000,
   rootDir: "./",
+  setupFiles: ["<rootDir>/src/setupPolyfills.ts"],
   setupFilesAfterEnv: ["<rootDir>/src/setupTests.ts"],
 };
 export default config;

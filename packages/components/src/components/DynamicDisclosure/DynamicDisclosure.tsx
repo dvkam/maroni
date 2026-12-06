@@ -6,7 +6,8 @@ import {
   ModalOverlay,
   type ThemingProps,
 } from "@chakra-ui/react";
-import { cloneDeep, merge } from "lodash";
+import cloneDeep from "lodash/cloneDeep";
+import merge from "lodash/merge";
 import {
   type PropsWithChildren,
   type ReactElement,

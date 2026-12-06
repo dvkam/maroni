@@ -12,7 +12,6 @@ import {
   ModalFooter,
   Text,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import {
   type ContractCall,
   type ContractOrigination,
@@ -29,6 +28,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { Header } from "./Header";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";

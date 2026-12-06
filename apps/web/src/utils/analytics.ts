@@ -1,5 +1,35 @@
 import type * as Auth from "@umami/social-auth";
 
+import { hasAnalyticsConsent } from "./analyticsConsent";
+import { IS_DEV } from "../env";
+
+type TrackingWindow = Window & {
+  dataLayer?: IArguments[];
+  gtag?: (...args: unknown[]) => void;
+};
+
+const trackingWindow: TrackingWindow = window;
+
+export const startGoogleAnalytics = () => {
+  if (!hasAnalyticsConsent() || trackingWindow.gtag) {
+    return;
+  }
+
+  const measurementId = IS_DEV ? "G-GYN15SE904" : "G-82XSMBDYTJ";
+  const dataLayer = (trackingWindow.dataLayer ??= []);
+  trackingWindow.gtag = function () {
+    // eslint-disable-next-line prefer-rest-params -- gtag queues an Arguments object.
+    dataLayer.push(arguments);
+  };
+  trackingWindow.gtag("js", new Date());
+  trackingWindow.gtag("config", measurementId);
+
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
+  document.head.append(script);
+};
+
 interface EventProps {
   eventName: GAEvent;
   params: Record<string, string | number | undefined>;
@@ -11,7 +41,11 @@ enum GAEvent {
 }
 
 const trackGAEvent = ({ eventName, params }: EventProps) => {
-  (window as unknown as Window & { gtag: (...args: unknown[]) => void }).gtag("event", eventName, {
+  if (!hasAnalyticsConsent()) {
+    return;
+  }
+  startGoogleAnalytics();
+  trackingWindow.gtag?.("event", eventName, {
     ...params,
     surface: "web",
   });

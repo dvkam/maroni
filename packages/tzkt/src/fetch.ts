@@ -13,7 +13,9 @@ import {
 } from "@tzkt/sdk-api";
 import * as tzktApi from "@tzkt/sdk-api";
 import { type Network, type RawPkh } from "@umami/tezos";
-import { identity, pickBy, sortBy } from "lodash";
+import identity from "lodash/identity";
+import pickBy from "lodash/pickBy";
+import sortBy from "lodash/sortBy";
 
 import {
   type DelegationOperation,
@@ -231,6 +233,7 @@ export const getLatestBlock = async (network: Network): Promise<RawTzktBlock> =>
     const [block] = await blocksGet(
       {
         limit: 1,
+        select: { fields: ["level,cycle"] },
         sort: { desc: "id" },
       },
       {
@@ -246,7 +249,6 @@ export const getBakers = async (
   withRateLimit(() =>
     delegatesGet(
       {
-        sort: { desc: "stakingBalance" },
         active: { eq: true },
         limit: 10000,
         select: { fields: ["address,alias,stakingBalance"] },
@@ -255,11 +257,13 @@ export const getBakers = async (
         baseUrl: network.tzktApiUrl,
       }
     ).then(delegates =>
-      delegates.map((delegate: Delegate) => ({
-        name: delegate.alias || "Unknown baker",
-        address: delegate.address!,
-        stakingBalance: delegate.stakingBalance!,
-      }))
+      delegates
+        .map((delegate: Delegate) => ({
+          name: delegate.alias || "Unknown baker",
+          address: delegate.address!,
+          stakingBalance: delegate.stakingBalance!,
+        }))
+        .sort((a, b) => b.stakingBalance - a.stakingBalance)
     )
   );
 

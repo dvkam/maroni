@@ -10,7 +10,6 @@ import {
   VStack,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@umami/components";
 import { type Contact } from "@umami/core";
 import { useSortedContacts } from "@umami/state";
@@ -19,6 +18,7 @@ import { DeleteContactModal } from "./DeleteContactModal";
 import { EditContactMenu } from "./EditContactMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { ActionsDropdown } from "../../ActionsDropdown";
 import { CopyAddressButton } from "../../CopyAddressButton";
 import { EmptyMessage } from "../../EmptyMessage";

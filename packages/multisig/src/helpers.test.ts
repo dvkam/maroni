@@ -15,7 +15,6 @@ import {
 } from "./helpers";
 
 const mockedContractsGet = jest.spyOn(api, "contractsGet");
-const mockedContractsGetCount = jest.spyOn(api, "contractsGetCount");
 
 const tzktGetSameMultisigsResponse = [
   {
@@ -35,8 +34,12 @@ const tzktGetSameMultisigsResponse = [
 describe("multisig helpers", () => {
   describe.each(DefaultNetworks)("on $name", network => {
     describe("getRelevantMultisigContracts", () => {
+      it("skips the request if there are no accounts to match", async () => {
+        await expect(getRelevantMultisigContracts(new Set(), network)).resolves.toEqual([]);
+        expect(mockedContractsGet).not.toHaveBeenCalled();
+      });
+
       it("fetches multisig contracts", async () => {
-        mockedContractsGetCount.mockResolvedValue(tzktGetSameMultisigsResponse.length);
         mockedContractsGet.mockResolvedValue(tzktGetSameMultisigsResponse);
 
         const result = await getRelevantMultisigContracts(

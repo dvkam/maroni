@@ -1,4 +1,4 @@
-import { type PartialTezosOperation, type SigningType } from "@airgap/beacon-wallet";
+import { type PartialTezosOperation, type SigningType } from "@ecadlabs/beacon-wallet";
 import { useDynamicModalContext } from "@umami/components";
 import {
   type ImplicitAccount,

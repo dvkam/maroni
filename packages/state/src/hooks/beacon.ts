@@ -3,11 +3,11 @@ import {
   type ExtendedPeerInfo,
   type NetworkType,
   Serializer,
-} from "@airgap/beacon-wallet";
+} from "@ecadlabs/beacon-wallet";
 import { useQuery } from "@tanstack/react-query";
 import { type RawPkh } from "@umami/tezos";
 import { useCustomToast } from "@umami/utils";
-import { uniq } from "lodash";
+import uniq from "lodash/uniq";
 import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";

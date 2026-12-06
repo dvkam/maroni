@@ -1,4 +1,4 @@
-import { type BeaconErrorType } from "@airgap/beacon-wallet";
+import { type BeaconErrorType } from "@ecadlabs/beacon-types";
 import { type MichelsonV1ExpressionBase, type TezosGenericOperationError } from "@taquito/rpc";
 import { TezosOperationError, type TezosOperationErrorWithMessage } from "@taquito/taquito";
 import { type ErrorResponse } from "@walletconnect/jsonrpc-utils";

@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { DefaultNetworks, MAINNET, type Network, isDefault } from "@umami/tezos";
-import { remove } from "lodash";
+import remove from "lodash/remove";
 
 type State = {
   available: Network[];

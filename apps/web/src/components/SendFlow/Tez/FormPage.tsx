@@ -9,7 +9,6 @@ import {
   ModalContent,
   ModalFooter,
 } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { type TezTransfer } from "@umami/core";
 import { useGetAccountBalanceDetails } from "@umami/state";
 import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@umami/tezos";
@@ -17,6 +16,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { AddressTile } from "../../AddressTile";
 import { FormPageHeader } from "../FormPageHeader";

@@ -73,6 +73,7 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
               fontSize="sm"
               fontWeight={600}
               data-testid="suggestion"
+              data-umami-control=""
               onMouseDown={() => setValue(inputName, word as PathValue<T, U>)}
               paddingX="7px"
             >
