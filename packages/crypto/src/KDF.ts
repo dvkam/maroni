@@ -20,14 +20,14 @@ export const derivePasswordBasedKeyV2 = async (
   derivePasswordBasedKey(Buffer.from(password, "utf-8"), salt, NUM_ITERATIONS_V2);
 
 const derivePasswordBasedKey = async (
-  password: Buffer,
+  password: Buffer<ArrayBuffer>,
   salt: Uint8Array,
   iterations: number
 ): Promise<CryptoKey> => {
   // PBKDF2 (Password Based Key Derivation Function 2) is typically used for deriving a cryptographic key from a password
   const algorithm = {
     name: "PBKDF2",
-    salt,
+    salt: new Uint8Array(salt),
     iterations,
     hash: "SHA-256",
   };
