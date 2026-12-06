@@ -155,6 +155,5 @@
   "engines": {
     "node": ">=22.18.0"
   },
-  "packageManager": "pnpm@9.9.0",
   "productName": "umami"
 }

@@ -1,4 +1,4 @@
-const originalWindowLocation = window.location;
+const originalWindowLocation = typeof window === "undefined" ? undefined : window.location;
 
 export const mockWindowLocation = () => {
   Object.defineProperty(window, "location", {
@@ -12,6 +12,9 @@ export const mockWindowLocation = () => {
 };
 
 export const restoreOriginalWindowLocation = () => {
+  if (!originalWindowLocation) {
+    return;
+  }
   Object.defineProperty(window, "location", {
     value: originalWindowLocation,
     configurable: true,

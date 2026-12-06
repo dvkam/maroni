@@ -11,7 +11,6 @@ import {
 } from "@umami/state";
 import { type RawPkh, parsePkh } from "@umami/tezos";
 import { type SessionTypes } from "@walletconnect/types";
-import { getSdkError } from "@walletconnect/utils";
 import capitalize from "lodash/capitalize";
 import { useMemo } from "react";
 
@@ -37,7 +36,7 @@ export const GenericConnections = () => {
   const { peers: beaconPeers } = useBeaconPeers();
   const { data: wcPeers } = useQuery({
     queryKey: ["wcPeers", isUpdated],
-    queryFn: () => walletKit.getActiveSessions(),
+    queryFn: () => (typeof walletKit === "undefined" ? {} : walletKit.getActiveSessions()),
     initialData: {},
   });
 
@@ -91,8 +90,9 @@ const PeerRow = ({ peerInfo }: { peerInfo: ExtendedPeerSession }) => {
   const removePeer = useRemoveBeaconPeer();
   const disconnectWalletConnectPeer = useDisconnectWalletConnectPeer();
 
-  const handleRemovePeer = () => {
+  const handleRemovePeer = async () => {
     if (peerInfo.type === "wc") {
+      const { getSdkError } = await import("@walletconnect/utils");
       return disconnectWalletConnectPeer({
         topic: peerInfo.sessionInfo.topic,
         reason: getSdkError("USER_DISCONNECTED"),

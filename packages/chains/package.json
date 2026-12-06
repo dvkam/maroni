@@ -52,7 +52,6 @@
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"
   },
-  "packageManager": "pnpm@9.9.0",
   "tsup": {
     "entry": [
       "src/index.ts"

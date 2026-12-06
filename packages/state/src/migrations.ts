@@ -1,5 +1,5 @@
 import { getNetworksForContracts } from "@umami/multisig";
-import { type Network, isValidContractPkh, isValidImplicitPkh } from "@umami/tezos";
+import { type Network, SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@umami/tezos";
 import { produce } from "immer";
 import fromPairs from "lodash/fromPairs";
 import identity from "lodash/identity";
@@ -8,7 +8,7 @@ import { type PersistedState } from "redux-persist";
 import { type MigrationManifest, type MigrationState } from "./createAsyncMigrate";
 import { announcementInitialState as announcementsInitialState } from "./slices/announcement";
 
-export const VERSION = 9;
+export const VERSION = 11;
 
 type MigrationNetwork = Network & { buyTezUrl?: string; rpcUrl: string };
 type MigrationContact = { pkh: string; network?: string; [key: string]: unknown };
@@ -25,6 +25,14 @@ type MainStoreMigrationState = NonNullable<PersistedState> & {
     delegationLevels?: unknown;
   };
   contacts: Record<string, MigrationContact>;
+  protocolSettings?: Record<
+    string,
+    {
+      maxSlashingPeriod?: number;
+      unstakeFinalizationDelay?: number;
+      consensusRightsDelay?: number;
+    }
+  >;
 };
 
 type MigrationAccount = {
@@ -39,7 +47,28 @@ type AccountsMigrationState = NonNullable<PersistedState> & {
   items: MigrationAccount[];
 };
 
+type Migration11Network = {
+  name: string;
+  rpcUrl?: string;
+  tzktApiUrl?: string;
+  tzktExplorerUrl?: string;
+  buyTezUrl?: string;
+};
+type Migration11State = NonNullable<PersistedState> & {
+  networks: { current: Migration11Network; available: Migration11Network[] };
+  assets?: { accountStates?: Record<string, unknown> };
+  protocolSettings?: Record<
+    string,
+    {
+      maxSlashingPeriod?: number;
+      unstakeFinalizationDelay?: number;
+      consensusRightsDelay?: number;
+    }
+  >;
+};
+
 const asMainState = (state: MigrationState) => state as MainStoreMigrationState;
+const asMigration11State = (state: MigrationState) => state as Migration11State;
 const asAccountsState = (state: MigrationState) => state as AccountsMigrationState;
 
 export const mainStoreMigrations: MigrationManifest = {
@@ -119,6 +148,80 @@ export const mainStoreMigrations: MigrationManifest = {
       }
     }),
   10: identity,
+  // ghostnet and the ecadinfra RPCs were shut down in May 2026 — move users to
+  // shadownet and the tzbeta mainnet RPC
+  11: state =>
+    produce(asMigration11State(state), draft => {
+      const fixMainnetRpc = (network: Migration11Network) => {
+        if (network.name === "mainnet" && network.rpcUrl?.includes("ecadinfra")) {
+          network.rpcUrl = "https://rpc.tzbeta.net";
+        }
+      };
+
+      const isOfficialShadownet = (network: Migration11Network) =>
+        network.rpcUrl === SHADOWNET.rpcUrl &&
+        network.tzktApiUrl === SHADOWNET.tzktApiUrl &&
+        network.tzktExplorerUrl === SHADOWNET.tzktExplorerUrl &&
+        network.buyTezUrl === SHADOWNET.buyTezUrl;
+
+      const existingShadownet = draft.networks.available.find(n => n.name === "shadownet");
+      let customShadownetName: string | undefined;
+      if (existingShadownet && !isOfficialShadownet(existingShadownet)) {
+        const existingNames = new Set(draft.networks.available.map(n => n.name));
+        let candidate = "shadownet (custom)";
+        let suffix = 2;
+        while (existingNames.has(candidate)) {
+          candidate = `shadownet (custom ${suffix++})`;
+        }
+        customShadownetName = candidate;
+        existingShadownet.name = customShadownetName;
+      }
+
+      const hasOfficialShadownet = draft.networks.available.some(n => n.name === "shadownet");
+      draft.networks.available = draft.networks.available.flatMap(network => {
+        if (network.name === "ghostnet") {
+          return hasOfficialShadownet ? [] : [SHADOWNET];
+        }
+        fixMainnetRpc(network);
+        return [network];
+      });
+      if (customShadownetName && !draft.networks.available.some(n => n.name === "shadownet")) {
+        draft.networks.available.push(SHADOWNET);
+      }
+
+      if (draft.networks.current.name === "ghostnet") {
+        draft.networks.current = SHADOWNET;
+        if (draft.assets) {
+          draft.assets.accountStates = {};
+        }
+      } else if (draft.networks.current.name === "shadownet" && customShadownetName) {
+        draft.networks.current.name = customShadownetName;
+      } else {
+        fixMainnetRpc(draft.networks.current);
+      }
+
+      if (draft.protocolSettings) {
+        delete draft.protocolSettings.ghostnet;
+        for (const [networkName, settings] of Object.entries(draft.protocolSettings)) {
+          const consensusRightsDelay = settings.consensusRightsDelay ?? 2;
+          const unstakeFinalizationDelay =
+            settings.unstakeFinalizationDelay ??
+            (settings.maxSlashingPeriod !== undefined
+              ? settings.maxSlashingPeriod + consensusRightsDelay
+              : 4);
+          draft.protocolSettings[networkName] = {
+            unstakeFinalizationDelay,
+            consensusRightsDelay,
+          };
+        }
+        if (!("shadownet" in draft.protocolSettings)) {
+          draft.protocolSettings.shadownet = {
+            unstakeFinalizationDelay: 4,
+            consensusRightsDelay: 2,
+          };
+        }
+      }
+    }),
 };
 
 export const accountsMigrations: MigrationManifest = {

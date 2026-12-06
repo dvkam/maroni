@@ -5,6 +5,7 @@
     "build": "vite build",
     "dev": "vite dev",
     "preview": "vite preview",
+    "test": "node src/signing-session.test.mjs",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
     "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
@@ -56,6 +57,5 @@
     "vite-plugin-node-polyfills": "^0.17.0",
     "vite-plugin-sri": "^0.0.2",
     "vite-plugin-svgr": "^4.3.0"
-  },
-  "packageManager": "pnpm@9.9.0"
+  }
 }
