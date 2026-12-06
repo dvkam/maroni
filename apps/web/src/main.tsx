@@ -14,8 +14,9 @@ import { UmamiTheme } from "./providers/UmamiTheme";
 import { router } from "./router";
 import { store } from "./utils/store";
 
-import "./utils/sentry";
 import "./index.scss";
+
+void import("./utils/sentry");
 
 const logError = (error: Error, info: { componentStack?: string | null }) => {
   const errorContext = { ...getErrorContext(error), stacktrace: String(info.componentStack) };

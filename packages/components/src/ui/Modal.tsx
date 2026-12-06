@@ -73,7 +73,7 @@ export const Modal = ({
         }}
         open={isOpen}
       >
-        {isOpen ? <BaseDialog.Portal>{children}</BaseDialog.Portal> : null}
+        <BaseDialog.Portal>{children}</BaseDialog.Portal>
       </BaseDialog.Root>
     </ModalContext>
   );

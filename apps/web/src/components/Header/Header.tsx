@@ -53,6 +53,9 @@ export const Header = () => {
     <Card
       justifyContent="space-between"
       flexDirection="row"
+      width="100%"
+      maxWidth="100%"
+      minWidth={0}
       padding={{ base: "6px 12px", md: "10px 20px" }}
       borderRadius={{ base: 0, md: "100px" }}
       boxShadow={{
@@ -73,7 +76,14 @@ export const Header = () => {
       <SlideFade
         in={isVisible}
         offsetY="20px"
-        style={{ display: "flex", flex: 1, gap: "8px", justifyContent: "center" }}
+        style={{
+          display: "flex",
+          flex: 1,
+          minWidth: 0,
+          overflow: "hidden",
+          gap: "8px",
+          justifyContent: "center",
+        }}
         unmountOnExit
       >
         <AccountTile

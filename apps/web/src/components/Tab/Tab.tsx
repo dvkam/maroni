@@ -34,8 +34,11 @@ export const Tab = ({ to, label }: TabProps) => {
     <ChakraTab
       as={Link}
       width="full"
+      borderRadius="full"
+      data-label={label}
       onFocus={handlePrefetch}
       onMouseEnter={handlePrefetch}
+      textDecoration="none"
       to={to}
       {...(isActive && {
         bg: color("100"),

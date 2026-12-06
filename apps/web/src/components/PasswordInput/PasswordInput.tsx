@@ -94,7 +94,7 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
         <InputRightElement>
           <IconButton
             color={color("400")}
-            aria-label="Toggle password visibility"
+            aria-label={`${showPassword ? "Hide" : "Show"} ${label}`}
             icon={
               showPassword ? (
                 <EyeOffIcon width="24px" data-testid="eye-off-icon" />
@@ -104,6 +104,7 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
             }
             onClick={() => setShowPassword(val => !val)}
             tabIndex={-1}
+            type="button"
             variant="unstyled"
           />
         </InputRightElement>

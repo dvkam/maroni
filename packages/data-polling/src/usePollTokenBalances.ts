@@ -19,18 +19,25 @@ export const usePollTokenBalances = () => {
   const addresses = useAllAccounts().map(account => account.address.pkh);
   const addressesKey = addresses.join(",");
   const prevAddressesKeyRef = useRef(addressesKey);
+  const latestAddressesKeyRef = useRef(addressesKey);
+  latestAddressesKeyRef.current = addressesKey;
 
   const query = useQuery({
     queryKey: queryKeys.tokenBalances(network),
     queryFn: async () => {
+      const requestedKey = addressesKey;
       const rawBalances = (await getTokenBalances(addresses, network)).flat();
+      if (latestAddressesKeyRef.current !== requestedKey) {
+        throw new Error("Stale token balances response discarded");
+      }
       const tokens = rawBalances.map(({ token, lastLevel }) => ({ ...token, lastLevel }));
       mergeTokensData(queryClient, network, tokens);
       return transformTokenBalances(rawBalances);
     },
+    networkMode: "online",
     retry: false, // retries are handled by the underlying functions
     refetchInterval: BLOCK_TIME,
-    refetchIntervalInBackground: true,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     gcTime: Infinity,
   });

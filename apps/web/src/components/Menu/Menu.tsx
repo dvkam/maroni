@@ -34,9 +34,9 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   const isSelectedAccountVerified = useIsAccountVerified();
   const saveBackup = useDownloadBackupFile();
 
-  const isLightColorMode = colorMode === "light";
-  const colorModeSwitchLabel = isLightColorMode ? "Light mode" : "Dark mode";
-  const ColorModeSwitchIcon = () => (isLightColorMode ? <SunIcon /> : <MoonIcon />);
+  const isDarkColorMode = colorMode === "dark";
+  const colorModeSwitchLabel = "Dark mode";
+  const ColorModeSwitchIcon = () => (isDarkColorMode ? <MoonIcon /> : <SunIcon />);
   hj.stateChange("menu");
 
   const handleLockOut = () => {
@@ -110,7 +110,14 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
       label: colorModeSwitchLabel,
       icon: <ColorModeSwitchIcon />,
       onClick: toggleColorMode,
-      rightElement: <Switch isChecked={isLightColorMode} onChange={toggleColorMode} />,
+      rightElement: (
+        <Switch
+          aria-label="Dark mode"
+          isChecked={isDarkColorMode}
+          onChange={toggleColorMode}
+          onClick={e => e.stopPropagation()}
+        />
+      ),
     },
   ];
 

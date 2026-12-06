@@ -1,8 +1,11 @@
+import { withTimeout } from "@maroni/core";
 import { type ToastOptions, getErrorContext, useCustomToast } from "@maroni/utils";
 import { useCallback, useRef, useState } from "react";
 
 import { useAppDispatch } from "./useAppDispatch";
 import { errorsActions } from "../slices";
+
+const DEFAULT_ACTION_TIMEOUT_MS = 60_000;
 
 /**
  * Hook for gracefully handling async actions.
@@ -26,7 +29,8 @@ export const useAsyncActionHandler = () => {
   const handleAsyncActionUnsafe = useCallback(
     async <T>(
       fn: () => Promise<T>,
-      toastOptions?: ToastOptions | ((error: Error) => ToastOptions)
+      toastOptions?: ToastOptions | ((error: Error) => ToastOptions),
+      timeoutMs: number = DEFAULT_ACTION_TIMEOUT_MS
     ): Promise<T | void> => {
       if (isLoadingRef.current) {
         return;
@@ -34,7 +38,7 @@ export const useAsyncActionHandler = () => {
       isLoadingRef.current = true;
       setIsLoading(true);
       try {
-        return await fn();
+        return timeoutMs > 0 ? await withTimeout(fn, timeoutMs) : await fn();
       } catch (error: unknown) {
         const errorContext = getErrorContext(error, true);
 

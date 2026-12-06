@@ -5,6 +5,7 @@ export * from "./fakeSigner";
 export * from "./fetch";
 export * from "./format";
 export * from "./helpers";
+export * from "./michelson";
 export * from "./Network";
 export * from "./types";
 export * from "./testUtils";

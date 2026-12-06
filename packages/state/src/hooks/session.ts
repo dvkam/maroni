@@ -1,7 +1,7 @@
 import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
 import { type EncryptedData, decrypt } from "@maroni/crypto";
-import { type IDP, forIDP } from "@maroni/social-auth";
-import { type RawPkh, getPublicKeyPairFromSk } from "@maroni/tezos";
+import { type IDP } from "@maroni/social-auth";
+import { type RawPkh } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { type AccountsBackup } from "./backup";
@@ -18,8 +18,16 @@ export const useHandleSession = () => {
 
   const setupSessionTimeout = () => {
     try {
+      const existingTimeoutId = sessionStorage.getItem("sessionTimeoutId");
+      if (existingTimeoutId) {
+        clearTimeout(Number(existingTimeoutId));
+      }
+
       const timeoutId = setTimeout(() => {
         sessionStorage.clear();
+        if (typeof window !== "undefined") {
+          window.location.replace("/");
+        }
       }, SESSION_TIMEOUT);
 
       // Store timeout ID in case we need to clear it
@@ -81,6 +89,10 @@ const useLoginWithSocial = (
   const login = (idp: IDP) =>
     handleAsyncAction(
       async () => {
+        const [{ forIDP }, { getPublicKeyPairFromSk }] = await Promise.all([
+          import("@maroni/social-auth"),
+          import("@maroni/tezos"),
+        ]);
         const { secretKey } = await withTimeout(() => forIDP(idp).getCredentials(), LOGIN_TIMEOUT);
         const publicKey = await getPublicKeyPairFromSk(secretKey);
 

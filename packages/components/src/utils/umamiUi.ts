@@ -29,6 +29,7 @@ const controlSelector = [
     "spinbutton",
     "switch",
     "tab",
+    "tablist",
     "textbox",
     "treeitem",
   ].map(role => `[role~="${role}"]`),
@@ -40,11 +41,18 @@ export type UmamiControl = {
   role: string;
   visible: boolean;
   enabled: boolean;
+  value?: string;
+  checked?: boolean;
+  selected?: boolean;
+  expanded?: boolean;
 };
 
 export type UmamiUi = {
   list(): UmamiControl[];
   target(id: string): string | null;
+  invoke(id: string): boolean;
+  setValue(id: string, value: string): boolean;
+  pressKey(id: string, key: string): boolean;
 };
 
 const getRole = (element: Element): string => {
@@ -100,6 +108,73 @@ const getLabel = (element: Element): string => {
   );
 };
 
+const isElementVisible = (host: Window, element: Element): boolean =>
+  !element.closest('[hidden],[aria-hidden="true"],[inert]') &&
+  element.getClientRects().length !== 0 &&
+  host.getComputedStyle(element).visibility === "visible";
+
+const isElementEnabled = (element: Element): boolean =>
+  !element.closest(':disabled,[aria-disabled="true"],[inert]');
+
+const getControlState = (
+  element: Element
+): Pick<UmamiControl, "value" | "checked" | "selected" | "expanded"> => {
+  const state: Pick<UmamiControl, "value" | "checked" | "selected" | "expanded"> = {};
+
+  if (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement
+  ) {
+    state.value = element.value;
+  } else if (
+    element.getAttribute("contenteditable") &&
+    element.getAttribute("contenteditable") !== "false"
+  ) {
+    state.value = element.textContent || "";
+  }
+
+  const ariaChecked = element.getAttribute("aria-checked");
+  if (ariaChecked === "true" || ariaChecked === "false") {
+    state.checked = ariaChecked === "true";
+  } else if (
+    element instanceof HTMLInputElement &&
+    (element.type === "checkbox" || element.type === "radio")
+  ) {
+    state.checked = element.checked;
+  }
+
+  const ariaSelected = element.getAttribute("aria-selected");
+  if (ariaSelected === "true" || ariaSelected === "false") {
+    state.selected = ariaSelected === "true";
+  }
+
+  const ariaExpanded = element.getAttribute("aria-expanded");
+  if (ariaExpanded === "true" || ariaExpanded === "false") {
+    state.expanded = ariaExpanded === "true";
+  }
+
+  return state;
+};
+
+const setNativeInputValue = (
+  element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
+  value: string
+) => {
+  const proto =
+    element instanceof HTMLTextAreaElement
+      ? HTMLTextAreaElement.prototype
+      : element instanceof HTMLSelectElement
+        ? HTMLSelectElement.prototype
+        : HTMLInputElement.prototype;
+  const descriptor = Object.getOwnPropertyDescriptor(proto, "value");
+  if (descriptor?.set) {
+    descriptor.set.call(element, value);
+  } else {
+    element.value = value;
+  }
+};
+
 export const installUmamiUi = (host: Window): void => {
   if (Object.prototype.hasOwnProperty.call(host, "umamiApi")) {
     return;
@@ -111,6 +186,19 @@ export const installUmamiUi = (host: Window): void => {
   ).join("");
   const prefix = `control-${nonce}-`;
   let nextId = 0;
+
+  const resolveElement = (id: string): Element | null => {
+    if (
+      typeof id !== "string" ||
+      !id.startsWith(prefix) ||
+      !/^[1-9]\d*$/.test(id.slice(prefix.length))
+    ) {
+      return null;
+    }
+    const selector = `[${controlAttribute}="${id}"]`;
+    const element = document.querySelector(selector);
+    return element?.matches(controlSelector) && ids.get(element) === id ? element : null;
+  };
 
   const list = (): UmamiControl[] =>
     [...document.querySelectorAll(controlSelector)].map(element => {
@@ -125,29 +213,93 @@ export const installUmamiUi = (host: Window): void => {
         id,
         label: getLabel(element),
         role: getRole(element),
-        visible:
-          !element.closest('[hidden],[aria-hidden="true"],[inert]') &&
-          element.getClientRects().length !== 0 &&
-          host.getComputedStyle(element).visibility === "visible",
-        enabled: !element.closest(':disabled,[aria-disabled="true"],[inert]'),
+        visible: isElementVisible(host, element),
+        enabled: isElementEnabled(element),
+        ...getControlState(element),
       };
     });
+
+  const target = (id: string): string | null =>
+    resolveElement(id) ? `[${controlAttribute}="${id}"]` : null;
+
+  const invoke = (id: string): boolean => {
+    const element = resolveElement(id);
+    if (!element || !isElementEnabled(element)) {
+      return false;
+    }
+    if (element instanceof HTMLFormElement) {
+      if (typeof element.requestSubmit === "function") {
+        element.requestSubmit();
+      } else {
+        element.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      }
+      return true;
+    }
+    if (element instanceof HTMLElement) {
+      element.focus();
+      element.click();
+      return true;
+    }
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    return true;
+  };
+
+  const setValue = (id: string, value: string): boolean => {
+    const element = resolveElement(id);
+    if (!element || !isElementEnabled(element)) {
+      return false;
+    }
+    if (
+      element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement ||
+      element instanceof HTMLSelectElement
+    ) {
+      element.focus();
+      setNativeInputValue(element, value);
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    }
+    if (
+      element instanceof HTMLElement &&
+      element.getAttribute("contenteditable") &&
+      element.getAttribute("contenteditable") !== "false"
+    ) {
+      element.focus();
+      element.textContent = value;
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+      return true;
+    }
+    return false;
+  };
+
+  const pressKey = (id: string, key: string): boolean => {
+    const element = resolveElement(id);
+    if (!element || !isElementEnabled(element)) {
+      return false;
+    }
+    if (element instanceof HTMLElement) {
+      element.focus();
+    }
+    const init: KeyboardEventInit = { key, bubbles: true, cancelable: true };
+    const keyDownAllowed = element.dispatchEvent(new KeyboardEvent("keydown", init));
+    element.dispatchEvent(new KeyboardEvent("keypress", init));
+    element.dispatchEvent(new KeyboardEvent("keyup", init));
+    if (keyDownAllowed && key === "Enter" && element instanceof HTMLInputElement && element.form) {
+      if (typeof element.form.requestSubmit === "function") {
+        element.form.requestSubmit();
+      }
+    }
+    return true;
+  };
 
   Object.defineProperty(host, "umamiApi", {
     value: Object.freeze({
       list,
-      target: (id: string) => {
-        if (
-          typeof id !== "string" ||
-          !id.startsWith(prefix) ||
-          !/^[1-9]\d*$/.test(id.slice(prefix.length))
-        ) {
-          return null;
-        }
-        const selector = `[${controlAttribute}="${id}"]`;
-        const element = document.querySelector(selector);
-        return element?.matches(controlSelector) && ids.get(element) === id ? selector : null;
-      },
+      target,
+      invoke,
+      setValue,
+      pressKey,
     } satisfies UmamiUi),
   });
 };

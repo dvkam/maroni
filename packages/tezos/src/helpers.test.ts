@@ -2,7 +2,6 @@ import TransportWebUSB from "@ledgerhq/hw-transport-webusb";
 import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
 import { InMemorySigner } from "@taquito/signer";
 import { mnemonic1 } from "@maroni/test-utils";
-import MockDate from "mockdate";
 
 import { defaultDerivationPathTemplate, getDefaultDerivationPath } from "./derivationPathUtils";
 import { isAccountRevealed } from "./fetch";
@@ -14,9 +13,9 @@ import {
   generateHash,
   getIPFSurl,
   getPublicKeyPairFromSk,
-  isValidMichelson,
   makeSigner,
 } from "./helpers";
+import { isValidMichelson } from "./michelson";
 import { MAINNET } from "./Network";
 import { mockImplicitAddress } from "./testUtils";
 
@@ -87,8 +86,8 @@ describe("helpers", () => {
   });
 
   test("generateHash", () => {
-    MockDate.set("2022-12-27T14:15:49.760Z");
-    expect(generateHash()).toEqual("a321a5e0");
+    expect(generateHash()).toMatch(/^[0-9a-f]{8}$/);
+    expect(generateHash()).not.toEqual(generateHash());
   });
 
   describe("curveToDerivationPath", () => {

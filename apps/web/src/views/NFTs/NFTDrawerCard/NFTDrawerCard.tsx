@@ -1,8 +1,20 @@
-import { Button, Card, CardBody, Flex, Heading, Image, Square, Text } from "@maroni/components/ui";
+import {
+  Button,
+  Card,
+  CardBody,
+  Flex,
+  Heading,
+  Image,
+  Spinner,
+  Square,
+  Text,
+} from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { type NFTBalance, artifactUri, mimeType, tokenName } from "@maroni/core";
 import { getIPFSurl } from "@maroni/tezos";
-import ReactPlayer from "react-player";
+import { Suspense, lazy } from "react";
+
+const ReactPlayer = lazy(() => import("react-player"));
 
 import { AttributesAccordion } from "./AttributesAccordion";
 import { JSONAccordion } from "./JSONAccordion";
@@ -37,14 +49,16 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
             size="full"
           >
             {isVideo ? (
-              <ReactPlayer
-                controls
-                data-testid="nft-video"
-                loop
-                playing
-                playsinline
-                {...(url !== undefined ? { url } : {})}
-              />
+              <Suspense fallback=<Spinner />>
+                <ReactPlayer
+                  controls
+                  data-testid="nft-video"
+                  loop
+                  playing
+                  playsinline
+                  {...(url !== undefined ? { url } : {})}
+                />
+              </Suspense>
             ) : (
               <Image
                 maxHeight={{ base: "366px", md: "446px" }}

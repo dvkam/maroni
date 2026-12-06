@@ -1,14 +1,10 @@
-import {
-  BeaconErrorType,
-  type BeaconMessageEnvelopeV3,
-  BeaconMessageType,
-  type BeaconRequestOutputMessage,
-  type ResponseInputForRequest,
-  StorageKey,
-  type TransportType,
+import type {
+  BeaconMessageEnvelopeV3,
+  BeaconRequestOutputMessage,
+  ResponseInputForRequest,
+  TransportType,
   WalletClient as WalletClientClass,
-  type WalletResponseInputMessage,
-  getSenderId,
+  WalletResponseInputMessage,
 } from "@ecadlabs/beacon-wallet";
 import { type Persistor } from "redux-persist";
 
@@ -17,7 +13,8 @@ import { clearAllPersistedQueryCaches } from "../queries/persistence";
 const hasBrowserStorage = () =>
   typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 
-const createWalletClient = (): WalletClientClass => {
+const createWalletClient = async (): Promise<WalletClientClass> => {
+  const { StorageKey, WalletClient: WalletClientCtor } = await import("@ecadlabs/beacon-wallet");
   const selectedNode = localStorage.getItem(StorageKey.MATRIX_SELECTED_NODE);
   if (selectedNode?.endsWith(".papers.tech")) {
     localStorage.removeItem(StorageKey.MATRIX_SELECTED_NODE);
@@ -25,7 +22,7 @@ const createWalletClient = (): WalletClientClass => {
     localStorage.removeItem(StorageKey.MATRIX_PRESERVED_STATE);
   }
 
-  return new WalletClientClass({
+  return new WalletClientCtor({
     name: "Maroni",
     iconUrl: "",
     appUrl: "https://github.com/dvkam/maroni",
@@ -34,19 +31,28 @@ const createWalletClient = (): WalletClientClass => {
 
 class ManagedWalletClient {
   private instance: WalletClientClass | null = null;
+  private instancePromise: Promise<WalletClientClass> | null = null;
   private initializedInstance: WalletClientClass | null = null;
   private pendingDestroy: Promise<void> | null = null;
 
-  private getClient(): WalletClientClass {
+  private async getClient(): Promise<WalletClientClass> {
     if (!hasBrowserStorage()) {
       return {} as unknown as WalletClientClass;
     }
 
-    if (!this.instance) {
-      this.instance = createWalletClient();
+    if (this.instance) {
+      return this.instance;
     }
 
-    return this.instance;
+    if (!this.instancePromise) {
+      this.instancePromise = createWalletClient().then(client => {
+        this.instance = client;
+        this.instancePromise = null;
+        return client;
+      });
+    }
+
+    return this.instancePromise;
   }
 
   private async waitForPendingDestroy(): Promise<void> {
@@ -56,12 +62,12 @@ class ManagedWalletClient {
   }
 
   get beaconId(): Promise<string> {
-    return this.getClient().beaconId;
+    return this.getClient().then(client => client.beaconId);
   }
 
   async init(): Promise<TransportType> {
     await this.waitForPendingDestroy();
-    const client = this.getClient();
+    const client = await this.getClient();
     const transportType = await client.init();
     if (this.instance === client) {
       this.initializedInstance = client;
@@ -73,7 +79,7 @@ class ManagedWalletClient {
     ...args: Parameters<WalletClientClass["connect"]>
   ): ReturnType<WalletClientClass["connect"]> {
     await this.waitForPendingDestroy();
-    const client = this.getClient();
+    const client = await this.getClient();
     if (this.initializedInstance !== client) {
       await client.init();
       if (this.instance !== client) {
@@ -87,6 +93,7 @@ class ManagedWalletClient {
   async destroy(): Promise<void> {
     const client = this.instance;
     this.instance = null;
+    this.instancePromise = null;
     this.initializedInstance = null;
 
     if (!client) {
@@ -119,41 +126,48 @@ class ManagedWalletClient {
     request?: T
   ): Promise<void>;
   respond(message: WalletResponseInputMessage): Promise<void>;
-  respond(
+  async respond(
     message: WalletResponseInputMessage,
     request?: BeaconRequestOutputMessage
   ): Promise<void> {
+    const client = await this.getClient();
     return request !== undefined
-      ? this.getClient().respond(
+      ? client.respond(
           message as ResponseInputForRequest<BeaconRequestOutputMessage>,
           request
         )
-      : this.getClient().respond(message);
+      : client.respond(message);
   }
 
   async getPeers(): ReturnType<WalletClientClass["getPeers"]> {
     await this.waitForPendingDestroy();
-    return this.getClient().getPeers();
+    const client = await this.getClient();
+    return client.getPeers();
   }
 
   async addPeer(
     ...args: Parameters<WalletClientClass["addPeer"]>
   ): ReturnType<WalletClientClass["addPeer"]> {
     await this.waitForPendingDestroy();
-    return this.getClient().addPeer(...args);
+    const client = await this.getClient();
+    return client.addPeer(...args);
   }
 
   async removePeer(
     ...args: Parameters<WalletClientClass["removePeer"]>
   ): ReturnType<WalletClientClass["removePeer"]> {
     await this.waitForPendingDestroy();
-    return this.getClient().removePeer(...args);
+    const client = await this.getClient();
+    return client.removePeer(...args);
   }
 }
 
 export const WalletClient = new ManagedWalletClient();
 
 export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnvelopeV3) => {
+  const { BeaconErrorType, BeaconMessageType, getSenderId } = await import(
+    "@ecadlabs/beacon-wallet"
+  );
   const message = {
     type: BeaconMessageType.Error,
     errorType: BeaconErrorType.UNKNOWN_ERROR,

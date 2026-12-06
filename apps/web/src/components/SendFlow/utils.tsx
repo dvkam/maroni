@@ -175,8 +175,18 @@ export const useSignPageHelpers = (
     handleAsyncAction(async () => {
       const executedOperations = { ...operations, estimates: form.watch("executeParams") };
       const operation = await executeOperations(executedOperations, tezosToolkit);
-      applyOptimisticOperations(queryClient, network, executedOperations, operation.opHash);
-      await openWith(<SuccessStep hash={operation.opHash} />, { canBeOverridden: true });
+      const rollback = applyOptimisticOperations(
+        queryClient,
+        network,
+        executedOperations,
+        operation.opHash
+      );
+      try {
+        await openWith(<SuccessStep hash={operation.opHash} />, { canBeOverridden: true });
+      } catch (error) {
+        rollback();
+        throw error;
+      }
       return operation;
     });
 

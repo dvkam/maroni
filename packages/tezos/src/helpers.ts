@@ -1,30 +1,29 @@
-import crypto from "crypto";
-
-import TransportWebUSB from "@ledgerhq/hw-transport-webusb";
-import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
-import { Parser } from "@taquito/michel-codec";
-import { type Curves, InMemorySigner } from "@taquito/signer";
-import { TezosToolkit } from "@taquito/taquito";
+import type { DerivationType } from "@taquito/ledger-signer";
+import { type Curves } from "@taquito/signer";
 import { CustomError } from "@maroni/utils";
 
 import { FakeSigner } from "./fakeSigner";
 import { type PublicKeyPair, type SignerConfig } from "./types";
 
 export const generateHash = (): string => {
-  const utf8 = new TextEncoder().encode(Date.now().toString());
-  const hash = crypto.createHash("sha256").update(utf8).digest("hex");
-
-  return hash.slice(0, 8);
+  const bytes = new Uint8Array(4);
+  if (typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.getRandomValues === "function") {
+    globalThis.crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  }
+  return Date.now().toString(16).slice(-8).padStart(8, "0");
 };
 
+// Values match @taquito/ledger-signer's DerivationType enum (0x00, 0x01, 0x02)
+// without eagerly bundling @taquito/ledger-signer into the cold-load shell.
 export const curveToDerivationType = (curve: Curves): DerivationType => {
   switch (curve) {
     case "ed25519":
-      return DerivationType.ED25519;
+      return 0 as DerivationType;
     case "secp256k1":
-      return DerivationType.SECP256K1;
+      return 1 as DerivationType;
     case "p256":
-      return DerivationType.P256;
+      return 2 as DerivationType;
     case "bip25519":
       throw new CustomError("bip25519 is not supported in Tezos");
   }
@@ -34,9 +33,15 @@ export const makeSigner = async (config: SignerConfig) => {
   switch (config.type) {
     case "social":
     case "mnemonic":
-    case "secret_key":
+    case "secret_key": {
+      const { InMemorySigner } = await import("@taquito/signer");
       return new InMemorySigner(config.secretKey);
+    }
     case "ledger": {
+      const [{ default: TransportWebUSB }, { LedgerSigner }] = await Promise.all([
+        import("@ledgerhq/hw-transport-webusb"),
+        import("@taquito/ledger-signer"),
+      ]);
       // Close existing connections to be able to re-initiate
       const devices = await TransportWebUSB.list();
       for (let i = 0; i < devices.length; i++) {
@@ -58,6 +63,7 @@ export const makeSigner = async (config: SignerConfig) => {
 };
 
 export const makeToolkit = async (config: SignerConfig) => {
+  const { TezosToolkit } = await import("@taquito/taquito");
   const toolkit = new TezosToolkit(config.network.rpcUrl);
   const signer = await makeSigner(config);
   toolkit.setSignerProvider(signer);
@@ -66,6 +72,7 @@ export const makeToolkit = async (config: SignerConfig) => {
 };
 
 export const getPublicKeyPairFromSk = async (sk: string): Promise<PublicKeyPair> => {
+  const { InMemorySigner } = await import("@taquito/signer");
   const signer = new InMemorySigner(sk);
 
   return { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
@@ -78,27 +85,27 @@ export const derivePublicKeyPair = async (
 ): Promise<PublicKeyPair> =>
   deriveSecretKey(mnemonic, derivationPath, curve).then(getPublicKeyPairFromSk);
 
-export const deriveSecretKey = (mnemonic: string, derivationPath: string, curve: Curves) =>
-  InMemorySigner.fromMnemonic({
+export const deriveSecretKey = async (
+  mnemonic: string,
+  derivationPath: string,
+  curve: Curves
+) => {
+  const { InMemorySigner } = await import("@taquito/signer");
+  return InMemorySigner.fromMnemonic({
     mnemonic,
     derivationPath,
     curve,
   }).secretKey();
-
-export const isValidMichelson = (object: unknown): boolean => {
-  try {
-    new Parser().parseJSON(object as object);
-
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 export const getLedgerPublicKeyPair = async (
   derivationPath: string,
   curve: Curves
 ): Promise<PublicKeyPair> => {
+  const [{ default: TransportWebUSB }, { LedgerSigner }] = await Promise.all([
+    import("@ledgerhq/hw-transport-webusb"),
+    import("@taquito/ledger-signer"),
+  ]);
   const transport = await TransportWebUSB.create();
   const ledgerSigner = new LedgerSigner(
     transport,
@@ -119,6 +126,7 @@ export const getIPFSurl = (ipfsPath?: string) =>
 // todo: test
 export const decryptSecretKey = async (secretKey: string, password: string) => {
   try {
+    const { InMemorySigner } = await import("@taquito/signer");
     const signer = await InMemorySigner.fromSecretKey(secretKey.trim(), password);
 
     return await signer.secretKey();

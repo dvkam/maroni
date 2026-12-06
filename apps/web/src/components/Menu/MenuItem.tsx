@@ -7,6 +7,41 @@ import { useColor } from "../../styles/useColor";
 export const MenuItem = ({ label, icon, onClick, rightElement, hasArrow, ...props }: TMenuItem) => {
   const color = useColor();
 
+  if (rightElement) {
+    return (
+      <Flex
+        alignItems="center"
+        gap="10px"
+        width="full"
+        height="auto"
+        padding="20px"
+        color={color("400")}
+        cursor="pointer"
+        _hover={{ background: color("100") }}
+        _last={{ marginTop: "auto" }}
+        aria-label={label}
+        borderRadius="12px"
+        data-group
+        data-umami-control={label}
+        onClick={() => void onClick()}
+        onKeyDown={e => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            void onClick();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+      >
+        {icon}
+        <Text marginRight="auto" color="gray.900" fontWeight="600" size="lg">
+          {label}
+        </Text>
+        <Flex onClick={e => e.stopPropagation()}>{rightElement}</Flex>
+      </Flex>
+    );
+  }
+
   return (
     <Button
       alignItems="center"
@@ -37,7 +72,6 @@ export const MenuItem = ({ label, icon, onClick, rightElement, hasArrow, ...prop
           visibility="hidden"
         />
       )}
-      {rightElement && <Flex onClick={e => e.stopPropagation()}>{rightElement}</Flex>}
     </Button>
   );
 };

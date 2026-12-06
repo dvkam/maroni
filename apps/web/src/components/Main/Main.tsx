@@ -1,6 +1,44 @@
-import { Box, Card, CardBody, Flex, Spinner } from "@maroni/components/ui";
+import { Box, Card, CardBody, Flex, VStack } from "@maroni/components/ui";
 import { Outlet } from "@tanstack/react-router";
 import { Suspense } from "react";
+
+const MainContentSkeleton = () => (
+  <VStack
+    alignItems="stretch"
+    width="100%"
+    aria-busy="true"
+    aria-label="Loading content"
+    data-testid="main-content-skeleton"
+    spacing="16px"
+  >
+    {[0, 1, 2, 3].map(index => (
+      <Flex
+        key={index}
+        alignItems="center"
+        justifyContent="space-between"
+        gap="12px"
+        padding="14px"
+        borderRadius="12px"
+        background="gray.50"
+      >
+        <Flex alignItems="center" gap="12px" flex="1" minWidth={0}>
+          <Box
+            width="36px"
+            height="36px"
+            borderRadius="full"
+            background="gray.100"
+            flexShrink={0}
+          />
+          <VStack alignItems="flex-start" flex="1" spacing="6px">
+            <Box width="120px" height="14px" borderRadius="6px" background="gray.100" />
+            <Box width="80px" height="12px" borderRadius="6px" background="gray.100" />
+          </VStack>
+        </Flex>
+        <Box width="72px" height="14px" borderRadius="6px" background="gray.100" />
+      </Flex>
+    ))}
+  </VStack>
+);
 
 export const Main = () => (
   <Box
@@ -22,7 +60,7 @@ export const Main = () => (
           md: "40px",
         }}
       >
-        <Suspense fallback=<Spinner />>
+        <Suspense fallback=<MainContentSkeleton />>
           <Outlet />
         </Suspense>
       </CardBody>

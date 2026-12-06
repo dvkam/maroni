@@ -12,9 +12,9 @@ import { lazy } from "react";
 
 import { AnalyticsConsent } from "./components/AnalyticsConsent";
 import { App } from "./components/App";
-import { loadActivity, loadEarn, loadNFTs } from "./routePreloaders";
-import { Tokens } from "./views/Tokens";
+import { loadActivity, loadEarn, loadNFTs, loadTokens } from "./routePreloaders";
 
+const Tokens = lazy(loadTokens);
 const Activity = lazy(loadActivity);
 const Earn = lazy(loadEarn);
 const NFTs = lazy(loadNFTs);

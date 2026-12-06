@@ -1,7 +1,6 @@
 import { OpKind } from "@taquito/rpc";
 import { type ParamsWithKind, type WalletParamsWithKind } from "@taquito/taquito";
 import { isValidMichelson } from "@maroni/tezos";
-import { CustomError } from "@maroni/utils";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import {
@@ -142,16 +141,3 @@ export const operationsToWalletParams = (operations: EstimatedAccountOperations)
     ...operations.estimates[index],
   })) as WalletParamsWithKind[];
 };
-
-// allows to kill a promise if it takes more than the specified timeout
-export const withTimeout = <T>(fn: () => Promise<T>, timeout: number, errorMessage?: string) =>
-  Promise.race([
-    fn(),
-    // it's safe to use the same type parameter T here
-    // because we're going to throw anyway which stops the execution
-    new Promise<T>((_, reject) =>
-      setTimeout(() => {
-        reject(new CustomError(errorMessage || "The operation has timed out"));
-      }, timeout)
-    ),
-  ]);

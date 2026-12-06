@@ -36,6 +36,9 @@ const dedupeBnJs = (): Plugin => {
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  resolve: {
+    conditions: ["@maroni/source", "import", "module", "browser", "default"],
+  },
   plugins: [
     dedupeBnJs(),
     react(),

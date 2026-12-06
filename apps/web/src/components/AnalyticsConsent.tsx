@@ -51,17 +51,20 @@ export const AnalyticsConsent = () => {
     <Flex
       position="fixed"
       zIndex="sticky"
-      right="4"
-      bottom="4"
+      right="16px"
+      bottom="12px"
       alignItems="center"
       flexWrap="wrap"
       gap="2"
-      padding="3"
+      maxWidth="calc(100vw - 32px)"
+      padding="2"
+      paddingX="3"
       color="gray.900"
       background="white"
       borderWidth="1px"
       borderRadius="md"
       aria-label="Analytics preferences"
+      boxShadow="0 4px 16px rgba(0, 0, 0, 0.16)"
     >
       {showOptions ? (
         <>
