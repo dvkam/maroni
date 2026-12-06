@@ -103,13 +103,17 @@ const getLabel = (element: Element): string => {
 export const installUmamiUi = (host: Window): void => {
   const { document } = host;
   const ids = new WeakMap<Element, string>();
+  const nonce = Array.from(host.crypto.getRandomValues(new Uint8Array(16)), byte =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  const prefix = `control-${nonce}-`;
   let nextId = 0;
 
   const list = (): UmamiControl[] =>
     [...document.querySelectorAll(controlSelector)].map(element => {
       let id = ids.get(element);
       if (id === undefined) {
-        id = `control-${++nextId}`;
+        id = `${prefix}${++nextId}`;
         ids.set(element, id);
         element.setAttribute(controlAttribute, id);
       }
@@ -130,7 +134,7 @@ export const installUmamiUi = (host: Window): void => {
     value: Object.freeze({
       list,
       target: (id: string) => {
-        if (!/^control-[1-9]\d*$/.test(id)) {
+        if (!id.startsWith(prefix) || !/^[1-9]\d*$/.test(id.slice(prefix.length))) {
           return null;
         }
         const selector = `[${controlAttribute}="${id}"]`;
