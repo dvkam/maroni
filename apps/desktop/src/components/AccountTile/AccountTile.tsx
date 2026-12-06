@@ -11,9 +11,10 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useAddressKind } from "@umami/components";
 import { type Account, fullId, sortedByLastUpdate, thumbnailUri } from "@umami/core";
+import { usePrefetchOperations } from "@umami/data-polling";
 import { useGetAccountBalance, useGetAccountDelegate, useGetAccountNFTs } from "@umami/state";
 import { formatPkh, getIPFSurl, prettyTezAmount } from "@umami/tezos";
-import { type ReactNode, useContext } from "react";
+import { type ReactNode, useCallback, useContext } from "react";
 
 import { AccountTileIcon } from "./AccountTileIcon";
 import colors from "../../style/colors";
@@ -117,6 +118,10 @@ export const AccountTile = ({ account }: { account: Account }) => {
   const balance = useGetAccountBalance()(pkh);
   const currentDelegate = useGetAccountDelegate()(pkh);
   const nfts = sortedByLastUpdate(useGetAccountNFTs()(pkh));
+  const prefetchOperations = usePrefetchOperations();
+  const handlePrefetch = useCallback(() => {
+    prefetchOperations([account]);
+  }, [account, prefetchOperations]);
 
   return (
     <Box
@@ -138,6 +143,8 @@ export const AccountTile = ({ account }: { account: Account }) => {
       data-testid="account-tile-container"
       data-umami-control={`Select account: ${account.label} (${pkh})`}
       onClick={() => selectAccount(account)}
+      onFocus={handlePrefetch}
+      onMouseEnter={handlePrefetch}
       paddingX="21px"
     >
       <AccountTileBase

@@ -104,7 +104,8 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
         nativeControls.has(nativeTag) && (nativeTag !== "a" || attributes.has("href"));
       const isChakra =
         (chakraControls.has(tag) && !attributes.has("as")) ||
-        (tag === "Link" && attributes.has("href"));
+        (tag === "Link" && (attributes.has("href") || attributes.has("to"))) ||
+        (tag === "ChakraTab" && attributes.has("to"));
       const role = value("role");
       const hasTarget =
         hasNativeTarget ||

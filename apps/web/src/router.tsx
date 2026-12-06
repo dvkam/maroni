@@ -12,11 +12,12 @@ import { lazy } from "react";
 
 import { AnalyticsConsent } from "./components/AnalyticsConsent";
 import { App } from "./components/App";
+import { loadActivity, loadEarn, loadNFTs } from "./routePreloaders";
 import { Tokens } from "./views/Tokens";
 
-const Activity = lazy(() => import("./views/Activity").then(m => ({ default: m.Activity })));
-const Earn = lazy(() => import("./views/Earn").then(m => ({ default: m.Earn })));
-const NFTs = lazy(() => import("./views/NFTs").then(m => ({ default: m.NFTs })));
+const Activity = lazy(loadActivity);
+const Earn = lazy(loadEarn);
+const NFTs = lazy(loadNFTs);
 
 export type WebRootSearch = {
   importWalletTab?: number;
@@ -100,6 +101,7 @@ export const createWebRouter = (history?: RouterHistory) =>
   createRouter({
     routeTree: webRouteTree,
     history: history ?? createBrowserHistory(),
+    defaultPreload: "intent",
     defaultErrorComponent: RethrowRouteError,
   });
 

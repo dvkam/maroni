@@ -1,7 +1,8 @@
 import { Box, Divider, Flex, type FlexProps, Text, useMediaQuery } from "@chakra-ui/react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { useSpendableBalanceOfAllAccounts } from "@umami/state";
-import { type ReactElement } from "react";
+import { usePrefetchOperations } from "@umami/data-polling";
+import { useAllAccounts, useSpendableBalanceOfAllAccounts } from "@umami/state";
+import { type ReactElement, useCallback } from "react";
 
 import { AppVersion } from "./AppVersion";
 import { CollapseMenuButton, useCollapseMenu } from "./CollapseMenuButton";
@@ -131,9 +132,17 @@ const MenuItem = ({
 } & FlexProps) => {
   const currentLocation = useLocation();
   const isSelected = currentLocation.pathname.startsWith(to);
+  const allAccounts = useAllAccounts();
+  const prefetchOperations = usePrefetchOperations();
+
+  const handlePrefetch = useCallback(() => {
+    if (to === "/operations" && allAccounts.length > 0) {
+      prefetchOperations(allAccounts);
+    }
+  }, [to, allAccounts, prefetchOperations]);
 
   return (
-    <Link to={to}>
+    <Link onFocus={handlePrefetch} onMouseEnter={handlePrefetch} to={to}>
       <Flex
         alignItems="center"
         justifyContent="flex-start"

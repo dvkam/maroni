@@ -1,4 +1,5 @@
 import { Box, Button } from "@chakra-ui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import {
@@ -12,6 +13,7 @@ import {
   totalFee,
 } from "@umami/core";
 import {
+  applyOptimisticOperations,
   useAsyncActionHandler,
   useClearBatch,
   useGetBestSignerForAccount,
@@ -113,6 +115,7 @@ export const useSignPageHelpers = (
   const getSigner = useGetImplicitAccount();
   const [operations, setOperations] = useState<EstimatedAccountOperations>(initialOperations);
   const network = useSelectedNetwork();
+  const queryClient = useQueryClient();
   const clearBatch = useClearBatch();
   const { isLoading, handleAsyncAction, handleAsyncActionUnsafe } = useAsyncActionHandler();
   const { openWith } = useDynamicModalContext();
@@ -157,10 +160,9 @@ export const useSignPageHelpers = (
 
   const onSign = async (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(async () => {
-      const operation = await executeOperations(
-        { ...operations, estimates: form.watch("executeParams") },
-        tezosToolkit
-      );
+      const executedOperations = { ...operations, estimates: form.watch("executeParams") };
+      const operation = await executeOperations(executedOperations, tezosToolkit);
+      applyOptimisticOperations(queryClient, network, executedOperations, operation.opHash);
       if (mode === "batch") {
         clearBatch(operations.sender);
       }
