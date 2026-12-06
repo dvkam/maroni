@@ -17,7 +17,7 @@ export function createAsyncMigrate(
 
   return async (state: PersistedState, currentVersion: number): Promise<PersistedState> => {
     if (!state) {
-      if (process.env.NODE_ENV !== "production" && debug) {
+      if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: no inbound state, skipping migration");
       }
       return undefined;
@@ -29,14 +29,14 @@ export function createAsyncMigrate(
         ? state._persist.version
         : DEFAULT_VERSION;
     if (inboundVersion === currentVersion) {
-      if (process.env.NODE_ENV !== "production" && debug) {
+      if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: versions match, noop migration");
       }
       return state;
     }
 
     if (inboundVersion > currentVersion) {
-      if (process.env.NODE_ENV !== "production") {
+      if (process.env["NODE_ENV"] !== "production") {
         console.error("redux-persist: downgrading version is not supported");
       }
       return state;
@@ -47,13 +47,13 @@ export function createAsyncMigrate(
       .filter(key => currentVersion >= key && key > inboundVersion)
       .sort((a, b) => a - b);
 
-    if (process.env.NODE_ENV !== "production" && debug) {
+    if (process.env["NODE_ENV"] !== "production" && debug) {
       console.log("redux-persist: migrationKeys", migrationKeys);
     }
 
     let migratedState: MigrationState = state;
     for (const versionKey of migrationKeys) {
-      if (process.env.NODE_ENV !== "production" && debug) {
+      if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: running migration for versionKey", versionKey);
       }
       migratedState = await migrations[versionKey](migratedState);

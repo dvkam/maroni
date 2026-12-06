@@ -20,7 +20,7 @@ ReactDOM.createRoot(rootElement!).render(
         <LoginModalProvider>
           <OperationModalProvider>
             <SignPayloadModalProvider>
-              <ColorModeScript initialColorMode={theme.config.initialColorMode} />
+              <ColorModeScript initialColorMode={theme["config"].initialColorMode} />
               <EmbeddedComponent />
               <Analytics />
             </SignPayloadModalProvider>

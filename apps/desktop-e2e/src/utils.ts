@@ -10,7 +10,7 @@ export const runDockerCommand = (command: string, stdio: StdioOptions = "ignore"
   execSync(`docker compose ${command}`, {
     stdio,
     env: {
-      COMPOSE_PROJECT_NAME: process.env.CUCUMBER_WORKER_ID,
+      COMPOSE_PROJECT_NAME: process.env["CUCUMBER_WORKER_ID"],
       ...process.env,
     },
     encoding: "utf-8",

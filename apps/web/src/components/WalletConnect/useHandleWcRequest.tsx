@@ -88,7 +88,7 @@ export const useHandleWcRequest = () => {
             );
           }
           const session = wcPeers[topic];
-          const accountPkh = session.namespaces.tezos.accounts[0].split(":")[2];
+          const accountPkh = session.namespaces["tezos"].accounts[0].split(":")[2];
           const signer = getImplicitAccount(accountPkh);
           const publicKey = signer.pk;
           const response = formatJsonRpcResult(id, [

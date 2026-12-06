@@ -201,7 +201,7 @@ export const mainStoreMigrations: MigrationManifest = {
       }
 
       if (draft.protocolSettings) {
-        delete draft.protocolSettings.ghostnet;
+        delete draft.protocolSettings["ghostnet"];
         for (const [networkName, settings] of Object.entries(draft.protocolSettings)) {
           const consensusRightsDelay = settings.consensusRightsDelay ?? 2;
           const unstakeFinalizationDelay =
@@ -215,7 +215,7 @@ export const mainStoreMigrations: MigrationManifest = {
           };
         }
         if (!("shadownet" in draft.protocolSettings)) {
-          draft.protocolSettings.shadownet = {
+          draft.protocolSettings["shadownet"] = {
             unstakeFinalizationDelay: 4,
             consensusRightsDelay: 2,
           };

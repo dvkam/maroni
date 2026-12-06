@@ -46,14 +46,15 @@ const parseStoredArray = (stored: unknown): Record<string, unknown>[] => {
 const hasActiveSessions = (stored: unknown) => {
   const now = Date.now() / 1000;
   return parseStoredArray(stored).some(
-    session => typeof session.expiry === "number" && session.expiry > now
+    session => typeof session["expiry"] === "number" && session["expiry"] > now
   );
 };
 
 const hasActivePairings = (stored: unknown) => {
   const now = Date.now() / 1000;
   return parseStoredArray(stored).some(
-    pairing => pairing.active === true && typeof pairing.expiry === "number" && pairing.expiry > now
+    pairing =>
+      pairing["active"] === true && typeof pairing["expiry"] === "number" && pairing["expiry"] > now
   );
 };
 
