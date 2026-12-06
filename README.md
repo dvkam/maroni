@@ -6,8 +6,8 @@ Use the Node.js version range in [`package.json`](package.json). From the worksp
 
 | App | Command |
 | --- | --- |
-| [Desktop](apps/desktop/README.md) | `pnpm dev:desktop` |
+| [Desktop](apps/desktop) | `pnpm dev:desktop` |
 | Web | `pnpm dev:web` |
-| [Mobile](apps/mobile/README.md) | `pnpm start:mobile` |
+| [Mobile](apps/mobile) | `pnpm start:mobile` |
 
 Run one workspace's tests with `pnpm exec turbo test --filter=@umami/<workspace>`. Turbo builds that workspace's dependencies first.
