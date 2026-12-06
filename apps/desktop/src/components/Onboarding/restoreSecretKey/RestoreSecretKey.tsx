@@ -1,6 +1,6 @@
-import { Button, FormControl, FormErrorMessage, FormLabel, Textarea } from "@umami/components/ui";
-import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@umami/state";
-import { decryptSecretKey } from "@umami/tezos";
+import { Button, FormControl, FormErrorMessage, FormLabel, Textarea } from "@maroni/components/ui";
+import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@maroni/state";
+import { decryptSecretKey } from "@maroni/tezos";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 

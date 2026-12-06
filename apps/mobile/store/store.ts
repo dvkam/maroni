@@ -1,4 +1,4 @@
-import { makeStore } from "@umami/state";
+import { makeStore } from "@maroni/state";
 import { persistStore } from "redux-persist";
 
 const store = makeStore();

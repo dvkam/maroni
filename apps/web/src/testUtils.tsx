@@ -16,8 +16,8 @@ import {
   useDynamicModal,
   useDynamicModalContext,
   useMultiForm,
-} from "@umami/components";
-import { type UmamiStore, makeQueryClient, makeStore } from "@umami/state";
+} from "@maroni/components";
+import { type UmamiStore, makeQueryClient, makeStore } from "@maroni/state";
 import {
   type PropsWithChildren,
   type ReactElement,

@@ -1,8 +1,8 @@
 import { RestoreBackupFile } from "./RestoreBackupFile";
 import { fireEvent, render, screen, waitFor } from "../../../mocks/testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useRestoreBackup: vi.fn(),
 }));
 

@@ -1,4 +1,4 @@
-import { mockNFTBalance } from "@umami/core";
+import { mockNFTBalance } from "@maroni/core";
 
 import { NFTDrawerCard } from "./NFTDrawerCard";
 import { FormPage } from "../../../components/SendFlow/NFT/FormPage";

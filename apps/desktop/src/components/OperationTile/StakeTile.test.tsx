@@ -1,7 +1,7 @@
-import { mockLedgerAccount, stakeFixture } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@umami/state";
-import { DefaultNetworks, TEZ, formatPkh } from "@umami/tezos";
-import { type StakeOperation } from "@umami/tzkt";
+import { mockLedgerAccount, stakeFixture } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { DefaultNetworks, TEZ, formatPkh } from "@maroni/tezos";
+import { type StakeOperation } from "@maroni/tzkt";
 
 import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { StakeTile } from "./StakeTile";

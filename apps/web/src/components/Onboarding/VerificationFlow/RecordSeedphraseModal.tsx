@@ -10,8 +10,8 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext, useToggleMnemonic } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext, useToggleMnemonic } from "@maroni/components";
 
 import { VerifySeedphraseModal } from "./VerifySeedphraseModal";
 import { CopyIcon, EyeIcon, EyeOffIcon, KeyIcon } from "../../../assets/icons";

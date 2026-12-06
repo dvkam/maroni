@@ -1,6 +1,6 @@
-import { Icon, type IconProps } from "@umami/components/ui";
-import { type AddressKind, KNOWN_ADDRESS_TYPES, useDynamicModalContext } from "@umami/components";
-import { useAddressExistsInContacts } from "@umami/state";
+import { Icon, type IconProps } from "@maroni/components/ui";
+import { type AddressKind, KNOWN_ADDRESS_TYPES, useDynamicModalContext } from "@maroni/components";
+import { useAddressExistsInContacts } from "@maroni/state";
 import { memo } from "react";
 
 import { AddContactIcon } from "../../assets/icons";

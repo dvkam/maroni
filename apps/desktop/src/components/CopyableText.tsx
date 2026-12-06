@@ -1,5 +1,5 @@
-import { Flex, type FlexProps, Text, useToast } from "@umami/components/ui";
-import { formatPkh } from "@umami/tezos";
+import { Flex, type FlexProps, Text, useToast } from "@maroni/components/ui";
+import { formatPkh } from "@maroni/tezos";
 
 import { FileCopyIcon } from "../assets/icons";
 import colors from "../style/colors";

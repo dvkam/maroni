@@ -1,4 +1,4 @@
-import { DefaultNetworks, MAINNET, SHADOWNET } from "@umami/tezos";
+import { DefaultNetworks, MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { networksActions } from "./networks";
 import { type UmamiStore, makeStore } from "../store";

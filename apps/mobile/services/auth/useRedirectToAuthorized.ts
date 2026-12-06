@@ -1,4 +1,4 @@
-import { useCurrentAccount } from "@umami/state";
+import { useCurrentAccount } from "@maroni/state";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 

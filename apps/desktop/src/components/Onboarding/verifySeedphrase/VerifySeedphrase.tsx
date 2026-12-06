@@ -1,6 +1,6 @@
-import { Box, Button, FormControl, Text } from "@umami/components/ui";
-import { MnemonicAutocomplete } from "@umami/components";
-import { selectRandomElements } from "@umami/core";
+import { Box, Button, FormControl, Text } from "@maroni/components/ui";
+import { MnemonicAutocomplete } from "@maroni/components";
+import { selectRandomElements } from "@maroni/core";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 

@@ -1,12 +1,12 @@
-import { useToast } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Operation, estimate } from "@umami/core";
+import { useToast } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Operation, estimate } from "@maroni/core";
 import {
   estimateAndUpdateBatch,
   useAppDispatch,
   useAsyncActionHandler,
   useSelectedNetwork,
-} from "@umami/state";
+} from "@maroni/state";
 import { type FunctionComponent } from "react";
 
 import {

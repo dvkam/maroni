@@ -8,9 +8,9 @@ import {
   ModalContent,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account } from "@umami/core";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account } from "@maroni/core";
 import { useForm } from "react-hook-form";
 
 import { FormPage } from "./FormPage";

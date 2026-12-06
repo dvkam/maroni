@@ -1,12 +1,12 @@
-import { Box, Button, IconButton, Link, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+import { Box, Button, IconButton, Link, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type Account,
   type LedgerAccount,
   type SecretKeyAccount,
   type SocialAccount,
-} from "@umami/core";
-import { useSelectedNetwork } from "@umami/state";
+} from "@maroni/core";
+import { useSelectedNetwork } from "@maroni/state";
 
 import { AccountInfoModal } from "./AccountInfoModal";
 import { RemoveAccountModal } from "./RemoveAccountModal";

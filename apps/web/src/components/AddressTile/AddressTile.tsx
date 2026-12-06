@@ -1,7 +1,7 @@
-import { Flex, type FlexProps, Heading, Text } from "@umami/components/ui";
-import { useAddressKind } from "@umami/components";
-import { useGetAccountBalance } from "@umami/state";
-import { type Address, prettyTezAmount } from "@umami/tezos";
+import { Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
+import { useAddressKind } from "@maroni/components";
+import { useGetAccountBalance } from "@maroni/state";
+import { type Address, prettyTezAmount } from "@maroni/tezos";
 
 import { AddressTileIcon } from "./AddressTileIcon";
 import { useColor } from "../../styles/useColor";

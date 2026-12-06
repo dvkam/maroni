@@ -25,7 +25,7 @@ jobs:
         run: pnpm ci
 
       - name: Build
-        run: pnpm exec turbo run build --filter=@umami/web
+        run: pnpm exec turbo run build --filter=@maroni/web
 
       - name: Deploy Github Pages
         uses: peaceiris/actions-gh-pages@v4

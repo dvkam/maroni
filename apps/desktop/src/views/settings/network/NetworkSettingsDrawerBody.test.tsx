@@ -1,5 +1,5 @@
-import { type UmamiStore, makeStore, networksActions } from "@umami/state";
-import { MAINNET, SHADOWNET } from "@umami/tezos";
+import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { NetworkSettingsDrawerBody } from "./NetworkSettingsDrawerBody";
 import { render, screen, within } from "../../../mocks/testUtils";

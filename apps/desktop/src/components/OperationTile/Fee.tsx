@@ -1,6 +1,6 @@
-import { Center, Heading, Text } from "@umami/components/ui";
-import { useIsOwnedAddress } from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
+import { Center, Heading, Text } from "@maroni/components/ui";
+import { useIsOwnedAddress } from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
 import {
   type DelegationOperation,
   type FinalizeUnstakeOperation,
@@ -8,7 +8,7 @@ import {
   type StakeOperation,
   type TransactionOperation,
   type UnstakeOperation,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 import { BigNumber } from "bignumber.js";
 import { useContext } from "react";
 

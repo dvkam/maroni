@@ -1,4 +1,4 @@
-import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
+import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import MockDate from "mockdate";
 
 import { type Backup, useDownloadBackupFile, useRestoreBackup } from "./backup";

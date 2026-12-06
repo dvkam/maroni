@@ -1,24 +1,24 @@
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
   makeStore,
   networksActions,
-} from "@umami/state";
-import { GHOSTNET, MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { GHOSTNET, MAINNET } from "@maroni/tezos";
 import {
   type TzktCombinedOperation,
   getCombinedOperations,
   getRelatedTokenTransfers,
   mockTzktTezTransfer,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 
 import { Activity } from "./Activity";
 import { render, screen, waitFor } from "../../testUtils";
 
-vi.mock("@umami/tzkt", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tzkt")),
+vi.mock("@maroni/tzkt", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tzkt")),
   getCombinedOperations: vi.fn(),
   getRelatedTokenTransfers: vi.fn(),
 }));

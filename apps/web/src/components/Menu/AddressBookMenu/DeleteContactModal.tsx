@@ -8,10 +8,10 @@ import {
   ModalHeader,
   Text,
   useBreakpointValue,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Contact } from "@umami/core";
-import { contactsActions, useAppDispatch } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Contact } from "@maroni/core";
+import { contactsActions, useAppDispatch } from "@maroni/state";
 
 import { useColor } from "../../../styles/useColor";
 import { ModalCloseButton } from "../../CloseButton";

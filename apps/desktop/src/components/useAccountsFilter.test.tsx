@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, addTestAccounts, makeStore } from "@umami/state";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccounts, makeStore } from "@maroni/state";
 
 import { useAccountsFilter } from "./useAccountsFilter";
 import {

@@ -1,6 +1,6 @@
-import { Box, type ChakraProps } from "@umami/components/ui";
-import { ReactIdenticon } from "@umami/components";
-import { type Address, type RawPkh } from "@umami/tezos";
+import { Box, type ChakraProps } from "@maroni/components/ui";
+import { ReactIdenticon } from "@maroni/components";
+import { type Address, type RawPkh } from "@maroni/tezos";
 import md5 from "md5";
 
 export const color = (address: RawPkh) => `#${md5(address).slice(0, 6)}`;

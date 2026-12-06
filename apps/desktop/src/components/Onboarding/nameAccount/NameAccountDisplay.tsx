@@ -1,4 +1,4 @@
-import { Button, FormControl, FormLabel, Input } from "@umami/components/ui";
+import { Button, FormControl, FormLabel, Input } from "@maroni/components/ui";
 import { useForm } from "react-hook-form";
 
 import { EditAccountIcon } from "../../../assets/icons";

@@ -1,12 +1,12 @@
-import { mockContractContact, mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
+import { mockContractContact, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
   contactsActions,
   makeStore,
   networksActions,
-} from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { RenameAccountModal } from "./RenameAccountModal";
 import { fireEvent, render, screen, waitFor } from "../../mocks/testUtils";

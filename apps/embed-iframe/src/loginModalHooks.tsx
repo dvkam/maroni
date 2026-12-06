@@ -1,4 +1,4 @@
-import { Center, Modal, ModalCloseButton, ModalContent } from "@umami/components/ui";
+import { Center, Modal, ModalCloseButton, ModalContent } from "@maroni/components/ui";
 
 import { track } from "@vercel/analytics";
 

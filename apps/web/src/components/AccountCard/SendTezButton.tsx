@@ -1,5 +1,5 @@
-import { useDynamicModalContext } from "@umami/components";
-import { useCurrentAccount, useGetAccountBalanceDetails } from "@umami/state";
+import { useDynamicModalContext } from "@maroni/components";
+import { useCurrentAccount, useGetAccountBalanceDetails } from "@maroni/state";
 
 import { ArrowUpRightIcon } from "../../assets/icons";
 import { IconButtonWithText } from "../IconButtonWithText/IconButtonWithText";

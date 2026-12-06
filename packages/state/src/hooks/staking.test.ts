@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { rawAccountFixture } from "@umami/core";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
+import { rawAccountFixture } from "@maroni/core";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 
 import {

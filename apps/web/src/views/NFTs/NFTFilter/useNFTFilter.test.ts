@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { mockImplicitAccount, mockNFTToken } from "@umami/core";
+import { mockImplicitAccount, mockNFTToken } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -8,8 +8,8 @@ import {
   makeStore,
   mergeTokensData,
   setTokenBalancesData,
-} from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { useNFTFilter } from "./useNFTFilter";
 import { act, renderHook } from "../../../testUtils";

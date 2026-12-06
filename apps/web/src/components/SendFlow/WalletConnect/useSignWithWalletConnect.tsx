@@ -1,15 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
-import { executeOperations, totalFee } from "@umami/core";
+import { useDynamicModalContext } from "@maroni/components";
+import { executeOperations, totalFee } from "@maroni/core";
 import {
   WcScenarioType,
   applyOptimisticOperations,
   useAsyncActionHandler,
   useValidateWcRequest,
   walletKit,
-} from "@umami/state";
-import { getErrorContext } from "@umami/utils";
+} from "@maroni/state";
+import { getErrorContext } from "@maroni/utils";
 import { formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
 import { useForm } from "react-hook-form";
 

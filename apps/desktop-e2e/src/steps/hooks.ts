@@ -2,7 +2,7 @@ import crypto from "crypto";
 
 import { After, AfterAll, Before, BeforeAll, setDefaultTimeout } from "@cucumber/cucumber";
 import { type ChromiumBrowser, chromium } from "@playwright/test";
-import { makeStore, VERSION as stateVersion } from "@umami/state";
+import { makeStore, VERSION as stateVersion } from "@maroni/state";
 import { secondsToMilliseconds } from "date-fns";
 
 import { BASE_URL } from "./onboarding";

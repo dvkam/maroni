@@ -1,6 +1,6 @@
-import { Box, Flex, Text } from "@umami/components/ui";
-import { useCurrentAccount, useGetAccountBalanceDetails, useMutezToUsd } from "@umami/state";
-import { formatUsdAmount, prettyTezAmount } from "@umami/tezos";
+import { Box, Flex, Text } from "@maroni/components/ui";
+import { useCurrentAccount, useGetAccountBalanceDetails, useMutezToUsd } from "@maroni/state";
+import { formatUsdAmount, prettyTezAmount } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 
 import { useColor } from "../../styles/useColor";

@@ -1,15 +1,15 @@
-import { Modal } from "@umami/components/ui";
-import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
-import { addTestAccount, makeStore } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { TEZ, mockImplicitAddress } from "@umami/tezos";
+import { Modal } from "@maroni/components/ui";
+import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
+import { addTestAccount, makeStore } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { TEZ, mockImplicitAddress } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../testUtils";
 import { type SignPageProps } from "../utils";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(),
 }));
 

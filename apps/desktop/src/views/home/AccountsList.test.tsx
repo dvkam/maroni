@@ -5,9 +5,9 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
   mockSocialAccount,
-} from "@umami/core";
-import { type EncryptedData } from "@umami/crypto";
-import { mockMultisigWithOperations } from "@umami/multisig";
+} from "@maroni/core";
+import { type EncryptedData } from "@maroni/crypto";
+import { mockMultisigWithOperations } from "@maroni/multisig";
 import {
   type UmamiStore,
   WalletClient,
@@ -15,8 +15,8 @@ import {
   addTestAccount,
   makeQueryClient,
   makeStore,
-} from "@umami/state";
-import { formatPkh, mockImplicitAddress, mockPk } from "@umami/tezos";
+} from "@maroni/state";
+import { formatPkh, mockImplicitAddress, mockPk } from "@maroni/tezos";
 
 import { AccountsList } from "./AccountsList";
 import { act, render, screen, userEvent, waitFor, within } from "../../mocks/testUtils";

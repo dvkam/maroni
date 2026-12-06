@@ -1,12 +1,12 @@
-import { mockImplicitAccount } from "@umami/core";
-import { addTestAccount, makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
-import { getPendingUnstakeRequests } from "@umami/tzkt";
+import { mockImplicitAccount } from "@maroni/core";
+import { addTestAccount, makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
+import { getPendingUnstakeRequests } from "@maroni/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollUnstakeRequests } from "./usePollUnstakeRequests";
 
-vi.mock("@umami/tzkt");
+vi.mock("@maroni/tzkt");
 
 describe("usePollUnstakeRequests", () => {
   it("fetches the latest unstake requests for all accounts and stores them in query cache", async () => {

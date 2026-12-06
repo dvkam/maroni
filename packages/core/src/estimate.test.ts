@@ -1,12 +1,12 @@
-import { GHOSTNET, isAccountRevealed, makeToolkit } from "@umami/tezos";
+import { GHOSTNET, isAccountRevealed, makeToolkit } from "@maroni/tezos";
 
 import { makeAccountOperations } from "./AccountOperations";
 import { estimate } from "./estimate";
 import { mockImplicitAccount, mockTezOperation } from "./testUtils";
 import { executeParams } from "../../test-utils/src/executeParams";
 
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   makeToolkit: vi.fn(),
   isAccountRevealed: vi.fn(),
 }));

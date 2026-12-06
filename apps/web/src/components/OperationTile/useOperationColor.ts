@@ -1,4 +1,4 @@
-import { type OperationDestination } from "@umami/core";
+import { type OperationDestination } from "@maroni/core";
 
 import { useColor } from "../../styles/useColor";
 

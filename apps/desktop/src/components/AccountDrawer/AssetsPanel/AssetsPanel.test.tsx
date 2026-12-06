@@ -1,27 +1,27 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { estimate, mockImplicitAccount, mockMultisigAccount } from "@umami/core";
-import { multisigPendingOpsFixtures } from "@umami/multisig";
+import { estimate, mockImplicitAccount, mockMultisigAccount } from "@maroni/core";
+import { multisigPendingOpsFixtures } from "@maroni/multisig";
 import {
   type UmamiStore,
   makeQueryClient,
   makeStore,
   setMultisigsData,
   setPendingOperationsData,
-} from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { MAINNET } from "@umami/tezos";
-import { getCombinedOperations, getRelatedTokenTransfers } from "@umami/tzkt";
+} from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { MAINNET } from "@maroni/tezos";
+import { getCombinedOperations, getRelatedTokenTransfers } from "@maroni/tzkt";
 
 import { AssetsPanel } from "./AssetsPanel";
 import { render, screen } from "../../../mocks/testUtils";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
 }));
 
-vi.mock("@umami/tzkt", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tzkt")),
+vi.mock("@maroni/tzkt", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tzkt")),
   getCombinedOperations: vi.fn(),
   getRelatedTokenTransfers: vi.fn(),
 }));

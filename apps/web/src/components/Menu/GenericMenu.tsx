@@ -1,4 +1,4 @@
-import { Divider, Flex, VStack } from "@umami/components/ui";
+import { Divider, Flex, VStack } from "@maroni/components/ui";
 
 import { DrawerContentWrapper } from "./DrawerContentWrapper";
 import { MenuItem } from "./MenuItem";

@@ -9,7 +9,7 @@
   },
   "contentMappers": [
     {
-      "package": "@umami/gherkin-content-mapper",
+      "package": "@maroni/gherkin-content-mapper",
       "extensions": [".feature"],
       "options": {
         "stepsDir": "../../apps/desktop-e2e/src/steps"

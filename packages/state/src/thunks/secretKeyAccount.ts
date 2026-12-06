@@ -1,8 +1,8 @@
 import { type Curves } from "@taquito/signer";
 import { PrefixV2 } from "@taquito/utils";
-import { encrypt } from "@umami/crypto";
-import { getPublicKeyPairFromSk, parseImplicitPkh } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { encrypt } from "@maroni/crypto";
+import { getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { accountsActions } from "../slices/accounts";
 import { type AppDispatch } from "../store";

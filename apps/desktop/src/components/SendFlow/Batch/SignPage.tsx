@@ -1,5 +1,5 @@
-import { ModalContent, ModalFooter } from "@umami/components/ui";
-import { type EstimatedAccountOperations } from "@umami/core";
+import { ModalContent, ModalFooter } from "@maroni/components/ui";
+import { type EstimatedAccountOperations } from "@maroni/core";
 import { FormProvider } from "react-hook-form";
 
 import { BatchModalBody } from "../BatchModalBody";

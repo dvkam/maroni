@@ -5,7 +5,7 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type Account } from "@umami/core";
+import { type Account } from "@maroni/core";
 import {
   isOptimisticOperation,
   mergeTokenTransfersData,
@@ -13,14 +13,14 @@ import {
   queryKeys,
   reconcileOptimisticOperations,
   useSelectedNetwork,
-} from "@umami/state";
-import { BLOCK_TIME, type Network } from "@umami/tezos";
+} from "@maroni/state";
+import { BLOCK_TIME, type Network } from "@maroni/tezos";
 import {
   type TokenTransferOperation,
   type TzktCombinedOperation,
   getCombinedOperations,
   getRelatedTokenTransfers,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 import { useCallback, useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";

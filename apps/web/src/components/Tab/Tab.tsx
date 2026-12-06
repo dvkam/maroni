@@ -1,7 +1,7 @@
-import { Tab as ChakraTab } from "@umami/components/ui";
+import { Tab as ChakraTab } from "@maroni/components/ui";
 import { Link, useMatchRoute } from "@tanstack/react-router";
-import { usePrefetchOperations } from "@umami/data-polling";
-import { useCurrentAccount } from "@umami/state";
+import { usePrefetchOperations } from "@maroni/data-polling";
+import { useCurrentAccount } from "@maroni/state";
 import { useCallback } from "react";
 
 import { preloadWebRoute } from "../../routePreloaders";

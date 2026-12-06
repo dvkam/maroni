@@ -5,8 +5,8 @@ import {
   AccordionItem,
   AccordionPanel,
   Heading,
-} from "@umami/components/ui";
-import { Hints, type SignPage } from "@umami/core";
+} from "@maroni/components/ui";
+import { Hints, type SignPage } from "@maroni/core";
 
 import { useColor } from "../../styles/useColor";
 

@@ -1,4 +1,4 @@
-import { mockSocialAccount } from "@umami/core";
+import { mockSocialAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -6,7 +6,7 @@ import {
   addTestAccounts,
   makeStore,
   useRemoveAccount,
-} from "@umami/state";
+} from "@maroni/state";
 
 import { RemoveAccountModal } from "./RemoveAccountModal";
 import {
@@ -26,8 +26,8 @@ beforeEach(() => {
   store = makeStore();
 });
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useRemoveAccount: vi.fn(),
 }));
 

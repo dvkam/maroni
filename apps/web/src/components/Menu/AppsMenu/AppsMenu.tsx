@@ -1,5 +1,5 @@
-import { Box, Button, Flex } from "@umami/components/ui";
-import { useAddPeer } from "@umami/state";
+import { Box, Button, Flex } from "@maroni/components/ui";
+import { useAddPeer } from "@maroni/state";
 
 import { GenericConnections } from "./GenericConnections";
 import hj from "../../../utils/hotjar";

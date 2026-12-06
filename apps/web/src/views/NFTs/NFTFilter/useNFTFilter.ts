@@ -1,6 +1,6 @@
-import { useCheckboxGroup } from "@umami/components/ui";
-import { sortedByLastUpdate, tokenContractName } from "@umami/core";
-import { useCurrentAccount, useGetAccountNFTs } from "@umami/state";
+import { useCheckboxGroup } from "@maroni/components/ui";
+import { sortedByLastUpdate, tokenContractName } from "@maroni/core";
+import { useCurrentAccount, useGetAccountNFTs } from "@maroni/state";
 import { useEffect } from "react";
 
 /**

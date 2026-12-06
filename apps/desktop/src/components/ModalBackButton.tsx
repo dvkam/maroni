@@ -1,4 +1,4 @@
-import { ArrowBackIcon, IconButton } from "@umami/components/ui";
+import { ArrowBackIcon, IconButton } from "@maroni/components/ui";
 
 import colors from "../style/colors";
 

@@ -1,14 +1,14 @@
-import { AspectRatio, Box, Center, Flex, Image, Text, Tooltip } from "@umami/components/ui";
+import { AspectRatio, Box, Center, Flex, Image, Text, Tooltip } from "@maroni/components/ui";
 import {
   type Token,
   operationSign,
   thumbnailUri,
   tokenNameSafe,
   tokenPrettyAmount,
-} from "@umami/core";
-import { useGetOperationDestination } from "@umami/state";
-import { getIPFSurl } from "@umami/tezos";
-import { type TokenTransferOperation, type TransactionOperation } from "@umami/tzkt";
+} from "@maroni/core";
+import { useGetOperationDestination } from "@maroni/state";
+import { getIPFSurl } from "@maroni/tezos";
+import { type TokenTransferOperation, type TransactionOperation } from "@maroni/tzkt";
 
 import { Fee } from "./Fee";
 import { InternalPrefix } from "./InternalPrefix";

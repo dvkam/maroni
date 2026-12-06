@@ -1,4 +1,4 @@
-import { type RawPkh } from "@umami/tezos";
+import { type RawPkh } from "@maroni/tezos";
 
 type MnemonicAddress = { type: "mnemonic"; pkh: RawPkh; label: string };
 type SecretKeyAddress = { type: "secret_key"; pkh: RawPkh; label: string };

@@ -1,4 +1,4 @@
-import { Flex, mode, useColorMode } from "@umami/components/ui";
+import { Flex, mode, useColorMode } from "@maroni/components/ui";
 import { TezosSpinner } from "./assets/icons/TezosSpinner";
 
 export const ModalLoadingOverlay = () => {

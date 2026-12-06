@@ -7,9 +7,9 @@ import {
   Box,
   Divider,
   Heading,
-} from "@umami/components/ui";
-import { type MultisigAccount } from "@umami/core";
-import { UnrecognizedMichelsonError, parseRawMichelson } from "@umami/multisig";
+} from "@maroni/components/ui";
+import { type MultisigAccount } from "@maroni/core";
+import { UnrecognizedMichelsonError, parseRawMichelson } from "@maroni/multisig";
 
 import { MultisigDecodedOperation } from "./MultisigDecodedOperation";
 import colors from "../../../../style/colors";

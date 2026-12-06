@@ -1,5 +1,5 @@
-import { Flex, FormLabel, ModalBody, Text } from "@umami/components/ui";
-import { type EstimatedAccountOperations, totalFee } from "@umami/core";
+import { Flex, FormLabel, ModalBody, Text } from "@maroni/components/ui";
+import { type EstimatedAccountOperations, totalFee } from "@maroni/core";
 import { type PropsWithChildren } from "react";
 
 import { FormPageHeader } from "./FormPageHeader";

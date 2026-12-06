@@ -1,5 +1,5 @@
 import { type Curves } from "@taquito/signer";
-import { defaultDerivationPathTemplate } from "@umami/tezos";
+import { defaultDerivationPathTemplate } from "@maroni/tezos";
 import { Controller, useForm } from "react-hook-form";
 import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
 

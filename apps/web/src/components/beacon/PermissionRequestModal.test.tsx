@@ -5,8 +5,8 @@ import {
   PermissionScope,
 } from "@ecadlabs/beacon-wallet";
 import { fireEvent, waitFor } from "@testing-library/react";
-import { mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@umami/state";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@maroni/state";
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
 import { act, renderInModal, screen, userEvent } from "../../testUtils";

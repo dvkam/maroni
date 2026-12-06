@@ -3,23 +3,23 @@ import {
   mockContractContact,
   mockImplicitContact,
   mockSocialAccount,
-} from "@umami/core";
-import { mnemonic1 } from "@umami/test-utils";
+} from "@maroni/core";
+import { mnemonic1 } from "@maroni/test-utils";
 import {
   MAINNET,
   defaultDerivationPathTemplate,
   generateHash,
   getDefaultDerivationPath,
   isAccountRevealed,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import { restoreRevealedPublicKeyPairs, useRestoreRevealedMnemonicAccounts } from "./mnemonic";
 import { contactsActions, networksActions } from "../slices";
 import { type UmamiStore, makeStore } from "../store";
 import { addTestAccount, fakeIsAccountRevealed, renderHook } from "../testUtils";
 
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   isAccountRevealed: vi.fn(),
   generateHash: vi.fn(),
 }));

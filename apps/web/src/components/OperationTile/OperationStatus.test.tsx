@@ -1,4 +1,4 @@
-import { type UmamiStore, makeStore } from "@umami/state";
+import { type UmamiStore, makeStore } from "@maroni/state";
 
 import { OperationStatus } from "./OperationStatus";
 import { render, screen } from "../../testUtils";

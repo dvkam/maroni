@@ -6,8 +6,8 @@ import {
   mockMultisigAccount,
   mockTezOperation,
   rawAccountFixture,
-} from "@umami/core";
-import { GHOSTNET, MAINNET } from "@umami/tezos";
+} from "@maroni/core";
+import { GHOSTNET, MAINNET } from "@maroni/tezos";
 
 import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import { WalletClient } from "../beacon/WalletClient";

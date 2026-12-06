@@ -9,10 +9,10 @@ import {
   Tbody,
   Td,
   Tr,
-} from "@umami/components/ui";
-import { type NFTBalance, metadataUri, mimeType, royalties } from "@umami/core";
-import { useSelectedNetwork } from "@umami/state";
-import { parsePkh } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type NFTBalance, metadataUri, mimeType, royalties } from "@maroni/core";
+import { useSelectedNetwork } from "@maroni/state";
+import { parsePkh } from "@maroni/tezos";
 import { type CSSProperties } from "react";
 
 import { AddressPill } from "../../../components/AddressPill/AddressPill";

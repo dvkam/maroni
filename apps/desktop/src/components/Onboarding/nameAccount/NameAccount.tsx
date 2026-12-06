@@ -1,5 +1,5 @@
-import { DEFAULT_ACCOUNT_LABEL } from "@umami/core";
-import { useGetNextAvailableAccountLabels } from "@umami/state";
+import { DEFAULT_ACCOUNT_LABEL } from "@maroni/core";
+import { useGetNextAvailableAccountLabels } from "@maroni/state";
 
 import { NameAccountDisplay } from "./NameAccountDisplay";
 import { type NameAccountStep, type OnboardingStep } from "../OnboardingStep";

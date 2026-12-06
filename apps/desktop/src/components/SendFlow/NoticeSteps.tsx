@@ -1,4 +1,4 @@
-import { Box, Center, Flex, type FlexProps, Heading } from "@umami/components/ui";
+import { Box, Center, Flex, type FlexProps, Heading } from "@maroni/components/ui";
 import { Fragment } from "react/jsx-runtime";
 
 import colors from "../../style/colors";

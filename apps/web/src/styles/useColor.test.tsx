@@ -1,12 +1,12 @@
-import { useColorMode } from "@umami/components/ui";
+import { useColorMode } from "@maroni/components/ui";
 import { renderHook } from "@testing-library/react";
 import { type Mock } from "vitest";
 
 import { dark, light } from "./colors";
 import { useColor } from "./useColor";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useColorMode: vi.fn(),
 }));
 

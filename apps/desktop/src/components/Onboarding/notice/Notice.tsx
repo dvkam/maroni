@@ -1,5 +1,5 @@
-import { Box, Button, ListItem, OrderedList } from "@umami/components/ui";
-import { generate24WordMnemonic } from "@umami/state";
+import { Box, Button, ListItem, OrderedList } from "@maroni/components/ui";
+import { generate24WordMnemonic } from "@maroni/state";
 
 import { NoticeIcon } from "../../../assets/icons";
 import { ModalContentWrapper } from "../ModalContentWrapper";

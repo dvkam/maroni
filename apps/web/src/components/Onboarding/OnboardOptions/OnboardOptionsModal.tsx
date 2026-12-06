@@ -1,4 +1,4 @@
-import { ModalBody, ModalContent, ModalHeader } from "@umami/components/ui";
+import { ModalBody, ModalContent, ModalHeader } from "@maroni/components/ui";
 
 import { OnboardOptions } from "./OnboardOptions";
 import hj from "../../../utils/hotjar";

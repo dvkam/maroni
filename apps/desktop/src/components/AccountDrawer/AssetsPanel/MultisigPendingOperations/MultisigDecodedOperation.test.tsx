@@ -6,9 +6,9 @@ import {
   mergeTokensData,
   networksActions,
   setTokenBalancesData,
-} from "@umami/state";
-import { MAINNET, mockContractAddress, mockImplicitAddress } from "@umami/tezos";
-import { type RawTzktTokenBalance } from "@umami/tzkt";
+} from "@maroni/state";
+import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
+import { type RawTzktTokenBalance } from "@maroni/tzkt";
 
 import { MultisigDecodedOperation } from "./MultisigDecodedOperation";
 import { render, screen } from "../../../../mocks/testUtils";

@@ -1,4 +1,4 @@
-import { type RawTzktTokenMetadata } from "@umami/tzkt";
+import { type RawTzktTokenMetadata } from "@maroni/tzkt";
 
 import {
   type FA12Token,
@@ -17,8 +17,8 @@ import {
   tokenNameSafe,
   tokenSymbolSafe,
 } from "./Token";
-import { fa1Token, fa2Token, hedgehoge, nft, tzBtsc, uUSD } from "@umami/test-utils";
-import { GHOSTNET, MAINNET, mockImplicitAddress } from "@umami/tezos";
+import { fa1Token, fa2Token, hedgehoge, nft, tzBtsc, uUSD } from "@maroni/test-utils";
+import { GHOSTNET, MAINNET, mockImplicitAddress } from "@maroni/tezos";
 import { mockNFTBalance } from ".";
 
 beforeEach(() => {

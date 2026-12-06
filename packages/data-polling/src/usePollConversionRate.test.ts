@@ -1,10 +1,10 @@
-import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { getTezosPriceInUSD } from "@umami/tzkt";
+import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { getTezosPriceInUSD } from "@maroni/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollConversionRate } from "./usePollConversionRate";
 
-vi.mock("@umami/tzkt");
+vi.mock("@maroni/tzkt");
 
 describe("usePollConversionRate", () => {
   it("fetches conversion rate and stores it in query cache", async () => {

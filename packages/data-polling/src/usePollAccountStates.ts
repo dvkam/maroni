@@ -4,9 +4,9 @@ import {
   transformAccountStates,
   useAllAccounts,
   useSelectedNetwork,
-} from "@umami/state";
-import { BLOCK_TIME } from "@umami/tezos";
-import { getAccounts } from "@umami/tzkt";
+} from "@maroni/state";
+import { BLOCK_TIME } from "@maroni/tezos";
+import { getAccounts } from "@maroni/tzkt";
 import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";

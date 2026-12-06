@@ -1,6 +1,6 @@
-import { Box, Flex, Table, TableContainer, Tbody, Td, Text, Tr } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Contact } from "@umami/core";
+import { Box, Flex, Table, TableContainer, Tbody, Td, Text, Tr } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Contact } from "@maroni/core";
 
 import { CopyableAddress } from "../../components/CopyableText";
 import { DeleteContactModal } from "../../components/DeleteContactModal";

@@ -9,16 +9,16 @@ import {
   Td,
   Text,
   Tr,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type Account,
   type FA12TokenBalance,
   type FA2TokenBalance,
   fullId,
   tokenPrettyAmount,
-} from "@umami/core";
-import { formatPkh, parseContractPkh } from "@umami/tezos";
+} from "@maroni/core";
+import { formatPkh, parseContractPkh } from "@maroni/tezos";
 
 import { TokenNameWithIcon } from "./TokenNameWithIcon";
 import { TokenIcon } from "../../assets/icons";

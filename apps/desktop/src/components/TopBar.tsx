@@ -7,9 +7,9 @@ import {
   IconButton,
   Text,
   useMediaQuery,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { useIsLoading, useLastTimeUpdated, useRefetchPolling } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { useIsLoading, useLastTimeUpdated, useRefetchPolling } from "@maroni/state";
 import { differenceInMinutes, differenceInSeconds, formatDistance } from "date-fns";
 import { useEffect, useState } from "react";
 

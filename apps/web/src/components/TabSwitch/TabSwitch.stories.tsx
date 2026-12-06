@@ -1,4 +1,4 @@
-import { Box, TabPanel, TabPanels, Tabs } from "@umami/components/ui";
+import { Box, TabPanel, TabPanels, Tabs } from "@maroni/components/ui";
 import { type Meta, type StoryObj } from "@storybook/react";
 
 import { TabSwitch } from "./TabSwitch";

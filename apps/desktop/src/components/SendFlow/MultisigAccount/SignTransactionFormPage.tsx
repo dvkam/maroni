@@ -8,11 +8,11 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
-import { multisigsActions, useAppDispatch, useAsyncActionHandler } from "@umami/state";
-import { parsePkh } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { multisigsActions, useAppDispatch, useAsyncActionHandler } from "@maroni/state";
+import { parsePkh } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { FormProvider } from "react-hook-form";
 
 import { type FormValues } from "./FormValues";

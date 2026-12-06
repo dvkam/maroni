@@ -10,8 +10,8 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@umami/components/ui";
-import { type ContractCall } from "@umami/core";
+} from "@maroni/components/ui";
+import { type ContractCall } from "@maroni/core";
 import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";

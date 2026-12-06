@@ -6,10 +6,10 @@ import {
   type MnemonicAccount,
   type SecretKeyAccount,
   type SocialAccount,
-} from "@umami/core";
-import { type EncryptedData } from "@umami/crypto";
-import { type RawPkh } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/core";
+import { type EncryptedData } from "@maroni/crypto";
+import { type RawPkh } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { type AccountsState } from "./State";
 import { changeMnemonicPassword } from "../../thunks/changeMnemonicPassword";

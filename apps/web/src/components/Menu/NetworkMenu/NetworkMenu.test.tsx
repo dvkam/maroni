@@ -1,6 +1,6 @@
-import { type UmamiStore, makeStore, networksActions } from "@umami/state";
-import type * as UmamiState from "@umami/state";
-import { MAINNET, SHADOWNET } from "@umami/tezos";
+import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import type * as UmamiState from "@maroni/state";
+import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { NetworkMenu } from "./NetworkMenu";
@@ -12,8 +12,8 @@ import {
   within,
 } from "../../../testUtils";
 
-vi.mock("@umami/state", async () => {
-  const actual = await vi.importActual<typeof UmamiState>("@umami/state");
+vi.mock("@maroni/state", async () => {
+  const actual = await vi.importActual<typeof UmamiState>("@maroni/state");
   return {
     ...actual,
     useAppDispatch: () => vi.fn(),

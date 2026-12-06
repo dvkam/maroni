@@ -3,7 +3,7 @@ import {
   type FA2TokenBalance,
   mockFA2Token,
   mockImplicitAccount,
-} from "@umami/core";
+} from "@maroni/core";
 
 import { TokenTile } from "./TokenTile";
 import { render, screen } from "../../mocks/testUtils";

@@ -1,8 +1,8 @@
-import { Card, Icon } from "@umami/components/ui";
+import { Card, Icon } from "@maroni/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
-import { type FA2Token, type NFT } from "@umami/core";
-import { makeStore } from "@umami/state";
-import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+import { type FA2Token, type NFT } from "@maroni/core";
+import { makeStore } from "@maroni/state";
+import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 import { type ComponentProps } from "react";
 import { Provider } from "react-redux";
 

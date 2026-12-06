@@ -1,8 +1,8 @@
-import { Button, type ButtonProps } from "@umami/components/ui";
+import { Button, type ButtonProps } from "@maroni/components/ui";
 import { type SigningType } from "@ecadlabs/beacon-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type Account,
   type AccountOperations,
@@ -13,7 +13,7 @@ import {
   executeOperations,
   makeAccountOperations,
   totalFee,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   applyOptimisticOperations,
   useAsyncActionHandler,
@@ -21,8 +21,8 @@ import {
   useGetImplicitAccount,
   useGetOwnedAccount,
   useSelectedNetwork,
-} from "@umami/state";
-import { type ExecuteParams, type Network, type RawPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { type ExecuteParams, type Network, type RawPkh } from "@maroni/tezos";
 import { useState } from "react";
 import { useForm, useFormContext } from "react-hook-form";
 

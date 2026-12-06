@@ -1,13 +1,13 @@
 import { waitFor } from "@testing-library/react";
-import { mockNFTToken } from "@umami/core";
-import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
-import { getTokenBalances } from "@umami/tzkt";
+import { mockNFTToken } from "@maroni/core";
+import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
+import { getTokenBalances } from "@maroni/tzkt";
 
 import { renderHook } from "./testUtils";
 import { usePollTokenBalances } from "./usePollTokenBalances";
 
-vi.mock("@umami/tzkt");
+vi.mock("@maroni/tzkt");
 
 describe("usePollTokenBalances", () => {
   it("fetches token balances and stores them in query cache", async () => {

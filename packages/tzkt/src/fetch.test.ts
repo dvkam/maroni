@@ -9,7 +9,7 @@ import {
   tokensGetTokenBalances,
   tokensGetTokenTransfers,
 } from "@tzkt/sdk-api";
-import { DefaultNetworks, mockImplicitAddress } from "@umami/tezos";
+import { DefaultNetworks, mockImplicitAddress } from "@maroni/tezos";
 
 import {
   getAccounts,

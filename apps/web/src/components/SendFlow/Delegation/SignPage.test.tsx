@@ -1,15 +1,15 @@
-import { Modal } from "@umami/components/ui";
+import { Modal } from "@maroni/components/ui";
 import { type QueryClient } from "@tanstack/react-query";
-import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
+import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
   setBakersData,
-} from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { MAINNET, TEZ } from "@umami/tezos";
+} from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { MAINNET, TEZ } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../testUtils";

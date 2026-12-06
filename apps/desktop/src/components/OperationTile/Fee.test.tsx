@@ -1,6 +1,6 @@
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { type TransactionOperation } from "@umami/tzkt";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type TransactionOperation } from "@maroni/tzkt";
 
 import { Fee } from "./Fee";
 import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";

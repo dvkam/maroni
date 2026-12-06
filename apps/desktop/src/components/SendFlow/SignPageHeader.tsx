@@ -1,5 +1,5 @@
-import { Heading, ModalCloseButton, Text } from "@umami/components/ui";
-import { type AccountOperations, type ImplicitAccount } from "@umami/core";
+import { Heading, ModalCloseButton, Text } from "@maroni/components/ui";
+import { type AccountOperations, type ImplicitAccount } from "@maroni/core";
 import { type PropsWithChildren } from "react";
 
 import { HeaderWrapper } from "./FormPageHeader";

@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-import { mockToast } from "@umami/state";
-import { mockLocalStorage, mockSessionStorage } from "@umami/test-utils";
+import { mockToast } from "@maroni/state";
+import { mockLocalStorage, mockSessionStorage } from "@maroni/test-utils";
 import { type Mock } from "vitest";
 
 (window as Window & { gtag?: (...args: unknown[]) => void }).gtag = vi.fn();
@@ -63,15 +63,15 @@ const mockIntersectionObserver = class MockIntersectionObserver {
 
 vi.mock("./env", () => ({ IS_DEV: false, HOTJAR_SITE_ID: 5317317, SENTRY_DSN_KEY: "" }));
 
-vi.doMock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.doMock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(),
   useToast: () => mockToast,
   useColorMode: () => ({ colorMode: "light", toggleColorMode: vi.fn() }),
 }));
 
-vi.mock("@umami/utils", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/utils")),
+vi.mock("@maroni/utils", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/utils")),
   useCustomToast: () => mockToast,
 }));
 

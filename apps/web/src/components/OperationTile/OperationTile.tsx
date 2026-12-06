@@ -1,7 +1,7 @@
-import { type FlexProps } from "@umami/components/ui";
-import { fromRawToken } from "@umami/core";
-import { useGetTokenTransfer } from "@umami/state";
-import { type TzktCombinedOperation } from "@umami/tzkt";
+import { type FlexProps } from "@maroni/components/ui";
+import { fromRawToken } from "@maroni/core";
+import { useGetTokenTransfer } from "@maroni/state";
+import { type TzktCombinedOperation } from "@maroni/tzkt";
 import { memo } from "react";
 
 import { ContractCallTile } from "./ContractCallTile";

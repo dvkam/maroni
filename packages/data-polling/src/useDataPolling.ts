@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { setPollingStatusData } from "@umami/state";
+import { setPollingStatusData } from "@maroni/state";
 import { fromUnixTime } from "date-fns";
 import { useEffect } from "react";
 

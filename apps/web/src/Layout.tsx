@@ -1,7 +1,12 @@
-import { Grid, GridItem } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { useDataPolling, usePrefetchOperations } from "@umami/data-polling";
-import { accountsActions, useAppDispatch, useCurrentAccount, useGetUserAlerts } from "@umami/state";
+import { Grid, GridItem } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { useDataPolling, usePrefetchOperations } from "@maroni/data-polling";
+import {
+  accountsActions,
+  useAppDispatch,
+  useCurrentAccount,
+  useGetUserAlerts,
+} from "@maroni/state";
 import { useEffect } from "react";
 
 import { Footer } from "./components/Footer";

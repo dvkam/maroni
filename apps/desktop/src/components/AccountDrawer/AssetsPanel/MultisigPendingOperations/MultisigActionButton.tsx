@@ -1,4 +1,4 @@
-import { Button, Flex, Text } from "@umami/components/ui";
+import { Button, Flex, Text } from "@maroni/components/ui";
 
 import { CheckmarkIcon, HourglassIcon } from "../../../../assets/icons";
 import colors from "../../../../style/colors";

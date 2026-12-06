@@ -11,8 +11,8 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { logout } from "@umami/state";
+} from "@maroni/components/ui";
+import { logout } from "@maroni/state";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { WarningIcon } from "../../assets/icons";

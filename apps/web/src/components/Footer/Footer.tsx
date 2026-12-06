@@ -1,4 +1,4 @@
-import { Flex, Link, Text } from "@umami/components/ui";
+import { Flex, Link, Text } from "@maroni/components/ui";
 
 import { useColor } from "../../styles/useColor";
 import { trackButtonClick } from "../../utils/analytics";

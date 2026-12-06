@@ -1,5 +1,5 @@
 import "react-responsive-carousel/lib/styles/carousel.min.css";
-import { Box, Center, Text } from "@umami/components/ui";
+import { Box, Center, Text } from "@maroni/components/ui";
 import { type ReactNode } from "react";
 
 import { CircleIcon } from "./CircleIcon";

@@ -6,8 +6,8 @@ import {
   mockImplicitAccount,
   mockNftOperation,
   mockTezOperation,
-} from "@umami/core";
-import { DefaultNetworks, type Network } from "@umami/tezos";
+} from "@maroni/core";
+import { DefaultNetworks, type Network } from "@maroni/tezos";
 
 import { batchesActions } from "./batches";
 import { type UmamiStore, makeStore } from "../store";

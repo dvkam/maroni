@@ -4,9 +4,9 @@ import {
   type OperationResponseInput,
 } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
-import { type EstimatedAccountOperations, executeOperations, totalFee } from "@umami/core";
-import { WalletClient, useAsyncActionHandler, useFindNetwork } from "@umami/state";
+import { useDynamicModalContext } from "@maroni/components";
+import { type EstimatedAccountOperations, executeOperations, totalFee } from "@maroni/core";
+import { WalletClient, useAsyncActionHandler, useFindNetwork } from "@maroni/state";
 import { useForm } from "react-hook-form";
 
 import { SuccessStep } from "../SuccessStep";

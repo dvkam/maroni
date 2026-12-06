@@ -10,8 +10,8 @@ import {
   Input,
   InputGroup,
   InputRightElement,
-} from "@umami/components/ui";
-import { type Estimation, TEZ_DECIMALS, mutezToTez, tezToMutez } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type Estimation, TEZ_DECIMALS, mutezToTez, tezToMutez } from "@maroni/tezos";
 import { type ChangeEvent, useState } from "react";
 import { useFormContext } from "react-hook-form";
 

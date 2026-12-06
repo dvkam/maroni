@@ -1,4 +1,4 @@
-import type { FA12TokenBalance, FA2TokenBalance, NFTBalance } from "@umami/core";
+import type { FA12TokenBalance, FA2TokenBalance, NFTBalance } from "@maroni/core";
 
 const nftDisplayUri = "ipfs://zdj7WWXMC8RpzC6RkR2DXtD2zcfLc2QWu6tu7f6vnkeeUvSoh";
 

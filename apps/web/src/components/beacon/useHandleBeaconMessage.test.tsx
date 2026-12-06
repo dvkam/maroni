@@ -13,19 +13,19 @@ import {
   estimate,
   makeAccountOperations,
   mockImplicitAccount,
-} from "@umami/core";
-import { type UmamiStore, WalletClient, addTestAccount, makeStore, mockToast } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { MAINNET, mockImplicitAddress } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/core";
+import { type UmamiStore, WalletClient, addTestAccount, makeStore, mockToast } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { useHandleBeaconMessage } from "./useHandleBeaconMessage";
 import { act, dynamicModalContextMock, renderHook, screen, waitFor } from "../../testUtils";
 import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
 import { type SdkSignPageProps, type SignHeaderProps } from "../SendFlow/utils";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
 }));
 

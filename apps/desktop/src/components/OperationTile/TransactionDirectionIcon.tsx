@@ -1,5 +1,5 @@
-import { type IconProps } from "@umami/components/ui";
-import { type OperationDestination } from "@umami/core";
+import { type IconProps } from "@maroni/components/ui";
+import { type OperationDestination } from "@maroni/core";
 
 import { ContractIcon, IncomingArrow, OutgoingArrow } from "../../assets/icons";
 

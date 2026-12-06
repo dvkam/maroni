@@ -1,6 +1,6 @@
 import type { Network, ResponseMessage, UserData } from "@trilitech-umami/umami-embed";
-import { type SocialAccount } from "@umami/core";
-import { MAINNET, SHADOWNET } from "@umami/tezos";
+import { type SocialAccount } from "@maroni/core";
+import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 export const sendResponse = (response: ResponseMessage) =>
   window.parent.postMessage(JSON.stringify(response), "*");

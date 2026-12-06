@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryKeys, useSelectedNetwork } from "@umami/state";
-import { BLOCK_TIME } from "@umami/tezos";
-import { getLatestBlock } from "@umami/tzkt";
+import { queryKeys, useSelectedNetwork } from "@maroni/state";
+import { BLOCK_TIME } from "@maroni/tezos";
+import { getLatestBlock } from "@maroni/tzkt";
 import { useEffect } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";

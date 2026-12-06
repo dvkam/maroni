@@ -1,11 +1,11 @@
-import { useToast } from "@umami/components/ui";
-import { type EstimatedAccountOperations, type Operation, estimate } from "@umami/core";
+import { useToast } from "@maroni/components/ui";
+import { type EstimatedAccountOperations, type Operation, estimate } from "@maroni/core";
 import {
   estimateAndUpdateBatch,
   useAppDispatch,
   useAsyncActionHandler,
   useSelectedNetwork,
-} from "@umami/state";
+} from "@maroni/state";
 import { type FunctionComponent } from "react";
 
 import {

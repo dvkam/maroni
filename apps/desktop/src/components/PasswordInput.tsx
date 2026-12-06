@@ -5,8 +5,8 @@ import {
   InputGroup,
   type InputProps,
   InputRightElement,
-} from "@umami/components/ui";
-import { usePasswordValidation } from "@umami/components";
+} from "@maroni/components/ui";
+import { usePasswordValidation } from "@maroni/components";
 import { useState } from "react";
 import { type FieldValues, type Path, useFormContext } from "react-hook-form";
 

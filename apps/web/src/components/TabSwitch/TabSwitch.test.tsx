@@ -1,10 +1,10 @@
-import { TabPanel, TabPanels, Tabs, useBreakpointValue } from "@umami/components/ui";
+import { TabPanel, TabPanels, Tabs, useBreakpointValue } from "@maroni/components/ui";
 
 import { TabSwitch } from "./TabSwitch";
 import { act, render, screen, userEvent, waitFor, within } from "../../testUtils";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(),
 }));
 

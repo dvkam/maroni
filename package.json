@@ -16,11 +16,11 @@
     "ci": "pnpm check:repo && turbo check-types lint:ci format:ci check-circular-deps",
     "check-types": "turbo check-types",
     "test:e2e": "turbo test:e2e",
-    "dev:desktop": "turbo dev --filter=@umami/desktop",
-    "dev:web": "turbo dev --filter=@umami/web",
-    "dev:mobile": "turbo dev --filter=@umami/mobile",
-    "storybook": "turbo dev --filter=@umami/storybook",
-    "start:mobile": "pnpm --filter=@umami/mobile start"
+    "dev:desktop": "turbo dev --filter=@maroni/desktop",
+    "dev:web": "turbo dev --filter=@maroni/web",
+    "dev:mobile": "turbo dev --filter=@maroni/mobile",
+    "storybook": "turbo dev --filter=@maroni/storybook",
+    "start:mobile": "pnpm --filter=@maroni/mobile start"
   },
   "devDependencies": {
     "@vitest/coverage-istanbul": "4.1.12",

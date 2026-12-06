@@ -10,8 +10,8 @@ import {
   ModalHeader,
   Text,
   VStack,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 
 import { RecordSeedphraseModal } from "./RecordSeedphraseModal";
 import {

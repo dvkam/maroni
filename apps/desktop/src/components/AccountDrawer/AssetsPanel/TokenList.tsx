@@ -1,11 +1,11 @@
-import { Box, Flex, Heading } from "@umami/components/ui";
+import { Box, Flex, Heading } from "@maroni/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,
   fullId,
   tokenPrettyAmount,
-} from "@umami/core";
-import { type RawPkh } from "@umami/tezos";
+} from "@maroni/core";
+import { type RawPkh } from "@maroni/tezos";
 
 import { ViewAllLink } from "./ViewAllLink";
 import { TokenIcon } from "../../../assets/icons";

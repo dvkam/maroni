@@ -1,4 +1,4 @@
-import { Button, Flex, Text } from "@umami/components/ui";
+import { Button, Flex, Text } from "@maroni/components/ui";
 import { useEffect, useState } from "react";
 
 import { startGoogleAnalytics } from "../utils/analytics";

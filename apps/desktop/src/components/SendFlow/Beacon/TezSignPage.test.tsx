@@ -4,10 +4,10 @@ import {
   type OperationRequestOutput,
 } from "@ecadlabs/beacon-wallet";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
-import { executeOperations, mockImplicitAccount, mockTezOperation } from "@umami/core";
-import { WalletClient, makeStore, networksActions, useGetSecretKey } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { GHOSTNET, MAINNET, makeToolkit } from "@umami/tezos";
+import { executeOperations, mockImplicitAccount, mockTezOperation } from "@maroni/core";
+import { WalletClient, makeStore, networksActions, useGetSecretKey } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { GHOSTNET, MAINNET, makeToolkit } from "@maroni/tezos";
 
 import { TezSignPage } from "./TezSignPage";
 import {
@@ -20,19 +20,19 @@ import {
 } from "../../../mocks/testUtils";
 import { SuccessStep } from "../SuccessStep";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   executeOperations: vi.fn(),
   makeToolkit: vi.fn(),
 }));
 
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   makeToolkit: vi.fn(),
 }));
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useGetSecretKey: vi.fn(),
 }));
 

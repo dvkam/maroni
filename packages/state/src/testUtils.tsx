@@ -1,6 +1,6 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as testLib from "@testing-library/react";
-import { type RawPkh } from "@umami/tezos";
+import { type RawPkh } from "@maroni/tezos";
 import { type PropsWithChildren, act } from "react";
 import { Provider } from "react-redux";
 

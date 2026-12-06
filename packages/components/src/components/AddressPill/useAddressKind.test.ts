@@ -5,8 +5,8 @@ import {
   mockMnemonicAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
-import { multisigsFixture } from "@umami/multisig";
+} from "@maroni/core";
+import { multisigsFixture } from "@maroni/multisig";
 import {
   type UmamiStore,
   addTestAccount,
@@ -17,8 +17,8 @@ import {
   networksActions,
   setBakersData,
   setMultisigsData,
-} from "@umami/state";
-import { hedgehoge, uUSD } from "@umami/test-utils";
+} from "@maroni/state";
+import { hedgehoge, uUSD } from "@maroni/test-utils";
 import {
   MAINNET,
   mockContractAddress,
@@ -26,7 +26,7 @@ import {
   parseContractPkh,
   parseImplicitPkh,
   parsePkh,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import { useAddressKind } from "./useAddressKind";
 import { renderHook } from "../../testUtils";

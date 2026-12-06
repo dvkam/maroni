@@ -1,5 +1,5 @@
-import { mockImplicitAccount } from "@umami/core";
-import { renameAccount } from "@umami/state";
+import { mockImplicitAccount } from "@maroni/core";
+import { renameAccount } from "@maroni/state";
 
 import { RenameAccountPage } from "./RenameAccountModal";
 import {
@@ -11,8 +11,8 @@ import {
   waitFor,
 } from "../../testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   renameAccount: vi.fn(),
   useAppDispatch: () => vi.fn(),
 }));

@@ -1,5 +1,5 @@
-import { mockLedgerAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@umami/core";
-import { SHADOWNET, mockImplicitAddress } from "@umami/tezos";
+import { mockLedgerAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@maroni/core";
+import { SHADOWNET, mockImplicitAddress } from "@maroni/tezos";
 import { produce } from "immer";
 
 import { accountsMigrations, mainStoreMigrations } from "./migrations";

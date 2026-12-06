@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-import { mockMnemonicAccount, mockSocialAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { ErrorPage } from "./ErrorPage";
 import { act, dynamicModalContextMock, render, screen, userEvent } from "../../testUtils";

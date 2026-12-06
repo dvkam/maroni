@@ -12,7 +12,7 @@ import {
   tokensGetTokenTransfers,
 } from "@tzkt/sdk-api";
 import * as tzktApi from "@tzkt/sdk-api";
-import { type Network, type RawPkh } from "@umami/tezos";
+import { type Network, type RawPkh } from "@maroni/tezos";
 
 import {
   type DelegationOperation,

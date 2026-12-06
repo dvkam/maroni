@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { estimate, makeAccountOperations, mockImplicitAccount } from "@umami/core";
+import { estimate, makeAccountOperations, mockImplicitAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -8,10 +8,10 @@ import {
   makeStore,
   mockToast,
   setBakersData,
-} from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { MAINNET } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { MAINNET } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { FormPage, type FormValues } from "./FormPage";
 import { SignPage } from "./SignPage";
@@ -27,8 +27,8 @@ import { type FormPageProps } from "../utils";
 
 const fixture = (props: FormPageProps<FormValues>) => <FormPage {...props} />;
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
 }));
 

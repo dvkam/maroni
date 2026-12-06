@@ -1,7 +1,7 @@
-import { Box, Divider, Flex, type FlexProps, Text, useMediaQuery } from "@umami/components/ui";
+import { Box, Divider, Flex, type FlexProps, Text, useMediaQuery } from "@maroni/components/ui";
 import { Link, useLocation } from "@tanstack/react-router";
-import { usePrefetchOperations } from "@umami/data-polling";
-import { useAllAccounts, useSpendableBalanceOfAllAccounts } from "@umami/state";
+import { usePrefetchOperations } from "@maroni/data-polling";
+import { useAllAccounts, useSpendableBalanceOfAllAccounts } from "@maroni/state";
 import { type ReactElement, useCallback } from "react";
 
 import { AppVersion } from "./AppVersion";

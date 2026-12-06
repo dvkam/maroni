@@ -1,5 +1,5 @@
-import { type AddressKind } from "@umami/components";
-import { mockContractAddress } from "@umami/tezos";
+import { type AddressKind } from "@maroni/components";
+import { mockContractAddress } from "@maroni/tezos";
 
 import { LeftIcon } from "./LeftIcon";
 import { render, screen } from "../../mocks/testUtils";

@@ -5,9 +5,9 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@umami/components/ui";
-import { type Delegation } from "@umami/core";
-import { type RawPkh, parseImplicitPkh, parsePkh } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type Delegation } from "@maroni/core";
+import { type RawPkh, parseImplicitPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";

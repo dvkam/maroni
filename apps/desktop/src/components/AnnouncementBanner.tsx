@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, Center, CloseButton, Flex } from "@umami/components/ui";
-import { announcementActions, useAppDispatch, useAppSelector } from "@umami/state";
+import { Alert, AlertDescription, Center, CloseButton, Flex } from "@maroni/components/ui";
+import { announcementActions, useAppDispatch, useAppSelector } from "@maroni/state";
 import { useEffect } from "react";
 
 import { MaintenanceIcon } from "../assets/icons";

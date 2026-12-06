@@ -4,9 +4,9 @@ import {
   transformUnstakeRequests,
   useAllAccounts,
   useSelectedNetwork,
-} from "@umami/state";
-import { BLOCK_TIME } from "@umami/tezos";
-import { getPendingUnstakeRequests } from "@umami/tzkt";
+} from "@maroni/state";
+import { BLOCK_TIME } from "@maroni/tezos";
+import { getPendingUnstakeRequests } from "@maroni/tzkt";
 import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";

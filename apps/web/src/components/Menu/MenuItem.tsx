@@ -1,4 +1,4 @@
-import { Button, Flex, Icon, Text } from "@umami/components/ui";
+import { Button, Flex, Icon, Text } from "@maroni/components/ui";
 
 import { type TMenuItem } from "./types";
 import { ChevronRightIcon } from "../../assets/icons";

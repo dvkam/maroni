@@ -11,9 +11,9 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-} from "@umami/components/ui";
-import { type Unstake } from "@umami/core";
-import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type Unstake } from "@maroni/core";
+import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 import { FormProvider, useForm } from "react-hook-form";
 

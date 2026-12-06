@@ -4,7 +4,7 @@ import {
   DrawerContent,
   DrawerOverlay,
   useDisclosure,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 
 import { NetworkSettingsDrawerBody } from "./NetworkSettingsDrawerBody";
 import { SettingsCardWithDrawerIcon } from "../../../components/ClickableCard";

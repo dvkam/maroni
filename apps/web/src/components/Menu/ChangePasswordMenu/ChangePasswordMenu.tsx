@@ -1,12 +1,12 @@
-import { Button, Divider, VStack } from "@umami/components/ui";
+import { Button, Divider, VStack } from "@maroni/components/ui";
 import {
   accountsActions,
   changeMnemonicPassword,
   useAppDispatch,
   useAppSelector,
   useAsyncActionHandler,
-} from "@umami/state";
-import { useCustomToast } from "@umami/utils";
+} from "@maroni/state";
+import { useCustomToast } from "@maroni/utils";
 import { useEffect } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 

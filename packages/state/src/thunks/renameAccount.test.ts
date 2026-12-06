@@ -1,6 +1,6 @@
-import { type MultisigAccount, mockContractContact, mockMnemonicAccount } from "@umami/core";
-import { multisigsFixture } from "@umami/multisig";
-import { MAINNET } from "@umami/tezos";
+import { type MultisigAccount, mockContractContact, mockMnemonicAccount } from "@maroni/core";
+import { multisigsFixture } from "@maroni/multisig";
+import { MAINNET } from "@maroni/tezos";
 
 import { renameAccount } from "./renameAccount";
 import { contactsActions } from "../slices/contacts";

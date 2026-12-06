@@ -9,15 +9,15 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { DynamicModalContext, useDynamicModal } from "@umami/components";
-import { useDataPolling } from "@umami/data-polling";
+import { DynamicModalContext, useDynamicModal } from "@maroni/components";
+import { useDataPolling } from "@maroni/data-polling";
 import {
   WalletClient,
   useCurrentAccount,
   useGetUserAlerts,
   useImplicitAccounts,
   useResetBeaconConnections,
-} from "@umami/state";
+} from "@maroni/state";
 import { useEffect } from "react";
 
 import { AnnouncementBanner } from "./components/AnnouncementBanner";

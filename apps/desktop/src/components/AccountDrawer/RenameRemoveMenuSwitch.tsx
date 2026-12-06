@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account } from "@umami/core";
-import { useImplicitAccounts, useRemoveAccount } from "@umami/state";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account } from "@maroni/core";
+import { useImplicitAccounts, useRemoveAccount } from "@maroni/state";
 
 import { RenameAccountModal } from "./RenameAccountModal";
 import { ConfirmationModal } from "../ConfirmationModal";

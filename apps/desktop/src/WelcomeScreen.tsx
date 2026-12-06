@@ -7,7 +7,7 @@ import {
   SimpleGrid,
   Text,
   VStack,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { useState } from "react";
 
 import { BatchIcon, KeyIcon, SlidersIcon } from "./assets/icons";

@@ -1,5 +1,5 @@
 import { ValidationResult, validateAddress } from "@taquito/utils";
-import { CustomError } from "@umami/utils";
+import { CustomError } from "@maroni/utils";
 
 import {
   type Address,

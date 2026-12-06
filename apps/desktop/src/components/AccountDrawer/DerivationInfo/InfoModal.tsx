@@ -7,8 +7,8 @@ import {
   ModalContent,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { type LedgerAccount, type MnemonicAccount } from "@umami/core";
+} from "@maroni/components/ui";
+import { type LedgerAccount, type MnemonicAccount } from "@maroni/core";
 
 import { SlashIcon } from "../../../assets/icons";
 import colors from "../../../style/colors";

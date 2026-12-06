@@ -1,5 +1,5 @@
-import { type Token } from "@umami/core";
-import { type Network, type RawPkh } from "@umami/tezos";
+import { type Token } from "@maroni/core";
+import { type Network, type RawPkh } from "@maroni/tezos";
 
 import { useSelectedNetwork } from "./network";
 import { type TokensMap, queryKeys, useQueryCacheData } from "../queries";

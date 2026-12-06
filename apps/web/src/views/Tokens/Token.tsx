@@ -1,8 +1,8 @@
-import { Button, Flex, Grid, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type FA12TokenBalance, type FA2TokenBalance, tokenPrettyAmount } from "@umami/core";
-import { useCurrentAccount } from "@umami/state";
-import { parseContractPkh } from "@umami/tezos";
+import { Button, Flex, Grid, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type FA12TokenBalance, type FA2TokenBalance, tokenPrettyAmount } from "@maroni/core";
+import { useCurrentAccount } from "@maroni/state";
+import { parseContractPkh } from "@maroni/tezos";
 
 import { TokenIcon } from "../../assets/icons";
 import { CopyAddressButton } from "../../components/CopyAddressButton/CopyAddressButton";

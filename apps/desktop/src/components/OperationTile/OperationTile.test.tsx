@@ -8,10 +8,15 @@ import {
   tokenTransferFixture,
   transactionFixture,
   unstakeFixture,
-} from "@umami/core";
-import { type UmamiStore, makeQueryClient, makeStore, mergeTokenTransfersData } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
-import { type TzktCombinedOperation } from "@umami/tzkt";
+} from "@maroni/core";
+import {
+  type UmamiStore,
+  makeQueryClient,
+  makeStore,
+  mergeTokenTransfersData,
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
+import { type TzktCombinedOperation } from "@maroni/tzkt";
 
 import { OperationTile } from "./OperationTile";
 import { OperationTileContext } from "./OperationTileContext";

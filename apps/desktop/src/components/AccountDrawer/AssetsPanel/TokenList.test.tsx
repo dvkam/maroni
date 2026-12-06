@@ -4,8 +4,8 @@ import {
   mockFA12Token,
   mockFA2Token,
   mockMnemonicAccount,
-} from "@umami/core";
-import { hedgehoge } from "@umami/test-utils";
+} from "@maroni/core";
+import { hedgehoge } from "@maroni/test-utils";
 
 import { TokenList } from "./TokenList";
 import { render, screen } from "../../../mocks/testUtils";

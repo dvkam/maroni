@@ -10,11 +10,11 @@ const defaultConfig = getDefaultConfig(projectRoot);
 
 defaultConfig.watchFolders = [workspaceRoot];
 
-// Replace @umami/crypto dependency with @umami/crypto/react-native for mobile
+// Replace @maroni/crypto dependency with @maroni/crypto/react-native for mobile
 defaultConfig.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (moduleName === "@umami/crypto") {
+  if (moduleName === "@maroni/crypto") {
     return {
-      filePath: require.resolve("@umami/crypto/react-native"),
+      filePath: require.resolve("@maroni/crypto/react-native"),
       type: "sourceFile",
     };
   }

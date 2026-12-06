@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiStore, makeQueryClient, makeStore, setLatestBlockData } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+import { type UmamiStore, makeQueryClient, makeStore, setLatestBlockData } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { useOperationStatus } from "./useOperationStatus";
 import { renderHook } from "../../testUtils";

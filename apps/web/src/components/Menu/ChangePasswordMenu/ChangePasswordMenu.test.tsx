@@ -1,10 +1,10 @@
-import { changeMnemonicPassword } from "@umami/state";
+import { changeMnemonicPassword } from "@maroni/state";
 
 import { ChangePasswordMenu } from "./ChangePasswordMenu";
 import { fireEvent, renderInDrawer, screen, userEvent, waitFor } from "../../../testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useAppDispatch: () => vi.fn(),
   changeMnemonicPassword: vi.fn(),
 }));

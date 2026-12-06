@@ -1,12 +1,12 @@
-import { mockToast } from "@umami/state";
-import { mockLocalStorage } from "@umami/test-utils";
+import { mockToast } from "@maroni/state";
+import { mockLocalStorage } from "@maroni/test-utils";
 
 beforeEach(() => {
   mockLocalStorage();
 });
 
-vi.mock("@umami/components", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components")),
+vi.mock("@maroni/components", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components")),
   useToast: () => Object.assign(mockToast, { isActive: vi.fn(() => false) }),
 }));
 

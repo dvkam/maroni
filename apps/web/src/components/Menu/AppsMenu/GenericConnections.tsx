@@ -7,7 +7,7 @@ import {
   Image,
   Text,
   VStack,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type ExtendedPeerInfo, type NetworkType } from "@ecadlabs/beacon-wallet";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -17,8 +17,8 @@ import {
   useGetWcPeerListToggle,
   useRemoveBeaconPeer,
   walletKit,
-} from "@umami/state";
-import { type RawPkh, parsePkh } from "@umami/tezos";
+} from "@maroni/state";
+import { type RawPkh, parsePkh } from "@maroni/tezos";
 import { type SessionTypes } from "@walletconnect/types";
 import { useMemo } from "react";
 

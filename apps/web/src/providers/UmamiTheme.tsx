@@ -1,5 +1,5 @@
-import { ColorModeScript, UmamiUiProvider, useToast } from "@umami/components/ui";
-import { ToastProvider } from "@umami/utils";
+import { ColorModeScript, UmamiUiProvider, useToast } from "@maroni/components/ui";
+import { ToastProvider } from "@maroni/utils";
 import { type PropsWithChildren } from "react";
 import "focus-visible/dist/focus-visible";
 

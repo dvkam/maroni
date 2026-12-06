@@ -9,10 +9,10 @@ import {
   PopoverContent,
   PopoverTrigger,
   Text,
-} from "@umami/components/ui";
-import { type AddressPillMode, AddressPillText, useAddressPill } from "@umami/components";
-import { type Address } from "@umami/tezos";
-import { type TzktAlias } from "@umami/tzkt";
+} from "@maroni/components/ui";
+import { type AddressPillMode, AddressPillText, useAddressPill } from "@maroni/components";
+import { type Address } from "@maroni/tezos";
+import { type TzktAlias } from "@maroni/tzkt";
 import { memo } from "react";
 
 import { LeftIcon } from "./LeftIcon";

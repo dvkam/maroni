@@ -1,4 +1,4 @@
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 
 import { BaseCloseButton } from "./BaseCloseButton";
 

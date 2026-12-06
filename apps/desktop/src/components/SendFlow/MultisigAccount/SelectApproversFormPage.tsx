@@ -9,10 +9,10 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@umami/components/ui";
-import { type ImplicitAccount } from "@umami/core";
-import { contract, makeStorageJSON } from "@umami/multisig";
-import { isValidImplicitPkh, parsePkh } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type ImplicitAccount } from "@maroni/core";
+import { contract, makeStorageJSON } from "@maroni/multisig";
+import { isValidImplicitPkh, parsePkh } from "@maroni/tezos";
 import ordinal from "ordinal";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 

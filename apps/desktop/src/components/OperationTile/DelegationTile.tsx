@@ -1,5 +1,5 @@
-import { Box, Center, Flex, Heading, Text } from "@umami/components/ui";
-import { type DelegationOperation } from "@umami/tzkt";
+import { Box, Center, Flex, Heading, Text } from "@maroni/components/ui";
+import { type DelegationOperation } from "@maroni/tzkt";
 
 import { Fee } from "./Fee";
 import { InternalPrefix } from "./InternalPrefix";

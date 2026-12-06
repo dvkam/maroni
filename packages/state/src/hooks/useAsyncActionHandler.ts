@@ -1,4 +1,4 @@
-import { type ToastOptions, getErrorContext, useCustomToast } from "@umami/utils";
+import { type ToastOptions, getErrorContext, useCustomToast } from "@maroni/utils";
 import { useCallback, useRef, useState } from "react";
 
 import { useAppDispatch } from "./useAppDispatch";

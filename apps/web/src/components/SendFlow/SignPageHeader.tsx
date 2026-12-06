@@ -1,5 +1,5 @@
-import { Heading, ModalHeader } from "@umami/components/ui";
-import { type AccountOperations, type ImplicitAccount } from "@umami/core";
+import { Heading, ModalHeader } from "@maroni/components/ui";
+import { type AccountOperations, type ImplicitAccount } from "@maroni/core";
 import { type PropsWithChildren } from "react";
 
 import { type SignPageMode } from "./utils";

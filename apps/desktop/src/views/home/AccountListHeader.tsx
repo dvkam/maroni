@@ -1,4 +1,4 @@
-import { Button, Flex, Text } from "@umami/components/ui";
+import { Button, Flex, Text } from "@maroni/components/ui";
 
 import { AddAccountIcon } from "../../assets/icons";
 import { useOnboardingModal } from "../../components/Onboarding/useOnboardingModal";

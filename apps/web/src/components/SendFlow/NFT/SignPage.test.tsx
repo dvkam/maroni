@@ -3,16 +3,16 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
   mockNFTBalance,
-} from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { TEZ, parseContractPkh } from "@umami/tezos";
+} from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { TEZ, parseContractPkh } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { renderInModal, screen, waitFor } from "../../../testUtils";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(),
 }));
 

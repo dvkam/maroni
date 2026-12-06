@@ -12,9 +12,9 @@ import {
   ModalHeader,
   Text,
   useToast,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Operation, makeAccountOperations } from "@umami/core";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Operation, makeAccountOperations } from "@maroni/core";
 import {
   estimateAndUpdateBatch,
   useAppDispatch,
@@ -23,9 +23,9 @@ import {
   useGetOwnedAccount,
   useGetToken,
   useSelectedNetwork,
-} from "@umami/state";
-import { type RawPkh } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/state";
+import { type RawPkh } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import Papa, { type ParseResult } from "papaparse";
 import { FormProvider, useForm } from "react-hook-form";
 

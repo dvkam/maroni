@@ -11,7 +11,7 @@ import {
   TabList,
   useBreakpointValue,
   useTabsContext,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { useState } from "react";
 
 import { useColor } from "../../styles/useColor";

@@ -1,4 +1,4 @@
-import { Box, useColorMode } from "@umami/components/ui";
+import { Box, useColorMode } from "@maroni/components/ui";
 import {
   type Network,
   type RequestMessage,

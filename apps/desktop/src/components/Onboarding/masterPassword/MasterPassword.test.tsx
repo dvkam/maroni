@@ -1,6 +1,6 @@
-import { mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { MasterPassword } from "./MasterPassword";
 import { render, screen } from "../../../mocks/testUtils";

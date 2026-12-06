@@ -1,4 +1,4 @@
-import { useIsBlockFinalised } from "@umami/state";
+import { useIsBlockFinalised } from "@maroni/state";
 
 import { CheckmarkIcon, CrossedCircleIcon, HourglassIcon } from "../../assets/icons";
 

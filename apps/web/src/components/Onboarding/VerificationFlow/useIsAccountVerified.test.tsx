@@ -1,5 +1,5 @@
-import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { useHasVerifiedAccounts, useIsAccountVerified } from "./useIsAccountVerified";
 import { renderHook } from "../../../testUtils";

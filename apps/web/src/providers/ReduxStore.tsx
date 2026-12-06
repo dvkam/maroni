@@ -1,4 +1,4 @@
-import { getOrCreateUserNonce, initializePersistence } from "@umami/state";
+import { getOrCreateUserNonce, initializePersistence } from "@maroni/state";
 import { type PropsWithChildren } from "react";
 import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";

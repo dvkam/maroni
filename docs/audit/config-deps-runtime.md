@@ -6,7 +6,7 @@ This audit captures commit `cfa1878` on `main` from December 6, 2026. The baseli
 
 | File | Finding | Recommendation |
 | --- | --- | --- |
-| `babel.config.json` | Package-local configs such as `packages/utils/babel.config.json` extend the root config. `packages/jest-config/jest.config.ts` sends JS, TS and JSX to `babel-jest`. In `@umami/utils`, Babel transformed `export const v: number = 1` to `var v = exports.v = 1;`. It failed with `Missing initializer in const declaration. (1:14)` when config loading was disabled. | Keep it until those suites move. Vitest uses Vite's TS and JSX transform, esbuild on the installed Vite 6. Use the React plugin where JSX needs it. A SWC plugin is an option, not a requirement. Port SVG mocks, aliases, globals, jsdom and ESM dependencies before deleting the Jest presets. Desktop and web have their own Babel files. Expo and `jest-expo` use a separate Metro and native transform and mock pipeline. |
+| `babel.config.json` | Package-local configs such as `packages/utils/babel.config.json` extend the root config. `packages/jest-config/jest.config.ts` sends JS, TS and JSX to `babel-jest`. In `@maroni/utils`, Babel transformed `export const v: number = 1` to `var v = exports.v = 1;`. It failed with `Missing initializer in const declaration. (1:14)` when config loading was disabled. | Keep it until those suites move. Vitest uses Vite's TS and JSX transform, esbuild on the installed Vite 6. Use the React plugin where JSX needs it. A SWC plugin is an option, not a requirement. Port SVG mocks, aliases, globals, jsdom and ESM dependencies before deleting the Jest presets. Desktop and web have their own Babel files. Expo and `jest-expo` use a separate Metro and native transform and mock pipeline. |
 | `global.d.ts` | Four Vite apps reference it. None read `PUBLIC_URL`. Web's Vite config turns bare `*.svg` imports into React components. The `vite-plugin-sri` package has no types. Recomputed SHA-384 digests matched all 12 integrity attributes in the four built HTML entry points. | This branch removes `PUBLIC_URL`. Keep the SVG and SRI declarations until bare SVG imports migrate to `?react` and the SRI plugin has a typed declaration. A TypeScript 7.1 import-attribute declaration cannot change what Vite loads. |
 | `nginx.conf` | Compose's `proxy` mounts it and maps a worker-specific port. Cucumber resets Compose before scenarios and supplies that port in the browser's RPC URL. A local Nginx run with a mock backend on port 20000 returned 204 for OPTIONS and 200 for GET and POST. All three responses included `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Methods: GET, POST, OPTIONS`. | Keep it for the sandbox. Do not use the wildcard CORS policy for a production wallet or RPC. A replacement must preserve preflights and concurrent test isolation. The probe did not run the Tezos sandbox or Cucumber. |
 | `turbo.json` | Turbo 2.3.3's dry run reports 17 build, 15 type-check, and 17 lint commands in 22 workspace packages. Desktop build has 14 dependency tasks in the graph. Tests wait for dependency quick builds, and the release workflows cache `.turbo`. | Keep Turbo. A topological pnpm command can order packages, but replacing Turbo also means replacing task-specific dependencies, output caching, and watch behavior. Nx adds a migration without a demonstrated benefit here. |
@@ -16,7 +16,7 @@ This audit captures commit `cfa1878` on `main` from December 6, 2026. The baseli
 
 ### tsup
 
-13 workspaces declare tsup. Most expose both CJS and ESM with declaration output through their package export maps. From the desktop workspace, Node resolved `@umami/utils` to `dist/index.cjs` via `require` and `dist/index.js` via `import`. Both exposed 10 exports. With `--conditions=@umami/source`, Node 20 resolved to `src/index.ts` and failed with `ERR_UNKNOWN_FILE_EXTENSION`. From mobile, Node resolved `@umami/crypto/react-native` to `dist/mobile/index.cjs`. Metro explicitly requests that subpath. [tsup's maintainers recommend tsdown](https://github.com/egoist/tsup). Try tsdown first on utils. Compare the export map, artifact names, CJS `require`, ESM `import`, declarations and watch rebuilds. Remove bundling only after all consumers can load source or plain compiler output. No tsdown build was run.
+13 workspaces declare tsup. Most expose both CJS and ESM with declaration output through their package export maps. From the desktop workspace, Node resolved `@maroni/utils` to `dist/index.cjs` via `require` and `dist/index.js` via `import`. Both exposed 10 exports. With `--conditions=@maroni/source`, Node 20 resolved to `src/index.ts` and failed with `ERR_UNKNOWN_FILE_EXTENSION`. From mobile, Node resolved `@maroni/crypto/react-native` to `dist/mobile/index.cjs`. Metro explicitly requests that subpath. [tsup's maintainers recommend tsdown](https://github.com/egoist/tsup). Try tsdown first on utils. Compare the export map, artifact names, CJS `require`, ESM `import`, declarations and watch rebuilds. Remove bundling only after all consumers can load source or plain compiler output. No tsdown build was run.
 
 ### Electron
 
@@ -40,7 +40,7 @@ Drop means remove after the check in the last column. Rewrite means replace the 
 
 This branch removes the two direct `node-fetch` declarations. The lockfile still contains the transitive dependency, so this does not show a bundle size reduction. Remove the unused [depcheck](https://github.com/depcheck/depcheck) setup separately. Its upstream repo is archived. Recheck each parent chain before changing a security pin. The root pins apply across the workspace, so a newer npm tag is not enough reason to bump one alone.
 
-`@umami/chains` has no tracked workspace consumer. Its TzKT rate limiter matches the one in `packages/tzkt` byte for byte. Confirm whether chains is a planned replacement before rewriting both copies or removing the package.
+`@maroni/chains` has no tracked workspace consumer. Its TzKT rate limiter matches the one in `packages/tzkt` byte for byte. Confirm whether chains is a planned replacement before rewriting both copies or removing the package.
 
 | Package | Declarations | Resolved | npm latest | Verdict | Evidence or next check |
 | --- | ---: | --- | --- | --- | --- |
@@ -138,21 +138,21 @@ This branch removes the two direct `node-fetch` declarations. The lockfile still
 | `@typescript-eslint/parser` | 1 | `8.19.0` | `8.74.0` | Drop | Compare active rules and exceptions on the Oxlint track before removal. |
 | `@typescript-eslint/utils` | 1 | `^7.15.0 override` | `8.74.0` | Keep | Keep until `pnpm why` and security checks show parent dependency updates make the root pin redundant. |
 | `@tzkt/sdk-api` | 7 | `2.2.1` | `2.2.1` | Keep | Library types and fixtures agree with the TzKT client. Retest query strings and payload validation before changing. |
-| `@umami/components` | 2 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/core` | 9 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/crypto` | 4 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/data-polling` | 3 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/embed-iframe` | 1 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/eslint-config` | 18 | `workspace` | n/a | Drop | Compare active rules and exceptions on the Oxlint track before removal. |
-| `@umami/jest-config` | 14 | `workspace` | n/a | Drop | Remove with Jest after matching transforms, mocks, watch mode and coverage in Vitest. |
-| `@umami/multisig` | 6 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/social-auth` | 6 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/state` | 6 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/test-utils` | 11 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/tezos` | 12 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/typescript-config` | 19 | `workspace` | n/a | Keep | Shared compiler policy stays needed across toolchains. |
-| `@umami/tzkt` | 9 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
-| `@umami/utils` | 13 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/components` | 2 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/core` | 9 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/crypto` | 4 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/data-polling` | 3 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/embed-iframe` | 1 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/eslint-config` | 18 | `workspace` | n/a | Drop | Compare active rules and exceptions on the Oxlint track before removal. |
+| `@maroni/jest-config` | 14 | `workspace` | n/a | Drop | Remove with Jest after matching transforms, mocks, watch mode and coverage in Vitest. |
+| `@maroni/multisig` | 6 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/social-auth` | 6 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/state` | 6 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/test-utils` | 11 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/tezos` | 12 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/typescript-config` | 19 | `workspace` | n/a | Keep | Shared compiler policy stays needed across toolchains. |
+| `@maroni/tzkt` | 9 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
+| `@maroni/utils` | 13 | `workspace` | n/a | Keep | Workspace module imports or exports. Retain the package boundary. |
 | `@vercel/analytics` | 1 | `1.4.1` | `2.0.1` | Upgrade | Keep the provider SDKs instead of writing analytics clients. Recheck consent, event names and filtering. |
 | `@vitejs/plugin-react` | 4 | `4.3.4` | `6.3.1` | Upgrade | Update Vite and its plugins together on a supported Node version. Diff HTML and SVG output. |
 | `@walletconnect/core` | 1 | `2.16.2` | `2.26.1` | Upgrade | Update together and test WalletConnect pairing, session restore and signing. |
@@ -308,6 +308,6 @@ This branch removes the two direct `node-fetch` declarations. The lockfile still
 
 ## Verification
 
-The locked install finished after enabling Yarn for the Git-hosted Google Sign-In package. On the unchanged base, `turbo run build check-types lint:ci --continue` reported 48 successful tasks out of 49. The remaining task, `@umami/mobile#lint:ci`, failed on deprecated Taquito `b58cencode` and `prefix` calls in `apps/mobile/services/auth/Auth.ts:73`. The lint command treats warnings as errors.
+The locked install finished after enabling Yarn for the Git-hosted Google Sign-In package. On the unchanged base, `turbo run build check-types lint:ci --continue` reported 48 successful tasks out of 49. The remaining task, `@maroni/mobile#lint:ci`, failed on deprecated Taquito `b58cencode` and `prefix` calls in `apps/mobile/services/auth/Auth.ts:73`. The lint command treats warnings as errors.
 
 This branch removes the unused `PUBLIC_URL` declaration and the desktop and web `node-fetch` entries from the manifests and lockfile importers. It leaves the transitive resolutions unchanged. `pnpm install --frozen-lockfile` passed after the cleanup. Both iframe type checks passed. Jest passed 945 desktop tests in 130 suites and 630 web tests in 95 suites. The full Turbo run again reported 48 successful tasks out of 49, with the same pre-existing mobile lint failure.

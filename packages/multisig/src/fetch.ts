@@ -1,6 +1,6 @@
 import { contractsGet } from "@tzkt/sdk-api";
-import { type Network, type RawPkh } from "@umami/tezos";
-import { withRateLimit } from "@umami/tzkt";
+import { type Network, type RawPkh } from "@maroni/tezos";
+import { withRateLimit } from "@maroni/tzkt";
 
 import { type RawTzktMultisigBigMap, type RawTzktMultisigContract } from "./types";
 

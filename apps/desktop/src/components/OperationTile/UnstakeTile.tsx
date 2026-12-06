@@ -1,6 +1,6 @@
-import { Box, Center, Flex, Heading, Text } from "@umami/components/ui";
-import { parsePkh, prettyTezAmount } from "@umami/tezos";
-import { type UnstakeOperation } from "@umami/tzkt";
+import { Box, Center, Flex, Heading, Text } from "@maroni/components/ui";
+import { parsePkh, prettyTezAmount } from "@maroni/tezos";
+import { type UnstakeOperation } from "@maroni/tzkt";
 import { memo } from "react";
 
 import { Fee } from "./Fee";

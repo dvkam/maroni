@@ -8,9 +8,9 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { useBuyTezUrl, useCurrentAccount } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { useBuyTezUrl, useCurrentAccount } from "@maroni/state";
 
 import { ExternalLinkIcon, WalletIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";

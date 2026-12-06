@@ -1,4 +1,4 @@
-import { type Token, tokenName, tokenPrettyAmount, tokenSymbol } from "@umami/core";
+import { type Token, tokenName, tokenPrettyAmount, tokenSymbol } from "@maroni/core";
 
 export const tokenTitle = (token: Token | undefined, amount: string) => {
   if (!token) {

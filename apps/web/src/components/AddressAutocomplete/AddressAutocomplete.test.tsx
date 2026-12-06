@@ -1,7 +1,7 @@
-import { type UmamiUi, installUmamiUi } from "@umami/components";
-import { type Contact, mockImplicitContact } from "@umami/core";
-import { type UmamiStore, contactsActions, makeStore } from "@umami/state";
-import { mockImplicitAddress } from "@umami/tezos";
+import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { type Contact, mockImplicitContact } from "@maroni/core";
+import { type UmamiStore, contactsActions, makeStore } from "@maroni/state";
+import { mockImplicitAddress } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { AddressAutocomplete } from "./AddressAutocomplete";

@@ -5,9 +5,9 @@ import {
   type FA2TokenBalance,
   type NFTBalance,
   type TokenBalanceWithToken,
-} from "@umami/core";
-import { type RawPkh, mutezToTez } from "@umami/tezos";
-import { type TokenTransferOperation } from "@umami/tzkt";
+} from "@maroni/core";
+import { type RawPkh, mutezToTez } from "@maroni/tezos";
+import { type TokenTransferOperation } from "@maroni/tzkt";
 import { BigNumber } from "bignumber.js";
 import { useCallback } from "react";
 

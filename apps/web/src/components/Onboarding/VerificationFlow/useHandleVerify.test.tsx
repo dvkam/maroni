@@ -1,20 +1,20 @@
-import { mockMnemonicAccount } from "@umami/core";
+import { mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
   makeStore,
   useGetDecryptedMnemonic,
-} from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
+} from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { ImportantNoticeModal } from "./ImportantNoticeModal";
 import { useHandleVerify } from "./useHandleVerify";
 import { act, dynamicModalContextMock, renderHook } from "../../../testUtils";
 import { SetupPassword } from "../SetupPassword";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useGetDecryptedMnemonic: vi.fn(),
 }));
 

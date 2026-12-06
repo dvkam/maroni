@@ -1,14 +1,14 @@
-import { AspectRatio, Flex, type FlexProps, Heading, Image, Tooltip } from "@umami/components/ui";
+import { AspectRatio, Flex, type FlexProps, Heading, Image, Tooltip } from "@maroni/components/ui";
 import {
   type Token,
   operationSign,
   thumbnailUri,
   tokenNameSafe,
   tokenPrettyAmount,
-} from "@umami/core";
-import { type OperationDestination, useGetOperationDestination } from "@umami/state";
-import { getIPFSurl } from "@umami/tezos";
-import { type TokenTransferOperation, type TransactionOperation } from "@umami/tzkt";
+} from "@maroni/core";
+import { type OperationDestination, useGetOperationDestination } from "@maroni/state";
+import { getIPFSurl } from "@maroni/tezos";
+import { type TokenTransferOperation, type TransactionOperation } from "@maroni/tzkt";
 
 import { OperationTileView } from "./OperationTileView";
 import { TransactionDirectionIcon } from "./TransactionDirectionIcon";

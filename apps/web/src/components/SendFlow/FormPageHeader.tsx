@@ -1,4 +1,4 @@
-import { Heading, ModalHeader } from "@umami/components/ui";
+import { Heading, ModalHeader } from "@maroni/components/ui";
 
 import { ModalCloseButton } from "../CloseButton";
 

@@ -7,8 +7,8 @@ import {
   Box,
   Heading,
   Wrap,
-} from "@umami/components/ui";
-import { type ImplicitAddress } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type ImplicitAddress } from "@maroni/tezos";
 
 import colors from "../../style/colors";
 import { AddressPill } from "../AddressPill/AddressPill";

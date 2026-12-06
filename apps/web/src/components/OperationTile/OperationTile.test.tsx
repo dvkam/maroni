@@ -8,9 +8,14 @@ import {
   tokenTransferFixture,
   transactionFixture,
   unstakeFixture,
-} from "@umami/core";
-import { type UmamiStore, makeQueryClient, makeStore, mergeTokenTransfersData } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/core";
+import {
+  type UmamiStore,
+  makeQueryClient,
+  makeStore,
+  mergeTokenTransfersData,
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { OperationTile } from "./OperationTile";
 import { render, screen } from "../../testUtils";

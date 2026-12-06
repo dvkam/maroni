@@ -1,6 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { type EncryptedData, decrypt, encrypt } from "@umami/crypto";
-import { CustomError } from "@umami/utils";
+import { type EncryptedData, decrypt, encrypt } from "@maroni/crypto";
+import { CustomError } from "@maroni/utils";
 
 import { type AccountsState } from "../slices/accounts/State";
 

@@ -1,4 +1,4 @@
-import { Heading, ModalCloseButton, ModalHeader, Text, chakra } from "@umami/components/ui";
+import { Heading, ModalCloseButton, ModalHeader, Text, chakra } from "@maroni/components/ui";
 
 import colors from "../../style/colors";
 

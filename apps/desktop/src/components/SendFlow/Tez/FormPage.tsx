@@ -7,9 +7,9 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@umami/components/ui";
-import { type TezTransfer } from "@umami/core";
-import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type TezTransfer } from "@maroni/core";
+import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";

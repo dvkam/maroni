@@ -1,7 +1,7 @@
-import { Button, Card, CardBody, Flex, Heading, Image, Square, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type NFTBalance, artifactUri, mimeType, tokenName } from "@umami/core";
-import { getIPFSurl } from "@umami/tezos";
+import { Button, Card, CardBody, Flex, Heading, Image, Square, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type NFTBalance, artifactUri, mimeType, tokenName } from "@maroni/core";
+import { getIPFSurl } from "@maroni/tezos";
 import ReactPlayer from "react-player";
 
 import { AttributesAccordion } from "./AttributesAccordion";

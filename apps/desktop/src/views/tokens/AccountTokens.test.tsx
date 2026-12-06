@@ -1,4 +1,4 @@
-import { mockFA12Token, mockFA2Token, mockImplicitAccount } from "@umami/core";
+import { mockFA12Token, mockFA2Token, mockImplicitAccount } from "@maroni/core";
 
 import { AccountTokens } from "./AccountTokens";
 import { render, screen } from "../../mocks/testUtils";

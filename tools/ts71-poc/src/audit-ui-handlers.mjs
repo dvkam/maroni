@@ -6,13 +6,7 @@ import { ScriptTarget, SyntaxKind } from "typescript/ast";
 import { createFileSystemLayer, createFileSystemWithLib } from "typescript/fs";
 import { API } from "typescript/sync";
 
-const HANDLER_PROPS = new Set([
-  "onClick",
-  "onChange",
-  "onKeyDown",
-  "onKeyUp",
-  "onSubmit",
-]);
+const HANDLER_PROPS = new Set(["onClick", "onChange", "onKeyDown", "onKeyUp", "onSubmit"]);
 
 function collectTsxFiles(dir, out = []) {
   for (const entry of readdirSync(dir)) {
@@ -20,7 +14,11 @@ function collectTsxFiles(dir, out = []) {
     const st = statSync(full);
     if (st.isDirectory()) {
       collectTsxFiles(full, out);
-    } else if (entry.endsWith(".tsx") && !entry.endsWith(".test.tsx") && !entry.endsWith(".stories.tsx")) {
+    } else if (
+      entry.endsWith(".tsx") &&
+      !entry.endsWith(".test.tsx") &&
+      !entry.endsWith(".stories.tsx")
+    ) {
       out.push(full);
     }
   }
@@ -33,10 +31,7 @@ function walk(node, visit) {
 }
 
 const repoRoot = resolve(import.meta.dirname, "../../..");
-const targetDirs = [
-  join(repoRoot, "apps/web/src"),
-  join(repoRoot, "apps/desktop/src"),
-];
+const targetDirs = [join(repoRoot, "apps/web/src"), join(repoRoot, "apps/desktop/src")];
 
 const files = targetDirs.flatMap(d => collectTsxFiles(d));
 const t0 = performance.now();
@@ -75,12 +70,16 @@ try {
 
   const elapsedMs = (performance.now() - t0).toFixed(1);
   console.log(`Parsed ${files.length} TSX files via typescript/sync (TS 7.1 RC) in ${elapsedMs}ms`);
-  console.log(`Total interactive JSX handlers found: ${totalHandlers} across ${countsByFile.size} files`);
+  console.log(
+    `Total interactive JSX handlers found: ${totalHandlers} across ${countsByFile.size} files`
+  );
   for (const [prop, count] of [...countsByProp.entries()].sort((a, b) => b[1] - a[1])) {
     console.log(`  ${prop}: ${count}`);
   }
   console.log("Top 10 files by handler count:");
-  for (const [file, count] of [...countsByFile.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)) {
+  for (const [file, count] of [...countsByFile.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)) {
     console.log(`  ${count}  ${file}`);
   }
 

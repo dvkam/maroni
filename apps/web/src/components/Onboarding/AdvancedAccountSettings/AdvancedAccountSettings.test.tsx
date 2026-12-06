@@ -1,6 +1,6 @@
-import { Button } from "@umami/components/ui";
+import { Button } from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
-import { defaultDerivationPathTemplate } from "@umami/tezos";
+import { defaultDerivationPathTemplate } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { AdvancedAccountSettings, CURVES } from "./AdvancedAccountSettings";

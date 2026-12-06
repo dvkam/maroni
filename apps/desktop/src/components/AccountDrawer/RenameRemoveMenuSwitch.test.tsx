@@ -1,5 +1,5 @@
-import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@umami/core";
-import { type UmamiStore, WalletClient, addTestAccount, makeStore } from "@umami/state";
+import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
+import { type UmamiStore, WalletClient, addTestAccount, makeStore } from "@maroni/state";
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";

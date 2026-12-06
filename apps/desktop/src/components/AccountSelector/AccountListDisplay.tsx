@@ -1,5 +1,5 @@
-import { MenuItem, MenuList } from "@umami/components/ui";
-import { type Account } from "@umami/core";
+import { MenuItem, MenuList } from "@maroni/components/ui";
+import { type Account } from "@maroni/core";
 
 import colors from "../../style/colors";
 import { AddressTile } from "../AddressTile/AddressTile";

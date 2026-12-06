@@ -1,5 +1,5 @@
-import { getNetworksForContracts } from "@umami/multisig";
-import { type Network, SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@umami/tezos";
+import { getNetworksForContracts } from "@maroni/multisig";
+import { type Network, SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@maroni/tezos";
 import { produce } from "immer";
 import { type PersistedState } from "redux-persist";
 

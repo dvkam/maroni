@@ -1,4 +1,4 @@
-import { type IconProps } from "@umami/components/ui";
+import { type IconProps } from "@maroni/components/ui";
 
 import { WindowLinkIcon } from "../assets/icons/WindowLink";
 

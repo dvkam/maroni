@@ -1,4 +1,4 @@
-import { Modal } from "@umami/components/ui";
+import { Modal } from "@maroni/components/ui";
 
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { fireEvent, render, screen, waitFor } from "../../mocks/testUtils";

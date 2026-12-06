@@ -1,5 +1,5 @@
 {
-  "name": "@umami/multisig",
+  "name": "@maroni/multisig",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -9,7 +9,7 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs",
-      "@umami/source": "./src/index.ts"
+      "@maroni/source": "./src/index.ts"
     }
   },
   "scripts": {
@@ -28,17 +28,17 @@
     "test:watch": "vitest --watch --config ../../vitest.config.mts"
   },
   "dependencies": {
+    "@maroni/tezos": "workspace:^",
+    "@maroni/tzkt": "workspace:^",
     "@taquito/rpc": "25.2.0",
     "@taquito/utils": "25.2.0",
     "@tzkt/sdk-api": "^2.2.1",
-    "@umami/tezos": "workspace:^",
-    "@umami/tzkt": "workspace:^",
     "zod": "^3.24.1"
   },
   "devDependencies": {
-    "@umami/core": "workspace:^",
-    "@umami/typescript-config": "workspace:^",
-    "@umami/utils": "workspace:^",
+    "@maroni/core": "workspace:^",
+    "@maroni/typescript-config": "workspace:^",
+    "@maroni/utils": "workspace:^",
     "depcheck": "^1.4.7",
     "madge": "^8.0.0",
     "rimraf": "^6.0.1",

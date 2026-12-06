@@ -1,7 +1,7 @@
-import { Box, Button, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account, getAccountGroupLabel } from "@umami/core";
-import { useAllAccounts } from "@umami/state";
+import { Box, Button, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account, getAccountGroupLabel } from "@maroni/core";
+import { useAllAccounts } from "@maroni/state";
 
 import { AccountGroup } from "./AccountGroup";
 import { KeyIcon } from "../../assets/icons";

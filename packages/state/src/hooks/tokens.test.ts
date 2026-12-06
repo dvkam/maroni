@@ -1,12 +1,12 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { fromRawToken } from "@umami/core";
-import { hedgehoge } from "@umami/test-utils";
+import { fromRawToken } from "@maroni/core";
+import { hedgehoge } from "@maroni/test-utils";
 import {
   DefaultNetworks,
   type Network,
   mockContractAddress,
   mockImplicitAddress,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import { useGetToken, useGetTokenType } from "./tokens";
 import { makeQueryClient, mergeTokensData } from "../queries";

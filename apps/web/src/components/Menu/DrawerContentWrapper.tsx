@@ -1,4 +1,4 @@
-import { Divider, DrawerBody, Flex, Heading } from "@umami/components/ui";
+import { Divider, DrawerBody, Flex, Heading } from "@maroni/components/ui";
 import { type PropsWithChildren, useRef, useState } from "react";
 
 import { useColor } from "../../styles/useColor";

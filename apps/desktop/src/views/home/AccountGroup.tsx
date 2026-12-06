@@ -1,8 +1,8 @@
-import { Box, Center, Heading } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account, getAccountGroupLabel } from "@umami/core";
-import { useImplicitAccounts, useRemoveMnemonic, useRemoveNonMnemonic } from "@umami/state";
-import { CustomError } from "@umami/utils";
+import { Box, Center, Heading } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account, getAccountGroupLabel } from "@maroni/core";
+import { useImplicitAccounts, useRemoveMnemonic, useRemoveNonMnemonic } from "@maroni/state";
+import { CustomError } from "@maroni/utils";
 
 import { AccountGroupPopover } from "./AccountGroupPopover";
 import { DeriveMnemonicAccountModal } from "./DeriveMnemonicAccountModal";

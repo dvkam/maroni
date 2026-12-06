@@ -1,5 +1,5 @@
-import { useIsBlockFinalised } from "@umami/state";
-import { type TzktOperationStatus } from "@umami/tzkt";
+import { useIsBlockFinalised } from "@maroni/state";
+import { type TzktOperationStatus } from "@maroni/tzkt";
 
 export type OperationStatus = "applied" | "pending" | "failed";
 

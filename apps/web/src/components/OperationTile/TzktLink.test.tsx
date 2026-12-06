@@ -1,5 +1,5 @@
-import { type UmamiStore, makeStore, networksActions } from "@umami/state";
-import { DefaultNetworks } from "@umami/tezos";
+import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import { DefaultNetworks } from "@maroni/tezos";
 
 import { TzktLink } from "./TzktLink";
 import { render, screen } from "../../testUtils";

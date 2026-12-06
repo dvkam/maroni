@@ -1,4 +1,4 @@
-import { CustomError } from "@umami/utils";
+import { CustomError } from "@maroni/utils";
 import { validateMnemonic } from "bip39";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";

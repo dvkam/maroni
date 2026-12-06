@@ -1,4 +1,4 @@
-import { type EstimatedAccountOperations } from "@umami/core";
+import { type EstimatedAccountOperations } from "@maroni/core";
 
 export interface SignDialogProps {
   open: boolean;

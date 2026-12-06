@@ -1,8 +1,8 @@
-import { Box, Center, Flex, Text } from "@umami/components/ui";
-import { operationSign } from "@umami/core";
-import { useGetOperationDestination } from "@umami/state";
-import { parsePkh, prettyTezAmount } from "@umami/tezos";
-import { type TransactionOperation } from "@umami/tzkt";
+import { Box, Center, Flex, Text } from "@maroni/components/ui";
+import { operationSign } from "@maroni/core";
+import { useGetOperationDestination } from "@maroni/state";
+import { parsePkh, prettyTezAmount } from "@maroni/tezos";
+import { type TransactionOperation } from "@maroni/tzkt";
 
 import { Fee } from "./Fee";
 import { InternalPrefix } from "./InternalPrefix";

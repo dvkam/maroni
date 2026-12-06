@@ -1,12 +1,12 @@
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
-import { addTestAccounts, makeStore } from "@umami/state";
-import { getCombinedOperations, getRelatedTokenTransfers } from "@umami/tzkt";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
+import { addTestAccounts, makeStore } from "@maroni/state";
+import { getCombinedOperations, getRelatedTokenTransfers } from "@maroni/tzkt";
 
 import { HomeView } from "./HomeView";
 import { fireEvent, render, screen } from "../../mocks/testUtils";
 
-vi.mock("@umami/tzkt", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tzkt")),
+vi.mock("@maroni/tzkt", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tzkt")),
   getCombinedOperations: vi.fn(),
   getRelatedTokenTransfers: vi.fn(),
 }));

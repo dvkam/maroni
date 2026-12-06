@@ -1,4 +1,4 @@
-import { AspectRatio, Flex, Heading, Image, Text } from "@umami/components/ui";
+import { AspectRatio, Flex, Heading, Image, Text } from "@maroni/components/ui";
 
 import { CodeSandboxIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";

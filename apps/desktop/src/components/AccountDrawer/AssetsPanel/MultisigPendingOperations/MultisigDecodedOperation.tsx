@@ -1,8 +1,8 @@
-import { Box, Flex, Text } from "@umami/components/ui";
-import { type Operation, tokenNameSafe, tokenPrettyAmount } from "@umami/core";
-import { useGetToken } from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { Box, Flex, Text } from "@maroni/components/ui";
+import { type Operation, tokenNameSafe, tokenPrettyAmount } from "@maroni/core";
+import { useGetToken } from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { OutgoingArrow } from "../../../../assets/icons";
 import colors from "../../../../style/colors";

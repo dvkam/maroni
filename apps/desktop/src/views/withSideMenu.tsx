@@ -1,4 +1,4 @@
-import { Box, Flex } from "@umami/components/ui";
+import { Box, Flex } from "@maroni/components/ui";
 import { type ReactElement } from "react";
 
 import { SideNavbar } from "../components/SideNavbar";

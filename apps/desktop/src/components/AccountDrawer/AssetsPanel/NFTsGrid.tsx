@@ -8,10 +8,10 @@ import {
   SimpleGrid,
   type SimpleGridProps,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { Link } from "@tanstack/react-router";
-import { type NFTBalance, fullId, sortedByLastUpdate, thumbnailUri } from "@umami/core";
-import { type RawPkh, getIPFSurl } from "@umami/tezos";
+import { type NFTBalance, fullId, sortedByLastUpdate, thumbnailUri } from "@maroni/core";
+import { type RawPkh, getIPFSurl } from "@maroni/tezos";
 import { type FC } from "react";
 
 import { ViewAllLink } from "./ViewAllLink";

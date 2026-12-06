@@ -1,5 +1,5 @@
-import { mockSocialAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { mockSocialAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { ConnectOptions } from "./ConnectOptions";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";

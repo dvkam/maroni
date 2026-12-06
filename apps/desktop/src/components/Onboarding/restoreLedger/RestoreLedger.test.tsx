@@ -1,17 +1,17 @@
-import { mockToast } from "@umami/state";
+import { mockToast } from "@maroni/state";
 import {
   defaultDerivationPathTemplate,
   getLedgerPublicKeyPair,
   mockImplicitAddress,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import { RestoreLedger } from "./RestoreLedger";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
 const closeModalMock = vi.fn(() => {});
 
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   getLedgerPublicKeyPair: vi.fn(),
 }));
 

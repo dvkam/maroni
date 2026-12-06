@@ -1,6 +1,6 @@
 import type { MichelsonV1Expression } from "@taquito/rpc";
-import { mockMultisigAccount } from "@umami/core";
-import { parseContractPkh, parseImplicitPkh } from "@umami/tezos";
+import { mockMultisigAccount } from "@maroni/core";
+import { parseContractPkh, parseImplicitPkh } from "@maroni/tezos";
 
 import { decode, parseRawMichelson } from "./decoding";
 import { UnrecognizedMichelsonError } from "./UnrecognizedMichelsonError";

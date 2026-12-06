@@ -1,4 +1,4 @@
-import { logout } from "@umami/state";
+import { logout } from "@maroni/state";
 
 import { ANALYTICS_CONSENT_KEY } from "../../utils/analyticsConsent";
 import { persistor } from "../../utils/persistor";

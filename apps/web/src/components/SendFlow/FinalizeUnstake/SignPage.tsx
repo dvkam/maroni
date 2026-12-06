@@ -8,7 +8,7 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type BigNumber } from "bignumber.js";
 import { FormProvider } from "react-hook-form";
 

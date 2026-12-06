@@ -1,4 +1,4 @@
-import { Text } from "@umami/components/ui";
+import { Text } from "@maroni/components/ui";
 import { type PropsWithChildren, useContext } from "react";
 
 import { OperationTileContext } from "./OperationTileContext";

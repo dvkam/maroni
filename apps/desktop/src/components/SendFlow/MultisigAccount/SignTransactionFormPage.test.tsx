@@ -1,13 +1,13 @@
-import { Modal } from "@umami/components/ui";
+import { Modal } from "@maroni/components/ui";
 import {
   makeAccountOperations,
   mockContractOrigination,
   mockImplicitAccount,
   mockMnemonicAccount,
-} from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { TEZ, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { TEZ, mockImplicitAddress } from "@maroni/tezos";
 
 import { type FormValues } from "./FormValues";
 import { SignTransactionFormPage } from "./SignTransactionFormPage";

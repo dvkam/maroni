@@ -4,10 +4,10 @@ import {
   mockImplicitAccount,
   mockSocialAccount,
   rawAccountFixture,
-} from "@umami/core";
-import { type IDP } from "@umami/social-auth";
-import { type UmamiStore, addTestAccount, setAccountStatesData } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/core";
+import { type IDP } from "@maroni/social-auth";
+import { type UmamiStore, addTestAccount, setAccountStatesData } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 export const mockAccountTypes = [
   "mnemonic",

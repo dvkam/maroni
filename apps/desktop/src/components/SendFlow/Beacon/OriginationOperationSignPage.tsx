@@ -14,8 +14,8 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { type ContractOrigination } from "@umami/core";
+} from "@maroni/components/ui";
+import { type ContractOrigination } from "@maroni/core";
 import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";

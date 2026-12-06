@@ -5,10 +5,10 @@ import {
   FormErrorMessage,
   FormLabel,
   Textarea,
-} from "@umami/components/ui";
-import { useDynamicModalContext, useMultiForm } from "@umami/components";
-import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@umami/state";
-import { decryptSecretKey } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { useDynamicModalContext, useMultiForm } from "@maroni/components";
+import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@maroni/state";
+import { decryptSecretKey } from "@maroni/tezos";
 import { useState } from "react";
 import { FormProvider } from "react-hook-form";
 

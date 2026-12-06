@@ -1,4 +1,4 @@
-import { useAllAccounts, useContactsForSelectedNetwork } from "@umami/state";
+import { useAllAccounts, useContactsForSelectedNetwork } from "@maroni/state";
 import { type FieldValues, type Path } from "react-hook-form";
 
 import { AddressAutocomplete } from "./AddressAutocomplete";

@@ -1,7 +1,7 @@
-import { Flex, type FlexProps, Heading, Text } from "@umami/components/ui";
-import { type Account } from "@umami/core";
-import { useGetAccountBalance } from "@umami/state";
-import { formatPkh, prettyTezAmount } from "@umami/tezos";
+import { Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
+import { type Account } from "@maroni/core";
+import { useGetAccountBalance } from "@maroni/state";
+import { formatPkh, prettyTezAmount } from "@maroni/tezos";
 
 import { AccountTileIcon } from "../../components/AccountTile/AccountTileIcon";
 import colors from "../../style/colors";

@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiUi, installUmamiUi } from "@umami/components";
-import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
+import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -11,8 +11,8 @@ import {
   networksActions,
   setAccountStatesData,
   walletKit,
-} from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 
 import { App } from "./components/App/App";
 import { Menu } from "./components/Menu/Menu";
@@ -27,17 +27,17 @@ import {
   waitFor,
 } from "./testUtils";
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(
     (map: Record<string, unknown>) => map["lg"] ?? map["md"] ?? map["base"]
   ),
 }));
 
-vi.mock("@umami/state", async () => {
+vi.mock("@maroni/state", async () => {
   const mockedEmitter = { removeAllListeners: vi.fn() };
   return {
-    ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+    ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
     walletKit: {
       core: {},
       metadata: {

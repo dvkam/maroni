@@ -1,4 +1,4 @@
-import { type UmamiStore, announcementActions, makeStore } from "@umami/state";
+import { type UmamiStore, announcementActions, makeStore } from "@maroni/state";
 
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";

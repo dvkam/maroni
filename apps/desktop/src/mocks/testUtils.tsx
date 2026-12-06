@@ -7,8 +7,8 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import * as testLib from "@testing-library/react";
-import { DynamicModalContext, useDynamicModal } from "@umami/components";
-import { type UmamiStore, makeQueryClient, makeStore } from "@umami/state";
+import { DynamicModalContext, useDynamicModal } from "@maroni/components";
+import { type UmamiStore, makeQueryClient, makeStore } from "@maroni/state";
 import {
   type PropsWithChildren,
   type ReactNode,

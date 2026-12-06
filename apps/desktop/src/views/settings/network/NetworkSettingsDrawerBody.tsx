@@ -8,16 +8,16 @@ import {
   RadioGroup,
   Stack,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   networksActions,
   useAppDispatch,
   useAvailableNetworks,
   useSelectNetwork,
   useSelectedNetwork,
-} from "@umami/state";
-import { type Network, isDefault } from "@umami/tezos";
+} from "@maroni/state";
+import { type Network, isDefault } from "@maroni/tezos";
 import { Fragment } from "react";
 
 import { UpsertNetworkModal } from "./UpsertNetworkModal";

@@ -1,4 +1,4 @@
-import { mnemonic1 } from "@umami/test-utils";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { DerivationPath, normalizeDerivationPath, validateDerivationPath } from "./DerivationPath";
 import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";

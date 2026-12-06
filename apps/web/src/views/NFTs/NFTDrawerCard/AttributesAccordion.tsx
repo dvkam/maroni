@@ -10,8 +10,8 @@ import {
   Heading,
   Wrap,
   WrapItem,
-} from "@umami/components/ui";
-import { type NFTBalance } from "@umami/core";
+} from "@maroni/components/ui";
+import { type NFTBalance } from "@maroni/core";
 
 import { useColor } from "../../../styles/useColor";
 

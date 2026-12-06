@@ -23,7 +23,7 @@ module.exports = async function afterPack(
   let executableName, ext;
   switch (electronPlatformName) {
     case "linux": {
-      executableName = "@umamidesktop";
+      executableName = "@maronidesktop";
       ext = "";
       break;
     }

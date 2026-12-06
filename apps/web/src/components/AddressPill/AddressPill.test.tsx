@@ -1,6 +1,6 @@
-import { mockImplicitContact } from "@umami/core";
-import { type UmamiStore, contactsActions, makeStore } from "@umami/state";
-import { parseImplicitPkh } from "@umami/tezos";
+import { mockImplicitContact } from "@maroni/core";
+import { type UmamiStore, contactsActions, makeStore } from "@maroni/state";
+import { parseImplicitPkh } from "@maroni/tezos";
 
 import { AddressPill } from "./AddressPill";
 import { act, render, screen, userEvent } from "../../testUtils";

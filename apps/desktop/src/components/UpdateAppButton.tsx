@@ -1,4 +1,4 @@
-import { Box, Button, Text } from "@umami/components/ui";
+import { Box, Button, Text } from "@maroni/components/ui";
 import { useEffect, useState } from "react";
 
 import { FlipForwardEnergy } from "../assets/icons";

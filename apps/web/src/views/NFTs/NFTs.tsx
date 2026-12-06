@@ -1,6 +1,6 @@
-import { Box, Flex, Heading, SimpleGrid } from "@umami/components/ui";
-import { useDynamicDrawerContext } from "@umami/components";
-import { fullId } from "@umami/core";
+import { Box, Flex, Heading, SimpleGrid } from "@maroni/components/ui";
+import { useDynamicDrawerContext } from "@maroni/components";
+import { fullId } from "@maroni/core";
 import { BigNumber } from "bignumber.js";
 
 import { NFTCard } from "./NFTCard";

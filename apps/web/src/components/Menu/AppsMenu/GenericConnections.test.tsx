@@ -1,5 +1,5 @@
 import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
-import { mockMnemonicAccount } from "@umami/core";
+import { mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   WalletClient,
@@ -7,8 +7,8 @@ import {
   beaconActions,
   makeStore,
   walletKit,
-} from "@umami/state";
-import { formatPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { formatPkh } from "@maroni/tezos";
 import { type SessionTypes } from "@walletconnect/types";
 
 import { GenericConnections } from "./GenericConnections";
@@ -23,8 +23,8 @@ vi.mock("@walletconnect/utils", () => ({
   getSdkError: vi.fn(),
 }));
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useDisconnectWalletConnectPeer: () => mockDisconnectWalletConnectPeer,
   walletKit: {
     core: {},

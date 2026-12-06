@@ -1,10 +1,10 @@
-import { type TokenLookup } from "@umami/state";
+import { type TokenLookup } from "@maroni/state";
 import {
   type RawPkh,
   mockContractAddress,
   mockImplicitAddress,
   parseContractPkh,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import { parseOperation } from "./utils";
 import { ghostFA12, ghostTezzard } from "../../mocks/tokens";

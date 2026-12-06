@@ -1,4 +1,4 @@
-import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from "@umami/components/ui";
+import { Popover, PopoverBody, PopoverContent, PopoverTrigger } from "@maroni/components/ui";
 import { type PropsWithChildren, type ReactNode } from "react";
 
 import { useColor } from "../../styles/useColor";

@@ -7,11 +7,11 @@ import {
   Heading,
   Select,
   VStack,
-} from "@umami/components/ui";
-import { MnemonicAutocomplete } from "@umami/components";
-import { useAsyncActionHandler } from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
-import { CustomError } from "@umami/utils";
+} from "@maroni/components/ui";
+import { MnemonicAutocomplete } from "@maroni/components";
+import { useAsyncActionHandler } from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
+import { CustomError } from "@maroni/utils";
 import { validateMnemonic } from "bip39";
 import { useState } from "react";
 import { type FieldValues, FormProvider, useForm } from "react-hook-form";

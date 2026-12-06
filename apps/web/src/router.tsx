@@ -7,7 +7,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { DynamicDisclosureProvider } from "@umami/components";
+import { DynamicDisclosureProvider } from "@maroni/components";
 import { lazy } from "react";
 
 import { AnalyticsConsent } from "./components/AnalyticsConsent";

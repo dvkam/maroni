@@ -1,6 +1,6 @@
 import { type Curves } from "@taquito/signer";
-import { type IDP } from "@umami/social-auth";
-import { type BigmapId, type ContractAddress, type ImplicitAddress } from "@umami/tezos";
+import { type IDP } from "@maroni/social-auth";
+import { type BigmapId, type ContractAddress, type ImplicitAddress } from "@maroni/tezos";
 
 export type SocialAccount = {
   label: string;

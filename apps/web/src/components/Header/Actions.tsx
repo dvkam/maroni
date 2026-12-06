@@ -1,5 +1,5 @@
-import { Flex, Icon, IconButton } from "@umami/components/ui";
-import { useDynamicDrawerContext } from "@umami/components";
+import { Flex, Icon, IconButton } from "@maroni/components/ui";
+import { useDynamicDrawerContext } from "@maroni/components";
 
 import { MenuIcon } from "../../assets/icons";
 import { Menu } from "../Menu";

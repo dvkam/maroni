@@ -1,5 +1,5 @@
-import { Text, Tooltip } from "@umami/components/ui";
-import { truncate } from "@umami/tezos";
+import { Text, Tooltip } from "@maroni/components/ui";
+import { truncate } from "@maroni/tezos";
 
 export const TruncatedTextWithTooltip = ({
   text,

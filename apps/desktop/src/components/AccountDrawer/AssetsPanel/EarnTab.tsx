@@ -1,12 +1,12 @@
-import { Box, Button, Center, Flex, type FlexProps, Heading, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { type Account, type ImplicitAccount } from "@umami/core";
+import { Box, Button, Center, Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { type Account, type ImplicitAccount } from "@maroni/core";
 import {
   useGetAccountDelegate,
   useGetAccountStakedBalance,
   useSelectedNetwork,
-} from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
+} from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
 import { type ReactNode } from "react";
 
 import { PendingUnstakeRequests } from "./PendingUnstakeRequests/PendingUnstakeRequests";

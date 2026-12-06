@@ -1,4 +1,4 @@
-import { Box, Button, Divider, Flex, Text } from "@umami/components/ui";
+import { Box, Button, Divider, Flex, Text } from "@maroni/components/ui";
 
 import { PlusIcon } from "../../assets/icons";
 import { TrashIcon } from "../../assets/icons/Trash";

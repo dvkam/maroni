@@ -1,4 +1,4 @@
-import { Flex, Switch, useColorMode } from "@umami/components/ui";
+import { Flex, Switch, useColorMode } from "@maroni/components/ui";
 
 import { useColor } from "../../styles/useColor";
 

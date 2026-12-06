@@ -6,8 +6,8 @@ import {
   FormLabel,
   Input,
   ModalBody,
-} from "@umami/components/ui";
-import { useAsyncActionHandler, useRestoreBackup } from "@umami/state";
+} from "@maroni/components/ui";
+import { useAsyncActionHandler, useRestoreBackup } from "@maroni/state";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { RotateIcon } from "../../../assets/icons";

@@ -1,5 +1,5 @@
-import { PROHIBITED_CHARACTERS } from "@umami/state";
-import { type Network } from "@umami/tezos";
+import { PROHIBITED_CHARACTERS } from "@maroni/state";
+import { type Network } from "@maroni/tezos";
 import { z } from "zod";
 
 const URL_REGEX =

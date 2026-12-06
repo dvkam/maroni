@@ -1,11 +1,11 @@
-import { type UmamiUi, installUmamiUi } from "@umami/components";
+import { type UmamiUi, installUmamiUi } from "@maroni/components";
 import {
   getAccountGroupLabel,
   mockLedgerAccount,
   mockMnemonicAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
@@ -13,7 +13,7 @@ import {
   addTestAccounts,
   initializePersistence,
   makeStore,
-} from "@umami/state";
+} from "@maroni/state";
 
 import { AccountSelectorModal } from "./AccountSelectorModal";
 import { DeriveMnemonicAccountModal } from "./DeriveMnemonicAccountModal";

@@ -5,7 +5,7 @@ import {
   MAINNET,
   mockContractAddress,
   mockImplicitAddress,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import {
   getNetworksForContracts,

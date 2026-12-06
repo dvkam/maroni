@@ -1,6 +1,6 @@
-import { Switch, useColorMode } from "@umami/components/ui";
-import { useDynamicDrawerContext, useDynamicModalContext } from "@umami/components";
-import { useDownloadBackupFile } from "@umami/state";
+import { Switch, useColorMode } from "@maroni/components/ui";
+import { useDynamicDrawerContext, useDynamicModalContext } from "@maroni/components";
+import { useDownloadBackupFile } from "@maroni/state";
 
 import { AddressBookMenu } from "./AddressBookMenu/AddressBookMenu";
 import { AppsMenu } from "./AppsMenu/AppsMenu";

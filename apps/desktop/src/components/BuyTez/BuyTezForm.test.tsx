@@ -1,7 +1,7 @@
-import { Modal } from "@umami/components/ui";
-import { mockImplicitAccount } from "@umami/core";
-import { type UmamiStore, makeStore, networksActions } from "@umami/state";
-import { GHOSTNET, type RawPkh } from "@umami/tezos";
+import { Modal } from "@maroni/components/ui";
+import { mockImplicitAccount } from "@maroni/core";
+import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import { GHOSTNET, type RawPkh } from "@maroni/tezos";
 
 import { BuyTezForm } from "./BuyTezForm";
 import { render, screen, waitFor } from "../../mocks/testUtils";

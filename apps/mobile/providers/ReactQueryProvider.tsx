@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { attachQueryPersistence, makeQueryClient } from "@umami/state";
+import { attachQueryPersistence, makeQueryClient } from "@maroni/state";
 import { type PropsWithChildren, useEffect } from "react";
 import { AppState, type AppStateStatus } from "react-native";
 

@@ -1,6 +1,6 @@
-import { finalizeUnstakeFixture, mockLedgerAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@umami/state";
-import { DefaultNetworks, TEZ } from "@umami/tezos";
+import { finalizeUnstakeFixture, mockLedgerAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { DefaultNetworks, TEZ } from "@maroni/tezos";
 
 import { FinalizeUnstakeTile } from "./FinalizeUnstakeTile";
 import { render, screen } from "../../testUtils";

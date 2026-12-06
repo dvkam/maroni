@@ -1,11 +1,11 @@
-import { makeQueryClient, makeStore, queryKeys } from "@umami/state";
-import { MAINNET, getProtocolSettings } from "@umami/tezos";
+import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
+import { MAINNET, getProtocolSettings } from "@maroni/tezos";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollProtocolSettings } from "./usePollProtocolSettings";
 
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   getProtocolSettings: vi.fn(),
 }));
 

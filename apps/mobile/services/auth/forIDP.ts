@@ -1,4 +1,4 @@
-import { type IDP } from "@umami/social-auth";
+import { type IDP } from "@maroni/social-auth";
 
 import { AppleAuth } from "./AppleAuth";
 import { FacebookAuth } from "./FacebookAuth";

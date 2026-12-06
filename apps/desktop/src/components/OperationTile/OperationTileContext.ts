@@ -1,4 +1,4 @@
-import { type Address } from "@umami/tezos";
+import { type Address } from "@maroni/tezos";
 import { createContext } from "react";
 
 export type OperationTileContextType =

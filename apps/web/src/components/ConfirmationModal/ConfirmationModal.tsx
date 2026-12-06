@@ -9,8 +9,8 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import sanitizeHtml from "sanitize-html";
 
 import { useColor } from "../../styles/useColor";

@@ -1,18 +1,18 @@
-import { Box, Flex, Heading, Switch, Text, VStack, WarningIcon } from "@umami/components/ui";
-import * as Auth from "@umami/social-auth";
+import { Box, Flex, Heading, Switch, Text, VStack, WarningIcon } from "@maroni/components/ui";
+import * as Auth from "@maroni/social-auth";
 
 import { UmamiLogoIcon } from "./assets/icons/UmamiLogo";
 
 import { getErrorContext } from "./imported/utils/getErrorContext";
 import { withTimeout } from "./imported/utils/withTimeout";
 import { sendOperationErrorResponse, sendResponse, toTezosNetwork } from "./utils";
-import { makeToolkit } from "@umami/tezos";
+import { makeToolkit } from "@maroni/tezos";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useColor } from "./imported/style/useColor";
 import { LoginButtonComponent } from "./LoginButtonComponent";
 import { getDAppByOrigin } from "./ClientsPermissions";
 import { useSignPayloadModalContext } from "./SignPayloadModalContext";
-import { decodeBeaconPayload } from "@umami/core";
+import { decodeBeaconPayload } from "@maroni/core";
 import { useState } from "react";
 
 const SIGN_TIMEOUT = 5 * 60 * 1000; // 5 minutes

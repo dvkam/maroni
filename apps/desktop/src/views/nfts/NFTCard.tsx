@@ -1,6 +1,6 @@
-import { Box, Card, CardBody, Center, Heading, Image, Text } from "@umami/components/ui";
-import { type NFTBalanceWithOwner, fullId, thumbnailUri } from "@umami/core";
-import { getIPFSurl, parsePkh } from "@umami/tezos";
+import { Box, Card, CardBody, Center, Heading, Image, Text } from "@maroni/components/ui";
+import { type NFTBalanceWithOwner, fullId, thumbnailUri } from "@maroni/core";
+import { getIPFSurl, parsePkh } from "@maroni/tezos";
 import { useContext } from "react";
 
 import { SelectedNFTContext } from "./SelectedNFTContext";

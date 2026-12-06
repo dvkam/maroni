@@ -12,8 +12,8 @@ import {
   Text,
   type TextProps,
   useBreakpointValue,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
 import { OnboardOptions } from "../../components/Onboarding/OnboardOptions";

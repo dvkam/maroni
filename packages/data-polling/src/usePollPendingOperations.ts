@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { getPendingOperations } from "@umami/multisig";
+import { getPendingOperations } from "@maroni/multisig";
 import {
   queryKeys,
   transformPendingOperations,
   useMultisigAccounts,
   useSelectedNetwork,
-} from "@umami/state";
-import { BLOCK_TIME } from "@umami/tezos";
+} from "@maroni/state";
+import { BLOCK_TIME } from "@maroni/tezos";
 import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";

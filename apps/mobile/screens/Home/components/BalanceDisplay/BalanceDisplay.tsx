@@ -1,5 +1,5 @@
-import { useGetAccountBalance, useGetDollarBalance } from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
+import { useGetAccountBalance, useGetDollarBalance } from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
 import type React from "react";
 import { StyleSheet, Text, View } from "react-native";
 

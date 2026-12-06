@@ -1,5 +1,5 @@
-import { type UmamiStore, errorsActions, makeStore } from "@umami/state";
-import { type ErrorContext } from "@umami/utils";
+import { type UmamiStore, errorsActions, makeStore } from "@maroni/state";
+import { type ErrorContext } from "@maroni/utils";
 
 import { ErrorLogsMenu } from "./ErrorLogsMenu";
 import { renderInDrawer, screen, userEvent } from "../../../testUtils";

@@ -1,5 +1,5 @@
-import { type ButtonProps, Text } from "@umami/components/ui";
-import { type RawPkh, formatPkh } from "@umami/tezos";
+import { type ButtonProps, Text } from "@maroni/components/ui";
+import { type RawPkh, formatPkh } from "@maroni/tezos";
 import { memo } from "react";
 
 import { FileCopyIcon } from "../../assets/icons";

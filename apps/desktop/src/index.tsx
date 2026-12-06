@@ -1,10 +1,10 @@
 /* istanbul ignore file */
-import "@umami/components/styles.css";
+import "@maroni/components/styles.css";
 import "./index.css";
 
-import { installUmamiUi } from "@umami/components";
-import { errorsActions } from "@umami/state";
-import { getErrorContext } from "@umami/utils";
+import { installUmamiUi } from "@maroni/components";
+import { errorsActions } from "@maroni/state";
+import { getErrorContext } from "@maroni/utils";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";

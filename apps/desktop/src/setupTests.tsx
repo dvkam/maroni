@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 
-import { mockToast } from "@umami/state";
-import { mockLocalStorage } from "@umami/test-utils";
+import { mockToast } from "@maroni/state";
+import { mockLocalStorage } from "@maroni/test-utils";
 import MockDate from "mockdate";
 import { type Mock } from "vitest";
 
@@ -74,8 +74,8 @@ beforeEach(() => {
   mockLocalStorage();
 });
 
-vi.doMock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.doMock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useToast: () => mockToast,
 }));
 

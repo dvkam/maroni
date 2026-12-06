@@ -1,6 +1,6 @@
-import { Box, Center, type FlexProps, Text } from "@umami/components/ui";
+import { Box, Center, type FlexProps, Text } from "@maroni/components/ui";
 import { Link } from "@tanstack/react-router";
-import { type RawPkh } from "@umami/tezos";
+import { type RawPkh } from "@maroni/tezos";
 
 import { RefreshClockIcon } from "../../../assets/icons";
 import colors from "../../../style/colors";

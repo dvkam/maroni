@@ -1,4 +1,4 @@
-import { type StyleProps } from "@umami/components/ui";
+import { type StyleProps } from "@maroni/components/ui";
 import { type FieldValues, type Path, type RegisterOptions } from "react-hook-form";
 
 // <T extends FieldValues> is needed to be compatible with the useForm's type parameter (FormData)

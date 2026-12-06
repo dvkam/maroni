@@ -1,11 +1,11 @@
-import { generate24WordMnemonic } from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
+import { generate24WordMnemonic } from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { Notice } from "./Notice";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   generate24WordMnemonic: vi.fn(),
 }));
 

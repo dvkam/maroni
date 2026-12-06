@@ -1,5 +1,5 @@
-import { Link, type LinkProps } from "@umami/components/ui";
-import { useSelectedNetwork } from "@umami/state";
+import { Link, type LinkProps } from "@maroni/components/ui";
+import { useSelectedNetwork } from "@maroni/state";
 import { type PropsWithChildren } from "react";
 
 // Following types prevent passing both hash and id props

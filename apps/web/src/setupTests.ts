@@ -1,7 +1,7 @@
 import { webcrypto } from "crypto";
 import { TextDecoder, TextEncoder } from "node:util";
 
-import { mockLocalStorage, mockSessionStorage } from "@umami/test-utils";
+import { mockLocalStorage, mockSessionStorage } from "@maroni/test-utils";
 
 // Global setup that needs to run before any modules are imported
 Object.defineProperties(global, {

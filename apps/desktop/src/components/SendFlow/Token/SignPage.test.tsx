@@ -1,4 +1,4 @@
-import { Modal } from "@umami/components/ui";
+import { Modal } from "@maroni/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,
@@ -6,10 +6,10 @@ import {
   mockFA2Token,
   mockImplicitAccount,
   mockMnemonicAccount,
-} from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { TEZ, parseContractPkh } from "@umami/tezos";
+} from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { TEZ, parseContractPkh } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../mocks/testUtils";

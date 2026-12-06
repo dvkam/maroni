@@ -13,11 +13,11 @@ import {
   ModalFooter,
   Text,
   VStack,
-} from "@umami/components/ui";
-import { useMultiForm } from "@umami/components";
-import { type FA2Transfer, type NFTBalance } from "@umami/core";
-import { useCurrentAccount } from "@umami/state";
-import { type RawPkh, parseContractPkh, parsePkh } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { useMultiForm } from "@maroni/components";
+import { type FA2Transfer, type NFTBalance } from "@maroni/core";
+import { useCurrentAccount } from "@maroni/state";
+import { type RawPkh, parseContractPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider } from "react-hook-form";
 
 import { NFTTile } from "./NFTTile";

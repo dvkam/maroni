@@ -1,12 +1,12 @@
-import { useToast } from "@umami/components/ui";
+import { useToast } from "@maroni/components/ui";
 import {
   useAsyncActionHandler,
   useIsPasswordSet,
   useRestoreFromMnemonic,
   useRestoreFromSecretKey,
   useValidateMasterPassword,
-} from "@umami/state";
-import { CustomError } from "@umami/utils";
+} from "@maroni/state";
+import { CustomError } from "@maroni/utils";
 
 import { type MasterPasswordStep } from "../OnboardingStep";
 import { EnterAndConfirmPassword } from "./password/EnterAndConfirmPassword";

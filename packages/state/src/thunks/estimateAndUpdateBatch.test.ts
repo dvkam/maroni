@@ -4,14 +4,14 @@ import {
   mockDelegationOperation,
   mockImplicitAccount,
   mockTezOperation,
-} from "@umami/core";
-import { executeParams } from "@umami/test-utils";
-import { DefaultNetworks } from "@umami/tezos";
+} from "@maroni/core";
+import { executeParams } from "@maroni/test-utils";
+import { DefaultNetworks } from "@maroni/tezos";
 
 import { estimateAndUpdateBatch } from "./estimateAndUpdateBatch";
 import { makeStore } from "../store";
 
-vi.mock("@umami/core");
+vi.mock("@maroni/core");
 
 describe("estimateAndUpdateBatch", () => {
   describe.each(DefaultNetworks)("on $name", network => {

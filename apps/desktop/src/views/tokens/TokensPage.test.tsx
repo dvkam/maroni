@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { mockMnemonicAccount } from "@umami/core";
+import { mockMnemonicAccount } from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
@@ -8,9 +8,9 @@ import {
   mergeTokensData,
   networksActions,
   setTokenBalancesData,
-} from "@umami/state";
-import { hedgehoge, tzBtsc, uUSD } from "@umami/test-utils";
-import { DefaultNetworks, MAINNET, type Network, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/state";
+import { hedgehoge, tzBtsc, uUSD } from "@maroni/test-utils";
+import { DefaultNetworks, MAINNET, type Network, mockImplicitAddress } from "@maroni/tezos";
 
 import { TokensPage } from "./TokensPage";
 import { render, screen } from "../../mocks/testUtils";

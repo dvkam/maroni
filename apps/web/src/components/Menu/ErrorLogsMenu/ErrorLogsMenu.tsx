@@ -1,5 +1,5 @@
-import { Box, Button, Divider, Flex, Heading, Link, Text, VStack } from "@umami/components/ui";
-import { errorsActions, useAppDispatch, useAppSelector } from "@umami/state";
+import { Box, Button, Divider, Flex, Heading, Link, Text, VStack } from "@maroni/components/ui";
+import { errorsActions, useAppDispatch, useAppSelector } from "@maroni/state";
 
 import { useColor } from "../../../styles/useColor";
 import hj from "../../../utils/hotjar";

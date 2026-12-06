@@ -1,7 +1,7 @@
-import { type MnemonicAccount, mockImplicitAccount } from "@umami/core";
-import { type EncryptedData, decrypt, encrypt } from "@umami/crypto";
-import { mnemonic1, mnemonic2 } from "@umami/test-utils";
-import { generateHash } from "@umami/tezos";
+import { type MnemonicAccount, mockImplicitAccount } from "@maroni/core";
+import { type EncryptedData, decrypt, encrypt } from "@maroni/crypto";
+import { mnemonic1, mnemonic2 } from "@maroni/test-utils";
+import { generateHash } from "@maroni/tezos";
 
 import { changeMnemonicPassword } from "./changeMnemonicPassword";
 import { accountsActions } from "../slices/accounts/accounts";

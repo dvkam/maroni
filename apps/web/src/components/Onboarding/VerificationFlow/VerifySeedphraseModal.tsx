@@ -11,10 +11,10 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { selectRandomElements } from "@umami/core";
-import { accountsActions, useAppDispatch, useCurrentAccount } from "@umami/state";
+} from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { selectRandomElements } from "@maroni/core";
+import { accountsActions, useAppDispatch, useCurrentAccount } from "@maroni/state";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 

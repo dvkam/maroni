@@ -1,6 +1,6 @@
-import { Button, type ButtonProps } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { useCurrentAccount } from "@umami/state";
+import { Button, type ButtonProps } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { useCurrentAccount } from "@maroni/state";
 
 import { FormPage as SendTezFormPage } from "../SendFlow/Tez/FormPage";
 

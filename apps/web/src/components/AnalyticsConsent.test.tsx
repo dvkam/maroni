@@ -1,4 +1,4 @@
-import { mockWindowLocation, restoreOriginalWindowLocation } from "@umami/test-utils";
+import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-utils";
 import { type Mock } from "vitest";
 
 import { AnalyticsConsent } from "./AnalyticsConsent";

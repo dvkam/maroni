@@ -9,8 +9,8 @@ import {
   Heading,
   Text,
   VStack,
-} from "@umami/components/ui";
-import * as Auth from "@umami/social-auth";
+} from "@maroni/components/ui";
+import * as Auth from "@maroni/social-auth";
 
 import { UmamiLogoIcon } from "./assets/icons/UmamiLogo";
 import { JsValueWrap } from "./imported/JsValueWrap";
@@ -18,10 +18,10 @@ import { JsValueWrap } from "./imported/JsValueWrap";
 import { getErrorContext } from "./imported/utils/getErrorContext";
 import { withTimeout } from "./imported/utils/withTimeout";
 import { sendOperationErrorResponse, sendResponse, toTezosNetwork } from "./utils";
-import { makeToolkit, prettyTezAmount } from "@umami/tezos";
+import { makeToolkit, prettyTezAmount } from "@maroni/tezos";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useColor } from "./imported/style/useColor";
-import { executeOperations, totalFee } from "@umami/core";
+import { executeOperations, totalFee } from "@maroni/core";
 import { LoginButtonComponent } from "./LoginButtonComponent";
 import { useOperationModalContext } from "./OperationModalContext";
 import { getDAppByOrigin } from "./ClientsPermissions";

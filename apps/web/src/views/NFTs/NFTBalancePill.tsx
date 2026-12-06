@@ -1,5 +1,5 @@
-import { Center, Heading } from "@umami/components/ui";
-import { type NFTBalance } from "@umami/core";
+import { Center, Heading } from "@maroni/components/ui";
+import { type NFTBalance } from "@maroni/core";
 
 import { useColor } from "../../styles/useColor";
 

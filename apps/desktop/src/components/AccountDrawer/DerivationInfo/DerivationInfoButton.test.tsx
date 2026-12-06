@@ -4,7 +4,7 @@ import {
   mockMultisigAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
+} from "@maroni/core";
 
 import { DerivationInfoButton } from "./DerivationInfoButton";
 import { InfoModal } from "./InfoModal";

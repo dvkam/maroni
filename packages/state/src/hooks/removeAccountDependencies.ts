@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type Account, type ImplicitAccount } from "@umami/core";
+import { type Account, type ImplicitAccount } from "@maroni/core";
 
 import { useRemoveBeaconPeersByAccounts } from "./beacon";
 import { useCurrentAccount, useImplicitAccounts } from "./getAccountData";

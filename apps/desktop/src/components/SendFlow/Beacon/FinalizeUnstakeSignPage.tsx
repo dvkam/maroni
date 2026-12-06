@@ -1,5 +1,5 @@
-import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
-import { useAccountTotalFinalizableUnstakeAmount } from "@umami/state";
+import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
+import { useAccountTotalFinalizableUnstakeAmount } from "@maroni/state";
 import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";

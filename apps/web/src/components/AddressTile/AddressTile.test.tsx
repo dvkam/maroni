@@ -1,13 +1,13 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { mockMnemonicAccount, rawAccountFixture } from "@umami/core";
+import { mockMnemonicAccount, rawAccountFixture } from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
   setAccountStatesData,
-} from "@umami/state";
-import { MAINNET, formatPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET, formatPkh } from "@maroni/tezos";
 
 import { AddressTile } from "./AddressTile";
 import { render, screen } from "../../testUtils";

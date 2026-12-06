@@ -1,7 +1,7 @@
-import { Flex, IconButton, Text } from "@umami/components/ui";
+import { Flex, IconButton, Text } from "@maroni/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
-import { makeStore } from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
+import { makeStore } from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
 import { type PropsWithChildren, type ReactNode } from "react";
 import { Provider } from "react-redux";
 

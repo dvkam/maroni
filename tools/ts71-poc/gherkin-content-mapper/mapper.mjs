@@ -33,14 +33,19 @@ function loadStepMatchers(stepsDir) {
 
   for (const file of files) {
     const src = stripJsComments(readFileSync(join(stepsDir, file), "utf8"));
-    const callRe = /\b(?:Given|When|Then)\(\s*(?:"([^"]+)"|'([^']+)'|\/((?:\\\/|[^/])+)\/([gimsuy]*))/g;
+    const callRe =
+      /\b(?:Given|When|Then)\(\s*(?:"([^"]+)"|'([^']+)'|\/((?:\\\/|[^/])+)\/([gimsuy]*))/g;
     let m;
     while ((m = callRe.exec(src)) !== null) {
       if (m[1] !== undefined || m[2] !== undefined) {
         const pattern = m[1] ?? m[2];
         matchers.push({ pattern, regex: cucumberExprToRegex(pattern), file });
       } else if (m[3] !== undefined) {
-        matchers.push({ pattern: `/${m[3]}/${m[4] || ""}`, regex: new RegExp(m[3], m[4] || ""), file });
+        matchers.push({
+          pattern: `/${m[3]}/${m[4] || ""}`,
+          regex: new RegExp(m[3], m[4] || ""),
+          file,
+        });
       }
     }
   }

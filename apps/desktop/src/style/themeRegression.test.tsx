@@ -1,4 +1,4 @@
-import { useColorMode } from "@umami/components/ui";
+import { useColorMode } from "@maroni/components/ui";
 
 import colors from "./colors";
 import theme from "./theme";

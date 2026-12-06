@@ -1,6 +1,6 @@
-import { Box, Divider } from "@umami/components/ui";
-import { type RawPkh } from "@umami/tezos";
-import { type TzktCombinedOperation } from "@umami/tzkt";
+import { Box, Divider } from "@maroni/components/ui";
+import { type RawPkh } from "@maroni/tezos";
+import { type TzktCombinedOperation } from "@maroni/tzkt";
 
 import { ViewAllLink } from "./ViewAllLink";
 import { NoOperations } from "../../NoItems";

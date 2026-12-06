@@ -1,4 +1,4 @@
-import { Flex, Spinner } from "@umami/components/ui";
+import { Flex, Spinner } from "@maroni/components/ui";
 
 export const Loader = () => (
   <Flex

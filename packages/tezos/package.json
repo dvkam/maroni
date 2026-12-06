@@ -1,12 +1,12 @@
 {
-  "name": "@umami/tezos",
+  "name": "@maroni/tezos",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "@umami/source": "./src/index.ts",
+      "@maroni/source": "./src/index.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs",
       "types": "./dist/index.d.ts"
@@ -29,18 +29,18 @@
   },
   "dependencies": {
     "@ledgerhq/hw-transport-webusb": "6.27.1",
+    "@maroni/utils": "workspace:^",
     "@taquito/ledger-signer": "25.2.0",
     "@taquito/michel-codec": "25.2.0",
     "@taquito/rpc": "25.2.0",
     "@taquito/signer": "25.2.0",
     "@taquito/taquito": "25.2.0",
     "@taquito/utils": "25.2.0",
-    "@umami/utils": "workspace:^",
     "bignumber.js": "^9.1.2"
   },
   "devDependencies": {
-    "@umami/test-utils": "workspace:^",
-    "@umami/typescript-config": "workspace:^",
+    "@maroni/test-utils": "workspace:^",
+    "@maroni/typescript-config": "workspace:^",
     "depcheck": "^1.4.7",
     "madge": "^8.0.0",
     "mockdate": "^3.0.5",

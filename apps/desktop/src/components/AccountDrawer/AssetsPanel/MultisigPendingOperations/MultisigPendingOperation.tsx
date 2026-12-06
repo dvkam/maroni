@@ -1,6 +1,6 @@
-import { Box, Flex, Heading, Text } from "@umami/components/ui";
-import { type MultisigAccount } from "@umami/core";
-import { type MultisigOperation } from "@umami/multisig";
+import { Box, Flex, Heading, Text } from "@maroni/components/ui";
+import { type MultisigAccount } from "@maroni/core";
+import { type MultisigOperation } from "@maroni/multisig";
 
 import { MultisigDecodedOperations } from "./MultisigDecodedOperations";
 import { MultisigSignerTile } from "./MultisigSignerTile";

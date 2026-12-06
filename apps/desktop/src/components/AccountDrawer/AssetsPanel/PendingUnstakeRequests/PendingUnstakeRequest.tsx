@@ -1,6 +1,10 @@
-import { Box, Center, Flex, type FlexProps, Heading, Link, Text } from "@umami/components/ui";
-import { type UnstakeRequest, useGetFirstFinalizableCycle, useSelectedNetwork } from "@umami/state";
-import { prettyTezAmount } from "@umami/tezos";
+import { Box, Center, Flex, type FlexProps, Heading, Link, Text } from "@maroni/components/ui";
+import {
+  type UnstakeRequest,
+  useGetFirstFinalizableCycle,
+  useSelectedNetwork,
+} from "@maroni/state";
+import { prettyTezAmount } from "@maroni/tezos";
 
 import { HourglassIcon } from "../../../../assets/icons";
 import colors from "../../../../style/colors";

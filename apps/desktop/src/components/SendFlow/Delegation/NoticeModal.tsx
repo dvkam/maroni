@@ -1,5 +1,5 @@
-import { type Account } from "@umami/core";
-import { useGetAccountDelegate } from "@umami/state";
+import { type Account } from "@maroni/core";
+import { useGetAccountDelegate } from "@maroni/state";
 
 import { ChangeDelegateNoticeModal } from "./ChangeDelegateNoticeModal";
 import { NewDelegateNoticeModal } from "./NewDelegateNoticeModal";

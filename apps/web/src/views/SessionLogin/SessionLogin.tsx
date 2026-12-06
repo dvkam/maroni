@@ -1,11 +1,11 @@
-import { Button, Center, Flex, type FlexProps, Heading, Icon, Text } from "@umami/components/ui";
-import { type ImplicitAccount, type SocialAccount } from "@umami/core";
+import { Button, Center, Flex, type FlexProps, Heading, Icon, Text } from "@maroni/components/ui";
+import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
 import {
   type AccountsBackup,
   clearStorageWithReload,
   useAsyncActionHandler,
   useLoginToWallet,
-} from "@umami/state";
+} from "@maroni/state";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 

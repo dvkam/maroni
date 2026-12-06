@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { multisigOperationFixture, multisigsFixture } from "@umami/multisig";
-import { MAINNET } from "@umami/tezos";
+import { multisigOperationFixture, multisigsFixture } from "@maroni/multisig";
+import { MAINNET } from "@maroni/tezos";
 
 import { useGetPendingMultisigOperations } from "./multisig";
 import { makeQueryClient, setPendingOperationsData } from "../queries";

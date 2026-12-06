@@ -7,13 +7,13 @@ import {
   Heading,
   Image,
   Text,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { Link } from "@tanstack/react-router";
-import { useAddressKind } from "@umami/components";
-import { type Account, fullId, sortedByLastUpdate, thumbnailUri } from "@umami/core";
-import { usePrefetchOperations } from "@umami/data-polling";
-import { useGetAccountBalance, useGetAccountDelegate, useGetAccountNFTs } from "@umami/state";
-import { formatPkh, getIPFSurl, prettyTezAmount } from "@umami/tezos";
+import { useAddressKind } from "@maroni/components";
+import { type Account, fullId, sortedByLastUpdate, thumbnailUri } from "@maroni/core";
+import { usePrefetchOperations } from "@maroni/data-polling";
+import { useGetAccountBalance, useGetAccountDelegate, useGetAccountNFTs } from "@maroni/state";
+import { formatPkh, getIPFSurl, prettyTezAmount } from "@maroni/tezos";
 import { type ReactNode, useCallback, useContext } from "react";
 
 import { AccountTileIcon } from "./AccountTileIcon";

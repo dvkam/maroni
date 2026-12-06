@@ -1,5 +1,5 @@
-import { Button, VStack } from "@umami/components/ui";
-import { useImplicitAccounts } from "@umami/state";
+import { Button, VStack } from "@maroni/components/ui";
+import { useImplicitAccounts } from "@maroni/state";
 
 import { LinkIcon } from "../../../assets/icons";
 import { ModalContentWrapper } from "../ModalContentWrapper";

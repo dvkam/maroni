@@ -1,5 +1,5 @@
-import { Button, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+import { Button, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 
 import { CSVFileUploadForm } from "./CSVFileUploadForm";
 import { FileArrowDownIcon } from "../../assets/icons";

@@ -1,6 +1,6 @@
-import { SimpleGrid } from "@umami/components/ui";
-import { type NFTBalance, fullId, sortedByLastUpdate } from "@umami/core";
-import { type RawPkh } from "@umami/tezos";
+import { SimpleGrid } from "@maroni/components/ui";
+import { type NFTBalance, fullId, sortedByLastUpdate } from "@maroni/core";
+import { type RawPkh } from "@maroni/tezos";
 
 import { NFTCard } from "./NFTCard";
 

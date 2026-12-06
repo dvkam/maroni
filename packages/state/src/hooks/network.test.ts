@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { rawAccountFixture } from "@umami/core";
-import { MAINNET, SHADOWNET, mockImplicitAddress } from "@umami/tezos";
+import { rawAccountFixture } from "@maroni/core";
+import { MAINNET, SHADOWNET, mockImplicitAddress } from "@maroni/tezos";
 
 import { useGetAccountState } from "./assets";
 import {

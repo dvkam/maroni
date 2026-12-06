@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryKeys } from "@umami/state";
-import { getTezosPriceInUSD } from "@umami/tzkt";
+import { queryKeys } from "@maroni/state";
+import { getTezosPriceInUSD } from "@maroni/tzkt";
 import { minutesToMilliseconds } from "date-fns";
 import { useEffect } from "react";
 

@@ -1,6 +1,6 @@
-import { Box, Flex, Link } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
-import { useAddPeer, useBuyTezUrl, useCurrentAccount } from "@umami/state";
+import { Box, Flex, Link } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
+import { useAddPeer, useBuyTezUrl, useCurrentAccount } from "@maroni/state";
 
 import { SendTezButton } from "./SendTezButton";
 import { ArrowDownLeftIcon, QRCodeIcon, WalletIcon } from "../../assets/icons";

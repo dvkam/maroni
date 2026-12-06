@@ -1,4 +1,4 @@
-import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
+import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { type Multisig, type MultisigOperation } from "./types";
 

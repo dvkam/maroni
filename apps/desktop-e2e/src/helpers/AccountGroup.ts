@@ -1,6 +1,6 @@
 import { InMemorySigner } from "@taquito/signer";
-import { type RawPkh, derivePublicKeyPair, makeDerivationPath } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { type RawPkh, derivePublicKeyPair, makeDerivationPath } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 export type AccountGroup = {
   type: "mnemonic" | "secret_key";

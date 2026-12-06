@@ -1,5 +1,5 @@
-import { Button, Center, Divider, Flex, Heading, Text } from "@umami/components/ui";
-import { useDynamicModalContext } from "@umami/components";
+import { Button, Center, Divider, Flex, Heading, Text } from "@maroni/components/ui";
+import { useDynamicModalContext } from "@maroni/components";
 import { type PropsWithChildren } from "react";
 
 import { OnboardWithFacebookButton } from "./OnboardWithFacebookButton";

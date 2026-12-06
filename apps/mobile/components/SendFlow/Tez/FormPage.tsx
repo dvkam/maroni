@@ -1,5 +1,5 @@
-import { type TezTransfer } from "@umami/core";
-import { useGetAccountBalance, useTezToDollar } from "@umami/state";
+import { type TezTransfer } from "@maroni/core";
+import { useGetAccountBalance, useTezToDollar } from "@maroni/state";
 import {
   type RawPkh,
   TEZ_DECIMALS,
@@ -7,7 +7,7 @@ import {
   parsePkh,
   prettyTezAmount,
   tezToMutez,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 

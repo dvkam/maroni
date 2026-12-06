@@ -1,12 +1,12 @@
-import { type MnemonicAccount, mockMnemonicAccount, selectRandomElements } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
+import { type MnemonicAccount, mockMnemonicAccount, selectRandomElements } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { VerifySeedphraseModal } from "./VerifySeedphraseModal";
 import { act, fireEvent, renderInModal, screen, userEvent, waitFor } from "../../../testUtils";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   selectRandomElements: vi.fn(),
 }));
 

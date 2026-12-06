@@ -1,8 +1,8 @@
-import { useToast } from "@umami/components/ui";
-import { withTimeout } from "@umami/core";
-import * as Auth from "@umami/social-auth";
-import { useAsyncActionHandler, useRestoreSocial } from "@umami/state";
-import { getPublicKeyPairFromSk } from "@umami/tezos";
+import { useToast } from "@maroni/components/ui";
+import { withTimeout } from "@maroni/core";
+import * as Auth from "@maroni/social-auth";
+import { useAsyncActionHandler, useRestoreSocial } from "@maroni/state";
+import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { minutesToMilliseconds } from "date-fns";
 import { useCallback } from "react";
 

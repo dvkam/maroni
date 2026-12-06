@@ -1,5 +1,5 @@
-import { Box, Button, Flex, Heading, Icon } from "@umami/components/ui";
-import { type IDP } from "@umami/social-auth";
+import { Box, Button, Flex, Heading, Icon } from "@maroni/components/ui";
+import { type IDP } from "@maroni/social-auth";
 import { type SVGProps } from "react";
 
 import { FacebookIcon, GoogleIcon, RedditIcon, TwitterIcon } from "../../assets/icons";

@@ -9,9 +9,9 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@umami/components/ui";
-import { type FA2Transfer, type NFTBalance } from "@umami/core";
-import { type RawPkh, parseContractPkh, parsePkh } from "@umami/tezos";
+} from "@maroni/components/ui";
+import { type FA2Transfer, type NFTBalance } from "@maroni/core";
+import { type RawPkh, parseContractPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";

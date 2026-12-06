@@ -1,6 +1,6 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { makeStore } from "@umami/state";
-import { MAINNET } from "@umami/tezos";
+import { makeStore } from "@maroni/state";
+import { MAINNET } from "@maroni/tezos";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { Text, TouchableOpacity, View } from "react-native";

@@ -1,6 +1,6 @@
 import { Text, type TextProps } from "../../ui";
-import { useGetContactName } from "@umami/state";
-import { formatPkh, truncate } from "@umami/tezos";
+import { useGetContactName } from "@maroni/state";
+import { formatPkh, truncate } from "@maroni/tezos";
 
 import { type AddressKind } from "./types";
 

@@ -1,5 +1,5 @@
 import { buf2hex, hex2Bytes } from "@taquito/utils";
-import { CustomError } from "@umami/utils";
+import { CustomError } from "@maroni/utils";
 import { differenceInMinutes } from "date-fns";
 
 import { AES_MODE } from "./AES_MODE";

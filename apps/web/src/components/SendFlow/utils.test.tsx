@@ -1,5 +1,5 @@
-import { mockImplicitAccount } from "@umami/core";
-import { type RawPkh, mockImplicitAddress } from "@umami/tezos";
+import { mockImplicitAccount } from "@maroni/core";
+import { type RawPkh, mockImplicitAddress } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import {

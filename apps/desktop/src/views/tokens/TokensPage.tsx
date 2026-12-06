@@ -1,5 +1,5 @@
-import { Box, Flex } from "@umami/components/ui";
-import { useGetAccountAllTokens } from "@umami/state";
+import { Box, Flex } from "@maroni/components/ui";
+import { useGetAccountAllTokens } from "@maroni/state";
 
 import { AccountTokens } from "./AccountTokens";
 import { NoTokens } from "../../components/NoItems";

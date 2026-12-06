@@ -7,10 +7,10 @@ import {
   mockFA2Operation,
   mockTezOperation,
   mockUndelegationOperation,
-} from "@umami/core";
-import { type UmamiStore, makeQueryClient, makeStore, mergeTokensData } from "@umami/state";
-import { ghostnetThezard, hedgehoge, uUSD } from "@umami/test-utils";
-import { MAINNET, TEZ, mockImplicitAddress, parseContractPkh } from "@umami/tezos";
+} from "@maroni/core";
+import { type UmamiStore, makeQueryClient, makeStore, mergeTokensData } from "@maroni/state";
+import { ghostnetThezard, hedgehoge, uUSD } from "@maroni/test-utils";
+import { MAINNET, TEZ, mockImplicitAddress, parseContractPkh } from "@maroni/tezos";
 
 import { OperationView } from "./OperationView";
 import { render, screen } from "../../mocks/testUtils";

@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, GridItem, Heading, Text } from "@umami/components/ui";
+import { Box, Flex, Grid, GridItem, Heading, Text } from "@maroni/components/ui";
 import { type PropsWithChildren } from "react";
 
 import { ExternalLinkIcon } from "../../assets/icons";

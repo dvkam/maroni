@@ -8,9 +8,9 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@umami/components/ui";
-import { useMultiForm } from "@umami/components";
-import { type ImplicitAccount, type SocialAccount } from "@umami/core";
+} from "@maroni/components/ui";
+import { useMultiForm } from "@maroni/components";
+import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
 import { FormProvider } from "react-hook-form";
 
 import { LockIcon } from "../../assets/icons";

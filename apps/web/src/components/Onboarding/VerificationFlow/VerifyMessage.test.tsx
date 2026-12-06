@@ -1,5 +1,5 @@
-import { mockMnemonicAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { useHandleVerify } from "./useHandleVerify";
 import { VerificationInfoModal } from "./VerificationInfoModal";

@@ -1,13 +1,13 @@
-import { ModalContent, ModalFooter } from "@umami/components/ui";
+import { ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@umami/components";
+import { useDynamicModalContext } from "@maroni/components";
 import {
   type ApproveOrExecute,
   type EstimatedAccountOperations,
   type ImplicitAccount,
   executeOperations,
-} from "@umami/core";
-import { useAsyncActionHandler } from "@umami/state";
+} from "@maroni/core";
+import { useAsyncActionHandler } from "@maroni/state";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";

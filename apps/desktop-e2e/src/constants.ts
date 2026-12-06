@@ -1,4 +1,4 @@
-import { DefaultNetworks } from "@umami/tezos";
+import { DefaultNetworks } from "@maroni/tezos";
 
 export const TEST_NETWORK = {
   name: "Test net",

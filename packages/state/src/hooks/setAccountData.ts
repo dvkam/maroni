@@ -5,11 +5,11 @@ import {
   type MnemonicAccount,
   type SecretKeyAccount,
   type SocialAccount,
-} from "@umami/core";
-import { decrypt, encrypt } from "@umami/crypto";
-import { type IDP } from "@umami/social-auth";
-import { derivePublicKeyPair, getDerivationPathNextIndex, makeDerivationPath } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/core";
+import { decrypt, encrypt } from "@maroni/crypto";
+import { type IDP } from "@maroni/social-auth";
+import { derivePublicKeyPair, getDerivationPathNextIndex, makeDerivationPath } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { useCallback } from "react";
 import { useDispatch } from "react-redux";
 

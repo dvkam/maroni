@@ -1,4 +1,4 @@
-import { type ButtonProps, IconButton } from "@umami/components/ui";
+import { type ButtonProps, IconButton } from "@maroni/components/ui";
 
 import { useOnboardWithSocial } from "./useOnboardWithSocial";
 import { RedditIcon } from "../../../assets/icons";

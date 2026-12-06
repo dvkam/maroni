@@ -6,7 +6,7 @@ import {
   Icon,
   IconButton,
   type UseToastOptions,
-} from "@umami/components/ui";
+} from "@maroni/components/ui";
 import { type ReactNode } from "react";
 
 import {

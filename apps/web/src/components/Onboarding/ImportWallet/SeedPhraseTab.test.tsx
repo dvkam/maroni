@@ -1,13 +1,13 @@
-import { mockToast } from "@umami/state";
-import { mnemonic1, mnemonic12 } from "@umami/test-utils";
+import { mockToast } from "@maroni/state";
+import { mnemonic1, mnemonic12 } from "@maroni/test-utils";
 
 import { SeedPhraseTab } from "./SeedPhraseTab";
 import { act, render, screen, userEvent, waitFor } from "../../../testUtils";
 
 vi.setConfig({ testTimeout: 10000 });
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(),
 }));
 

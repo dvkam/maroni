@@ -1,4 +1,4 @@
-import { useDisclosure } from "@umami/components/ui";
+import { useDisclosure } from "@maroni/components/ui";
 import { type PropsWithChildren, createContext, useContext, useState } from "react";
 import { type SigningType } from "@ecadlabs/beacon-types";
 

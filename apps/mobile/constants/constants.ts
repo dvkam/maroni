@@ -1,4 +1,4 @@
-import { GHOSTNET, MAINNET } from "@umami/tezos";
+import { GHOSTNET, MAINNET } from "@maroni/tezos";
 import { CHAIN_NAMESPACES, type CustomChainConfig } from "@web3auth/base";
 
 export const STRINGS = {

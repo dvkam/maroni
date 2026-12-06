@@ -1,13 +1,13 @@
-import { estimate, makeAccountOperations, mockImplicitAccount, mockNFTBalance } from "@umami/core";
+import { estimate, makeAccountOperations, mockImplicitAccount, mockNFTBalance } from "@maroni/core";
 import {
   type UmamiStore,
   accountsActions,
   addTestAccount,
   makeStore,
   mockToast,
-} from "@umami/state";
-import { executeParams } from "@umami/test-utils";
-import { parseContractPkh } from "@umami/tezos";
+} from "@maroni/state";
+import { executeParams } from "@maroni/test-utils";
+import { parseContractPkh } from "@maroni/tezos";
 
 import { FormPage } from "./FormPage";
 import { SignPage } from "./SignPage";
@@ -21,13 +21,13 @@ import {
   waitFor,
 } from "../../../testUtils";
 
-vi.mock("@umami/core", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
   estimate: vi.fn(),
 }));
 
-vi.mock("@umami/components/ui", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
+vi.mock("@maroni/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(),
 }));
 

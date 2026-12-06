@@ -1,11 +1,11 @@
-import { type Network } from "@umami/tezos";
+import { type Network } from "@maroni/tezos";
 import {
   FA12TokenSchema,
   FA2TokenSchema,
   NFTSchema,
   type RawTzktTokenInfo,
   type RawTzktTokenMetadata,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 import { BigNumber } from "bignumber.js";
 
 export type TokenId = string;

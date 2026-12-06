@@ -5,10 +5,10 @@ import {
   FormLabel,
   Input,
   VStack,
-} from "@umami/components/ui";
-import { useDynamicDrawerContext } from "@umami/components";
-import { type Contact } from "@umami/core";
-import { getNetworksForContracts } from "@umami/multisig";
+} from "@maroni/components/ui";
+import { useDynamicDrawerContext } from "@maroni/components";
+import { type Contact } from "@maroni/core";
+import { getNetworksForContracts } from "@maroni/multisig";
 import {
   contactsActions,
   useAppDispatch,
@@ -16,9 +16,9 @@ import {
   useAvailableNetworks,
   useValidateName,
   useValidateNewContactPkh,
-} from "@umami/state";
-import { isValidContractPkh } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+} from "@maroni/state";
+import { isValidContractPkh } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { type FC } from "react";
 import { useForm } from "react-hook-form";
 

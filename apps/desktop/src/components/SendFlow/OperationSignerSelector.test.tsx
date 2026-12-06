@@ -4,15 +4,15 @@ import {
   mockImplicitAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
-} from "@umami/core";
+} from "@maroni/core";
 import {
   type UmamiStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
   setMultisigsData,
-} from "@umami/state";
-import { MAINNET, type RawPkh, mockImplicitAddress } from "@umami/tezos";
+} from "@maroni/state";
+import { MAINNET, type RawPkh, mockImplicitAddress } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { OperationSignerSelector } from "./OperationSignerSelector";

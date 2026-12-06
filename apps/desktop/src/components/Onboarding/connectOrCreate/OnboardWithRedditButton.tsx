@@ -1,4 +1,4 @@
-import { IconButton } from "@umami/components/ui";
+import { IconButton } from "@maroni/components/ui";
 
 import { useOnboardWithSocial } from "./useOnboardWithSocial";
 import { RedditIcon } from "../../../assets/icons";

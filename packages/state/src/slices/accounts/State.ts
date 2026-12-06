@@ -1,6 +1,6 @@
-import { type ImplicitAccount } from "@umami/core";
-import { type EncryptedData } from "@umami/crypto";
-import { type RawPkh } from "@umami/tezos";
+import { type ImplicitAccount } from "@maroni/core";
+import { type EncryptedData } from "@maroni/crypto";
+import { type RawPkh } from "@maroni/tezos";
 
 export type AccountsState = {
   items: ImplicitAccount[];

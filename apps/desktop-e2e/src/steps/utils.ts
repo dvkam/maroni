@@ -1,10 +1,10 @@
 import { type DataTable, Given, Then, When } from "@cucumber/cucumber";
 import { expect } from "@playwright/test";
-import { type Account } from "@umami/core";
-import { type AccountsState, makeSecretKeyAccount } from "@umami/state";
-import { BLOCK_TIME } from "@umami/tezos";
-import { getOperationsByHash } from "@umami/tzkt";
-import { CustomError } from "@umami/utils";
+import { type Account } from "@maroni/core";
+import { type AccountsState, makeSecretKeyAccount } from "@maroni/state";
+import { BLOCK_TIME } from "@maroni/tezos";
+import { getOperationsByHash } from "@maroni/tzkt";
+import { CustomError } from "@maroni/utils";
 import { minutesToMilliseconds } from "date-fns";
 
 import { BASE_URL } from "./onboarding";

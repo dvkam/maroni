@@ -7,8 +7,8 @@ import {
   mockMultisigAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
-import { MAINNET } from "@umami/tezos";
+} from "@maroni/core";
+import { MAINNET } from "@maroni/tezos";
 
 import { PROHIBITED_CHARACTERS, useGetNextAvailableAccountLabels, useValidateName } from "./labels";
 import { makeQueryClient, setMultisigsData } from "../queries";

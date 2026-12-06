@@ -6,16 +6,16 @@ import {
   mockLedgerAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
-} from "@umami/core";
-import { type EncryptedData, decrypt, encrypt } from "@umami/crypto";
-import { mnemonic1 } from "@umami/test-utils";
+} from "@maroni/core";
+import { type EncryptedData, decrypt, encrypt } from "@maroni/crypto";
+import { mnemonic1 } from "@maroni/test-utils";
 import {
   AVAILABLE_DERIVATION_PATH_TEMPLATES,
   derivePublicKeyPair,
   generateHash,
   isAccountRevealed,
   makeDerivationPath,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
 import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import {
@@ -41,12 +41,12 @@ beforeEach(() => {
 });
 
 vi.mock("./removeAccountDependencies");
-vi.mock("@umami/crypto", () => ({
+vi.mock("@maroni/crypto", () => ({
   encrypt: vi.fn(),
   decrypt: vi.fn(),
 }));
-vi.mock("@umami/tezos", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
   generateHash: vi.fn(),
   isAccountRevealed: vi.fn(),
 }));

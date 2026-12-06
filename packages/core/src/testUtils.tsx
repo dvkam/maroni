@@ -1,6 +1,6 @@
 import { type MichelsonV1Expression } from "@taquito/rpc";
 import { type DelegationOperation as TzktDelegationOperation } from "@tzkt/sdk-api";
-import { type IDP } from "@umami/social-auth";
+import { type IDP } from "@maroni/social-auth";
 import {
   type ImplicitAddress,
   type RawPkh,
@@ -9,9 +9,9 @@ import {
   mockContractAddress,
   mockImplicitAddress,
   mockPk,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 
-import { uUSD } from "@umami/test-utils/fa2Tokens";
+import { uUSD } from "@maroni/test-utils/fa2Tokens";
 
 import {
   type DelegationOperation,
@@ -24,7 +24,7 @@ import {
   type TokenTransferOperation,
   type TransactionOperation,
   type UnstakeOperation,
-} from "@umami/tzkt";
+} from "@maroni/tzkt";
 
 import {
   type Account,

@@ -8,16 +8,16 @@ import {
   RadioGroup,
   Text,
   VStack,
-} from "@umami/components/ui";
-import { useDynamicDrawerContext } from "@umami/components";
+} from "@maroni/components/ui";
+import { useDynamicDrawerContext } from "@maroni/components";
 import {
   networksActions,
   useAppDispatch,
   useAvailableNetworks,
   useSelectNetwork,
   useSelectedNetwork,
-} from "@umami/state";
-import { type Network, isDefault } from "@umami/tezos";
+} from "@maroni/state";
+import { type Network, isDefault } from "@maroni/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";

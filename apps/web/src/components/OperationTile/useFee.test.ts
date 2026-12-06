@@ -1,6 +1,6 @@
-import { mockImplicitAccount } from "@umami/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
-import { type TransactionOperation } from "@umami/tzkt";
+import { mockImplicitAccount } from "@maroni/core";
+import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type TransactionOperation } from "@maroni/tzkt";
 
 import { useFee } from "./useFee";
 import { renderHook } from "../../testUtils";

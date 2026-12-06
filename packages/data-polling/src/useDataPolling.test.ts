@@ -5,7 +5,7 @@ import {
   makeQueryClient,
   makeStore,
   queryKeys,
-} from "@umami/state";
+} from "@maroni/state";
 
 import { renderHook } from "./testUtils";
 import { useDataPolling } from "./useDataPolling";

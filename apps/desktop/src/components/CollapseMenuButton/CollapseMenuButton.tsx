@@ -1,4 +1,4 @@
-import { Center, type FlexProps } from "@umami/components/ui";
+import { Center, type FlexProps } from "@maroni/components/ui";
 
 import { BurgerMenuIcon } from "../../assets/icons";
 import colors from "../../style/colors";

@@ -29,13 +29,13 @@ jobs:
 
       - run: pnpm ci
 
-      - name: Check if @umami/web is affected
+      - name: Check if @maroni/web is affected
         id: affected
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             run="true"
           else
-            run=$(node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" --check-package @umami/web)
+            run=$(node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" --check-package @maroni/web)
           fi
           if [ "$run" != "true" ] && [ "$run" != "false" ]; then
             echo "Unexpected affected result: '$run'" >&2
@@ -59,13 +59,13 @@ jobs:
           unzip -q /tmp/chromium-headless-shell.zip -d "$HOME/.cache/umami-wire-chrome/1148"
           rm -f /tmp/chromium-headless-shell.zip
 
-      - name: Build @umami/web
+      - name: Build @maroni/web
         if: steps.affected.outputs.run == 'true'
-        run: pnpm exec turbo run build --filter=@umami/web
+        run: pnpm exec turbo run build --filter=@maroni/web
 
       - name: Run wire-byte budget check
         if: steps.affected.outputs.run == 'true'
-        run: pnpm --filter @umami/web run check:wire-budget -- --chrome "$HOME/.cache/umami-wire-chrome/1148/chrome-linux/headless_shell" --report wire-budget-report.json
+        run: pnpm --filter @maroni/web run check:wire-budget -- --chrome "$HOME/.cache/umami-wire-chrome/1148/chrome-linux/headless_shell" --report wire-budget-report.json
 
       - name: Upload wire-byte report
         if: always() && steps.affected.outputs.run == 'true'

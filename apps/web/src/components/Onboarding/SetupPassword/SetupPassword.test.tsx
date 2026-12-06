@@ -6,8 +6,8 @@ import {
   useIsPasswordSet,
   useRestoreFromMnemonic,
   useRestoreFromSecretKey,
-} from "@umami/state";
-import { mnemonic1 } from "@umami/test-utils";
+} from "@maroni/state";
+import { mnemonic1 } from "@maroni/test-utils";
 
 import { SetupPassword } from "./SetupPassword";
 import {
@@ -22,8 +22,8 @@ import {
 import { CURVES } from "../AdvancedAccountSettings";
 import { ImportantNoticeModal } from "../VerificationFlow/ImportantNoticeModal";
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useRestoreFromMnemonic: vi.fn(),
   useRestoreFromSecretKey: vi.fn(),
   generate24WordMnemonic: vi.fn(),

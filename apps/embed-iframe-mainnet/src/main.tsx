@@ -1,1 +1,1 @@
-import "@umami/embed-iframe/src/main.tsx";
+import "@maroni/embed-iframe/src/main.tsx";

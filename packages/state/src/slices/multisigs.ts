@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { type MultisigAccount } from "@umami/core";
-import { type RawPkh } from "@umami/tezos";
+import { type MultisigAccount } from "@maroni/core";
+import { type RawPkh } from "@maroni/tezos";
 
 type State = {
   /**

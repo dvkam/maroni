@@ -1,5 +1,5 @@
-import { WalletClient, logout } from "@umami/state";
-import { mockWindowLocation, restoreOriginalWindowLocation } from "@umami/test-utils";
+import { WalletClient, logout } from "@maroni/state";
+import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-utils";
 
 import { LogoutModal } from "./LogoutModal";
 import { renderInModal, screen, userEvent, waitFor } from "../../testUtils";
@@ -8,8 +8,8 @@ import { handleRemoveDefaultAccount } from "../AccountSelectorModal/RemoveAccoun
 
 const browserStorage = window.localStorage;
 
-vi.mock("@umami/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+vi.mock("@maroni/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   logout: vi.fn(),
 }));
 vi.mock("../../utils/persistor", () => ({
@@ -52,7 +52,7 @@ describe("<LogoutModal />", () => {
     window.location.replace = vi.fn();
     const destroy = vi.spyOn(WalletClient, "destroy").mockResolvedValue(undefined);
     const { logout: actualLogout } = await vi.importActual<{ logout: typeof logout }>(
-      "@umami/state"
+      "@maroni/state"
     );
     vi.mocked(logout).mockImplementation(actualLogout);
 

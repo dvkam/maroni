@@ -1,4 +1,4 @@
-import { Button, Divider, Flex, Text, VStack } from "@umami/components/ui";
+import { Button, Divider, Flex, Text, VStack } from "@maroni/components/ui";
 
 import { OnboardWithFacebookButton } from "./OnboardWithFacebookButton";
 import { OnboardWithGoogleButton } from "./OnboardWithGoogleButton";

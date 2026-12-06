@@ -1,10 +1,10 @@
-import { AspectRatio, Flex, type FlexProps, Heading, Text } from "@umami/components/ui";
+import { AspectRatio, Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,
   tokenPrettyAmount,
   tokenSymbolSafe,
-} from "@umami/core";
+} from "@maroni/core";
 
 import { TokenIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";

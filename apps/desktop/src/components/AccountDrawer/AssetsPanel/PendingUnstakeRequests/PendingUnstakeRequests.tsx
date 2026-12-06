@@ -1,9 +1,9 @@
-import { Flex, type FlexProps, Heading, Text } from "@umami/components/ui";
-import { type ImplicitAccount } from "@umami/core";
+import { Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
+import { type ImplicitAccount } from "@maroni/core";
 import {
   useAccountPendingUnstakeRequests,
   useAccountTotalFinalizableUnstakeAmount,
-} from "@umami/state";
+} from "@maroni/state";
 
 import { FinalizableUnstakeRequest } from "./FinalizableUnstakeRequest";
 import { PendingUnstakeRequest } from "./PendingUnstakeRequest";

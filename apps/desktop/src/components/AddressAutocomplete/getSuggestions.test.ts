@@ -1,4 +1,4 @@
-import { mockImplicitContact } from "@umami/core";
+import { mockImplicitContact } from "@maroni/core";
 
 import { getSuggestions } from "./getSuggestions";
 

@@ -1,7 +1,15 @@
-import { Box, Button, Center, ChevronDownIcon, Menu, MenuButton, Wrap } from "@umami/components/ui";
+import {
+  Box,
+  Button,
+  Center,
+  ChevronDownIcon,
+  Menu,
+  MenuButton,
+  Wrap,
+} from "@maroni/components/ui";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { type Account } from "@umami/core";
-import { useAllAccounts } from "@umami/state";
+import { type Account } from "@maroni/core";
+import { useAllAccounts } from "@maroni/state";
 import { useEffect, useState } from "react";
 
 import { AccountListDisplay } from "./AccountSelector/AccountListDisplay";

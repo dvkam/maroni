@@ -1,5 +1,5 @@
-import { type TezTransfer } from "@umami/core";
-import { prettyTezAmount } from "@umami/tezos";
+import { type TezTransfer } from "@maroni/core";
+import { prettyTezAmount } from "@maroni/tezos";
 import { FormProvider } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 

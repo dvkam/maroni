@@ -1,7 +1,7 @@
-import { Box, Center, Divider, Flex, Image, Spinner } from "@umami/components/ui";
-import { type Account } from "@umami/core";
-import { useGetOperations } from "@umami/data-polling";
-import { useBuyTezUrl, useCurrentAccount } from "@umami/state";
+import { Box, Center, Divider, Flex, Image, Spinner } from "@maroni/components/ui";
+import { type Account } from "@maroni/core";
+import { useGetOperations } from "@maroni/data-polling";
+import { useBuyTezUrl, useCurrentAccount } from "@maroni/state";
 
 import loadingDots from "../../assets/loading-dots.gif";
 import { EmptyMessage } from "../../components/EmptyMessage";

@@ -1,8 +1,8 @@
-import { type ImplicitAccount, type SocialAccount, withTimeout } from "@umami/core";
-import { type EncryptedData, decrypt } from "@umami/crypto";
-import { type IDP, forIDP } from "@umami/social-auth";
-import { type RawPkh, getPublicKeyPairFromSk } from "@umami/tezos";
-import { CustomError } from "@umami/utils";
+import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
+import { type EncryptedData, decrypt } from "@maroni/crypto";
+import { type IDP, forIDP } from "@maroni/social-auth";
+import { type RawPkh, getPublicKeyPairFromSk } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { type AccountsBackup } from "./backup";
 import { useAppSelector } from "./useAppSelector";

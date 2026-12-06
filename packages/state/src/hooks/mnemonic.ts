@@ -1,5 +1,5 @@
 import { type Curves } from "@taquito/signer";
-import { type MnemonicAccount } from "@umami/core";
+import { type MnemonicAccount } from "@maroni/core";
 import {
   type Network,
   type PublicKeyPair,
@@ -7,7 +7,7 @@ import {
   generateHash,
   isAccountRevealed,
   makeDerivationPath,
-} from "@umami/tezos";
+} from "@maroni/tezos";
 import { generateMnemonic } from "bip39";
 
 import { useGetNextAvailableAccountLabels } from "./labels";

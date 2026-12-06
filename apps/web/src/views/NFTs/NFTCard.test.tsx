@@ -1,4 +1,4 @@
-import { mockNFTBalance } from "@umami/core";
+import { mockNFTBalance } from "@maroni/core";
 
 import { NFTCard } from "./NFTCard";
 import { render, screen } from "../../testUtils";

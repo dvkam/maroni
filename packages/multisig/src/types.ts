@@ -1,4 +1,4 @@
-import { type BigmapId, type ContractAddress, type ImplicitAddress } from "@umami/tezos";
+import { type BigmapId, type ContractAddress, type ImplicitAddress } from "@maroni/tezos";
 
 export type MultisigOperation = {
   id: string;

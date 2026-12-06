@@ -1,4 +1,4 @@
-import { mockContractAddress } from "@umami/tezos";
+import { mockContractAddress } from "@maroni/tezos";
 
 import { type FA2Address } from "./types";
 

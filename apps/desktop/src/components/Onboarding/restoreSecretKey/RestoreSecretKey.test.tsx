@@ -1,4 +1,4 @@
-import { mockToast } from "@umami/state";
+import { mockToast } from "@maroni/state";
 
 import { RestoreSecretKey } from "./RestoreSecretKey";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";

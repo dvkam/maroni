@@ -1,5 +1,5 @@
-import { useDataPolling, usePrefetchOperations } from "@umami/data-polling";
-import { useCurrentAccount } from "@umami/state";
+import { useDataPolling, usePrefetchOperations } from "@maroni/data-polling";
+import { useCurrentAccount } from "@maroni/state";
 import { useEffect } from "react";
 
 import { Home as HomeScreen } from "../../../screens/Home";
