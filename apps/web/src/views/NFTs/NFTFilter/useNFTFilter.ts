@@ -15,12 +15,17 @@ export const useNFTFilter = () => {
   const account = useCurrentAccount()!;
   const address = account.address.pkh;
   const allNFTs = useGetAccountNFTs()(address);
-  const groupedNFTs = allNFTs.reduce<Record<string, typeof allNFTs>>((acc, nft) => {
+  const groupedNFTs = new Map<string, typeof allNFTs>();
+  for (const nft of allNFTs) {
     const key = tokenContractName(nft);
-    (acc[key] ??= []).push(nft);
-    return acc;
-  }, {});
-  const options = Object.entries(groupedNFTs)
+    const group = groupedNFTs.get(key);
+    if (group) {
+      group.push(nft);
+    } else {
+      groupedNFTs.set(key, [nft]);
+    }
+  }
+  const options = Array.from(groupedNFTs.entries())
     .map(([name, group]): [string, (typeof group)[number]["contract"]] => [name, group[0].contract])
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
