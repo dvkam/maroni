@@ -7,14 +7,14 @@ vi.mock("@ecadlabs/beacon-wallet", async () => ({
 
 const loadWalletClient = async () => {
   vi.resetModules();
-  return import("./WalletClient");
+  return vi.importActual("./WalletClient");
 };
 
 describe("WalletClient relay configuration", () => {
   it("uses the SDK's Octez relay defaults", async () => {
     vi.resetModules();
     const { WalletClient } = await import("@ecadlabs/beacon-wallet");
-    await import("./WalletClient");
+    await vi.importActual("./WalletClient");
 
     expect(WalletClient).toHaveBeenCalledTimes(1);
     expect(WalletClient).not.toHaveBeenCalledWith(
