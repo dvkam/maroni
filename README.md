@@ -1,4 +1,10 @@
-<h1><img src="assets/maroni-logo.png" alt="Maroni logo" width="36" height="36" align="center" /> Maroni</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/maroni-wordmark-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/maroni-wordmark.svg" />
+    <img src="assets/maroni-wordmark.svg" alt="Maroni" width="280" />
+  </picture>
+</p>
 
 Maroni is a Tezos wallet forked from Umami. The desktop app uses Electron, the web app uses Vite, and the mobile app uses Expo. The apps share wallet and Tezos code in `packages/`.
 
