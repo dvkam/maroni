@@ -1,4 +1,4 @@
-import { Button, type ButtonProps } from "@chakra-ui/react";
+import { Button, type ButtonProps } from "@umami/components/ui";
 import { type SigningType } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";

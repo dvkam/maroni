@@ -1,4 +1,4 @@
-import { Box, Center, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, Heading, Text } from "@umami/components/ui";
 import { parsePkh, prettyTezAmount } from "@umami/tezos";
 import { type StakeOperation } from "@umami/tzkt";
 import { memo } from "react";

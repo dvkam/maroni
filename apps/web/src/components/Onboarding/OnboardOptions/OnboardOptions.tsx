@@ -1,4 +1,4 @@
-import { Button, Center, Divider, Flex, Heading, Text } from "@chakra-ui/react";
+import { Button, Center, Divider, Flex, Heading, Text } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type PropsWithChildren } from "react";
 

@@ -3,7 +3,7 @@ import type { PartialStoryFn, StoryContext } from "@storybook/types";
 import { dark, light } from "../src/styles/colors";
 import theme from "../src/styles/theme";
 import { UmamiTheme } from "../src/providers/UmamiTheme";
-import { useColorMode } from "@chakra-ui/system";
+import { useColorMode } from "@umami/components/ui";
 import { useEffect } from "react";
 
 const ThemeToggleSync = ({

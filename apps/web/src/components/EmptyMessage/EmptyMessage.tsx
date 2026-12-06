@@ -1,4 +1,4 @@
-import { Button, Flex, type FlexProps, Link, Text } from "@chakra-ui/react";
+import { Button, Flex, type FlexProps, Link, Text } from "@umami/components/ui";
 
 import { useColor } from "../../styles/useColor";
 

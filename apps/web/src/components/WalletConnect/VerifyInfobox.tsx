@@ -1,4 +1,4 @@
-import { Box, Card, HStack, Icon, VStack } from "@chakra-ui/react";
+import { Box, Card, HStack, Icon, VStack } from "@umami/components/ui";
 
 import { AlertCircleIcon, AlertTriangleIcon, VerifiedIcon } from "../../assets/icons";
 

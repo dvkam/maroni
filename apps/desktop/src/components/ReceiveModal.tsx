@@ -1,4 +1,4 @@
-import { Box, Flex, Heading, ModalBody, ModalContent, ModalFooter } from "@chakra-ui/react";
+import { Box, Flex, Heading, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
 import { useGetOwnedAccountSafe } from "@umami/state";
 import { parsePkh } from "@umami/tezos";
 import { type FC } from "react";

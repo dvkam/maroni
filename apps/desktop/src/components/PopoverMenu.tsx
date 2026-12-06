@@ -6,7 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type PropsWithChildren } from "react";
 
 import { ThreeDotsIcon } from "../assets/icons";

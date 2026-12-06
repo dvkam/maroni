@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Heading, Icon } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Icon } from "@umami/components/ui";
 import { type IDP } from "@umami/social-auth";
 import { type SVGProps } from "react";
 

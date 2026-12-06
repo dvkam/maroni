@@ -1,4 +1,4 @@
-import { Button, Flex, Heading, Link, ListItem, OrderedList, Text } from "@chakra-ui/react";
+import { Button, Flex, Heading, Link, ListItem, OrderedList, Text } from "@umami/components/ui";
 import { type Curves } from "@taquito/signer";
 import { useDynamicModalContext, useMultiForm } from "@umami/components";
 import {

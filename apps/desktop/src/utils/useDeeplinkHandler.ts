@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { useToast } from "@umami/components/ui";
 import { parseTorusRedirectParams } from "@umami/social-auth";
 import { useAddPeer } from "@umami/state";
 import { useEffect, useRef } from "react";

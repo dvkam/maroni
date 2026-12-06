@@ -9,7 +9,7 @@ import {
   Heading,
   Text,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import * as Auth from "@umami/social-auth";
 
 import { UmamiLogoIcon } from "./assets/icons/UmamiLogo";

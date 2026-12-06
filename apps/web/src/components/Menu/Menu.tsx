@@ -1,5 +1,4 @@
-import { Switch } from "@chakra-ui/react";
-import { useColorMode } from "@chakra-ui/system";
+import { Switch, useColorMode } from "@umami/components/ui";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@umami/components";
 import { useDownloadBackupFile } from "@umami/state";
 

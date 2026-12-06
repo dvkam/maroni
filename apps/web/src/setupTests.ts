@@ -10,6 +10,9 @@ Object.defineProperties(global, {
   TextEncoder: { value: TextEncoder, writable: true },
   fetch: { value: vi.fn(), writable: true },
   scrollTo: { value: vi.fn(), writable: true },
+  ...(typeof globalThis.PointerEvent === "undefined"
+    ? { PointerEvent: { value: MouseEvent, writable: true } }
+    : {}),
 });
 
 mockLocalStorage();

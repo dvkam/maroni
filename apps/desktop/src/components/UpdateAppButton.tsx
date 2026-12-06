@@ -1,4 +1,4 @@
-import { Box, Button, Text } from "@chakra-ui/react";
+import { Box, Button, Text } from "@umami/components/ui";
 import { useEffect, useState } from "react";
 
 import { FlipForwardEnergy } from "../assets/icons";

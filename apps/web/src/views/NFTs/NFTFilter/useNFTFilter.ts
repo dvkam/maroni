@@ -1,4 +1,4 @@
-import { useCheckboxGroup } from "@chakra-ui/react";
+import { useCheckboxGroup } from "@umami/components/ui";
 import { sortedByLastUpdate, tokenContractName } from "@umami/core";
 import { useCurrentAccount, useGetAccountNFTs } from "@umami/state";
 import { useEffect } from "react";

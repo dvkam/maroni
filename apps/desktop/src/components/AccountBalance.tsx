@@ -1,4 +1,4 @@
-import { Box, type BoxProps, type FlexProps } from "@chakra-ui/react";
+import { Box, type BoxProps, type FlexProps } from "@umami/components/ui";
 import { useGetAccountBalance } from "@umami/state";
 import { type RawPkh, prettyTezAmount } from "@umami/tezos";
 

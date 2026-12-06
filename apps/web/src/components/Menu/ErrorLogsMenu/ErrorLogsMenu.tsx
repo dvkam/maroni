@@ -1,4 +1,4 @@
-import { Box, Button, Divider, Flex, Heading, Link, Text, VStack } from "@chakra-ui/react";
+import { Box, Button, Divider, Flex, Heading, Link, Text, VStack } from "@umami/components/ui";
 import { errorsActions, useAppDispatch, useAppSelector } from "@umami/state";
 
 import { useColor } from "../../../styles/useColor";

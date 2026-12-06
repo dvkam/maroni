@@ -1,4 +1,4 @@
-import { type ButtonProps, Flex, Heading, Icon, IconButton } from "@chakra-ui/react";
+import { type ButtonProps, Flex, Heading, Icon, IconButton } from "@umami/components/ui";
 import { type FunctionComponent, memo } from "react";
 
 import { useColor } from "../../styles/useColor";

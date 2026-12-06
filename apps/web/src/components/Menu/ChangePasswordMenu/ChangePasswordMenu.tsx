@@ -1,4 +1,4 @@
-import { Button, Divider, VStack } from "@chakra-ui/react";
+import { Button, Divider, VStack } from "@umami/components/ui";
 import {
   accountsActions,
   changeMnemonicPassword,

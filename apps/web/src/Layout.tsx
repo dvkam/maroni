@@ -1,4 +1,4 @@
-import { Grid, GridItem } from "@chakra-ui/react";
+import { Grid, GridItem } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { useDataPolling } from "@umami/data-polling";
 import { accountsActions, useAppDispatch, useCurrentAccount, useGetUserAlerts } from "@umami/state";

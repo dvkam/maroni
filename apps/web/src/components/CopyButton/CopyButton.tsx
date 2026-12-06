@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
   Text,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type MouseEvent, type PropsWithChildren } from "react";
 
 import { useColor } from "../../styles/useColor";

@@ -10,7 +10,7 @@ import {
   Heading,
   Text,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { nanoid } from "@reduxjs/toolkit";
 import { errorsActions, useAppSelector } from "@umami/state";
 import { type ErrorContext } from "@umami/utils";

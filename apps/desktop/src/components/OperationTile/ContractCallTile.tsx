@@ -1,4 +1,4 @@
-import { Box, Center, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, Heading, Text } from "@umami/components/ui";
 import { type TransactionOperation } from "@umami/tzkt";
 
 import { Fee } from "./Fee";

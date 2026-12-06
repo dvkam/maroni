@@ -7,7 +7,7 @@ import {
   InputGroup,
   type InputProps,
   InputRightElement,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { usePasswordValidation } from "@umami/components";
 import { useState } from "react";
 import { type FieldValues, type Path, useFormContext } from "react-hook-form";

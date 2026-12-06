@@ -5,14 +5,6 @@ import { mockLocalStorage } from "@umami/test-utils";
 import MockDate from "mockdate";
 import { type Mock } from "vitest";
 
-import {
-  MockModal,
-  MockModalCloseButton,
-  MockModalContent,
-  MockModalHeader,
-  MockModalInnerComponent,
-} from "./mocks/modal";
-
 // TODO: enable it back when fixed Warning: The current testing environment is not configured to support act(...)
 // failOnConsole();
 
@@ -36,8 +28,23 @@ const mockIntersectionObserver = class MockIntersectionObserver {
 
 vi.mock("./env", () => ({ IS_DEV: false }));
 
+class MockPointerEvent extends MouseEvent {
+  pointerId: number;
+  pointerType: string;
+  isPrimary: boolean;
+  constructor(type: string, params: PointerEventInit = {}) {
+    super(type, params);
+    this.pointerId = params.pointerId ?? 1;
+    this.pointerType = params.pointerType ?? "mouse";
+    this.isPrimary = params.isPrimary ?? true;
+  }
+}
+
 Object.defineProperties(global, {
   scrollTo: { value: vi.fn(), writable: true },
+  ...(typeof globalThis.PointerEvent === "undefined"
+    ? { PointerEvent: { value: MockPointerEvent, writable: true } }
+    : {}),
 });
 
 beforeEach(() => {
@@ -67,16 +74,9 @@ beforeEach(() => {
   mockLocalStorage();
 });
 
-vi.doMock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.doMock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   useToast: () => mockToast,
-  Modal: MockModal,
-  ModalContent: MockModalContent,
-  ModalBody: MockModalInnerComponent,
-  ModalHeader: MockModalHeader,
-  ModalFooter: MockModalInnerComponent,
-  ModalOverlay: MockModalInnerComponent,
-  ModalCloseButton: MockModalCloseButton,
 }));
 
 // https://github.com/chakra-ui/chakra-ui/issues/2684

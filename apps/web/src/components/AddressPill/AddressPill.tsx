@@ -9,7 +9,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type AddressPillMode, AddressPillText, useAddressPill } from "@umami/components";
 import { type Address } from "@umami/tezos";
 import { type TzktAlias } from "@umami/tzkt";

@@ -11,7 +11,7 @@ import {
   Heading,
   Image,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type NFTBalanceWithOwner, artifactUri, mimeType, tokenName } from "@umami/core";
 import { useGetOwnedAccount } from "@umami/state";

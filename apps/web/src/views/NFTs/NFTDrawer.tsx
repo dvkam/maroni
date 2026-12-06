@@ -1,4 +1,4 @@
-import { DrawerBody, DrawerHeader } from "@chakra-ui/react";
+import { DrawerBody, DrawerHeader } from "@umami/components/ui";
 import { type NFTBalance } from "@umami/core";
 
 import { NFTDrawerCard } from "./NFTDrawerCard";

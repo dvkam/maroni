@@ -1,4 +1,4 @@
-import { Flex, Link, Text } from "@chakra-ui/react";
+import { Flex, Link, Text } from "@umami/components/ui";
 
 import { useColor } from "../../styles/useColor";
 import { trackButtonClick } from "../../utils/analytics";

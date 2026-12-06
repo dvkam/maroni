@@ -1,4 +1,4 @@
-import { Button, Flex, Icon, Text } from "@chakra-ui/react";
+import { Button, Flex, Icon, Text } from "@umami/components/ui";
 
 import { type TMenuItem } from "./types";
 import { ChevronRightIcon } from "../../assets/icons";

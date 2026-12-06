@@ -1,4 +1,4 @@
-import { Box, Button, Center, Flex, type FlexProps, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Flex, type FlexProps, Text } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type ImplicitAccount, estimate, makeAccountOperations } from "@umami/core";
 import {

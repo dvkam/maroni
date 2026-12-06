@@ -8,7 +8,7 @@ import {
   ModalFooter,
   ModalHeader,
   useToast,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { changeMnemonicPassword, useAppDispatch, useAsyncActionHandler } from "@umami/state";
 import { FormProvider, useForm } from "react-hook-form";

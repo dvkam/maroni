@@ -1,4 +1,4 @@
-import { Button, ListItem, OrderedList, VStack, useToast } from "@chakra-ui/react";
+import { Button, ListItem, OrderedList, VStack, useToast } from "@umami/components/ui";
 import { withTimeout } from "@umami/core";
 import { useAsyncActionHandler, useRestoreLedger } from "@umami/state";
 import { getLedgerPublicKeyPair, makeDerivationPath, parseImplicitPkh } from "@umami/tezos";

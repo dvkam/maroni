@@ -7,7 +7,7 @@ import {
   Box,
   Heading,
   Wrap,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type ImplicitAddress } from "@umami/tezos";
 
 import colors from "../../style/colors";

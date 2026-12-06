@@ -1,4 +1,4 @@
-import { Button, Center, FormControl, Input, Switch, Text, Tooltip } from "@chakra-ui/react";
+import { Button, Center, FormControl, Input, Switch, Text, Tooltip } from "@umami/components/ui";
 import {
   AVAILABLE_DERIVATION_PATH_TEMPLATES,
   DEFAULT_DERIVATION_PATH_TEMPLATE,

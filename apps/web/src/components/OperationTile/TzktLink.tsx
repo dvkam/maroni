@@ -1,4 +1,4 @@
-import { Link, type LinkProps } from "@chakra-ui/react";
+import { Link, type LinkProps } from "@umami/components/ui";
 import { useSelectedNetwork } from "@umami/state";
 import { type PropsWithChildren } from "react";
 

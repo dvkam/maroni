@@ -1,4 +1,4 @@
-import { Image } from "@chakra-ui/react";
+import { Image } from "@umami/components/ui";
 import { type AddressKind } from "@umami/components";
 import { useGetOwnedAccountSafe } from "@umami/state";
 import { memo } from "react";

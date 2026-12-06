@@ -1,4 +1,4 @@
-import { Box, Center, Flex, type FlexProps, Heading, Link, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, type FlexProps, Heading, Link, Text } from "@umami/components/ui";
 import { useGetFirstFinalizableCycle, useSelectedNetwork } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";
 import { type RawTzktUnstakeRequest } from "@umami/tzkt";

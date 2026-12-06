@@ -1,4 +1,4 @@
-import { Tab, type TabProps } from "@chakra-ui/react";
+import { Tab, type TabProps } from "@umami/components/ui";
 import { type PropsWithChildren } from "react";
 
 export const SmallTab = ({ children, ...props }: PropsWithChildren<TabProps>) => (

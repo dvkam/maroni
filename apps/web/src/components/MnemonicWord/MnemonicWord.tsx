@@ -1,4 +1,4 @@
-import { GridItem, type GridItemProps, Text, type TextProps } from "@chakra-ui/react";
+import { GridItem, type GridItemProps, Text, type TextProps } from "@umami/components/ui";
 import { MnemonicAutocomplete } from "@umami/components";
 import { type ComponentProps } from "react";
 

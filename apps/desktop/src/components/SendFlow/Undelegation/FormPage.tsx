@@ -1,4 +1,4 @@
-import { FormControl, FormLabel, ModalBody, ModalContent, ModalFooter } from "@chakra-ui/react";
+import { FormControl, FormLabel, ModalBody, ModalContent, ModalFooter } from "@umami/components/ui";
 import { type Undelegation } from "@umami/core";
 import { type RawPkh, parsePkh } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";

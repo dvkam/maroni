@@ -1,4 +1,4 @@
-import { Flex, type FlexProps, Text, useToast } from "@chakra-ui/react";
+import { Flex, type FlexProps, Text, useToast } from "@umami/components/ui";
 import { formatPkh } from "@umami/tezos";
 
 import { FileCopyIcon } from "../assets/icons";

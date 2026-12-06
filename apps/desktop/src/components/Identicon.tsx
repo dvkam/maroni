@@ -1,4 +1,4 @@
-import { Box, type ChakraProps } from "@chakra-ui/react";
+import { Box, type ChakraProps } from "@umami/components/ui";
 import { ReactIdenticon } from "@umami/components";
 import { type Address, type RawPkh } from "@umami/tezos";
 import md5 from "md5";

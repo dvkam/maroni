@@ -1,4 +1,4 @@
-import { Card, CardBody, type CardProps, Flex, Heading } from "@chakra-ui/react";
+import { Card, CardBody, type CardProps, Flex, Heading } from "@umami/components/ui";
 import { type PropsWithChildren } from "react";
 
 import { ChevronRightIcon } from "../assets/icons";

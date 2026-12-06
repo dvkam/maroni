@@ -1,4 +1,4 @@
-import { Heading, ModalCloseButton, Text } from "@chakra-ui/react";
+import { Heading, ModalCloseButton, Text } from "@umami/components/ui";
 import { type AccountOperations, type ImplicitAccount } from "@umami/core";
 import { type PropsWithChildren } from "react";
 

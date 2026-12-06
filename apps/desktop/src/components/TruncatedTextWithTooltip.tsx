@@ -1,4 +1,4 @@
-import { Text, Tooltip } from "@chakra-ui/react";
+import { Text, Tooltip } from "@umami/components/ui";
 import { truncate } from "@umami/tezos";
 
 export const TruncatedTextWithTooltip = ({

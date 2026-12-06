@@ -1,4 +1,4 @@
-import { Flex, Icon, IconButton } from "@chakra-ui/react";
+import { Flex, Icon, IconButton } from "@umami/components/ui";
 import { useDynamicDrawerContext } from "@umami/components";
 
 import { MenuIcon } from "../../assets/icons";

@@ -1,4 +1,4 @@
-import { ModalCloseButton, ModalContent, useToast } from "@chakra-ui/react";
+import { ModalCloseButton, ModalContent, useToast } from "@umami/components/ui";
 import { DEFAULT_ACCOUNT_LABEL } from "@umami/core";
 import { useAsyncActionHandler, useDeriveMnemonicAccount } from "@umami/state";
 import { useState } from "react";

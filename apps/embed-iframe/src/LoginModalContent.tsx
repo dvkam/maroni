@@ -1,4 +1,4 @@
-import { Box, Center, Heading, Text, VStack } from "@chakra-ui/react";
+import { Box, Center, Heading, Text, VStack } from "@umami/components/ui";
 import { InMemorySigner } from "@taquito/signer";
 import { type TypeOfLogin } from "@trilitech-umami/umami-embed";
 import * as Auth from "@umami/social-auth";

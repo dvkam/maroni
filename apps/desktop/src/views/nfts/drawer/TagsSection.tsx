@@ -1,4 +1,4 @@
-import { Text, Wrap, WrapItem } from "@chakra-ui/react";
+import { Text, Wrap, WrapItem } from "@umami/components/ui";
 import { type NFTBalance } from "@umami/core";
 
 import colors from "../../../style/colors";

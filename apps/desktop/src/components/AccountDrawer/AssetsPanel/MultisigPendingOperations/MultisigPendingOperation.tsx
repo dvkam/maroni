@@ -1,4 +1,4 @@
-import { Box, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Flex, Heading, Text } from "@umami/components/ui";
 import { type MultisigAccount } from "@umami/core";
 import { type MultisigOperation } from "@umami/multisig";
 

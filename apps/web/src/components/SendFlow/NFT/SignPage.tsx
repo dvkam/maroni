@@ -10,7 +10,7 @@ import {
   Text,
   VStack,
   useBreakpointValue,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type EstimatedAccountOperations, type FA2Transfer, type NFTBalance } from "@umami/core";
 import { FormProvider } from "react-hook-form";
 

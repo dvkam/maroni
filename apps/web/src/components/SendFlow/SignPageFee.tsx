@@ -1,4 +1,4 @@
-import { Flex, Heading, Text } from "@chakra-ui/react";
+import { Flex, Heading, Text } from "@umami/components/ui";
 import { prettyTezAmount } from "@umami/tezos";
 
 import { useColor } from "../../styles/useColor";

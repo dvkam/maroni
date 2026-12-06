@@ -1,4 +1,4 @@
-import { Flex, type FlexProps, Heading } from "@chakra-ui/react";
+import { Flex, type FlexProps, Heading } from "@umami/components/ui";
 
 const splitNumber = (num: string) => {
   const [integer, decimal] = num.split(".");

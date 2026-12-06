@@ -24,8 +24,8 @@ import {
   waitFor,
 } from "./testUtils";
 
-vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.mock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   useBreakpointValue: vi.fn(
     (map: Record<string, unknown>) => map["lg"] ?? map["md"] ?? map["base"]
   ),

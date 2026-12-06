@@ -1,4 +1,4 @@
-import { ModalContent, ModalFooter } from "@chakra-ui/react";
+import { ModalContent, ModalFooter } from "@umami/components/ui";
 import { type EstimatedAccountOperations } from "@umami/core";
 import { FormProvider } from "react-hook-form";
 

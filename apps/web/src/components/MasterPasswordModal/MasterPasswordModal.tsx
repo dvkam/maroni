@@ -8,7 +8,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useMultiForm } from "@umami/components";
 import { type ImplicitAccount, type SocialAccount } from "@umami/core";
 import { FormProvider } from "react-hook-form";

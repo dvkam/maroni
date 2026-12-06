@@ -1,4 +1,4 @@
-import { Box, Flex } from "@chakra-ui/react";
+import { Box, Flex } from "@umami/components/ui";
 import { useGetAccountAllTokens } from "@umami/state";
 
 import { AccountTokens } from "./AccountTokens";

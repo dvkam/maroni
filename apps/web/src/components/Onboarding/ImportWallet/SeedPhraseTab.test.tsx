@@ -6,8 +6,8 @@ import { act, render, screen, userEvent, waitFor } from "../../../testUtils";
 
 vi.setConfig({ testTimeout: 10000 });
 
-vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.mock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   useBreakpointValue: vi.fn(),
 }));
 
@@ -31,6 +31,7 @@ describe("<SeedPhraseTab />", () => {
     expect(screen.getByText("12 word seed phrase")).toBeVisible();
     expect(screen.getAllByTestId("mnemonic-input")).toHaveLength(12);
 
+    await act(() => user.click(screen.getByText("12 word seed phrase")));
     const changeTo15Button = await screen.findByRole("button", { name: "15" });
     await act(() => user.click(changeTo15Button));
 

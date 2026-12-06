@@ -1,4 +1,4 @@
-import { Box, Button, Divider, Flex, IconButton, Text } from "@chakra-ui/react";
+import { Box, Button, Divider, Flex, IconButton, Text } from "@umami/components/ui";
 import { nanoid } from "@reduxjs/toolkit";
 import type { OperationContentsAndResult } from "@taquito/rpc";
 import { TezosOperationError } from "@taquito/taquito";

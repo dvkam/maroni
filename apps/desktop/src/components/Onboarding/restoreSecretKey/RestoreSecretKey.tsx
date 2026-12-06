@@ -1,4 +1,4 @@
-import { Button, FormControl, FormErrorMessage, FormLabel, Textarea } from "@chakra-ui/react";
+import { Button, FormControl, FormErrorMessage, FormLabel, Textarea } from "@umami/components/ui";
 import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@umami/state";
 import { decryptSecretKey } from "@umami/tezos";
 import { useState } from "react";

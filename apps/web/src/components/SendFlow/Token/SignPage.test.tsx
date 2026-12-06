@@ -1,4 +1,4 @@
-import { Modal } from "@chakra-ui/react";
+import { Modal } from "@umami/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,
@@ -15,8 +15,8 @@ import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../testUtils";
 import { type SignPageProps } from "../utils";
 
-vi.mock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.mock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   useBreakpointValue: vi.fn(),
 }));
 

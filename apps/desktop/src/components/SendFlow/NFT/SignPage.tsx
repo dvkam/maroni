@@ -7,7 +7,7 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type FA2Transfer, type NFTBalance } from "@umami/core";
 import { FormProvider } from "react-hook-form";
 

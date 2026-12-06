@@ -1,7 +1,5 @@
-import { Flex, useColorMode } from "@chakra-ui/react";
+import { Flex, mode, useColorMode } from "@umami/components/ui";
 import { TezosSpinner } from "./assets/icons/TezosSpinner";
-
-import { mode } from "@chakra-ui/theme-tools";
 
 export const ModalLoadingOverlay = () => {
   const colorMode = useColorMode();

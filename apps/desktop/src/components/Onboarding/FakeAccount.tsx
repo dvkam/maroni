@@ -1,5 +1,5 @@
 /* istanbul ignore file */
-import { Button, FormControl, FormLabel, Input } from "@chakra-ui/react";
+import { Button, FormControl, FormLabel, Input } from "@umami/components/ui";
 import { RpcClient } from "@taquito/rpc";
 import type { IDP } from "@umami/social-auth";
 import { useRestoreLedger, useRestoreSocial } from "@umami/state";

@@ -12,7 +12,7 @@ import {
   ModalFooter,
   Text,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
 import { useDynamicModalContext } from "@umami/components";

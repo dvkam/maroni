@@ -1,4 +1,4 @@
-import { Button, Flex, Text } from "@chakra-ui/react";
+import { Button, Flex, Text } from "@umami/components/ui";
 import { useEffect, useState } from "react";
 
 import { startGoogleAnalytics } from "../utils/analytics";

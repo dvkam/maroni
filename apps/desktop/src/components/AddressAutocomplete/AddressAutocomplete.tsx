@@ -6,7 +6,7 @@ import {
   Input,
   InputGroup,
   InputRightElement,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type Account, type Contact } from "@umami/core";
 import {
   useAllAccounts,

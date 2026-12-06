@@ -9,7 +9,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { accountsActions, useAppDispatch } from "@umami/state";
 import { useState } from "react";

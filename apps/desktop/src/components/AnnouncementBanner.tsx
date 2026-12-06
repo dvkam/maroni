@@ -1,4 +1,4 @@
-import { Alert, AlertDescription, Center, CloseButton, Flex } from "@chakra-ui/react";
+import { Alert, AlertDescription, Center, CloseButton, Flex } from "@umami/components/ui";
 import { announcementActions, useAppDispatch, useAppSelector } from "@umami/state";
 import { useEffect } from "react";
 

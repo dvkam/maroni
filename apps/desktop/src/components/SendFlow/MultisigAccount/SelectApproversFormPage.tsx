@@ -9,7 +9,7 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type ImplicitAccount } from "@umami/core";
 import { contract, makeStorageJSON } from "@umami/multisig";
 import { isValidImplicitPkh, parsePkh } from "@umami/tezos";

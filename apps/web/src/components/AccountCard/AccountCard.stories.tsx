@@ -1,4 +1,4 @@
-import { Box } from "@chakra-ui/react";
+import { Box } from "@umami/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
 import { accountsActions, assetsActions, makeStore } from "@umami/state";
 import { Provider } from "react-redux";

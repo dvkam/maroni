@@ -4,7 +4,7 @@ import {
   ModalContent,
   ModalOverlay,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useStepHistory } from "@umami/components";
 import { useImplicitAccounts } from "@umami/state";
 

@@ -1,4 +1,4 @@
-import { ModalContent, ModalFooter } from "@chakra-ui/react";
+import { ModalContent, ModalFooter } from "@umami/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@umami/components";
 import {

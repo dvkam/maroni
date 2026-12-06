@@ -1,4 +1,4 @@
-import { Box, Center, type FlexProps, Text } from "@chakra-ui/react";
+import { Box, Center, type FlexProps, Text } from "@umami/components/ui";
 import { Link } from "@tanstack/react-router";
 import { type RawPkh } from "@umami/tezos";
 

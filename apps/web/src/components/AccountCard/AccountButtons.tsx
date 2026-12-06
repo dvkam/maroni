@@ -1,4 +1,4 @@
-import { Box, Flex, Link } from "@chakra-ui/react";
+import { Box, Flex, Link } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { useAddPeer, useBuyTezUrl, useCurrentAccount } from "@umami/state";
 

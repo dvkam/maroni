@@ -5,7 +5,7 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type Delegation } from "@umami/core";
 import { type RawPkh, parseImplicitPkh, parsePkh } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";

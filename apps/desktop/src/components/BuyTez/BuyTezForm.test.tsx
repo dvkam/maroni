@@ -1,4 +1,4 @@
-import { Modal } from "@chakra-ui/react";
+import { Modal } from "@umami/components/ui";
 import { mockImplicitAccount } from "@umami/core";
 import { type UmamiStore, makeStore, networksActions } from "@umami/state";
 import { GHOSTNET, type RawPkh } from "@umami/tezos";

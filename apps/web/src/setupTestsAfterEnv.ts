@@ -63,8 +63,8 @@ const mockIntersectionObserver = class MockIntersectionObserver {
 
 vi.mock("./env", () => ({ IS_DEV: false, HOTJAR_SITE_ID: 5317317, SENTRY_DSN_KEY: "" }));
 
-vi.doMock("@chakra-ui/react", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+vi.doMock("@umami/components/ui", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/components/ui")),
   useBreakpointValue: vi.fn(),
   useToast: () => mockToast,
   useColorMode: () => ({ colorMode: "light", toggleColorMode: vi.fn() }),

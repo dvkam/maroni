@@ -11,7 +11,7 @@ import {
   ModalContent,
   ModalFooter,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import {
   type ContractCall,
   type ContractOrigination,

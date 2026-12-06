@@ -1,4 +1,4 @@
-import { IconButton, type IconButtonProps } from "@chakra-ui/react";
+import { IconButton, type IconButtonProps } from "@umami/components/ui";
 
 import { ArrowLeftCircleIcon } from "../../assets/icons";
 

@@ -1,4 +1,4 @@
-import { Box, Card, CardBody, Center, Heading, Image, Text } from "@chakra-ui/react";
+import { Box, Card, CardBody, Center, Heading, Image, Text } from "@umami/components/ui";
 import { type NFTBalanceWithOwner, fullId, thumbnailUri } from "@umami/core";
 import { getIPFSurl, parsePkh } from "@umami/tezos";
 import { useContext } from "react";

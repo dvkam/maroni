@@ -1,4 +1,4 @@
-import { Box, Center, Flex, type FlexProps, Heading } from "@chakra-ui/react";
+import { Box, Center, Flex, type FlexProps, Heading } from "@umami/components/ui";
 import { Fragment } from "react/jsx-runtime";
 
 import { useColor } from "../../styles/useColor";

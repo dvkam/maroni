@@ -9,7 +9,7 @@ import {
   Heading,
   Text,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useAddPeer } from "@umami/state";
 
 import { SettingsCardWithDrawerIcon } from "../../components/ClickableCard";

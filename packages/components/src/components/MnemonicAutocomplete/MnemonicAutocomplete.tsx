@@ -1,4 +1,4 @@
-import { Input, type InputProps, ListItem, type ListProps, UnorderedList } from "@chakra-ui/react";
+import { Input, type InputProps, ListItem, type ListProps, UnorderedList } from "../../ui";
 import { wordlists } from "bip39";
 import { useState } from "react";
 import {

@@ -1,4 +1,4 @@
-import { Box, Center, Heading, Text, VStack } from "@chakra-ui/react";
+import { Box, Center, Heading, Text, VStack } from "@umami/components/ui";
 import { type ReactElement } from "react";
 
 import colors from "../../style/colors";

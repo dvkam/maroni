@@ -28,9 +28,7 @@
     "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
     "preview": "vite preview --host 127.0.0.1 --port 3000",
     "test:watch": "cross-env TZ=CET vitest --watch --config ../../vitest.config.mts",
-    "test": "cross-env TZ=CET vitest run --coverage --config ../../vitest.config.mts",
-    "theme:watch": "chakra-cli tokens src/style/theme.ts --watch",
-    "theme": "chakra-cli tokens src/style/theme.ts"
+    "test": "cross-env TZ=CET vitest run --coverage --config ../../vitest.config.mts"
   },
   "dependencies": {
     "electron-log": "^5.2.4",
@@ -41,19 +39,10 @@
   },
   "devDependencies": {
     "@babel/runtime": "^7.26.0",
-    "@chakra-ui/anatomy": "2.3.4",
-    "@chakra-ui/cli": "^3.2.5",
-    "@chakra-ui/icons": "^2.2.4",
-    "@chakra-ui/react": "^2.8.2",
-    "@chakra-ui/styled-system": "2.12.0",
-    "@chakra-ui/system": "^2.6.2",
     "@chriscdn/promise-semaphore": "^2.0.9",
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",
     "@electron/fuses": "^1.8.0",
     "@electron/notarize": "^2.5.0",
-    "@emotion/is-prop-valid": "^1.3.1",
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.0",
     "@hookform/resolvers": "^3.9.1",
     "@reduxjs/toolkit": "^2.5.0",
     "@tanstack/react-query": "^5.62.11",
@@ -101,7 +90,6 @@
     "electron": "33.2.1",
     "electron-builder": "^25.1.8",
     "electronmon": "^2.0.3",
-    "framer-motion": "^11.15.0",
     "immer": "^10.1.1",
     "madge": "^8.0.0",
     "md5": "^2.3.0",

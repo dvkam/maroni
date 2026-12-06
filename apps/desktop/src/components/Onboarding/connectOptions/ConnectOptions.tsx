@@ -1,4 +1,4 @@
-import { Button, VStack } from "@chakra-ui/react";
+import { Button, VStack } from "@umami/components/ui";
 import { useImplicitAccounts } from "@umami/state";
 
 import { LinkIcon } from "../../../assets/icons";

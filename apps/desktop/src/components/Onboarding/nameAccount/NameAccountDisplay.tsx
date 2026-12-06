@@ -1,4 +1,4 @@
-import { Button, FormControl, FormLabel, Input } from "@chakra-ui/react";
+import { Button, FormControl, FormLabel, Input } from "@umami/components/ui";
 import { useForm } from "react-hook-form";
 
 import { EditAccountIcon } from "../../../assets/icons";

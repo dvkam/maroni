@@ -1,4 +1,4 @@
-import { Modal } from "@chakra-ui/react";
+import { Modal } from "@umami/components/ui";
 import {
   estimate,
   makeAccountOperations,

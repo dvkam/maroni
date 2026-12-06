@@ -1,4 +1,4 @@
-import { Button } from "@chakra-ui/react";
+import { Button } from "@umami/components/ui";
 import { type Curves } from "@taquito/signer";
 import { defaultDerivationPathTemplate } from "@umami/tezos";
 import { FormProvider, useForm } from "react-hook-form";

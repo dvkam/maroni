@@ -1,4 +1,4 @@
-import { Circle, type SquareProps } from "@chakra-ui/react";
+import { Circle, type SquareProps } from "@umami/components/ui";
 import { type PropsWithChildren } from "react";
 
 import { useColor } from "../../styles/useColor";

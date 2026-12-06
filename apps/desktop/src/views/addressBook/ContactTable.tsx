@@ -1,4 +1,4 @@
-import { Box, Flex, Table, TableContainer, Tbody, Td, Text, Tr } from "@chakra-ui/react";
+import { Box, Flex, Table, TableContainer, Tbody, Td, Text, Tr } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type Contact } from "@umami/core";
 

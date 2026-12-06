@@ -1,4 +1,4 @@
-import { type FlexProps } from "@chakra-ui/react";
+import { type FlexProps } from "@umami/components/ui";
 import { fromRawToken } from "@umami/core";
 import { useGetTokenTransfer } from "@umami/state";
 import { type TzktCombinedOperation } from "@umami/tzkt";

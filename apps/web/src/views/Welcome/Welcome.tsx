@@ -12,7 +12,7 @@ import {
   Text,
   type TextProps,
   useBreakpointValue,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";

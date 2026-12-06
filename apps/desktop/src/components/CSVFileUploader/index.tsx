@@ -1,4 +1,4 @@
-import { Button, Text } from "@chakra-ui/react";
+import { Button, Text } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 
 import { CSVFileUploadForm } from "./CSVFileUploadForm";

@@ -10,7 +10,7 @@ import {
   Heading,
   Wrap,
   WrapItem,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type NFTBalance } from "@umami/core";
 
 import { useColor } from "../../../styles/useColor";

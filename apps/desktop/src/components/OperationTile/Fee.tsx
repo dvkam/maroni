@@ -1,4 +1,4 @@
-import { Center, Heading, Text } from "@chakra-ui/react";
+import { Center, Heading, Text } from "@umami/components/ui";
 import { useIsOwnedAddress } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";
 import {

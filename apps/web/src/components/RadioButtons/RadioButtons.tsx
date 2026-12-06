@@ -1,4 +1,4 @@
-import { Button, type ButtonProps } from "@chakra-ui/react";
+import { Button, type ButtonProps } from "@umami/components/ui";
 import { type FieldValues, type Path, type PathValue, useFormContext } from "react-hook-form";
 
 import { useColor } from "../../styles/useColor";

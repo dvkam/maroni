@@ -8,7 +8,7 @@ import {
   ModalHeader,
   Text,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type Account } from "@umami/core";
 import { QRCode } from "react-qrcode-logo";
 

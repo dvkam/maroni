@@ -9,7 +9,7 @@ import {
   Text,
   Wrap,
   WrapItem,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type NFTBalance } from "@umami/core";
 import { type CSSProperties } from "react";
 

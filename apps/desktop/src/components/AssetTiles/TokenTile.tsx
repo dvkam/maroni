@@ -1,4 +1,4 @@
-import { AspectRatio, Flex, type FlexProps, Text } from "@chakra-ui/react";
+import { AspectRatio, Flex, type FlexProps, Text } from "@umami/components/ui";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,

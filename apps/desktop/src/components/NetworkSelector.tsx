@@ -7,7 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useAvailableNetworks, useSelectNetwork, useSelectedNetwork } from "@umami/state";
 import { Fragment } from "react";
 

@@ -10,7 +10,7 @@ import {
   ModalHeader,
   Text,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 
 import { RecordSeedphraseModal } from "./RecordSeedphraseModal";

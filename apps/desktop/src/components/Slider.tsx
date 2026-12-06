@@ -1,5 +1,5 @@
 import "react-responsive-carousel/lib/styles/carousel.min.css";
-import { Box } from "@chakra-ui/react";
+import { Box } from "@umami/components/ui";
 import { type CSSProperties, type ReactElement } from "react";
 import { Carousel } from "react-responsive-carousel";
 

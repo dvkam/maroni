@@ -1,4 +1,4 @@
-import { Box, Button, Center, Heading, Link, VStack } from "@chakra-ui/react";
+import { Box, Button, Center, Heading, Link, VStack } from "@umami/components/ui";
 import { useImplicitAccounts } from "@umami/state";
 
 import { useOffboardingModal } from "./Offboarding/useOffboardingModal";

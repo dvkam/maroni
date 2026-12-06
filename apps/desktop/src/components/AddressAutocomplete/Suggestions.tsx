@@ -1,4 +1,4 @@
-import { Box, ListItem, UnorderedList } from "@chakra-ui/react";
+import { Box, ListItem, UnorderedList } from "@umami/components/ui";
 import { type Contact } from "@umami/core";
 import { parsePkh } from "@umami/tezos";
 

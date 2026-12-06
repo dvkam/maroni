@@ -11,7 +11,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { logout } from "@umami/state";
 import { FormProvider, useForm } from "react-hook-form";
 

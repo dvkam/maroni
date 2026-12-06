@@ -8,7 +8,7 @@ import {
   IconButton,
   Image,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type ExtendedPeerInfo } from "@ecadlabs/beacon-wallet";
 import { useBeaconPeers, useGetBeaconConnectionInfo, useRemoveBeaconPeer } from "@umami/state";
 import { parsePkh } from "@umami/tezos";

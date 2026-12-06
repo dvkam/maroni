@@ -5,7 +5,7 @@ import {
   DrawerOverlay,
   Flex,
   useDisclosure,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { type Account, fullId } from "@umami/core";
 import { useAllNfts } from "@umami/state";

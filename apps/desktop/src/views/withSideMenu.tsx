@@ -1,4 +1,4 @@
-import { Box, Flex } from "@chakra-ui/react";
+import { Box, Flex } from "@umami/components/ui";
 import { type ReactElement } from "react";
 
 import { SideNavbar } from "../components/SideNavbar";

@@ -1,4 +1,4 @@
-import { useToast } from "@chakra-ui/react";
+import { useToast } from "@umami/components/ui";
 import { withTimeout } from "@umami/core";
 import * as Auth from "@umami/social-auth";
 import { useAsyncActionHandler, useRestoreSocial } from "@umami/state";

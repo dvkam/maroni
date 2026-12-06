@@ -1,4 +1,4 @@
-import { Flex, Icon, Text, Wrap, WrapItem } from "@chakra-ui/react";
+import { Flex, Icon, Text, Wrap, WrapItem } from "@umami/components/ui";
 import { type NFTBalance } from "@umami/core";
 
 import { TagIcon } from "../../../assets/icons";

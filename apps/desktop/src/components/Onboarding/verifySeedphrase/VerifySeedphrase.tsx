@@ -1,4 +1,4 @@
-import { Box, Button, FormControl, Text } from "@chakra-ui/react";
+import { Box, Button, FormControl, Text } from "@umami/components/ui";
 import { MnemonicAutocomplete } from "@umami/components";
 import { selectRandomElements } from "@umami/core";
 import { useState } from "react";

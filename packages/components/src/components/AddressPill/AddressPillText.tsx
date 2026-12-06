@@ -1,4 +1,4 @@
-import { Text, type TextProps } from "@chakra-ui/react";
+import { Text, type TextProps } from "../../ui";
 import { useGetContactName } from "@umami/state";
 import { formatPkh, truncate } from "@umami/tezos";
 

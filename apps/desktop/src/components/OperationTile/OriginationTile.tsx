@@ -1,4 +1,4 @@
-import { Box, Center, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, Heading, Text } from "@umami/components/ui";
 import { CODE_HASH, TYPE_HASH } from "@umami/multisig";
 import { type OriginationOperation } from "@umami/tzkt";
 

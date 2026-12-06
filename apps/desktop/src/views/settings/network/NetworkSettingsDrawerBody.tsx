@@ -8,7 +8,7 @@ import {
   RadioGroup,
   Stack,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import {
   networksActions,

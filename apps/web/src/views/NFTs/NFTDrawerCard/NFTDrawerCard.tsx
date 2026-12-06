@@ -1,4 +1,4 @@
-import { Button, Card, CardBody, Flex, Heading, Image, Square, Text } from "@chakra-ui/react";
+import { Button, Card, CardBody, Flex, Heading, Image, Square, Text } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type NFTBalance, artifactUri, mimeType, tokenName } from "@umami/core";
 import { getIPFSurl } from "@umami/tezos";

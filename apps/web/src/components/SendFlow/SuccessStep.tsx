@@ -9,7 +9,7 @@ import {
   ModalContent,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useDynamicModalContext } from "@umami/components";
 import { useSelectedNetwork } from "@umami/state";

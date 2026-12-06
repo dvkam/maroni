@@ -7,7 +7,7 @@ import {
   FormLabel,
   Input,
   VStack,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import {

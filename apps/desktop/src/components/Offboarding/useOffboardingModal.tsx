@@ -1,4 +1,4 @@
-import { Modal, ModalContent, ModalOverlay, useDisclosure } from "@chakra-ui/react";
+import { Modal, ModalContent, ModalOverlay, useDisclosure } from "@umami/components/ui";
 
 import { OffboardingForm } from "./OffboardingForm";
 import colors from "../../style/colors";

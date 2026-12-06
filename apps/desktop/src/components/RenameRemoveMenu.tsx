@@ -1,4 +1,4 @@
-import { Box, Button, Divider, Flex, Text } from "@chakra-ui/react";
+import { Box, Button, Divider, Flex, Text } from "@umami/components/ui";
 
 import { PopoverMenu } from "./PopoverMenu";
 import { PenIcon, TrashIcon } from "../assets/icons";

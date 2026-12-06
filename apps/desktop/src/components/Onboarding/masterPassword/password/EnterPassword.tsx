@@ -1,4 +1,4 @@
-import { Button, FormControl } from "@chakra-ui/react";
+import { Button, FormControl } from "@umami/components/ui";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { LockIcon } from "../../../../assets/icons";

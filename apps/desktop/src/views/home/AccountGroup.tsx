@@ -1,4 +1,4 @@
-import { Box, Center, Heading } from "@chakra-ui/react";
+import { Box, Center, Heading } from "@umami/components/ui";
 import { useDynamicModalContext } from "@umami/components";
 import { type Account, getAccountGroupLabel } from "@umami/core";
 import { useImplicitAccounts, useRemoveMnemonic, useRemoveNonMnemonic } from "@umami/state";

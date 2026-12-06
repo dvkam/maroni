@@ -10,7 +10,7 @@ import {
   Input,
   InputGroup,
   InputRightElement,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type Estimation, TEZ_DECIMALS, mutezToTez, tezToMutez } from "@umami/tezos";
 import { type ChangeEvent, useState } from "react";
 import { useFormContext } from "react-hook-form";

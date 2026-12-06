@@ -12,7 +12,7 @@ import {
   ModalFooter,
   ModalHeader,
   Text,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 
 import { useHandleVerify } from "./useHandleVerify";
 import { AlertIcon } from "../../../assets/icons";

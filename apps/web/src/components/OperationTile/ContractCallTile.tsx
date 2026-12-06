@@ -1,4 +1,4 @@
-import { type FlexProps, Heading, Icon } from "@chakra-ui/react";
+import { type FlexProps, Heading, Icon } from "@umami/components/ui";
 import { type TransactionOperation } from "@umami/tzkt";
 
 import { OperationTileView } from "./OperationTileView";

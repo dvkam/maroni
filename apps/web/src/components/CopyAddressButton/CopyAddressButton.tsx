@@ -1,4 +1,4 @@
-import { type ButtonProps, Text } from "@chakra-ui/react";
+import { type ButtonProps, Text } from "@umami/components/ui";
 import { type RawPkh, formatPkh } from "@umami/tezos";
 import { memo } from "react";
 

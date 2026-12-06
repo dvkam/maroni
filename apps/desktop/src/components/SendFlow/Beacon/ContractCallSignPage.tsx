@@ -10,7 +10,7 @@ import {
   ModalBody,
   ModalContent,
   ModalFooter,
-} from "@chakra-ui/react";
+} from "@umami/components/ui";
 import { type ContractCall } from "@umami/core";
 import { FormProvider } from "react-hook-form";
 

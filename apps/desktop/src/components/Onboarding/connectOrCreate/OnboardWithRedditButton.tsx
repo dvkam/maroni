@@ -1,4 +1,4 @@
-import { IconButton } from "@chakra-ui/react";
+import { IconButton } from "@umami/components/ui";
 
 import { useOnboardWithSocial } from "./useOnboardWithSocial";
 import { RedditIcon } from "../../../assets/icons";

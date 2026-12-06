@@ -1,4 +1,4 @@
-import { AspectRatio, Flex, type FlexProps, Heading, Image, Tooltip } from "@chakra-ui/react";
+import { AspectRatio, Flex, type FlexProps, Heading, Image, Tooltip } from "@umami/components/ui";
 import {
   type Token,
   operationSign,

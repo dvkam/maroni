@@ -1,4 +1,4 @@
-import { Flex } from "@chakra-ui/react";
+import { Flex } from "@umami/components/ui";
 import { prettyTezAmount } from "@umami/tezos";
 import { type BigNumber } from "bignumber.js";
 
