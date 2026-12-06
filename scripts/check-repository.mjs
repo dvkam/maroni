@@ -192,12 +192,18 @@ function* unlinkedTodoLines(file) {
     const lines = body
       .split(/\r?\n/)
       .map(value => (markup !== undefined ? value : value.replace(prefix, "")));
-    if (lines.some(value => task.test(value.replace(todo, "")))) continue;
     line += text.slice(offset, match.index).split("\n").length - 1;
     offset = match.index;
+    let pendingTodo;
     for (const [index, value] of lines.entries()) {
-      if (todo.test(value)) yield line + index;
+      if (todo.test(value)) {
+        if (pendingTodo !== undefined) yield pendingTodo;
+        pendingTodo = task.test(value.replace(todo, "")) ? undefined : line + index;
+      } else if (pendingTodo !== undefined && task.test(value)) {
+        pendingTodo = undefined;
+      }
     }
+    if (pendingTodo !== undefined) yield pendingTodo;
   }
 }
 
