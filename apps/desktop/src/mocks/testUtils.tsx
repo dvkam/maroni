@@ -10,9 +10,9 @@ import { UmamiTheme } from "../providers/UmamiTheme";
 
 // can be used to spyOn the openWith and onClose methods
 export const dynamicModalContextMock = {
-  onClose: jest.fn(),
-  openWith: jest.fn(),
-  goBack: jest.fn(),
+  onClose: vi.fn(),
+  openWith: vi.fn(),
+  goBack: vi.fn(),
 };
 
 const makeWrapper =
@@ -22,11 +22,11 @@ const makeWrapper =
 
     const openWith = dynamicModal.openWith;
     const onClose = dynamicModal.onClose;
-    jest.spyOn(dynamicModal, "openWith").mockImplementation(async (...args) => {
+    vi.spyOn(dynamicModal, "openWith").mockImplementation(async (...args) => {
       dynamicModalContextMock.openWith(...args);
       return openWith(...args);
     });
-    jest.spyOn(dynamicModal, "onClose").mockImplementation((...args) => {
+    vi.spyOn(dynamicModal, "onClose").mockImplementation((...args) => {
       dynamicModalContextMock.onClose(...args);
       return onClose(...args);
     });

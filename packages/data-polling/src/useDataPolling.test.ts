@@ -12,32 +12,32 @@ import { usePollProtocolSettings } from "./usePollProtocolSettings";
 import { usePollTokenBalances } from "./usePollTokenBalances";
 import { usePollUnstakeRequests } from "./usePollUnstakeRequests";
 
-jest.mock("./usePollBakers");
-const usePollBakersMock = jest.mocked(usePollBakers);
+vi.mock("./usePollBakers");
+const usePollBakersMock = vi.mocked(usePollBakers);
 
-jest.mock("./usePollBlock");
-const usePollBlockMock = jest.mocked(usePollBlock);
+vi.mock("./usePollBlock");
+const usePollBlockMock = vi.mocked(usePollBlock);
 
-jest.mock("./usePollConversionRate");
-const usePollConversionRateMock = jest.mocked(usePollConversionRate);
+vi.mock("./usePollConversionRate");
+const usePollConversionRateMock = vi.mocked(usePollConversionRate);
 
-jest.mock("./usePollMultisigs");
-const usePollMultisigsMock = jest.mocked(usePollMultisigs);
+vi.mock("./usePollMultisigs");
+const usePollMultisigsMock = vi.mocked(usePollMultisigs);
 
-jest.mock("./usePollPendingOperations");
-const usePollPendingOperationsMock = jest.mocked(usePollPendingOperations);
+vi.mock("./usePollPendingOperations");
+const usePollPendingOperationsMock = vi.mocked(usePollPendingOperations);
 
-jest.mock("./usePollAccountStates");
-const usePollAccountStatesMock = jest.mocked(usePollAccountStates);
+vi.mock("./usePollAccountStates");
+const usePollAccountStatesMock = vi.mocked(usePollAccountStates);
 
-jest.mock("./usePollTokenBalances");
-const usePollTokenBalancesMock = jest.mocked(usePollTokenBalances);
+vi.mock("./usePollTokenBalances");
+const usePollTokenBalancesMock = vi.mocked(usePollTokenBalances);
 
-jest.mock("./usePollUnstakeRequests");
-const usePollUnstakeRequestsMock = jest.mocked(usePollUnstakeRequests);
+vi.mock("./usePollUnstakeRequests");
+const usePollUnstakeRequestsMock = vi.mocked(usePollUnstakeRequests);
 
-jest.mock("./usePollProtocolSettings");
-const usePollProtocolSettingsMock = jest.mocked(usePollProtocolSettings);
+vi.mock("./usePollProtocolSettings");
+const usePollProtocolSettingsMock = vi.mocked(usePollProtocolSettings);
 
 let store: UmamiStore;
 

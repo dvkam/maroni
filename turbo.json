@@ -53,6 +53,7 @@
     "test": {
       "outputs": ["coverage/**"],
       "env": ["CI"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.config.mts"],
       "dependsOn": ["^build:quick"]
     },
     "test:e2e": {

@@ -28,26 +28,26 @@ import {
   waitFor,
 } from "../../../testUtils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  estimate: vi.fn(),
 }));
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useBreakpointValue: jest.fn(),
+vi.mock("@chakra-ui/react", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+  useBreakpointValue: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetAccountBalanceDetails: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useGetAccountBalanceDetails: vi.fn(),
 }));
 
 let store: UmamiStore;
 
 beforeEach(() => {
   store = makeStore();
-  jest.mocked(useGetAccountBalanceDetails).mockReturnValue({
+  vi.mocked(useGetAccountBalanceDetails).mockReturnValue({
     spendableBalance: BigNumber(1000000),
     totalBalance: BigNumber(1000000),
     stakedBalance: 0,
@@ -217,7 +217,7 @@ describe("<Form />", () => {
 
       const submitButton = screen.getByText("Preview");
       await waitFor(() => expect(submitButton).toBeEnabled());
-      const estimateMock = jest.mocked(estimate);
+      const estimateMock = vi.mocked(estimate);
       estimateMock.mockRejectedValue(new CustomError("Some error occurred"));
 
       await act(() => user.click(submitButton));
@@ -258,7 +258,7 @@ describe("<Form />", () => {
           estimates: [executeParams()],
         };
 
-        jest.mocked(estimate).mockResolvedValueOnce(operations);
+        vi.mocked(estimate).mockResolvedValueOnce(operations);
         await act(() => user.click(submitButton));
 
         expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(

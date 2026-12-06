@@ -15,9 +15,9 @@ import { useEffect, useState } from "react";
 
 import { BuyTezForm } from "./BuyTez/BuyTezForm";
 import { FetchingIcon } from "../assets/icons";
-import { FormPage as SendTezForm } from "./SendFlow/Tez/FormPage";
 import { CheckIcon } from "../assets/icons/CheckIcon";
 import colors from "../style/colors";
+import { FormPage as SendTezForm } from "./SendFlow/Tez/FormPage";
 
 const UpdateButton = () => {
   const dispatch = useAppDispatch();

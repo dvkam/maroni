@@ -5,17 +5,17 @@ import { addTestAccount, createWalletKit, makeStore, walletKit } from "@umami/st
 import { App } from "./App";
 import { render, screen, userEvent, waitFor } from "../../testUtils";
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useBreakpointValue: jest.fn(map => map["lg"]),
+vi.mock("@chakra-ui/react", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+  useBreakpointValue: vi.fn(map => map["lg"]),
 }));
 
-jest.mock("@umami/state", () => {
+vi.mock("@umami/state", async () => {
   const mockedEmitter = {
-    removeAllListeners: jest.fn(),
+    removeAllListeners: vi.fn(),
   };
   return {
-    ...jest.requireActual("@umami/state"),
+    ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
     walletKit: {
       core: {},
       metadata: {
@@ -24,17 +24,17 @@ jest.mock("@umami/state", () => {
         url: "https://umamiwallet.com",
         icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
       },
-      on: jest.fn().mockReturnValue(mockedEmitter),
-      off: jest.fn(),
-      getActiveSessions: jest.fn(),
-      pair: jest.fn(),
+      on: vi.fn().mockReturnValue(mockedEmitter),
+      off: vi.fn(),
+      getActiveSessions: vi.fn(),
+      pair: vi.fn(),
     },
-    createWalletKit: jest.fn(),
+    createWalletKit: vi.fn(),
   };
 });
 
 describe("<App />", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("renders welcome screen for a new user", () => {
     render(<App />);
@@ -58,10 +58,10 @@ describe("<App />", () => {
     const store = makeStore();
     addTestAccount(store, mockImplicitAccount(0));
     const originalIndexedDb = globalThis.indexedDB;
-    const databases = jest.fn().mockResolvedValue([]);
+    const databases = vi.fn().mockResolvedValue([]);
     Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: { databases } });
-    jest.spyOn(navigator.clipboard, "readText").mockResolvedValue("wc:test");
-    jest.mocked(walletKit.getActiveSessions).mockReturnValue({});
+    vi.spyOn(navigator.clipboard, "readText").mockResolvedValue("wc:test");
+    vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
 
     try {
       render(
@@ -80,8 +80,8 @@ describe("<App />", () => {
       expect(createWalletKit).toHaveBeenCalledTimes(1);
       expect(walletKit.on).toHaveBeenCalledWith("session_proposal", expect.any(Function));
       expect(walletKit.pair).toHaveBeenCalledWith({ uri: "wc:test" });
-      expect(jest.mocked(walletKit.on).mock.invocationCallOrder[0]).toBeLessThan(
-        jest.mocked(walletKit.pair).mock.invocationCallOrder[0]
+      expect(vi.mocked(walletKit.on).mock.invocationCallOrder[0]).toBeLessThan(
+        vi.mocked(walletKit.pair).mock.invocationCallOrder[0]
       );
     } finally {
       Object.defineProperty(globalThis, "indexedDB", {

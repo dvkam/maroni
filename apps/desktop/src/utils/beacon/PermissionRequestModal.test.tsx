@@ -70,10 +70,10 @@ describe("<PermissionRequestModal />", () => {
 
   it("allows user to select account and grant permission", async () => {
     const user = userEvent.setup();
-    const goBack = jest.fn();
-    const onClose = jest.fn();
+    const goBack = vi.fn();
+    const onClose = vi.fn();
 
-    jest.spyOn(WalletClient, "respond");
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     render(<TestPermissionDisclosure goBack={goBack} onClose={onClose} />, { store });
 
@@ -101,6 +101,7 @@ describe("<PermissionRequestModal />", () => {
 
   it("saves new connection to beaconSlice", async () => {
     const user = userEvent.setup();
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     render(<TestComponent request={request} />, { store });
 

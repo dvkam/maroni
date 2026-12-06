@@ -1,9 +1,9 @@
 import { ConnectOrCreate } from "./ConnectOrCreate";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-const goToStepMock = jest.fn();
+const goToStepMock = vi.fn();
 
-const fixture = () => <ConnectOrCreate closeModal={jest.fn()} goToStep={goToStepMock} />;
+const fixture = () => <ConnectOrCreate closeModal={vi.fn()} goToStep={goToStepMock} />;
 
 describe("<ConnectOrCreate />", () => {
   test("Create new Account", async () => {

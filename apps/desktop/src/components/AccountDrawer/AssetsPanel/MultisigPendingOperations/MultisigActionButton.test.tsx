@@ -5,7 +5,7 @@ describe("<MultisigActionButton />", () => {
   it("displays awaiting approval for external signers", () => {
     render(
       <MultisigActionButton
-        approveOrExecute={jest.fn()}
+        approveOrExecute={vi.fn()}
         isLoading={false}
         signerState="awaitingApprovalByExternalSigner"
       />
@@ -17,7 +17,7 @@ describe("<MultisigActionButton />", () => {
 
   it("displays approved for a signers who has already approved", () => {
     render(
-      <MultisigActionButton approveOrExecute={jest.fn()} isLoading={false} signerState="approved" />
+      <MultisigActionButton approveOrExecute={vi.fn()} isLoading={false} signerState="approved" />
     );
 
     expect(screen.getByTestId("multisig-signer-approved")).toBeVisible();
@@ -26,7 +26,7 @@ describe("<MultisigActionButton />", () => {
 
   it("displays approve button for owned signers who still can approve", async () => {
     const user = userEvent.setup();
-    const onClickSpy = jest.fn();
+    const onClickSpy = vi.fn();
     render(
       <MultisigActionButton
         approveOrExecute={onClickSpy}
@@ -44,11 +44,7 @@ describe("<MultisigActionButton />", () => {
 
   it("displays disabled approve button if it's loading", () => {
     render(
-      <MultisigActionButton
-        approveOrExecute={jest.fn()}
-        isLoading={true}
-        signerState="approvable"
-      />
+      <MultisigActionButton approveOrExecute={vi.fn()} isLoading={true} signerState="approvable" />
     );
 
     expect(screen.getByTestId("multisig-signer-button")).toBeDisabled();
@@ -56,7 +52,7 @@ describe("<MultisigActionButton />", () => {
 
   it("displays execute button for owned signers who can execute", async () => {
     const user = userEvent.setup();
-    const onClickSpy = jest.fn();
+    const onClickSpy = vi.fn();
     render(
       <MultisigActionButton
         approveOrExecute={onClickSpy}
@@ -74,11 +70,7 @@ describe("<MultisigActionButton />", () => {
 
   it("displays disabled execute button if it's loading", () => {
     render(
-      <MultisigActionButton
-        approveOrExecute={jest.fn()}
-        isLoading={true}
-        signerState="executable"
-      />
+      <MultisigActionButton approveOrExecute={vi.fn()} isLoading={true} signerState="executable" />
     );
 
     expect(screen.getByTestId("multisig-signer-button")).toBeDisabled();

@@ -6,13 +6,13 @@ import { getAccounts } from "@umami/tzkt";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollAccountStates } from "./usePollAccountStates";
 
-jest.mock("@umami/tzkt");
+vi.mock("@umami/tzkt");
 
 describe("usePollAccountStates", () => {
   it("fetches tez balances and updates the state", async () => {
     const store = makeStore();
 
-    jest.mocked(getAccounts).mockResolvedValue([
+    vi.mocked(getAccounts).mockResolvedValue([
       rawAccountFixture({
         address: mockImplicitAddress(0).pkh,
         balance: 1230,

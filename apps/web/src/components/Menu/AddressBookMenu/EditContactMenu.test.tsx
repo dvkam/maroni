@@ -6,9 +6,9 @@ import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
 import { EditContactMenu } from "./EditContactMenu";
 import { act, renderInDrawer, screen, userEvent, waitFor } from "../../../testUtils";
 
-jest.mock("@umami/multisig", () => ({
-  ...jest.requireActual("@umami/multisig"),
-  getNetworksForContracts: jest.fn(),
+vi.mock("@umami/multisig", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
+  getNetworksForContracts: vi.fn(),
 }));
 
 const contact1 = mockImplicitContact(1);
@@ -113,9 +113,7 @@ describe("<EditContactMenu />", () => {
       });
 
       it("fetches network for contract addresses", async () => {
-        jest
-          .mocked(getNetworksForContracts)
-          .mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
         const user = userEvent.setup();
         await renderInDrawer(modalComponent, store);
 
@@ -142,7 +140,7 @@ describe("<EditContactMenu />", () => {
       });
 
       it("shows error toast on unknown network for contract addresses", async () => {
-        jest.mocked(getNetworksForContracts).mockResolvedValue(new Map());
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map());
         const user = userEvent.setup();
         await renderInDrawer(modalComponent, store);
 
@@ -234,9 +232,7 @@ describe("<EditContactMenu />", () => {
       });
 
       it("fetches network for contract addresses", async () => {
-        jest
-          .mocked(getNetworksForContracts)
-          .mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
         const user = userEvent.setup();
         await renderInDrawer(
           <EditContactMenu
@@ -267,7 +263,7 @@ describe("<EditContactMenu />", () => {
       });
 
       it("shows error toast on unknown network for contract addresses", async () => {
-        jest.mocked(getNetworksForContracts).mockResolvedValue(new Map());
+        vi.mocked(getNetworksForContracts).mockResolvedValue(new Map());
         const user = userEvent.setup();
         await renderInDrawer(
           <EditContactMenu

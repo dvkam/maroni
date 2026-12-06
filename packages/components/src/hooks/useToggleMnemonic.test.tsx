@@ -3,12 +3,12 @@ import { useToggleMnemonic } from "./useToggleMnemonic";
 
 describe("useHideMnemonic", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.clearAllTimers();
-    jest.useRealTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
   });
 
   it("should initialize with isVisible as false", () => {
@@ -37,7 +37,7 @@ describe("useHideMnemonic", () => {
     expect(result.current.isVisible).toBe(true);
 
     act(() => {
-      jest.advanceTimersByTime(30000);
+      vi.advanceTimersByTime(30000);
     });
 
     expect(result.current.isVisible).toBe(false);
@@ -54,18 +54,18 @@ describe("useHideMnemonic", () => {
     expect(result.current.isVisible).toBe(true);
 
     act(() => {
-      jest.advanceTimersByTime(4999);
+      vi.advanceTimersByTime(4999);
     });
     expect(result.current.isVisible).toBe(true);
 
     act(() => {
-      jest.advanceTimersByTime(1);
+      vi.advanceTimersByTime(1);
     });
     expect(result.current.isVisible).toBe(false);
   });
 
   it("should cleanup timeout on unmount", () => {
-    const clearTimeoutSpy = jest.spyOn(global, "clearTimeout");
+    const clearTimeoutSpy = vi.spyOn(global, "clearTimeout");
     const { result, unmount } = renderHook(() => useToggleMnemonic());
 
     act(() => {

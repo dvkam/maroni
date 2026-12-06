@@ -3,14 +3,14 @@ import { TabPanel, TabPanels, Tabs, useBreakpointValue } from "@chakra-ui/react"
 import { TabSwitch } from "./TabSwitch";
 import { act, render, screen, userEvent, waitFor, within } from "../../testUtils";
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useBreakpointValue: jest.fn(),
+vi.mock("@chakra-ui/react", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+  useBreakpointValue: vi.fn(),
 }));
 
 describe("<TabSwitch />", () => {
   describe("on mobile", () => {
-    beforeEach(() => jest.mocked(useBreakpointValue).mockReturnValue(true));
+    beforeEach(() => vi.mocked(useBreakpointValue).mockReturnValue(true));
 
     it("renders accordion", () => {
       render(
@@ -74,7 +74,7 @@ describe("<TabSwitch />", () => {
   });
 
   it("renders tabs on desktop", () => {
-    jest.mocked(useBreakpointValue).mockReturnValue(false);
+    vi.mocked(useBreakpointValue).mockReturnValue(false);
     render(
       <Tabs>
         <TabSwitch options={["1", "2", "3"]} />

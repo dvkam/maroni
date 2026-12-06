@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "../mocks/testUtils";
 
 describe("<ConfirmationModal />", () => {
   it("shows title", () => {
-    render(<ConfirmationModal buttonLabel="test" onSubmit={jest.fn()} title="Some title" />);
+    render(<ConfirmationModal buttonLabel="test" onSubmit={vi.fn()} title="Some title" />);
     expect(screen.getByRole("heading")).toHaveTextContent("Some title");
   });
 
@@ -12,7 +12,7 @@ describe("<ConfirmationModal />", () => {
       <ConfirmationModal
         buttonLabel="test"
         description="Some description"
-        onSubmit={jest.fn()}
+        onSubmit={vi.fn()}
         title="Some title"
       />
     );
@@ -20,12 +20,12 @@ describe("<ConfirmationModal />", () => {
   });
 
   it("doesn't render body if no description is provided", () => {
-    render(<ConfirmationModal buttonLabel="test" onSubmit={jest.fn()} title="Some title" />);
+    render(<ConfirmationModal buttonLabel="test" onSubmit={vi.fn()} title="Some title" />);
     expect(screen.queryByTestId("description")).not.toBeInTheDocument();
   });
 
   it("executes the passed in onSubmit callback", () => {
-    const onSubmit = jest.fn();
+    const onSubmit = vi.fn();
     render(
       <ConfirmationModal buttonLabel="Do dangerous things" onSubmit={onSubmit} title="Some title" />
     );

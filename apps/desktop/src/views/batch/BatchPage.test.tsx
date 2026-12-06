@@ -14,10 +14,10 @@ import { MAINNET } from "@umami/tezos";
 import { BatchPage } from "./BatchPage";
 import { act, fireEvent, render, screen, userEvent } from "../../mocks/testUtils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
-  executeOperations: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  estimate: vi.fn(),
+  executeOperations: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -25,7 +25,7 @@ let store: UmamiStore;
 beforeEach(() => {
   store = makeStore();
   addTestAccounts(store, [mockMnemonicAccount(1), mockMnemonicAccount(2), mockMnemonicAccount(3)]);
-  jest.mocked(estimate).mockResolvedValueOnce({
+  vi.mocked(estimate).mockResolvedValueOnce({
     type: "implicit",
     operations: [],
     sender: mockMnemonicAccount(1),
@@ -33,7 +33,7 @@ beforeEach(() => {
     estimates: [executeParams()],
   });
 
-  jest.mocked(executeOperations).mockResolvedValue({ opHash: "foo" } as BatchWalletOperation);
+  vi.mocked(executeOperations).mockResolvedValue({ opHash: "foo" } as BatchWalletOperation);
 });
 
 describe("<BatchPage />", () => {
@@ -148,7 +148,7 @@ describe("<BatchPage />", () => {
 
     test("submit batch", async () => {
       const user = userEvent.setup();
-      jest.mocked(estimate).mockResolvedValueOnce({
+      vi.mocked(estimate).mockResolvedValueOnce({
         ...operations,
         estimates: [executeParams()],
       });
@@ -157,7 +157,7 @@ describe("<BatchPage />", () => {
 
       await act(() => user.click(screen.getByRole("button", { name: "Submit Batch" })));
 
-      expect(jest.mocked(estimate)).toHaveBeenCalledWith(operations, MAINNET);
+      expect(vi.mocked(estimate)).toHaveBeenCalledWith(operations, MAINNET);
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(screen.getByLabelText("Password")).toBeInTheDocument();
     });

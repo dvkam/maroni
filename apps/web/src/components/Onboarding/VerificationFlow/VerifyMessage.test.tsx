@@ -8,8 +8,8 @@ import { dynamicModalContextMock, render, screen, userEvent } from "../../../tes
 
 let store: UmamiStore;
 
-jest.mock("./useHandleVerify.tsx", () => ({
-  useHandleVerify: jest.fn(),
+vi.mock("./useHandleVerify.tsx", () => ({
+  useHandleVerify: vi.fn(),
 }));
 
 beforeEach(() => {
@@ -41,8 +41,8 @@ describe("<VerifyMessage />", () => {
   });
 
   it("calls handleVerify when Verify Now is clicked", async () => {
-    const mockHandleVerify = jest.fn();
-    jest.mocked(useHandleVerify).mockReturnValue(mockHandleVerify);
+    const mockHandleVerify = vi.fn();
+    vi.mocked(useHandleVerify).mockReturnValue(mockHandleVerify);
 
     const user = userEvent.setup();
     render(<VerifyMessage />);

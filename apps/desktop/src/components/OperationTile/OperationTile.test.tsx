@@ -77,7 +77,7 @@ describe("<OperationTile />", () => {
     });
 
     it("renders Transaction if token info is missing/incorrect", () => {
-      jest.spyOn(console, "warn").mockImplementation();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
       store.dispatch(
         assetsActions.updateTokenTransfers([
           tokenTransferFixture({
@@ -105,7 +105,7 @@ describe("<OperationTile />", () => {
     });
 
     it("renders nothing if token is invalid", () => {
-      jest.spyOn(console, "warn").mockImplementation();
+      vi.spyOn(console, "warn").mockImplementation(() => {});
 
       render(
         fixture(

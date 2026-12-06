@@ -45,21 +45,21 @@ import { SuccessStep } from "../SuccessStep";
 import { type SdkSignPageProps, type SignHeaderProps } from "../utils";
 import { SingleSignPage } from "./RequestSignPage";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  executeOperations: jest.fn(),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  executeOperations: vi.fn(),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetSecretKey: jest.fn(),
-  useValidateWcRequest: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useGetSecretKey: vi.fn(),
+  useValidateWcRequest: vi.fn(),
   walletKit: {
     core: {},
     metadata: {
@@ -68,9 +68,9 @@ jest.mock("@umami/state", () => ({
       url: "https://umamiwallet.com",
       icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
     },
-    respondSessionRequest: jest.fn(),
+    respondSessionRequest: vi.fn(),
   },
-  createWalletKit: jest.fn(),
+  createWalletKit: vi.fn(),
 }));
 
 // check all types of Modals called by SingleSignOperation
@@ -109,7 +109,7 @@ describe("<SingleSignPage />", () => {
 
   beforeEach(() => {
     store.dispatch(networksActions.setCurrent(GHOSTNET));
-    jest.spyOn(walletKit, "respondSessionRequest");
+    vi.spyOn(walletKit, "respondSessionRequest");
   });
 
   const testOperation = async (key: string, sdkType: "beacon" | "walletconnect") => {
@@ -128,9 +128,9 @@ describe("<SingleSignPage />", () => {
       operation,
     };
 
-    jest.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+    vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
 
-    jest.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
+    vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
 
     await renderInModal(<SingleSignPage {...signProps} />, store);
 
@@ -203,7 +203,7 @@ describe("<SingleSignPage />", () => {
   };
 
   it("Beacon: handles operation and responds", async () => {
-    jest.spyOn(WalletClient, "respond").mockResolvedValue();
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     for (const key in mockedOperations) {
       await testOperation(key, "beacon");
@@ -212,9 +212,9 @@ describe("<SingleSignPage />", () => {
 
   it("WalletConnect: handles valid operation and responds", async () => {
     for (const key in mockedOperations) {
-      jest.mocked(useValidateWcRequest).mockImplementation(() => () => true);
+      vi.mocked(useValidateWcRequest).mockImplementation(() => () => true);
       await testOperation(key, "walletconnect");
-      jest.mocked(useValidateWcRequest).mockClear();
+      vi.mocked(useValidateWcRequest).mockClear();
     }
   }, 10000);
 });
@@ -246,10 +246,10 @@ describe("batch handling", () => {
       operation: operation,
     };
 
-    jest.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+    vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
 
-    jest.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
-    jest.spyOn(WalletClient, "respond").mockResolvedValue();
+    vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     await renderInModal(<SingleSignPage {...signProps} />, store);
 

@@ -5,10 +5,10 @@ import { estimate } from "./estimate";
 import { mockImplicitAccount, mockTezOperation } from "./testUtils";
 import { executeParams } from "../../test-utils/src/executeParams";
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  makeToolkit: jest.fn(),
-  isAccountRevealed: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/tezos")),
+  makeToolkit: vi.fn(),
+  isAccountRevealed: vi.fn(),
 }));
 
 const accountOperations = makeAccountOperations(mockImplicitAccount(1), mockImplicitAccount(1), [
@@ -18,11 +18,11 @@ const accountOperations = makeAccountOperations(mockImplicitAccount(1), mockImpl
 describe("estimate", () => {
   describe("Error handling", () => {
     it("Catches unrevealed account", async () => {
-      jest.mocked(isAccountRevealed).mockResolvedValue(false);
+      vi.mocked(isAccountRevealed).mockResolvedValue(false);
 
-      jest.mocked(makeToolkit).mockResolvedValue({
+      vi.mocked(makeToolkit).mockResolvedValue({
         estimate: {
-          batch: jest.fn().mockRejectedValue(new Error("Batch estimation failed")),
+          batch: vi.fn().mockRejectedValue(new Error("Batch estimation failed")),
         },
       } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
 
@@ -52,9 +52,9 @@ describe("estimate", () => {
       estimates: [executeParams({ fee: 289, gasLimit: 169 })],
     };
 
-    jest.mocked(makeToolkit).mockResolvedValue({
+    vi.mocked(makeToolkit).mockResolvedValue({
       estimate: {
-        batch: jest.fn().mockResolvedValue(estimateResult),
+        batch: vi.fn().mockResolvedValue(estimateResult),
       },
     } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
 
@@ -95,9 +95,9 @@ describe("estimate", () => {
       revealEstimate: executeParams({ fee: 7, gasLimit: 2, storageLimit: 5 }),
     };
 
-    jest.mocked(makeToolkit).mockResolvedValue({
+    vi.mocked(makeToolkit).mockResolvedValue({
       estimate: {
-        batch: jest.fn().mockResolvedValue(estimateResult),
+        batch: vi.fn().mockResolvedValue(estimateResult),
       },
     } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
 

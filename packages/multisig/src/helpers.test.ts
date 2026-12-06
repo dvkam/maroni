@@ -14,7 +14,7 @@ import {
   parseMultisig,
 } from "./helpers";
 
-const mockedContractsGet = jest.spyOn(api, "contractsGet");
+const mockedContractsGet = vi.spyOn(api, "contractsGet");
 
 const tzktGetSameMultisigsResponse = [
   {
@@ -60,7 +60,7 @@ describe("multisig helpers", () => {
 
     describe("getPendingOperations", () => {
       it("handles empty multisigs", async () => {
-        jest.spyOn(global, "fetch");
+        vi.spyOn(global, "fetch");
         const result = await getPendingOperations([], network);
 
         expect(fetch).toHaveBeenCalledTimes(0);
@@ -68,7 +68,7 @@ describe("multisig helpers", () => {
       });
 
       it("fetches pending operations for multisigs", async () => {
-        jest.spyOn(global, "fetch").mockResolvedValueOnce({
+        vi.spyOn(global, "fetch").mockResolvedValueOnce({
           json: () =>
             Promise.resolve([
               {

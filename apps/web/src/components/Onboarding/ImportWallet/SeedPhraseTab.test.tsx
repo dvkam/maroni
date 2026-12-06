@@ -4,11 +4,11 @@ import { mnemonic1, mnemonic12 } from "@umami/test-utils";
 import { SeedPhraseTab } from "./SeedPhraseTab";
 import { act, render, screen, userEvent, waitFor } from "../../../testUtils";
 
-jest.setTimeout(10000);
+vi.setConfig({ testTimeout: 10000 });
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useBreakpointValue: jest.fn(),
+vi.mock("@chakra-ui/react", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@chakra-ui/react")),
+  useBreakpointValue: vi.fn(),
 }));
 
 describe("<SeedPhraseTab />", () => {

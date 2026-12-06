@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 
 import { mockImplicitAccount } from "@umami/core";
 import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
@@ -12,17 +12,17 @@ beforeEach(() => {
   store = makeStore();
 });
 
-const mockSaveBackup = jest.fn();
-const mockOnOpenOffboarding = jest.fn();
+const mockSaveBackup = vi.fn();
+const mockOnOpenOffboarding = vi.fn();
 
-jest.mock("../utils/useSaveBackup", () => ({
+vi.mock("../utils/useSaveBackup", () => ({
   useSaveBackup: () => ({
     content: <div>Save Backup Modal</div>,
     onOpen: mockSaveBackup,
   }),
 }));
 
-jest.mock("./Offboarding/useOffboardingModal", () => ({
+vi.mock("./Offboarding/useOffboardingModal", () => ({
   useOffboardingModal: () => ({
     modalElement: <div>Logout Modal</div>,
     onOpen: mockOnOpenOffboarding,

@@ -14,15 +14,15 @@ import { fireEvent, render, screen, within } from "../../../../mocks/testUtils";
 
 import { MultisigPendingOperations } from ".";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/core")),
+  estimate: vi.fn(),
 }));
 
 describe("<MultisigPendingOperations />", () => {
   it("displays multisig executable tez operations", async () => {
     const store = makeStore();
-    jest.mocked(estimate).mockResolvedValueOnce({
+    vi.mocked(estimate).mockResolvedValueOnce({
       type: "implicit",
       operations: [],
       sender: mockImplicitAccount(0),

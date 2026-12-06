@@ -18,7 +18,7 @@ describe("<RightIcon />", () => {
   });
 
   it("returns x mark icon", () => {
-    render(<RightIcon addressKind={mockFA2AddressKind()} onRemove={jest.fn()} />);
+    render(<RightIcon addressKind={mockFA2AddressKind()} onRemove={vi.fn()} />);
     expect(screen.queryByTestId("add-contact-icon")).not.toBeInTheDocument();
     expect(screen.getByTestId("xmark-icon-path")).toBeVisible();
   });

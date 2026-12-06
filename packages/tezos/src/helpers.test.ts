@@ -36,7 +36,7 @@ describe("helpers", () => {
         type: "user",
         revealed: true,
       };
-      jest.spyOn(global, "fetch").mockResolvedValue({
+      vi.spyOn(global, "fetch").mockResolvedValue({
         json: () => Promise.resolve(mockResponse),
       } as Response);
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
@@ -51,7 +51,7 @@ describe("helpers", () => {
         type: "user",
         revealed: false,
       };
-      jest.spyOn(global, "fetch").mockResolvedValue({
+      vi.spyOn(global, "fetch").mockResolvedValue({
         json: () => Promise.resolve(mockResponse),
       } as Response);
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
@@ -63,7 +63,7 @@ describe("helpers", () => {
 
     it("returns false for empty response", async () => {
       const mockResponse = { type: "empty" };
-      jest.spyOn(global, "fetch").mockResolvedValue({
+      vi.spyOn(global, "fetch").mockResolvedValue({
         json: () => Promise.resolve(mockResponse),
       } as Response);
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
@@ -127,12 +127,10 @@ describe("helpers", () => {
     });
 
     it("returns a LedgerSigner for ledger config", async () => {
-      jest.spyOn(TransportWebUSB, "list").mockResolvedValue([]);
-      jest
-        .spyOn(TransportWebUSB, "create")
-        .mockResolvedValue({ setScrambleKey: jest.fn() } as unknown as Awaited<
-          ReturnType<typeof TransportWebUSB.create>
-        >);
+      vi.spyOn(TransportWebUSB, "list").mockResolvedValue([]);
+      vi.spyOn(TransportWebUSB, "create").mockResolvedValue({
+        setScrambleKey: vi.fn(),
+      } as unknown as Awaited<ReturnType<typeof TransportWebUSB.create>>);
 
       const signer = await makeSigner({
         type: "ledger",

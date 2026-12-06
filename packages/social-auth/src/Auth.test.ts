@@ -12,7 +12,7 @@ const secretKey = "spsk2jm29sHC99HDi64VBpSwEMZRQ7WfHdvQPVMZCkyWyR4spBrtRW";
 describe("Auth", () => {
   it.each([GoogleAuth, FacebookAuth])("opens the popup synchronously for %p", async Provider => {
     const popupError = new Error("popup intercepted");
-    const open = jest.spyOn(window, "open").mockImplementation(() => {
+    const open = vi.spyOn(window, "open").mockImplementation(() => {
       throw popupError;
     });
     try {
@@ -85,7 +85,7 @@ describe("Auth", () => {
         "handles aggregated login for %p",
         async Provider => {
           const provider = new Provider();
-          jest.spyOn(provider, "login").mockImplementation(() =>
+          vi.spyOn(provider, "login").mockImplementation(() =>
             Promise.resolve({
               finalKeyData: { privKey: finalKey },
               oAuthKeyData: { privKey: oAuthKey },
@@ -105,7 +105,7 @@ describe("Auth", () => {
 
       it.each([FacebookAuth, TwitterAuth])("handles login for %p", async Provider => {
         const provider = new Provider();
-        jest.spyOn(provider, "login").mockImplementation(() =>
+        vi.spyOn(provider, "login").mockImplementation(() =>
           Promise.resolve({
             finalKeyData: { privKey: finalKey },
             oAuthKeyData: { privKey: oAuthKey },

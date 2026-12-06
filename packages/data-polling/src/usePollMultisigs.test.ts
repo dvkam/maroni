@@ -5,15 +5,15 @@ import { BLOCK_TIME } from "@umami/tezos";
 import { act, renderHook, waitFor } from "./testUtils";
 import { usePollMultisigs } from "./usePollMultisigs";
 
-jest.mock("@umami/multisig", () => ({
-  ...jest.requireActual("@umami/multisig"),
-  getRelevantMultisigContracts: jest.fn(),
+vi.mock("@umami/multisig", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/multisig")),
+  getRelevantMultisigContracts: vi.fn(),
 }));
 
 describe("usePollMultisigs", () => {
   it("fetches multisigs and updates the state", async () => {
     const store = makeStore();
-    jest.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
+    vi.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
 
     renderHook(() => usePollMultisigs(), { store });
 
@@ -32,19 +32,20 @@ describe("usePollMultisigs", () => {
     { multisigs: [], blocks: 3 },
     { multisigs: multisigsFixture, blocks: 1 },
   ])("refetches after $blocks blocks", async ({ multisigs, blocks }) => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
     try {
-      jest.mocked(getRelevantMultisigContracts).mockReset().mockResolvedValue(multisigs);
+      vi.mocked(getRelevantMultisigContracts).mockReset().mockResolvedValue(multisigs);
       const { result } = renderHook(() => usePollMultisigs());
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      expect(result.current.isSuccess).toBe(true);
 
-      await act(() => jest.advanceTimersByTimeAsync((blocks - 1) * BLOCK_TIME));
+      await act(() => vi.advanceTimersByTimeAsync((blocks - 1) * BLOCK_TIME));
       expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(1);
 
-      await act(() => jest.advanceTimersByTimeAsync(BLOCK_TIME));
+      await act(() => vi.advanceTimersByTimeAsync(BLOCK_TIME));
       expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(2);
     } finally {
-      jest.useRealTimers();
+      vi.useRealTimers();
     }
   });
 });

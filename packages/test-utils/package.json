@@ -35,16 +35,13 @@
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
     "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
     "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
-    "test:watch": "jest --watch",
-    "test": "jest"
+    "test:watch": "vitest --watch --config ../../vitest.config.mts",
+    "test": "vitest run --coverage --config ../../vitest.config.mts"
   },
   "dependencies": {
     "@taquito/rpc": "25.2.0",
     "@taquito/utils": "25.2.0",
-    "@types/jest": "^29.5.14",
     "@tzkt/sdk-api": "^2.2.1",
-    "@umami/jest-config": "workspace:^",
-    "jest": "^29.7.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {

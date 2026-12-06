@@ -26,16 +26,16 @@ beforeEach(() => {
   store = makeStore();
 });
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useRemoveAccount: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useRemoveAccount: vi.fn(),
 }));
 
 describe("<RemoveAccountModal />", () => {
-  const mockRemoveAccount = jest.fn();
+  const mockRemoveAccount = vi.fn();
 
   beforeEach(() => {
-    jest.mocked(useRemoveAccount).mockReturnValue(mockRemoveAccount);
+    vi.mocked(useRemoveAccount).mockReturnValue(mockRemoveAccount);
   });
 
   it("renders with default description and button label", async () => {

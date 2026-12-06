@@ -47,7 +47,7 @@ let store: UmamiStore;
 beforeEach(() => {
   store = makeStore();
   addTestAccounts(store, [mockMnemonicAccount(1), mockMnemonicAccount(2)]);
-  jest.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData);
+  vi.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData);
 });
 
 describe("<BeaconPeers />", () => {
@@ -62,7 +62,7 @@ describe("<BeaconPeers />", () => {
 
   describe("list of paired dApps", () => {
     it("shows empty state message when no paired dApps", async () => {
-      jest.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
+      vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
       render(<BeaconPeers />, { store });
 
       await waitFor(() => {
@@ -162,7 +162,7 @@ describe("<BeaconPeers />", () => {
 
   describe("deleting a peer", () => {
     beforeEach(() => {
-      jest.spyOn(WalletClient, "removePeer").mockResolvedValue();
+      vi.spyOn(WalletClient, "removePeer").mockResolvedValue();
     });
 
     it("sends a delete request through the beacon api", async () => {

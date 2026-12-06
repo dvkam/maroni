@@ -1,9 +1,9 @@
 import { RestoreBackupFile } from "./RestoreBackupFile";
 import { fireEvent, render, screen, waitFor } from "../../../mocks/testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useRestoreBackup: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@umami/state")),
+  useRestoreBackup: vi.fn(),
 }));
 
 describe("<RestoreBackupFile />", () => {
@@ -29,10 +29,10 @@ describe("<RestoreBackupFile />", () => {
 
   // TODO: add tests for the desktop backup implementation
   // it("shows error for wrong backup file format", async () => {
-  //   jest
+  //   vi
   //     .mocked(useRestoreBackup)
   //     .mockImplementation(() =>
-  //       jest.fn(() => Promise.reject(new CustomError("Invalid backup file.")))
+  //       vi.fn(() => Promise.reject(new CustomError("Invalid backup file.")))
   //     );
   //   const user = userEvent.setup();
 
@@ -48,8 +48,8 @@ describe("<RestoreBackupFile />", () => {
   // });
 
   // it("calls useRestoreBackup hook", async () => {
-  //   const mockRestoreBackupFile = jest.fn();
-  //   jest.mocked(useRestoreBackup).mockImplementation(() => mockRestoreBackupFile);
+  //   const mockRestoreBackupFile = vi.fn();
+  //   vi.mocked(useRestoreBackup).mockImplementation(() => mockRestoreBackupFile);
   //   const user = userEvent.setup();
 
   //   render(<RestoreBackupFile />);

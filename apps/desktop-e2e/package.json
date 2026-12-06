@@ -30,7 +30,6 @@
     "typescript": "^5.7.2"
   },
   "devDependencies": {
-    "@types/jest": "^29.5.14",
     "@types/node": "^22.10.3",
     "depcheck": "^1.4.7",
     "madge": "^8.0.0",

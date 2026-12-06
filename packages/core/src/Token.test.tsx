@@ -22,7 +22,7 @@ import { GHOSTNET, MAINNET, mockImplicitAddress } from "@umami/tezos";
 import { mockNFTBalance } from ".";
 
 beforeEach(() => {
-  jest.spyOn(console, "warn").mockImplementation();
+  vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 
 describe("fromRaw", () => {
