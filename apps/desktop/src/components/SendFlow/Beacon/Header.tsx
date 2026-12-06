@@ -1,7 +1,6 @@
 import { AspectRatio, Flex, Heading, Image, Text } from "@chakra-ui/react";
 import { type OperationRequestOutput } from "@ecadlabs/beacon-wallet";
 import { type AccountOperations } from "@umami/core";
-import { capitalize } from "lodash";
 
 import colors from "../../../style/colors";
 import { SignPageHeader } from "../SignPageHeader";
@@ -22,7 +21,7 @@ export const Header = ({
         Network:
       </Heading>
       <Text color={colors.gray[400]} size="sm">
-        {capitalize(message.network.type)}
+        {message.network.type[0].toUpperCase() + message.network.type.slice(1).toLowerCase()}
       </Text>
     </Flex>
 

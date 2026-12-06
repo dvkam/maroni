@@ -1,0 +1,12 @@
+{
+  "name": "@umami/gherkin-content-mapper",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "typescript": {
+    "contentMapper": {
+      "extensions": [".feature"],
+      "exec": ["node", "./mapper.mjs"]
+    }
+  }
+}

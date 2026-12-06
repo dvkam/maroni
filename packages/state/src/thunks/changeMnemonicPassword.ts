@@ -1,7 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { type EncryptedData, decrypt, encrypt } from "@umami/crypto";
 import { CustomError } from "@umami/utils";
-import fromPairs from "lodash/fromPairs";
 
 import { type AccountsState } from "../slices/accounts/State";
 
@@ -42,5 +41,5 @@ export const changeMnemonicPassword = createAsyncThunk<
     })
   );
 
-  return { newEncryptedMnemonics: fromPairs(newEncryptedMnemonics) };
+  return { newEncryptedMnemonics: Object.fromEntries(newEncryptedMnemonics) };
 });

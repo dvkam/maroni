@@ -8,7 +8,6 @@ import {
   useImplicitAccounts,
   useResetBeaconConnections,
 } from "@umami/state";
-import { noop } from "lodash";
 import { useEffect } from "react";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 
@@ -83,7 +82,9 @@ const LoggedOutRouter = () => {
   const resetBeaconConnections = useResetBeaconConnections();
 
   useEffect(() => {
-    WalletClient.destroy().then(resetBeaconConnections).catch(noop);
+    WalletClient.destroy()
+      .then(resetBeaconConnections)
+      .catch(() => {});
   }, [resetBeaconConnections]);
 
   useEffect(() => {

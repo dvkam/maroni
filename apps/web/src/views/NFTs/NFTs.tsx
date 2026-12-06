@@ -2,7 +2,6 @@ import { Box, Flex, Heading, SimpleGrid } from "@chakra-ui/react";
 import { useDynamicDrawerContext } from "@umami/components";
 import { fullId } from "@umami/core";
 import { BigNumber } from "bignumber.js";
-import range from "lodash/range";
 
 import { NFTCard } from "./NFTCard";
 import { NFTDrawer } from "./NFTDrawer";
@@ -54,7 +53,7 @@ export const NFTs = () => {
                 />
               ))}
               {/* empty boxes to make up to a full row */}
-              {range(4 - (nfts.length % 4)).map(index => (
+              {Array.from({ length: 4 - (nfts.length % 4) }, (_, index) => (
                 <Box key={index} />
               ))}
             </SimpleGrid>

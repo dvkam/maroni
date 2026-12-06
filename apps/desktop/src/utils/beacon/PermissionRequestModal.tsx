@@ -31,7 +31,6 @@ import {
   useAsyncActionHandler,
   useGetImplicitAccount,
 } from "@umami/state";
-import { capitalize } from "lodash";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { JsValueWrap } from "../../components/AccountDrawer/JsValueWrap";
@@ -110,7 +109,9 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
             <Heading marginRight="4px" color={colors.gray[450]} size="md">
               Network:
             </Heading>
-            <Text color={colors.gray[400]}>{capitalize(request.network.type)}</Text>
+            <Text color={colors.gray[400]}>
+              {request.network.type[0].toUpperCase() + request.network.type.slice(1).toLowerCase()}
+            </Text>
           </Flex>
         </Flex>
 

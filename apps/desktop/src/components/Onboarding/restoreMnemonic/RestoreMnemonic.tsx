@@ -5,7 +5,6 @@ import { useAsyncActionHandler } from "@umami/state";
 import { mnemonic1 } from "@umami/test-utils";
 import { CustomError } from "@umami/utils";
 import { validateMnemonic } from "bip39";
-import { range } from "lodash";
 import { useState } from "react";
 import { type FieldValues, FormProvider, useForm } from "react-hook-form";
 
@@ -40,9 +39,10 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
     setMnemonicSize(prevSize => {
       // If the users reduces the size, we will trim the words down to the new size
       if (prevSize > size) {
-        range(size, Math.max(...mnemonicSizes)).forEach(index => {
+        const maxSize = Math.max(...mnemonicSizes);
+        for (let index = size; index < maxSize; index++) {
           setValue(`word${index}`, undefined);
-        });
+        }
       }
 
       return size;
@@ -101,7 +101,7 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
               </Select>
 
               <Grid gridGap={3} gridTemplateColumns="repeat(3, 1fr)" paddingBottom="20px">
-                {range(mnemonicSize).map(index => {
+                {Array.from({ length: mnemonicSize }, (_, index) => {
                   const inputName = `word${index}`;
                   return (
                     <GridItem

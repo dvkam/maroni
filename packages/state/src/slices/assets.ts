@@ -1,5 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { type Delegate, type TokenBalance, fromRawTokenBalance } from "@umami/core";
+import {
+  type Delegate,
+  type TokenBalance,
+  type TokenBalanceWithToken,
+  fromRawTokenBalance,
+} from "@umami/core";
 import { type RawPkh } from "@umami/tezos";
 import {
   type RawTzktAccount,
@@ -8,10 +13,6 @@ import {
   type RawTzktUnstakeRequest,
   type TzktAlias,
 } from "@umami/tzkt";
-import compact from "lodash/compact";
-import groupBy from "lodash/groupBy";
-import omit from "lodash/omit";
-import sortBy from "lodash/sortBy";
 
 import { accountsActions } from "./accounts/accounts";
 
@@ -90,7 +91,10 @@ export const assetsSlice = createSlice({
       });
     },
     updateUnstakeRequests: (state, { payload }: { payload: RawTzktUnstakeRequest[] }) => {
-      const groupedByPkh = groupBy(payload, req => req.staker.address);
+      const groupedByPkh = payload.reduce<Record<string, RawTzktUnstakeRequest[]>>((acc, req) => {
+        (acc[req.staker.address] ??= []).push(req);
+        return acc;
+      }, {});
 
       for (const accountState of Object.values(state.accountStates)) {
         accountState!.unstakeRequests = [];
@@ -99,10 +103,9 @@ export const assetsSlice = createSlice({
       for (const [pkh, unstakeRequests] of Object.entries(groupedByPkh)) {
         state.accountStates[pkh] = {
           ...state.accountStates[pkh],
-          unstakeRequests: sortBy(
-            unstakeRequests.map(req => omit(req, "staker")),
-            "cycle"
-          ),
+          unstakeRequests: unstakeRequests
+            .map(({ staker: _, ...rest }) => rest)
+            .sort((a, b) => a.cycle - b.cycle),
         } as AccountState;
       }
     },
@@ -111,20 +114,27 @@ export const assetsSlice = createSlice({
       state.accountStates = {};
     },
     updateTokenBalance: (state, { payload }: { payload: RawTzktTokenBalance[] }) => {
-      const groupedByPkh = groupBy(payload, tokenBalance => tokenBalance.account.address);
+      const groupedByPkh = payload.reduce<Record<string, RawTzktTokenBalance[]>>(
+        (acc, tokenBalance) => {
+          (acc[tokenBalance.account.address] ??= []).push(tokenBalance);
+          return acc;
+        },
+        {}
+      );
 
       for (const accountState of Object.values(state.accountStates)) {
         accountState!.tokens = [];
       }
       for (const [pkh, rawTokenBalances] of Object.entries(groupedByPkh)) {
-        const accountTokenBalances = compact(rawTokenBalances.map(fromRawTokenBalance)).map(
-          ({ balance, contract, tokenId, lastLevel }) => ({
+        const accountTokenBalances = rawTokenBalances
+          .map(fromRawTokenBalance)
+          .filter((tb): tb is TokenBalanceWithToken => Boolean(tb))
+          .map(({ balance, contract, tokenId, lastLevel }) => ({
             balance,
             contract,
             tokenId,
             lastLevel,
-          })
-        );
+          }));
         state.accountStates[pkh] = {
           ...state.accountStates[pkh],
           tokens: accountTokenBalances,

@@ -1,6 +1,5 @@
 import { Link, type LinkProps } from "@chakra-ui/react";
 import { useSelectedNetwork } from "@umami/state";
-import compact from "lodash/compact";
 import { type PropsWithChildren } from "react";
 
 // Following types prevent passing both hash and id props
@@ -35,7 +34,7 @@ export const TzktLink = ({
   let url = tzktExplorerUrl;
 
   if (hash) {
-    url = compact([tzktExplorerUrl, hash, counter]).join("/");
+    url = [tzktExplorerUrl, hash, counter].filter(Boolean).join("/");
   } else if (migrationId) {
     url = `${url}/migrations/${migrationId}`;
   } else if (originationId) {

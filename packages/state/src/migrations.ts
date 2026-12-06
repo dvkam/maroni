@@ -1,12 +1,12 @@
 import { getNetworksForContracts } from "@umami/multisig";
 import { type Network, SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@umami/tezos";
 import { produce } from "immer";
-import fromPairs from "lodash/fromPairs";
-import identity from "lodash/identity";
 import { type PersistedState } from "redux-persist";
 
 import { type MigrationManifest, type MigrationState } from "./createAsyncMigrate";
 import { announcementInitialState as announcementsInitialState } from "./slices/announcement";
+
+const identity = <T>(value: T): T => value;
 
 export const VERSION = 11;
 
@@ -120,7 +120,7 @@ export const mainStoreMigrations: MigrationManifest = {
     );
 
     return produce(mainState, draft => {
-      draft.contacts = fromPairs([...implicitAccounts, ...contractAccounts]);
+      draft.contacts = Object.fromEntries([...implicitAccounts, ...contractAccounts]);
     });
   },
   7: state =>

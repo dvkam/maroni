@@ -1,11 +1,9 @@
-import { noop } from "lodash";
-
 import { EnterPassword } from "./EnterPassword";
 import { act, render, screen, userEvent } from "../../../../mocks/testUtils";
 
 const mockPassword = "Qwerty123123!23vcxz";
 
-const fixture = (isLoading: boolean) => <EnterPassword isLoading={isLoading} onSubmit={noop} />;
+const fixture = (isLoading: boolean) => <EnterPassword isLoading={isLoading} onSubmit={() => {}} />;
 
 const checkPasswords = async (password: string, expected: boolean) => {
   const user = userEvent.setup();

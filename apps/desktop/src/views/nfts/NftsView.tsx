@@ -1,7 +1,6 @@
 import { Box, Drawer, DrawerBody, DrawerContent, DrawerOverlay, Flex } from "@chakra-ui/react";
 import { type NFTBalanceWithOwner } from "@umami/core";
 import { useAllNfts } from "@umami/state";
-import { every, pick, sumBy } from "lodash";
 import { useEffect, useState } from "react";
 
 import { NFTDrawerBody } from "./NFTDrawerBody";
@@ -29,13 +28,15 @@ export const NFTsView = () => {
     return () => document.removeEventListener("keydown", onEscape);
   }, []);
 
-  const selectedNFTs = pick(
-    nfts,
-    selectedAccounts.map(account => account.address.pkh)
+  const selectedPkhs = new Set(selectedAccounts.map(account => account.address.pkh));
+  const selectedNFTs = Object.fromEntries(
+    Object.entries(nfts).filter(([pkh]) => selectedPkhs.has(pkh))
   );
-  const totalNFTs = sumBy(Object.values(selectedNFTs).flat(), nft => Number(nft?.balance || 0));
+  const totalNFTs = Object.values(selectedNFTs)
+    .flat()
+    .reduce((sum, nft) => sum + Number(nft?.balance || 0), 0);
 
-  const noNFTs = every(selectedNFTs, nfts => !nfts || nfts.length === 0);
+  const noNFTs = Object.values(selectedNFTs).every(nfts => !nfts || nfts.length === 0);
 
   return (
     <Flex flexDirection="column" height="100%">

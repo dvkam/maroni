@@ -1,6 +1,5 @@
 import { type Token } from "@umami/core";
 import { type Network, type RawPkh } from "@umami/tezos";
-import get from "lodash/get";
 
 import { useSelectedNetwork } from "./network";
 import { useAppSelector } from "./useAppSelector";
@@ -10,7 +9,7 @@ export type TokenLookup = (contract: RawPkh, tokenId: string) => Token | undefin
 export const useGetToken = (): TokenLookup => {
   const network = useSelectedNetwork();
   const tokens = useAppSelector(s => s.tokens[network.name]);
-  return (contract, tokenId) => get(tokens, [contract, tokenId]);
+  return (contract, tokenId) => tokens?.[contract]?.[tokenId];
 };
 
 export const useGetTokenType = (network: Network) => {

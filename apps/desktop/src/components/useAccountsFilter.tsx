@@ -2,7 +2,6 @@ import { ChevronDownIcon } from "@chakra-ui/icons";
 import { Box, Button, Center, Menu, MenuButton, Wrap } from "@chakra-ui/react";
 import { type Account } from "@umami/core";
 import { useAllAccounts } from "@umami/state";
-import { differenceBy } from "lodash";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -20,7 +19,8 @@ export const useAccountsFilter = () => {
   const [selectedAccounts, setSelectedAccounts] = useState<Account[]>(
     allAccounts.filter(acc => selectedAddresses.includes(acc.address.pkh))
   );
-  const selectableAccounts = differenceBy(allAccounts, selectedAccounts, acc => acc.address.pkh);
+  const selectedPkhs = new Set(selectedAccounts.map(acc => acc.address.pkh));
+  const selectableAccounts = allAccounts.filter(acc => !selectedPkhs.has(acc.address.pkh));
   const alreadySelectedAll = selectedAccounts.length === allAccounts.length;
 
   useEffect(() => {

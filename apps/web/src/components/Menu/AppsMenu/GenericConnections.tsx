@@ -11,7 +11,6 @@ import {
 } from "@umami/state";
 import { type RawPkh, parsePkh } from "@umami/tezos";
 import { type SessionTypes } from "@walletconnect/types";
-import capitalize from "lodash/capitalize";
 import { useMemo } from "react";
 
 import { CodeSandboxIcon, TrashIcon } from "../../../assets/icons";
@@ -172,7 +171,8 @@ const StoredPeerInfo = ({ peerInfo }: { peerInfo: ExtendedPeerSession }) => {
         data-testid="dapp-connection-network"
         size="sm"
       >
-        {capitalize(connectionInfo.networkType)}
+        {connectionInfo.networkType.slice(0, 1).toUpperCase() +
+          connectionInfo.networkType.slice(1).toLowerCase()}
       </Text>
     </Flex>
   );

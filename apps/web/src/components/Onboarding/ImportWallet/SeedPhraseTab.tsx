@@ -18,7 +18,6 @@ import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@umami/
 import { useAsyncActionHandler } from "@umami/state";
 import { CustomError } from "@umami/utils";
 import { validateMnemonic } from "bip39";
-import range from "lodash/range";
 import { useState } from "react";
 import { FormProvider, useFieldArray } from "react-hook-form";
 
@@ -37,7 +36,8 @@ type FormValues = {
   mnemonic: { val: string }[];
 };
 
-const getEmptyValue = (mnemonicSize: number) => range(mnemonicSize).map(() => ({ val: "" }));
+const getEmptyValue = (mnemonicSize: number) =>
+  Array.from({ length: mnemonicSize }, () => ({ val: "" }));
 
 export const SeedPhraseTab = () => {
   const color = useColor();
@@ -71,9 +71,9 @@ export const SeedPhraseTab = () => {
 
   const changeMnemonicSize = (newSize: number) => {
     if (newSize > mnemonicSize) {
-      append(range(mnemonicSize, newSize).map(() => ({ val: "" })));
+      append(Array.from({ length: newSize - mnemonicSize }, () => ({ val: "" })));
     } else {
-      remove(range(newSize, mnemonicSize));
+      remove(Array.from({ length: mnemonicSize - newSize }, (_, index) => newSize + index));
     }
 
     // change the accordion for the seed phrase size

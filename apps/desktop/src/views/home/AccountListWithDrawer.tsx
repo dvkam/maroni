@@ -8,7 +8,6 @@ import {
 } from "@chakra-ui/react";
 import { type Account, fullId } from "@umami/core";
 import { useAllNfts } from "@umami/state";
-import { get } from "lodash";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -24,7 +23,7 @@ export const AccountListWithDrawer = () => {
 
   const { ownerPkh, nftId } = useParams();
   const nfts = useAllNfts();
-  const drawerNFT = ownerPkh && get(nfts, [ownerPkh], []).find(nft => fullId(nft) === nftId);
+  const drawerNFT = ownerPkh && (nfts[ownerPkh] ?? []).find(nft => fullId(nft) === nftId);
   const isNFT = !!drawerNFT;
 
   const { isOpen, onOpen: openDrawer, onClose } = useDisclosure({ defaultIsOpen: isNFT });

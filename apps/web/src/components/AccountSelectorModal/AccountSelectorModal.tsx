@@ -29,7 +29,6 @@ import {
 } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import groupBy from "lodash/groupBy";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
@@ -83,7 +82,14 @@ export const AccountSelectorModal = () => {
 
   const dispatch = useDispatch();
 
-  const groupedAccounts = groupBy(implicitAccounts, getAccountGroupLabel);
+  const groupedAccounts = implicitAccounts.reduce<Record<string, ImplicitAccount[]>>(
+    (acc, account) => {
+      const key = getAccountGroupLabel(account);
+      (acc[key] ??= []).push(account);
+      return acc;
+    },
+    {}
+  );
 
   const showDeriveAccountButton = (account?: ImplicitAccount) =>
     account && account.type === "mnemonic";
