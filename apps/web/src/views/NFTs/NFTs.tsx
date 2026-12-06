@@ -2,7 +2,7 @@ import { Box, Flex, Heading, SimpleGrid } from "@chakra-ui/react";
 import { useDynamicDrawerContext } from "@umami/components";
 import { fullId } from "@umami/core";
 import { BigNumber } from "bignumber.js";
-import { range } from "lodash";
+import range from "lodash/range";
 
 import { NFTCard } from "./NFTCard";
 import { NFTDrawer } from "./NFTDrawer";

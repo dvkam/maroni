@@ -1,10 +1,12 @@
-import { Box, Card, CardBody, Flex } from "@chakra-ui/react";
+import { Box, Card, CardBody, Flex, Spinner } from "@chakra-ui/react";
+import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router";
 
-import { Activity } from "../../views/Activity";
-import { Earn } from "../../views/Earn";
-import { NFTs } from "../../views/NFTs";
 import { Tokens } from "../../views/Tokens";
+
+const Activity = lazy(() => import("../../views/Activity").then(m => ({ default: m.Activity })));
+const Earn = lazy(() => import("../../views/Earn").then(m => ({ default: m.Earn })));
+const NFTs = lazy(() => import("../../views/NFTs").then(m => ({ default: m.NFTs })));
 
 export const Main = () => (
   <Box
@@ -26,13 +28,15 @@ export const Main = () => (
           md: "40px",
         }}
       >
-        <Routes>
-          <Route element={<Tokens />} path="/tokens" />
-          <Route element={<NFTs />} path="/nfts" />
-          <Route element={<Earn />} path="/earn" />
-          <Route element={<Activity />} path="/activity" />
-          <Route element={<Navigate to="/tokens" />} path="/*" />
-        </Routes>
+        <Suspense fallback={<Spinner />}>
+          <Routes>
+            <Route element={<Tokens />} path="/tokens" />
+            <Route element={<NFTs />} path="/nfts" />
+            <Route element={<Earn />} path="/earn" />
+            <Route element={<Activity />} path="/activity" />
+            <Route element={<Navigate to="/tokens" />} path="/*" />
+          </Routes>
+        </Suspense>
       </CardBody>
     </Card>
   </Box>

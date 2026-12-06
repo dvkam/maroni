@@ -16,6 +16,7 @@ export const CircleIcon = ({ icon, size, onClick = () => {} }: Props) => (
     margin="auto"
     background={colors.gray[700]}
     borderRadius="full"
+    data-umami-control="Circle icon"
     onClick={onClick}
   >
     <Center height="100%">{icon}</Center>

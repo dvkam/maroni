@@ -1,7 +1,8 @@
 import { getNetworksForContracts } from "@umami/multisig";
 import { isValidContractPkh, isValidImplicitPkh } from "@umami/tezos";
 import { produce } from "immer";
-import { fromPairs, identity } from "lodash";
+import fromPairs from "lodash/fromPairs";
+import identity from "lodash/identity";
 
 import { announcementInitialState as announcementsInitialState } from "./slices/announcement";
 

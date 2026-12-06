@@ -10,6 +10,21 @@ const rawSecretKey = "ad02df00ce58f9e3e1ff882661edbfa4e5a31b9ebceaa4e3e1fe810fb2
 const secretKey = "spsk2jm29sHC99HDi64VBpSwEMZRQ7WfHdvQPVMZCkyWyR4spBrtRW";
 
 describe("Auth", () => {
+  it.each([GoogleAuth, FacebookAuth])("opens the popup synchronously for %p", async Provider => {
+    const popupError = new Error("popup intercepted");
+    const open = jest.spyOn(window, "open").mockImplementation(() => {
+      throw popupError;
+    });
+    try {
+      const result = new Provider().login();
+      const openedInClick = open.mock.calls.length;
+      await expect(result).rejects.toThrow(popupError);
+      expect(openedInClick).toBe(1);
+    } finally {
+      open.mockRestore();
+    }
+  });
+
   const testCases = [
     {
       finalKey: rawSecretKey,

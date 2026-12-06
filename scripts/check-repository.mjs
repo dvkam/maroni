@@ -207,19 +207,210 @@ function checkToolVersions() {
 
 const todo = /^\s*(?:TODO|FIXME)\b/i;
 const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
-const quoted = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|`(?:\\.|[^`\\])*`/;
+const quoted = /"(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'/;
 const markupComment = /<!--(?<markup>[\s\S]*?)-->/g;
 const blockComment = /\/\*(?<block>[\s\S]*?)\*\//;
-const lineComments = /(?<lineRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*|^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
-const sourceComments = new RegExp(
-  [quoted, markupComment, blockComment, lineComments].map(pattern => pattern.source).join("|"),
+const hashComments = /(?<lineRun>^[ \t]*#[^\r\n]*(?:\r?\n[ \t]*#[^\r\n]*)*)/;
+const slashLineComments = /(?<lineRun>\/\/[^\r\n]*(?:\r?\n[ \t]*\/\/[^\r\n]*)*)/;
+const otherComments = new RegExp(
+  [quoted, markupComment, blockComment, slashLineComments, hashComments]
+    .map(pattern => pattern.source)
+    .join("|"),
   "gm"
 );
+const jsLikeSource = /\.[cm]?[jt]sx?$/;
 const todoSource = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson|html|xml)$/;
+
+const regexPrevKeywords = new Set([
+  "return", "case", "throw", "in", "instanceof", "typeof", "void", "delete", "new", "yield", "await", "of",
+]);
+
+function* scanJsComments(text) {
+  let i = 0;
+  let line = 1;
+  let canStartRegex = true;
+  const templateBraceDepths = [];
+  let lineRunStart = 0;
+  let lineRunLines = [];
+
+  const flushLineRun = () => {
+    if (lineRunLines.length === 0) return null;
+    const entry = { line: lineRunStart, lines: lineRunLines };
+    lineRunLines = [];
+    return entry;
+  };
+
+  while (i < text.length) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (ch === "\n") {
+      line++;
+      i++;
+      continue;
+    }
+    if (ch === " " || ch === "\t" || ch === "\r") {
+      i++;
+      continue;
+    }
+
+    if (ch === "/" && next === "/") {
+      const startLine = line;
+      i += 2;
+      const bodyStart = i;
+      while (i < text.length && text[i] !== "\n" && text[i] !== "\r") i++;
+      const body = text.slice(bodyStart, i);
+      if (lineRunLines.length > 0 && startLine === lineRunStart + lineRunLines.length) {
+        lineRunLines.push(body);
+      } else {
+        const flushed = flushLineRun();
+        if (flushed) yield flushed;
+        lineRunStart = startLine;
+        lineRunLines = [body];
+      }
+      continue;
+    }
+
+    const flushed = flushLineRun();
+    if (flushed) yield flushed;
+
+    if (ch === "/" && next === "*") {
+      const startLine = line;
+      i += 2;
+      const bodyStart = i;
+      while (i < text.length && !(text[i] === "*" && text[i + 1] === "/")) {
+        if (text[i] === "\n") line++;
+        i++;
+      }
+      const body = text.slice(bodyStart, i);
+      i += 2;
+      yield {
+        line: startLine,
+        lines: body.split(/\r?\n/).map(value => value.replace(/^[ \t]*\*+/, "")),
+      };
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      i++;
+      while (i < text.length && text[i] !== ch && text[i] !== "\n") {
+        if (text[i] === "\\") i++;
+        i++;
+      }
+      if (i < text.length && text[i] === ch) i++;
+      canStartRegex = false;
+      continue;
+    }
+
+    if (ch === "`" || (ch === "}" && templateBraceDepths.length > 0 && templateBraceDepths[templateBraceDepths.length - 1] === 0)) {
+      if (ch === "}") templateBraceDepths.pop();
+      i++;
+      while (i < text.length) {
+        if (text[i] === "\\") {
+          if (text[i + 1] === "\n") line++;
+          i += 2;
+          continue;
+        }
+        if (text[i] === "`") {
+          i++;
+          canStartRegex = false;
+          break;
+        }
+        if (text[i] === "$" && text[i + 1] === "{") {
+          i += 2;
+          templateBraceDepths.push(0);
+          canStartRegex = true;
+          break;
+        }
+        if (text[i] === "\n") line++;
+        i++;
+      }
+      continue;
+    }
+
+    if (ch === "/" && canStartRegex) {
+      i++;
+      let inClass = false;
+      while (i < text.length && text[i] !== "\n") {
+        if (text[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (text[i] === "[") inClass = true;
+        else if (text[i] === "]") inClass = false;
+        else if (text[i] === "/" && !inClass) {
+          i++;
+          break;
+        }
+        i++;
+      }
+      while (i < text.length && /[a-z]/i.test(text[i])) i++;
+      canStartRegex = false;
+      continue;
+    }
+
+    if (ch === "{" && templateBraceDepths.length > 0) {
+      templateBraceDepths[templateBraceDepths.length - 1]++;
+      canStartRegex = true;
+      i++;
+      continue;
+    }
+    if (ch === "}" && templateBraceDepths.length > 0) {
+      templateBraceDepths[templateBraceDepths.length - 1]--;
+      canStartRegex = false;
+      i++;
+      continue;
+    }
+
+    if (/[A-Za-z_$]/.test(ch)) {
+      const start = i;
+      while (i < text.length && /[A-Za-z0-9_$]/.test(text[i])) i++;
+      canStartRegex = regexPrevKeywords.has(text.slice(start, i));
+      continue;
+    }
+
+    if (/[0-9]/.test(ch)) {
+      while (i < text.length && /[0-9a-zA-Z._]/.test(text[i])) i++;
+      canStartRegex = false;
+      continue;
+    }
+
+    canStartRegex = !/[)\]]/.test(ch);
+    i++;
+  }
+
+  const tail = flushLineRun();
+  if (tail) yield tail;
+}
+
+function* unlinkedFromBlock(startLine, lines) {
+  let hasLeadingTask = false;
+  let pendingTodo;
+  for (const [index, value] of lines.entries()) {
+    if (todo.test(value)) {
+      if (pendingTodo !== undefined) yield pendingTodo;
+      pendingTodo = hasLeadingTask || task.test(value.replace(todo, "")) ? undefined : startLine + index;
+      hasLeadingTask = false;
+    } else if (task.test(value)) {
+      if (pendingTodo !== undefined) {
+        pendingTodo = undefined;
+      } else {
+        hasLeadingTask = true;
+      }
+    }
+  }
+  if (pendingTodo !== undefined) yield pendingTodo;
+}
 
 function* unlinkedTodoLines(file) {
   const text = read(file);
-  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : sourceComments;
+  if (jsLikeSource.test(file)) {
+    for (const block of scanJsComments(text)) {
+      yield* unlinkedFromBlock(block.line, block.lines);
+    }
+    return;
+  }
+  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : otherComments;
   let offset = 0;
   let line = 1;
   for (const match of text.matchAll(pattern)) {
@@ -232,16 +423,7 @@ function* unlinkedTodoLines(file) {
       .map(value => (markup !== undefined ? value : value.replace(prefix, "")));
     line += text.slice(offset, match.index).split("\n").length - 1;
     offset = match.index;
-    let pendingTodo;
-    for (const [index, value] of lines.entries()) {
-      if (todo.test(value)) {
-        if (pendingTodo !== undefined) yield pendingTodo;
-        pendingTodo = task.test(value.replace(todo, "")) ? undefined : line + index;
-      } else if (pendingTodo !== undefined && task.test(value)) {
-        pendingTodo = undefined;
-      }
-    }
-    if (pendingTodo !== undefined) yield pendingTodo;
+    yield* unlinkedFromBlock(line, lines);
   }
 }
 

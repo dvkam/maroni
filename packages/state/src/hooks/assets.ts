@@ -8,7 +8,8 @@ import {
 import { type RawPkh, mutezToTez } from "@umami/tezos";
 import { type TokenTransferOperation } from "@umami/tzkt";
 import { BigNumber } from "bignumber.js";
-import { compact, fromPairs } from "lodash";
+import compact from "lodash/compact";
+import fromPairs from "lodash/fromPairs";
 
 import { useGetToken } from "./tokens";
 import { useAppSelector } from "./useAppSelector";

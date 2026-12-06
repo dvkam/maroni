@@ -1,3 +1,4 @@
+import { type UmamiUi, installUmamiUi } from "@umami/components";
 import { type Contact, mockImplicitContact } from "@umami/core";
 import { type UmamiStore, contactsActions, makeStore } from "@umami/state";
 import { mockImplicitAddress } from "@umami/tezos";
@@ -198,6 +199,14 @@ describe("<AddressAutocomplete />", () => {
       fireEvent.change(input, { target: { value: "123" } });
       expect(screen.queryByTestId("chevron-icon")).not.toBeInTheDocument();
       expect(screen.getByTestId("clear-input-button")).toBeVisible();
+      installUmamiUi(window);
+      const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+      const clear = ui.list().find(item => item.label === "Clear address input");
+      expect(clear).toBeDefined();
+      expect(screen.getByTestId("clear-input-button")).toHaveAttribute(
+        "data-umami-control-id",
+        clear?.id
+      );
     });
 
     it("clears input and shows suggestions when clear input button is clicked", () => {

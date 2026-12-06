@@ -18,7 +18,7 @@ import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@umami/
 import { useAsyncActionHandler } from "@umami/state";
 import { CustomError } from "@umami/utils";
 import { validateMnemonic } from "bip39";
-import { range } from "lodash";
+import range from "lodash/range";
 import { useState } from "react";
 import { FormProvider, useFieldArray } from "react-hook-form";
 
@@ -187,6 +187,7 @@ export const SeedPhraseTab = () => {
                 height="105%"
                 cursor="pointer"
                 backdropFilter="blur(5px)"
+                data-umami-control="Show seed phrase form"
                 onClick={() => setShowBlur(false)}
               >
                 <Text color={color("900")} fontSize="16px">

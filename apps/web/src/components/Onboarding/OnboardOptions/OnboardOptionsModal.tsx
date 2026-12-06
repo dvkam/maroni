@@ -1,7 +1,7 @@
 import { ModalBody, ModalContent, ModalHeader } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 
 import { OnboardOptions } from "./OnboardOptions";
+import hj from "../../../utils/hotjar";
 import { ModalBackButton } from "../../BackButton";
 import { ModalCloseButton } from "../../CloseButton";
 

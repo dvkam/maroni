@@ -35,7 +35,9 @@ export const usePollProtocolSettings = () => {
     }
   }, [settings, dispatch, network]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

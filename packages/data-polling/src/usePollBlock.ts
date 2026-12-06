@@ -28,7 +28,9 @@ export const usePollBlock = () => {
     block && dispatch(assetsActions.updateBlock(block));
   }, [dispatch, block]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

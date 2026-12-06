@@ -8,7 +8,7 @@ import {
   type UnstakeOperation,
 } from "@umami/tzkt";
 import { BigNumber } from "bignumber.js";
-import { get } from "lodash";
+import get from "lodash/get";
 
 const FEE_FIELDS = ["bakerFee", "storageFee", "allocationFee"] as const;
 

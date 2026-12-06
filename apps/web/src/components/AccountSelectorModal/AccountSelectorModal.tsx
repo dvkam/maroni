@@ -29,7 +29,7 @@ import {
 } from "@umami/state";
 import { prettyTezAmount } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { groupBy } from "lodash";
+import groupBy from "lodash/groupBy";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 

@@ -1,6 +1,5 @@
 import { Switch } from "@chakra-ui/react";
 import { useColorMode } from "@chakra-ui/system";
-import hj from "@hotjar/browser";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@umami/components";
 import { useDownloadBackupFile } from "@umami/state";
 
@@ -9,6 +8,7 @@ import { AppsMenu } from "./AppsMenu/AppsMenu";
 import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { GenericMenu } from "./GenericMenu";
 import { LogoutModal } from "./LogoutModal";
+import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
 import {
   AlertCircleIcon,
   BookIcon,
@@ -25,7 +25,7 @@ import {
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { useHasVerifiedAccounts, useIsAccountVerified } from "../Onboarding/VerificationFlow";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
-import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
+import hj from "../../utils/hotjar";
 
 export const Menu = () => {
   const { openWith: openModal } = useDynamicModalContext();

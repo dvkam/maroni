@@ -1,0 +1,75 @@
+import { type Locator, type Page } from "@playwright/test";
+
+import { type UmamiUi } from "../../../packages/components/src/utils/umamiUi";
+
+declare global {
+  interface Window {
+    readonly umamiApi: UmamiUi;
+  }
+}
+
+export class UmamiUiDriver {
+  constructor(private readonly page: Page) {}
+
+  list() {
+    return this.page.evaluate(() => window.umamiApi.list());
+  }
+
+  private async target(id: string) {
+    const selector = await this.page.evaluate(control => window.umamiApi.target(control), id);
+    if (selector === null) {
+      throw new Error(`Unknown or stale Umami control: ${id}`);
+    }
+    return this.page.locator(selector);
+  }
+
+  async click(id: string, options?: Parameters<Locator["click"]>[0]) {
+    await (await this.target(id)).click(options);
+  }
+
+  async fill(id: string, value: string) {
+    await (await this.target(id)).fill(value);
+  }
+
+  async setChecked(id: string, checked: boolean) {
+    const target = await this.target(id);
+    if ((await target.isChecked()) !== checked) {
+      await target.press("Space");
+      if ((await target.isChecked()) !== checked) {
+        throw new Error(`Could not change checked state for Umami control: ${id}`);
+      }
+    }
+  }
+
+  async select(id: string, values: string | string[]) {
+    return (await this.target(id)).selectOption(values);
+  }
+
+  async upload(id: string, files: Parameters<Locator["setInputFiles"]>[0]) {
+    await (await this.target(id)).setInputFiles(files);
+  }
+
+  async hover(id: string) {
+    await (await this.target(id)).hover();
+  }
+
+  async press(key: string, id?: string) {
+    if (id === undefined) {
+      await this.page.keyboard.press(key);
+    } else {
+      await (await this.target(id)).press(key);
+    }
+  }
+
+  get pointer() {
+    return this.page.mouse;
+  }
+
+  get keyboard() {
+    return this.page.keyboard;
+  }
+
+  get touch() {
+    return this.page.touchscreen;
+  }
+}
