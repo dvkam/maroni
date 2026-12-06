@@ -73,9 +73,9 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
     mode: "all",
     defaultValues: {
       derivationPath:
-        (allFormValues.current?.["derivationPath"] as string | undefined) ||
+        (allFormValues.current["derivationPath"] as string | undefined) ||
         defaultDerivationPathTemplate,
-      curve: (allFormValues.current?.["curve"] as FormFields["curve"] | undefined) || "ed25519",
+      curve: (allFormValues.current["curve"] as FormFields["curve"] | undefined) || "ed25519",
     },
   });
 

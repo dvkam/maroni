@@ -1,7 +1,7 @@
 import { useDisclosure, useOutsideClick } from "@chakra-ui/react";
 import { type Address, parsePkh } from "@umami/tezos";
 import { type TzktAlias } from "@umami/tzkt";
-import { useCallback, useRef, useState } from "react";
+import { type RefObject, useCallback, useRef, useState } from "react";
 
 import { type AddressPillMode } from "./types";
 import { useAddressKind } from "./useAddressKind";
@@ -38,7 +38,7 @@ export const useAddressPill = ({
   // Needed to handle styling after contact modal opens
   const elementRef = useRef<HTMLDivElement>(null);
   useOutsideClick({
-    ref: elementRef,
+    ref: elementRef as RefObject<HTMLElement>,
     handler: () => setIsMouseHover(false),
   });
 

@@ -14,9 +14,9 @@ beforeEach(() => {
 });
 
 const fixture = (context: OperationTileContextType, operation: StakeOperation) => (
-  <OperationTileContext.Provider value={context}>
+  <OperationTileContext value={context}>
     <StakeTile operation={operation} />
-  </OperationTileContext.Provider>
+  </OperationTileContext>
 );
 
 describe("<StakeTile />", () => {

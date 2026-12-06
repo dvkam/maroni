@@ -36,10 +36,10 @@ const makeWrapper =
         <ReactQueryProvider>
           <UmamiTheme>
             <Provider store={store}>
-              <DynamicModalContext.Provider value={dynamicModal}>
+              <DynamicModalContext value={dynamicModal}>
                 {children}
                 {dynamicModal.content}
-              </DynamicModalContext.Provider>
+              </DynamicModalContext>
             </Provider>
           </UmamiTheme>
         </ReactQueryProvider>

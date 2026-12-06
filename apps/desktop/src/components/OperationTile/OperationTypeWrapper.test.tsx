@@ -10,9 +10,9 @@ describe("<OperationTypeWrapper />", () => {
 
   it("doesn't render in drawer mode", () => {
     render(
-      <OperationTileContext.Provider value={{ mode: "drawer" } as OperationTileContextType}>
+      <OperationTileContext value={{ mode: "drawer" } as OperationTileContextType}>
         <OperationTypeWrapper>Test text</OperationTypeWrapper>
-      </OperationTileContext.Provider>
+      </OperationTileContext>
     );
     expect(screen.queryByTestId("operation-type")).not.toBeInTheDocument();
   });

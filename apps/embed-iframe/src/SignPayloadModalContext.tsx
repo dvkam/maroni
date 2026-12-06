@@ -23,7 +23,7 @@ export const SignPayloadModalProvider = ({ children }: PropsWithChildren) => {
   const [payload, setPayload] = useState<string | null>(null);
 
   return (
-    <SignPayloadModalContext.Provider
+    <SignPayloadModalContext
       value={{
         isOpen,
         onOpen,
@@ -37,7 +37,7 @@ export const SignPayloadModalProvider = ({ children }: PropsWithChildren) => {
       }}
     >
       {children}
-    </SignPayloadModalContext.Provider>
+    </SignPayloadModalContext>
   );
 };
 

@@ -4,7 +4,7 @@ const MNEMONIC_VISIBILITY_TIMEOUT = 30000;
 
 export const useToggleMnemonic = (timeout = MNEMONIC_VISIBILITY_TIMEOUT) => {
   const [isVisible, setIsVisible] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const resetIsVisible = () => {
     setIsVisible(false);
   };

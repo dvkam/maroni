@@ -35,5 +35,5 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     }
   }, []);
 
-  return <AuthContext.Provider value={{ web3auth }}>{children}</AuthContext.Provider>;
+  return <AuthContext value={{ web3auth }}>{children}</AuthContext>;
 };

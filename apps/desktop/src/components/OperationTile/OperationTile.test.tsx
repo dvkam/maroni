@@ -16,9 +16,9 @@ import { OperationTileContext } from "./OperationTileContext";
 import { render, screen } from "../../mocks/testUtils";
 
 const fixture = (operation: TzktCombinedOperation) => (
-  <OperationTileContext.Provider value={{ mode: "page" }}>
+  <OperationTileContext value={{ mode: "page" }}>
     <OperationTile operation={operation} />
-  </OperationTileContext.Provider>
+  </OperationTileContext>
 );
 
 let store: UmamiStore;

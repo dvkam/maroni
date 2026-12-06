@@ -7,9 +7,9 @@ export const MockModal = ({
   isOpen,
   onClose,
 }: PropsWithChildren<{ isOpen: boolean; onClose: () => void }>) => (
-  <ModalContext.Provider value={{ onClose }}>
+  <ModalContext value={{ onClose }}>
     <div data-testid="mock-modal">{isOpen ? children : null}</div>
-  </ModalContext.Provider>
+  </ModalContext>
 );
 
 export const MockModalHeader = ({ children }: PropsWithChildren) => (

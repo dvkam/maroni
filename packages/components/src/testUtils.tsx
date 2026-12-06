@@ -13,10 +13,10 @@ const makeWrapper =
     const modalDisclosure = useDynamicModal();
 
     return (
-      <DynamicModalContext.Provider value={modalDisclosure}>
+      <DynamicModalContext value={modalDisclosure}>
         <Provider store={store}>{children}</Provider>
         {modalDisclosure.content}
-      </DynamicModalContext.Provider>
+      </DynamicModalContext>
     );
   };
 
