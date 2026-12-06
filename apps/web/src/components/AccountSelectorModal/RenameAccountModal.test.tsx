@@ -11,10 +11,10 @@ import {
   waitFor,
 } from "../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  renameAccount: jest.fn(),
-  useAppDispatch: () => jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  renameAccount: vi.fn(),
+  useAppDispatch: () => vi.fn(),
 }));
 
 const mockAccount = mockImplicitAccount(0);

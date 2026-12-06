@@ -65,7 +65,7 @@ describe("<AccountTile />", () => {
       it("is not selected if nothing has been selected", () => {
         render(
           <SelectedAccountContext.Provider
-            value={{ selectAccount: jest.fn(), selectedAccount: null }}
+            value={{ selectAccount: vi.fn(), selectedAccount: null }}
           >
             <AccountTile account={account} />
           </SelectedAccountContext.Provider>,
@@ -79,7 +79,7 @@ describe("<AccountTile />", () => {
       it("is not selected if another account is selected", () => {
         render(
           <SelectedAccountContext.Provider
-            value={{ selectAccount: jest.fn(), selectedAccount: mockImplicitAccount(1) }}
+            value={{ selectAccount: vi.fn(), selectedAccount: mockImplicitAccount(1) }}
           >
             <AccountTile account={account} />
           </SelectedAccountContext.Provider>,
@@ -93,7 +93,7 @@ describe("<AccountTile />", () => {
       it("takes the selected account from the outer context", () => {
         render(
           <SelectedAccountContext.Provider
-            value={{ selectedAccount: account, selectAccount: jest.fn() }}
+            value={{ selectedAccount: account, selectAccount: vi.fn() }}
           >
             <AccountTile account={account} />
           </SelectedAccountContext.Provider>,
@@ -106,7 +106,7 @@ describe("<AccountTile />", () => {
 
       it('calls the "selectAccount" function from the outer context on a click', async () => {
         const user = userEvent.setup();
-        const spy = jest.fn();
+        const spy = vi.fn();
 
         render(
           <SelectedAccountContext.Provider value={{ selectedAccount: null, selectAccount: spy }}>

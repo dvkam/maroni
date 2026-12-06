@@ -17,17 +17,17 @@ import { BrowserRouter } from "react-router-dom";
 
 // can be used to spyOn the openWith and onClose methods
 export const dynamicModalContextMock = {
-  onClose: jest.fn(),
-  openWith: jest.fn(),
-  goBack: jest.fn(),
-  goToIndex: jest.fn(),
+  onClose: vi.fn(),
+  openWith: vi.fn(),
+  goBack: vi.fn(),
+  goToIndex: vi.fn(),
 };
 
 export const dynamicDrawerContextMock = {
-  onClose: jest.fn(),
-  openWith: jest.fn(),
-  goBack: jest.fn(),
-  goToIndex: jest.fn(),
+  onClose: vi.fn(),
+  openWith: vi.fn(),
+  goBack: vi.fn(),
+  goToIndex: vi.fn(),
 };
 
 const makeWrapper =
@@ -40,19 +40,19 @@ const makeWrapper =
     const modalOnClose = dynamicModal.onClose;
     const modalGoBack = dynamicModal.goBack;
     const modalGoToIndex = dynamicModal.goToIndex;
-    jest.spyOn(dynamicModal, "openWith").mockImplementation(async (...args) => {
+    vi.spyOn(dynamicModal, "openWith").mockImplementation(async (...args) => {
       dynamicModalContextMock.openWith(...args);
       return modalOpenWith(...args);
     });
-    jest.spyOn(dynamicModal, "onClose").mockImplementation((...args) => {
+    vi.spyOn(dynamicModal, "onClose").mockImplementation((...args) => {
       dynamicModalContextMock.onClose(...args);
       return modalOnClose(...args);
     });
-    jest.spyOn(dynamicModal, "goBack").mockImplementation(() => {
+    vi.spyOn(dynamicModal, "goBack").mockImplementation(() => {
       dynamicModalContextMock.goBack();
       return modalGoBack();
     });
-    jest.spyOn(dynamicModal, "goToIndex").mockImplementation((...args) => {
+    vi.spyOn(dynamicModal, "goToIndex").mockImplementation((...args) => {
       dynamicModalContextMock.goToIndex(...args);
       return modalGoToIndex(...args);
     });
@@ -61,19 +61,19 @@ const makeWrapper =
     const drawerOnClose = dynamicDrawer.onClose;
     const drawerGoBack = dynamicDrawer.goBack;
     const drawerGoToIndex = dynamicDrawer.goToIndex;
-    jest.spyOn(dynamicDrawer, "openWith").mockImplementation(async (...args) => {
+    vi.spyOn(dynamicDrawer, "openWith").mockImplementation(async (...args) => {
       dynamicDrawerContextMock.openWith(...args);
       return drawerOpenWith(...args);
     });
-    jest.spyOn(dynamicDrawer, "onClose").mockImplementation((...args) => {
+    vi.spyOn(dynamicDrawer, "onClose").mockImplementation((...args) => {
       dynamicDrawerContextMock.onClose(...args);
       return drawerOnClose(...args);
     });
-    jest.spyOn(dynamicDrawer, "goBack").mockImplementation(() => {
+    vi.spyOn(dynamicDrawer, "goBack").mockImplementation(() => {
       dynamicDrawerContextMock.goBack();
       return drawerGoBack();
     });
-    jest.spyOn(dynamicDrawer, "goToIndex").mockImplementation((...args) => {
+    vi.spyOn(dynamicDrawer, "goToIndex").mockImplementation((...args) => {
       dynamicDrawerContextMock.goToIndex(...args);
       return drawerGoToIndex(...args);
     });

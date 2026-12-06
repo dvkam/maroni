@@ -5,12 +5,12 @@ import { mnemonic1 } from "@umami/test-utils";
 import { VerifySeedphraseModal } from "./VerifySeedphraseModal";
 import { act, fireEvent, renderInModal, screen, userEvent, waitFor } from "../../../testUtils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  selectRandomElements: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  selectRandomElements: vi.fn(),
 }));
 
-const selectRandomElementsMock = jest.mocked(selectRandomElements);
+const selectRandomElementsMock = vi.mocked(selectRandomElements);
 
 let store: UmamiStore;
 

@@ -20,9 +20,9 @@ import { OperationTileContext } from "./OperationTileContext";
 import { TokenTransferTile } from "./TokenTransferTile";
 import { render, screen } from "../../mocks/testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetOperationDestination: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useGetOperationDestination: vi.fn(),
 }));
 
 const fixture = (
@@ -43,7 +43,7 @@ let store: UmamiStore;
 
 beforeEach(() => {
   store = makeStore();
-  jest.mocked(useGetOperationDestination).mockReturnValue("outgoing");
+  vi.mocked(useGetOperationDestination).mockReturnValue("outgoing");
 });
 
 describe("<TokenTransferTile />", () => {
@@ -53,7 +53,7 @@ describe("<TokenTransferTile />", () => {
   ])("in $mode mode", contextValue => {
     describe("sign", () => {
       it("shows '+' for incoming transactions", () => {
-        jest.mocked(useGetOperationDestination).mockReturnValue("incoming");
+        vi.mocked(useGetOperationDestination).mockReturnValue("incoming");
         addTestAccount(store, mockLedgerAccount(1));
 
         render(fixture(contextValue, tokenTransferFixture()), { store });
@@ -267,10 +267,10 @@ describe("<TokenTransferTile />", () => {
       { type: "NFT", transfer: tokenTransferFixture({ token: ghostnetThezard.token }) },
       { type: "token", transfer: tokenTransferFixture() },
     ])("for $type", ({ transfer }) => {
-      afterEach(() => jest.restoreAllMocks());
+      afterEach(() => vi.restoreAllMocks());
 
       it("renders internal prefix for internal operations", () => {
-        jest.mocked(useGetOperationDestination).mockReturnValue("unrelated");
+        vi.mocked(useGetOperationDestination).mockReturnValue("unrelated");
 
         render(fixture(contextValue, transfer), { store });
 
@@ -278,7 +278,7 @@ describe("<TokenTransferTile />", () => {
       });
 
       it("does not render internal prefix for normal operations", () => {
-        jest.mocked(useGetOperationDestination).mockReturnValue("incoming");
+        vi.mocked(useGetOperationDestination).mockReturnValue("incoming");
         render(fixture(contextValue, transfer), { store });
 
         expect(screen.queryByTestId("internal-prefix")).not.toBeInTheDocument();

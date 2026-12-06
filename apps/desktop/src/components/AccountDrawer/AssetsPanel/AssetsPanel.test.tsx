@@ -7,15 +7,15 @@ import { getCombinedOperations, getRelatedTokenTransfers } from "@umami/tzkt";
 import { AssetsPanel } from "./AssetsPanel";
 import { render, screen } from "../../../mocks/testUtils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  estimate: vi.fn(),
 }));
 
-jest.mock("@umami/tzkt", () => ({
-  ...jest.requireActual("@umami/tzkt"),
-  getCombinedOperations: jest.fn(),
-  getRelatedTokenTransfers: jest.fn(),
+vi.mock("@umami/tzkt", async () => ({
+  ...await vi.importActual<typeof import("@umami/tzkt")>("@umami/tzkt"),
+  getCombinedOperations: vi.fn(),
+  getRelatedTokenTransfers: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -27,8 +27,8 @@ beforeEach(() => {
 describe("<AssetsPanel />", () => {
   describe("multisig account", () => {
     it("hides pending tab when no pending operations", async () => {
-      jest.mocked(getCombinedOperations).mockResolvedValue([]);
-      jest.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+      vi.mocked(getCombinedOperations).mockResolvedValue([]);
+      vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
 
       const multisigAccount = mockMultisigAccount(0);
       render(<AssetsPanel account={multisigAccount} nfts={[]} tokens={[]} />, { store });
@@ -38,10 +38,10 @@ describe("<AssetsPanel />", () => {
     });
 
     it("displays pending tab when pending operations are present", async () => {
-      jest.mocked(getCombinedOperations).mockResolvedValue([]);
-      jest.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+      vi.mocked(getCombinedOperations).mockResolvedValue([]);
+      vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
 
-      jest.mocked(estimate).mockResolvedValueOnce({
+      vi.mocked(estimate).mockResolvedValueOnce({
         type: "implicit",
         operations: [],
         sender: mockImplicitAccount(0),

@@ -6,9 +6,9 @@ import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
 import { AddContactModal } from "./AddContactModal";
 import { act, renderInModal, screen, userEvent, waitFor } from "../../testUtils";
 
-jest.mock("@umami/multisig", () => ({
-  ...jest.requireActual("@umami/multisig"),
-  getNetworksForContracts: jest.fn(),
+vi.mock("@umami/multisig", async () => ({
+  ...await vi.importActual<typeof import("@umami/multisig")>("@umami/multisig"),
+  getNetworksForContracts: vi.fn(),
 }));
 
 const contact1 = mockImplicitContact(1);
@@ -66,7 +66,7 @@ describe("<AddContactModal />", () => {
   });
 
   it("fetches network for contract addresses", async () => {
-    jest.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
+    vi.mocked(getNetworksForContracts).mockResolvedValue(new Map([[contractPkh, "ghostnet"]]));
     const user = userEvent.setup();
     await renderInModal(<AddContactModal pkh={contractPkh} />, store);
 
@@ -89,7 +89,7 @@ describe("<AddContactModal />", () => {
   });
 
   it("shows error toast on unknown network for contract addresses", async () => {
-    jest.mocked(getNetworksForContracts).mockResolvedValue(new Map());
+    vi.mocked(getNetworksForContracts).mockResolvedValue(new Map());
     const user = userEvent.setup();
     await renderInModal(<AddContactModal pkh={contractPkh} />, store);
 

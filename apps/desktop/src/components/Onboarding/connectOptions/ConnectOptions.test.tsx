@@ -4,7 +4,7 @@ import { type UmamiStore, addTestAccount, makeStore } from "@umami/state";
 import { ConnectOptions } from "./ConnectOptions";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-const goToStepMock = jest.fn();
+const goToStepMock = vi.fn();
 
 let store: UmamiStore;
 

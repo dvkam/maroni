@@ -13,9 +13,9 @@ import { useHandleVerify } from "./useHandleVerify";
 import { act, dynamicModalContextMock, renderHook } from "../../../testUtils";
 import { SetupPassword } from "../SetupPassword";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetDecryptedMnemonic: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useGetDecryptedMnemonic: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -36,7 +36,7 @@ describe("useHandleVerify", () => {
   });
 
   it("should open ImportantNoticeModal modal if master password is set", async () => {
-    jest.mocked(useGetDecryptedMnemonic).mockReturnValue(() => Promise.resolve(mnemonic1));
+    vi.mocked(useGetDecryptedMnemonic).mockReturnValue(() => Promise.resolve(mnemonic1));
 
     store.dispatch(accountsActions.setPassword("password"));
 

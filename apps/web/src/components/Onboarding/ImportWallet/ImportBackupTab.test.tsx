@@ -4,11 +4,11 @@ import { backup, fileUploadMock } from "@umami/test-utils";
 import { ImportBackupTab } from "./ImportBackupTab";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../testUtils";
 
-jest.mock("../../../utils/persistor", () => ({
-  persistor: { pause: jest.fn(), resume: jest.fn() },
+vi.mock("../../../utils/persistor", () => ({
+  persistor: { pause: vi.fn(), resume: vi.fn() },
 }));
 
-jest.setTimeout(15000);
+vi.setConfig({ testTimeout: 15000 });
 
 describe("<ImportBackupTab />", () => {
   it("next button is disabled if the file is not uploaded", () => {

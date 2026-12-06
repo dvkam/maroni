@@ -4,7 +4,7 @@ import { getBakers } from "@umami/tzkt";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollBakers } from "./usePollBakers";
 
-jest.mock("@umami/tzkt");
+vi.mock("@umami/tzkt");
 
 describe("usePollBakers", () => {
   it("fetches baker data and updates the state", async () => {
@@ -26,7 +26,7 @@ describe("usePollBakers", () => {
         stakingBalance: 1,
       },
     ];
-    jest.mocked(getBakers).mockResolvedValue(mockBakers);
+    vi.mocked(getBakers).mockResolvedValue(mockBakers);
 
     renderHook(() => usePollBakers(), { store });
 

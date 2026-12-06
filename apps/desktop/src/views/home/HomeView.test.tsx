@@ -5,10 +5,10 @@ import { getCombinedOperations, getRelatedTokenTransfers } from "@umami/tzkt";
 import { HomeView } from "./HomeView";
 import { fireEvent, render, screen } from "../../mocks/testUtils";
 
-jest.mock("@umami/tzkt", () => ({
-  ...jest.requireActual("@umami/tzkt"),
-  getCombinedOperations: jest.fn(),
-  getRelatedTokenTransfers: jest.fn(),
+vi.mock("@umami/tzkt", async () => ({
+  ...await vi.importActual<typeof import("@umami/tzkt")>("@umami/tzkt"),
+  getCombinedOperations: vi.fn(),
+  getRelatedTokenTransfers: vi.fn(),
 }));
 
 describe("<HomeView />", () => {
@@ -19,8 +19,8 @@ describe("<HomeView />", () => {
       mockMnemonicAccount(1),
       mockMnemonicAccount(2),
     ]);
-    jest.mocked(getCombinedOperations).mockResolvedValue([]);
-    jest.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+    vi.mocked(getCombinedOperations).mockResolvedValue([]);
+    vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
 
     render(<HomeView />, { store });
 

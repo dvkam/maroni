@@ -14,9 +14,9 @@ import { CustomError } from "@umami/utils";
 import { BatchView } from "./BatchView";
 import { act, render, screen, userEvent, within } from "../../mocks/testUtils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  estimate: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -86,7 +86,7 @@ describe("<BatchView />", () => {
 
     it("doesn't show up if the estimation fails with an unknown error", async () => {
       const user = userEvent.setup();
-      jest.mocked(estimate).mockRejectedValue(new CustomError("something went wrong"));
+      vi.mocked(estimate).mockRejectedValue(new CustomError("something went wrong"));
 
       render(<BatchView operations={operations} />, { store });
 
@@ -126,7 +126,7 @@ describe("<BatchView />", () => {
           } as OperationContentsAndResult);
         }
 
-        jest
+        vi
           .mocked(estimate)
           .mockRejectedValue(
             new TezosOperationError([{ kind: "error", id: "id" }], "", operationEstimationResults)
@@ -147,7 +147,7 @@ describe("<BatchView />", () => {
     it("renders successful estimation statuses on a successful batch estimation", async () => {
       const user = userEvent.setup();
       addTestAccount(store, mockImplicitAccount(0));
-      jest.mocked(estimate).mockResolvedValueOnce({
+      vi.mocked(estimate).mockResolvedValueOnce({
         type: "implicit",
         operations: [],
         sender: mockImplicitAccount(0),

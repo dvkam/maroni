@@ -5,19 +5,19 @@ beforeEach(() => {
   mockLocalStorage();
 });
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
+vi.mock("@chakra-ui/react", async () => ({
+  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
   useToast: () => mockToast,
 }));
 
-jest.mock("@walletconnect/core", () => ({
-  Core: jest.fn().mockImplementation(config => ({
+vi.mock("@walletconnect/core", () => ({
+  Core: vi.fn().mockImplementation(config => ({
     projectId: config.projectId,
   })),
 }));
-jest.mock("@reown/walletkit", () => ({
-  WalletKit: jest.fn(),
+vi.mock("@reown/walletkit", () => ({
+  WalletKit: vi.fn(),
 }));
-jest.mock("@walletconnect/utils", () => ({
-  WalletConnect: jest.fn(),
+vi.mock("@walletconnect/utils", () => ({
+  WalletConnect: vi.fn(),
 }));

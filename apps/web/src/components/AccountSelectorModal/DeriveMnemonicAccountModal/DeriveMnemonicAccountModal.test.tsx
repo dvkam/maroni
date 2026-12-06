@@ -13,18 +13,18 @@ import {
 
 let store: UmamiStore;
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useDeriveMnemonicAccount: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useDeriveMnemonicAccount: vi.fn(),
 }));
 
-const mockDeriveMnemonicAccount = jest.fn();
+const mockDeriveMnemonicAccount = vi.fn();
 
 beforeEach(() => {
   store = makeStore();
   addTestAccount(store, mockMnemonicAccount(0));
 
-  jest.mocked(useDeriveMnemonicAccount).mockImplementation(() => mockDeriveMnemonicAccount);
+  vi.mocked(useDeriveMnemonicAccount).mockImplementation(() => mockDeriveMnemonicAccount);
 });
 
 describe("<DeriveMnemonicAccountModal />", () => {

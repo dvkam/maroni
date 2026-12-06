@@ -36,9 +36,9 @@ beforeEach(() => {
   store = makeStore();
 });
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  estimate: vi.fn(),
 }));
 
 describe("<Form />", () => {
@@ -93,7 +93,7 @@ describe("<Form />", () => {
         store
       );
 
-      const estimateMock = jest.mocked(estimate);
+      const estimateMock = vi.mocked(estimate);
       estimateMock.mockRejectedValue(new CustomError("Some error occurred"));
 
       const submitButton = screen.getByText("Preview");
@@ -134,7 +134,7 @@ describe("<Form />", () => {
         estimates: [executeParams()],
       };
 
-      jest.mocked(estimate).mockResolvedValueOnce(operations);
+      vi.mocked(estimate).mockResolvedValueOnce(operations);
 
       await act(() => user.click(submitButton));
 

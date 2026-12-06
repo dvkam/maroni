@@ -3,7 +3,7 @@ import { mockMnemonicAccount, mockSocialAccount } from "@umami/core";
 import { MasterPasswordModal } from "./MasterPasswordModal";
 import { renderInModal, screen, userEvent, waitFor } from "../../testUtils";
 
-const mockOnSubmit = jest.fn();
+const mockOnSubmit = vi.fn();
 
 describe("<MasterPasswordModal />", () => {
   it("calls onSubmit with entered password when form is submitted", async () => {

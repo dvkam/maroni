@@ -2,30 +2,30 @@ import { mockLocalStorage } from "@umami/test-utils";
 
 import { mockToast } from "./testUtils";
 
-jest.mock("@umami/utils", () => ({
-  ...jest.requireActual("@umami/utils"),
+vi.mock("@umami/utils", async () => ({
+  ...await vi.importActual<typeof import("@umami/utils")>("@umami/utils"),
   useCustomToast: () => mockToast,
 }));
 
-jest.mock("./beacon/WalletClient", () => ({
+vi.mock("./beacon/WalletClient", () => ({
   WalletClient: {
-    getPeers: jest.fn(),
-    removePeer: jest.fn(),
+    getPeers: vi.fn(),
+    removePeer: vi.fn(),
   },
 }));
 
-jest.mock("@walletconnect/core", () => ({
-  Core: jest.fn().mockImplementation(config => ({
+vi.mock("@walletconnect/core", () => ({
+  Core: vi.fn().mockImplementation(config => ({
     projectId: config.projectId,
   })),
 }));
 
-jest.mock("@reown/walletkit", () => {
-  const mockOn = jest.fn();
-  const mockOff = jest.fn();
+vi.mock("@reown/walletkit", () => {
+  const mockOn = vi.fn();
+  const mockOff = vi.fn();
 
   const mockWalletKit = {
-    init: jest.fn().mockResolvedValue({
+    init: vi.fn().mockResolvedValue({
       core: {},
       metadata: {
         name: "Umami Wallet",

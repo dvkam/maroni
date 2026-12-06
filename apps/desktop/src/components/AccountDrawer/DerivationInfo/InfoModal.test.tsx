@@ -8,7 +8,7 @@ describe("<InfoModal />", () => {
   describe.each([mockLedgerAccount(0), mockMnemonicAccount(1)])("for $type", account => {
     it("renders all fields", () => {
       render(
-        <Modal isOpen onClose={jest.fn()}>
+        <Modal isOpen onClose={vi.fn()}>
           <InfoModal account={account} />
         </Modal>
       );
@@ -24,7 +24,7 @@ describe("<InfoModal />", () => {
 
     it("skips template when it's absent", () => {
       render(
-        <Modal isOpen onClose={jest.fn()}>
+        <Modal isOpen onClose={vi.fn()}>
           <InfoModal account={{ ...account, derivationPathTemplate: undefined } as any} />
         </Modal>
       );

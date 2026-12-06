@@ -52,7 +52,7 @@ describe("SendFlow utils", () => {
     };
 
     it("renders preview button", async () => {
-      const mockSingle = jest.fn();
+      const mockSingle = vi.fn();
       const user = userEvent.setup();
 
       render(<TestComponent onSubmit={mockSingle} />);
@@ -75,7 +75,7 @@ describe("SendFlow utils", () => {
     });
 
     it("returns 1 if decimals is negative", () => {
-      jest.spyOn(console, "warn").mockImplementation();
+      vi.spyOn(console, "warn").mockImplementation();
       expect(getSmallestUnit(-1)).toEqual("1");
     });
   });

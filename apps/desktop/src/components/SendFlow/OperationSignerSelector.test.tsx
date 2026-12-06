@@ -23,7 +23,7 @@ describe("OperationSignerSelector", () => {
       <OperationSignerSelector
         isLoading={false}
         operationType="implicit"
-        reEstimate={jest.fn()}
+        reEstimate={vi.fn()}
         sender={mockImplicitAccount(0)}
       />,
       { store }
@@ -55,7 +55,7 @@ describe("OperationSignerSelector", () => {
         { store }
       );
 
-      const reEstimateSpy = jest.fn();
+      const reEstimateSpy = vi.fn();
 
       render(
         <FormProvider {...result.current}>

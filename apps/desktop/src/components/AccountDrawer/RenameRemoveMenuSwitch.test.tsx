@@ -8,7 +8,7 @@ let store: UmamiStore;
 
 beforeEach(() => {
   store = makeStore();
-  jest.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
+  vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
 });
 
 describe("<RenameRemoveMenuSwitch />", () => {

@@ -15,9 +15,9 @@ import { SignPayloadRequestModal } from "./SignPayloadRequestModal";
 import { act, renderInModal, screen, userEvent, waitFor } from "../../testUtils";
 import { type SignPayloadProps } from "../SendFlow/utils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useValidateWcRequest: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useValidateWcRequest: vi.fn(),
   walletKit: {
     core: {},
     metadata: {
@@ -26,9 +26,9 @@ jest.mock("@umami/state", () => ({
       url: "https://umamiwallet.com",
       icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
     },
-    respondSessionRequest: jest.fn(),
+    respondSessionRequest: vi.fn(),
   },
-  createWalletKit: jest.fn(),
+  createWalletKit: vi.fn(),
 }));
 
 const payload =
@@ -83,7 +83,7 @@ describe("<SignPayloadRequestModal />", () => {
 
   it("Beacon sends the signed payload back to the DApp", async () => {
     const user = userEvent.setup();
-    jest.spyOn(WalletClient, "respond");
+    vi.spyOn(WalletClient, "respond");
     await renderInModal(<SignPayloadRequestModal opts={beaconOpts} />, store);
 
     await act(() => user.click(screen.getByLabelText("Password")));
@@ -106,8 +106,8 @@ describe("<SignPayloadRequestModal />", () => {
 
   it("WalletConnect sends the signed payload back to the DApp", async () => {
     const user = userEvent.setup();
-    jest.mocked(useValidateWcRequest).mockImplementation(() => () => true);
-    jest.spyOn(walletKit, "respondSessionRequest");
+    vi.mocked(useValidateWcRequest).mockImplementation(() => () => true);
+    vi.spyOn(walletKit, "respondSessionRequest");
     await renderInModal(<SignPayloadRequestModal opts={wcOpts} />, store);
 
     await waitFor(() =>

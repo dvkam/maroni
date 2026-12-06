@@ -6,13 +6,13 @@ import { getPendingUnstakeRequests } from "@umami/tzkt";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollUnstakeRequests } from "./usePollUnstakeRequests";
 
-jest.mock("@umami/tzkt");
+vi.mock("@umami/tzkt");
 
 describe("usePollUnstakeRequests", () => {
   it("fetches the latest unstake requests for all accounts and updates the state", async () => {
     const store = makeStore();
     addTestAccount(store, mockImplicitAccount(0));
-    jest.mocked(getPendingUnstakeRequests).mockResolvedValue([
+    vi.mocked(getPendingUnstakeRequests).mockResolvedValue([
       {
         staker: { address: mockImplicitAddress(0).pkh },
         amount: 123,

@@ -25,9 +25,9 @@ import {
 } from "../../../mocks/testUtils";
 import { type FormPagePropsWithSender } from "../utils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  estimate: vi.fn(),
 }));
 
 const mockAccount = mockMnemonicAccount(0);
@@ -242,7 +242,7 @@ describe("<FormPage />", () => {
           estimates: [executeParams()],
         };
 
-        jest.mocked(estimate).mockResolvedValueOnce(operations);
+        vi.mocked(estimate).mockResolvedValueOnce(operations);
 
         await act(() => user.click(submitButton));
 

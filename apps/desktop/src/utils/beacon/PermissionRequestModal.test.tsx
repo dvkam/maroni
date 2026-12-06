@@ -55,7 +55,7 @@ describe("<PermissionRequestModal />", () => {
   it("allows user to select account and grant permission", async () => {
     const user = userEvent.setup();
 
-    jest.spyOn(WalletClient, "respond");
+    vi.spyOn(WalletClient, "respond");
 
     render(<TestComponent request={request} />, { store });
 

@@ -4,12 +4,12 @@ import { getProtocolSettings } from "@umami/tezos";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollProtocolSettings } from "./usePollProtocolSettings";
 
-jest.mock("@umami/tezos");
+vi.mock("@umami/tezos");
 
 describe("usePollProtocolSettings", () => {
   it("fetches the latest block and updates the state", async () => {
     const store = makeStore();
-    jest.mocked(getProtocolSettings).mockResolvedValue({
+    vi.mocked(getProtocolSettings).mockResolvedValue({
       max_slashing_period: 5,
       consensus_rights_delay: 123,
       adaptive_issuance_activation_vote_enable: false,

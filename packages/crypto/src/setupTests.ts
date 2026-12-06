@@ -1,5 +1,5 @@
 import { webcrypto } from "crypto";
-import { TextDecoder, TextEncoder } from "util";
+import { TextDecoder, TextEncoder } from "node:util";
 
 import { mockLocalStorage } from "@umami/test-utils";
 

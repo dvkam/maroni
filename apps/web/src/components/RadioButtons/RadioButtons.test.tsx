@@ -57,7 +57,7 @@ describe("<RadioButtons />", () => {
 
   it("calls onSelect when a button is clicked", async () => {
     const user = userEvent.setup();
-    const onSelect = jest.fn();
+    const onSelect = vi.fn();
     const options = ["1", "2", "3", "4"];
 
     render(<TestComponent defaultValue="3" onSelect={onSelect} options={options} />);

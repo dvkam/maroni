@@ -3,7 +3,7 @@ import { mnemonic1 } from "@umami/test-utils";
 import { ShowSeedphrase } from "./ShowSeedphrase";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-const goToStepMock = jest.fn();
+const goToStepMock = vi.fn();
 
 const fixture = () => {
   const account = { type: "mnemonic" as const, mnemonic: mnemonic1 };

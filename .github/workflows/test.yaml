@@ -12,9 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: jwalton/gh-find-current-pr@v1
-        id: findPr
-
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -29,20 +26,13 @@ jobs:
 
       - run: pnpm run build
 
-      - run: pnpm run test -- --runInBand
+      - run: pnpm run test
 
-      - name: Post Jest Coverage Comment
-        uses: MishaKav/jest-coverage-comment@main
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          multiple-files: |
-            apps/desktop, ./apps/desktop/coverage/coverage-summary.json
-            apps/web, ./apps/desktop/coverage/coverage-summary.json
-            packages/components, ./packages/components/coverage/coverage-summary.json
-            packages/core, ./packages/core/coverage/coverage-summary.json
-            packages/crypto, ./packages/crypto/coverage/coverage-summary.json
-            packages/data-polling, ./packages/data-polling/coverage/coverage-summary.json
-            packages/multisig, ./packages/multisig/coverage/coverage-summary.json
-            packages/social-auth, ./packages/social-auth/coverage/coverage-summary.json
-            packages/state, ./packages/state/coverage/coverage-summary.json
-            packages/tezos, ./packages/tezos/coverage/coverage-summary.json
-            packages/tzkt, ./packages/tzkt/coverage/coverage-summary.json
+          name: vitest-coverage
+          path: |
+            apps/*/coverage/coverage-summary.json
+            packages/*/coverage/coverage-summary.json

@@ -70,7 +70,7 @@ describe("Auth", () => {
         "handles aggregated login for %p",
         async Provider => {
           const provider = new Provider();
-          jest.spyOn(provider, "login").mockImplementation(() =>
+          vi.spyOn(provider, "login").mockImplementation(() =>
             Promise.resolve({
               finalKeyData: { privKey: finalKey },
               oAuthKeyData: { privKey: oAuthKey },
@@ -90,7 +90,7 @@ describe("Auth", () => {
 
       it.each([FacebookAuth, TwitterAuth])("handles login for %p", async Provider => {
         const provider = new Provider();
-        jest.spyOn(provider, "login").mockImplementation(() =>
+        vi.spyOn(provider, "login").mockImplementation(() =>
           Promise.resolve({
             finalKeyData: { privKey: finalKey },
             oAuthKeyData: { privKey: oAuthKey },

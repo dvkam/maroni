@@ -1,6 +1,6 @@
 // Global setup that runs before any imports
 import { webcrypto } from "crypto";
-import { TextDecoder, TextEncoder } from "util";
+import { TextDecoder, TextEncoder } from "node:util";
 
 // Set up TextEncoder/TextDecoder globally before any modules are imported
 Object.defineProperties(global, {

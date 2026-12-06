@@ -5,7 +5,7 @@ import { mnemonic1 } from "@umami/test-utils";
 import { MasterPassword } from "./MasterPassword";
 import { render, screen } from "../../../mocks/testUtils";
 
-const onClose = jest.fn(() => {});
+const onClose = vi.fn(() => {});
 
 const account = mockMnemonicAccount(0);
 

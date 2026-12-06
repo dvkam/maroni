@@ -5,14 +5,14 @@ import { BigNumber } from "bignumber.js";
 import { TezTile } from "./TezTile";
 import { render, screen } from "../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useTezToDollar: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useTezToDollar: vi.fn(),
 }));
 
 describe("<TezTile />", () => {
   beforeEach(() => {
-    jest.mocked(useTezToDollar).mockReturnValue(() => BigNumber(2.5));
+    vi.mocked(useTezToDollar).mockReturnValue(() => BigNumber(2.5));
   });
 
   it("displays the Tez icon", () => {
@@ -39,7 +39,7 @@ describe("<TezTile />", () => {
     });
 
     it("handles undefined dollar amount", () => {
-      jest.mocked(useTezToDollar).mockReturnValue(() => undefined);
+      vi.mocked(useTezToDollar).mockReturnValue(() => undefined);
       render(<TezTile mutezAmount="1234567" />);
       expect(screen.queryByTestId("tez-dollar-amount")).not.toBeInTheDocument();
     });

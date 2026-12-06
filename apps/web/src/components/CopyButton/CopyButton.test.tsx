@@ -4,7 +4,7 @@ import { act, render, screen, userEvent, waitFor } from "../../testUtils";
 describe("<CopyButton />", () => {
   it("copies the value to the clipboard", async () => {
     const user = userEvent.setup();
-    jest.spyOn(navigator.clipboard, "writeText");
+    vi.spyOn(navigator.clipboard, "writeText");
 
     render(<CopyButton value="hello">Copy</CopyButton>);
 
@@ -17,7 +17,7 @@ describe("<CopyButton />", () => {
 
   it("disables copy logic when isCopyDisabled is true", async () => {
     const user = userEvent.setup();
-    jest.spyOn(navigator.clipboard, "writeText");
+    vi.spyOn(navigator.clipboard, "writeText");
 
     render(
       <CopyButton isCopyDisabled value="hello">

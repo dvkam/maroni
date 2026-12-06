@@ -16,8 +16,7 @@ You will also see any lint errors in the console.
 
 ### `pnpm test`
 
-Launches the test runner in the interactive watch mode.\
-We use [jest](https://jestjs.io/) as the test runner.
+Runs the [Vitest](https://vitest.dev/) suite once and collects coverage. Run `pnpm test:watch` to watch for changes.
 
 ### `pnpm test:e2e`
 

@@ -3,10 +3,10 @@ import { changeMnemonicPassword } from "@umami/state";
 import { ChangePasswordMenu } from "./ChangePasswordMenu";
 import { fireEvent, renderInDrawer, screen, userEvent, waitFor } from "../../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useAppDispatch: () => jest.fn(),
-  changeMnemonicPassword: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useAppDispatch: () => vi.fn(),
+  changeMnemonicPassword: vi.fn(),
 }));
 
 const currentPassword = "Qwerty123123!23vcxz";

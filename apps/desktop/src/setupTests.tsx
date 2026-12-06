@@ -1,12 +1,7 @@
-// jest-dom adds custom jest matchers for asserting on DOM nodes.
-// allows you to do things like:
-// expect(element).toHaveTextContent(/react/i)
-// learn more: https://github.com/testing-library/jest-dom
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 
 import { mockToast } from "@umami/state";
 import { mockLocalStorage } from "@umami/test-utils";
-import { setupJestCanvasMock } from "jest-canvas-mock";
 import MockDate from "mockdate";
 
 import {
@@ -23,26 +18,26 @@ import {
 MockDate.set("2023-03-27T14:15:09.760Z");
 
 const mockIntersectionObserver = class MockIntersectionObserver {
-  callback: jest.Mock;
-  options: jest.Mock;
-  observe: jest.Mock;
-  unobserve: jest.Mock;
-  disconnect: jest.Mock;
+  callback: Mock;
+  options: Mock;
+  observe: Mock;
+  unobserve: Mock;
+  disconnect: Mock;
 
-  constructor(callback: jest.Mock, options: jest.Mock) {
+  constructor(callback: Mock, options: Mock) {
     this.callback = callback;
     this.options = options;
-    this.observe = jest.fn();
-    this.unobserve = jest.fn();
-    this.disconnect = jest.fn();
+    this.observe = vi.fn();
+    this.unobserve = vi.fn();
+    this.disconnect = vi.fn();
   }
 };
 
-jest.mock("./env", () => ({ IS_DEV: false }));
+vi.mock("./env", () => ({ IS_DEV: false }));
 
 Object.defineProperties(global, {
-  scrollTo: { value: jest.fn(), writable: true },
-  fetch: { value: jest.fn(), writable: true },
+  scrollTo: { value: vi.fn(), writable: true },
+  fetch: { value: vi.fn(), writable: true },
 });
 
 beforeEach(() => {
@@ -52,15 +47,15 @@ beforeEach(() => {
 
     // taken from https://jestjs.io/docs/manual-mocks#mocking-methods-which-are-not-implemented-in-jsdom
     matchMedia: {
-      value: jest.fn().mockImplementation(query => ({
+      value: vi.fn().mockImplementation(query => ({
         matches: false,
         media: query,
         onchange: null,
-        addListener: jest.fn(), // deprecated
-        removeListener: jest.fn(), // deprecated
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-        dispatchEvent: jest.fn(),
+        addListener: vi.fn(), // deprecated
+        removeListener: vi.fn(), // deprecated
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
       })),
       writable: true,
     },
@@ -70,12 +65,10 @@ beforeEach(() => {
   window.location.hash = "";
 
   mockLocalStorage();
-
-  setupJestCanvasMock();
 });
 
-jest.doMock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
+vi.doMock("@chakra-ui/react", async () => ({
+  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
   useToast: () => mockToast,
   Modal: MockModal,
   ModalContent: MockModalContent,
@@ -87,7 +80,7 @@ jest.doMock("@chakra-ui/react", () => ({
 }));
 
 // https://github.com/chakra-ui/chakra-ui/issues/2684
-jest.mock("@popperjs/core", () => ({
+vi.mock("@popperjs/core", () => ({
   createPopper: () => ({
     state: null,
     forceUpdate: () => {},
@@ -98,7 +91,7 @@ jest.mock("@popperjs/core", () => ({
 
 // TODO: fix act warnings
 const originalError = console.error;
-jest.spyOn(console, "error").mockImplementation((...args) => {
+vi.spyOn(console, "error").mockImplementation((...args) => {
   // suppress act warnings temporarily
   if (args[0].includes("Warning: An update to %s inside a test was not wrapped in act")) {
     return;
@@ -106,14 +99,14 @@ jest.spyOn(console, "error").mockImplementation((...args) => {
   originalError(...args);
 });
 
-jest.mock("@walletconnect/core", () => ({
-  Core: jest.fn().mockImplementation(config => ({
+vi.mock("@walletconnect/core", () => ({
+  Core: vi.fn().mockImplementation(config => ({
     projectId: config.projectId,
   })),
 }));
-jest.mock("@reown/walletkit", () => ({
-  WalletKit: jest.fn(),
+vi.mock("@reown/walletkit", () => ({
+  WalletKit: vi.fn(),
 }));
-jest.mock("@walletconnect/utils", () => ({
-  WalletConnect: jest.fn(),
+vi.mock("@walletconnect/utils", () => ({
+  WalletConnect: vi.fn(),
 }));

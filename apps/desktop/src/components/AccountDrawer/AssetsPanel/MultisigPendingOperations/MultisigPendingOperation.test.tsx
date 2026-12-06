@@ -18,20 +18,20 @@ import { MAINNET, makeToolkit, mockImplicitAddress, parseImplicitPkh } from "@um
 import { MultisigPendingOperation } from "./MultisigPendingOperation";
 import { act, render, screen, userEvent, within } from "../../../../mocks/testUtils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
-  executeOperations: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  estimate: vi.fn(),
+  executeOperations: vi.fn(),
 }));
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...await vi.importActual<typeof import("@umami/tezos")>("@umami/tezos"),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetSecretKey: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useGetSecretKey: vi.fn(),
   getAccountDataHooks: () => Promise.resolve("mockkey"),
 }));
 
@@ -41,8 +41,8 @@ let store: UmamiStore;
 
 beforeEach(() => {
   store = makeStore();
-  jest.mocked(useGetSecretKey).mockReturnValue(() => Promise.resolve("mockkey"));
-  jest.mocked(makeToolkit).mockResolvedValue(MOCK_TEZOS_TOOLKIT as TezosToolkit);
+  vi.mocked(useGetSecretKey).mockReturnValue(() => Promise.resolve("mockkey"));
+  vi.mocked(makeToolkit).mockResolvedValue(MOCK_TEZOS_TOOLKIT as TezosToolkit);
 });
 
 describe("<MultisigPendingOperation />", () => {
@@ -98,12 +98,12 @@ describe("<MultisigPendingOperation />", () => {
       ),
     ]);
 
-    jest.mocked(estimate).mockResolvedValueOnce({
+    vi.mocked(estimate).mockResolvedValueOnce({
       ...operation,
       estimates: [executeParams()],
     });
 
-    jest.mocked(executeOperations).mockResolvedValue({
+    vi.mocked(executeOperations).mockResolvedValue({
       opHash: "mockHash",
     } as BatchWalletOperation);
 
@@ -123,7 +123,7 @@ describe("<MultisigPendingOperation />", () => {
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    expect(jest.mocked(estimate)).toHaveBeenCalledWith(operation, MAINNET);
+    expect(vi.mocked(estimate)).toHaveBeenCalledWith(operation, MAINNET);
 
     await act(() => user.type(screen.getByTestId("password"), password));
 
@@ -136,7 +136,7 @@ describe("<MultisigPendingOperation />", () => {
 
     await screen.findByText("Operation Submitted");
 
-    expect(jest.mocked(executeOperations)).toHaveBeenCalledWith(
+    expect(vi.mocked(executeOperations)).toHaveBeenCalledWith(
       {
         ...operation,
         estimates: [executeParams()],
@@ -161,12 +161,12 @@ describe("<MultisigPendingOperation />", () => {
       ),
     ]);
 
-    jest.mocked(estimate).mockResolvedValueOnce({
+    vi.mocked(estimate).mockResolvedValueOnce({
       ...operations,
       estimates: [executeParams()],
     });
 
-    jest.mocked(executeOperations).mockResolvedValue({
+    vi.mocked(executeOperations).mockResolvedValue({
       opHash: "mockHash",
     } as BatchWalletOperation);
 
@@ -186,7 +186,7 @@ describe("<MultisigPendingOperation />", () => {
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    expect(jest.mocked(estimate)).toHaveBeenCalledWith(operations, MAINNET);
+    expect(vi.mocked(estimate)).toHaveBeenCalledWith(operations, MAINNET);
 
     await act(() => user.type(screen.getByTestId("password"), password));
 
@@ -199,7 +199,7 @@ describe("<MultisigPendingOperation />", () => {
 
     await screen.findByText("Operation Submitted");
 
-    expect(jest.mocked(executeOperations)).toHaveBeenCalledWith(
+    expect(vi.mocked(executeOperations)).toHaveBeenCalledWith(
       {
         ...operations,
         estimates: [executeParams()],

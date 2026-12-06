@@ -81,7 +81,7 @@ describe("useAddressPill", () => {
 
   describe("onClick", () => {
     it("copies the address to the clipboard", async () => {
-      jest.spyOn(navigator.clipboard, "writeText");
+      vi.spyOn(navigator.clipboard, "writeText");
       const { result } = renderHook(() => useAddressPill({ rawAddress: mockImplicitAddress(0) }), {
         store,
       });

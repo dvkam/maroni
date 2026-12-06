@@ -28,7 +28,7 @@ describe("migrations", () => {
     });
 
     // Left here for history
-    // Doesn't work because of the way jest.mock works with ES modules
+    // Doesn't work because of the way vi.mock works with ES modules
     // Used to work with CJS modules
     // test("6", async () => {
     //   const implicitPkh = mockImplicitAddress(0).pkh;
@@ -36,7 +36,7 @@ describe("migrations", () => {
     //   const ghostnetPkh = mockContractAddress(1).pkh;
     //   const absentPkh = mockContractAddress(2).pkh;
 
-    //   jest.mocked(getNetworksForContracts).mockResolvedValue(
+    //   vi.mocked(getNetworksForContracts).mockResolvedValue(
     //     new Map([
     //       [mainnetPkh, "mainnet"],
     //       [ghostnetPkh, "ghostnet"],

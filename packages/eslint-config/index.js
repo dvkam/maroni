@@ -8,7 +8,6 @@ module.exports = {
     "eslint-plugin-tsdoc",
     "import",
     "jest-dom",
-    "jest",
     "react-hooks",
     "react-redux",
     "react",
@@ -66,9 +65,6 @@ module.exports = {
       },
     ],
 
-    "jest/no-focused-tests": "warn",
-    "jest/no-identical-title": "warn",
-    "jest/valid-expect": "warn",
 
     "chakra-ui/props-order": ["warn", { applyToAllComponents: true }],
     "chakra-ui/props-shorthand": ["warn", { noShorthand: true, applyToAllComponents: true }],
@@ -139,7 +135,7 @@ module.exports = {
   },
   overrides: [
     {
-      files: ["jest.config.ts", "vite.config.ts", "*.ts", "*.tsx"],
+      files: ["vite.config.ts", "*.ts", "*.tsx"],
       rules: {
         "import/no-unused-modules": "off",
       },

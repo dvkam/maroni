@@ -11,12 +11,12 @@ import {
   within,
 } from "../../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useAppDispatch: () => jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useAppDispatch: () => vi.fn(),
   networksActions: {
-    ...jest.requireActual("@umami/state").networksActions,
-    removeNetwork: jest.fn(),
+    ...(await vi.importActual<typeof import("@umami/state")>("@umami/state")).networksActions,
+    removeNetwork: vi.fn(),
   },
 }));
 
@@ -78,8 +78,8 @@ describe("<NetworkMenu />", () => {
   });
 
   it("removes network on remove button click", async () => {
-    const mockRemoveNetwork = jest.fn();
-    jest.mocked(networksActions.removeNetwork).mockImplementation(mockRemoveNetwork);
+    const mockRemoveNetwork = vi.fn();
+    vi.mocked(networksActions.removeNetwork).mockImplementation(mockRemoveNetwork);
 
     const user = userEvent.setup();
     await renderInDrawer(<NetworkMenu />, store);

@@ -32,14 +32,14 @@ import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
 
-jest.mock("@chakra-ui/system", () => ({
-  ...jest.requireActual("@chakra-ui/system"),
-  useColorMode: jest.fn(),
+vi.mock("@chakra-ui/system", async () => ({
+  ...await vi.importActual<typeof import("@chakra-ui/system")>("@chakra-ui/system"),
+  useColorMode: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useDownloadBackupFile: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useDownloadBackupFile: vi.fn(),
   walletKit: {
     core: {},
     metadata: {
@@ -48,9 +48,9 @@ jest.mock("@umami/state", () => ({
       url: "https://umamiwallet.com",
       icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
     },
-    getActiveSessions: jest.fn(),
+    getActiveSessions: vi.fn(),
   },
-  createWalletKit: jest.fn(),
+  createWalletKit: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -77,10 +77,10 @@ beforeEach(() => {
 
 describe("<Menu />", () => {
   beforeEach(() => {
-    jest.mocked(useColorMode).mockReturnValue({
+    vi.mocked(useColorMode).mockReturnValue({
       colorMode: "light",
-      toggleColorMode: jest.fn(),
-      setColorMode: jest.fn(),
+      toggleColorMode: vi.fn(),
+      setColorMode: vi.fn(),
     });
   });
 
@@ -121,7 +121,7 @@ describe("<Menu />", () => {
     ])("opens %s menu correctly", async (label, Component) => {
       const user = userEvent.setup();
       const { openWith } = dynamicDrawerContextMock;
-      jest.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
+      vi.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
 
       await renderInDrawer(<Menu />, store);
 
@@ -141,8 +141,8 @@ describe("<Menu />", () => {
 
     it("calls downloadBackupFile function when Save Backup is clicked", async () => {
       const user = userEvent.setup();
-      const mockDownloadBackupFile = jest.fn();
-      jest.mocked(useDownloadBackupFile).mockReturnValue(mockDownloadBackupFile);
+      const mockDownloadBackupFile = vi.fn();
+      vi.mocked(useDownloadBackupFile).mockReturnValue(mockDownloadBackupFile);
 
       await renderInDrawer(<Menu />, store);
 
@@ -264,7 +264,7 @@ describe("<Menu />", () => {
       ])("opens %s menu correctly", async (label, Component) => {
         const user = userEvent.setup();
         const { openWith } = dynamicDrawerContextMock;
-        jest.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
+        vi.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
 
         await renderInDrawer(<Menu />, store);
 
@@ -284,8 +284,8 @@ describe("<Menu />", () => {
 
       it("calls downloadBackupFile function when Save Backup is clicked", async () => {
         const user = userEvent.setup();
-        const mockDownloadBackupFile = jest.fn();
-        jest.mocked(useDownloadBackupFile).mockReturnValue(mockDownloadBackupFile);
+        const mockDownloadBackupFile = vi.fn();
+        vi.mocked(useDownloadBackupFile).mockReturnValue(mockDownloadBackupFile);
 
         await renderInDrawer(<Menu />, store);
 

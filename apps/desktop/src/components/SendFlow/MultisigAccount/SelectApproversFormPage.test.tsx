@@ -26,7 +26,7 @@ import {
 
 const MULTISIG_NAME = "Multisig Account Name";
 const SENDER = mockMnemonicAccount(0);
-const goBackSpy = jest.fn();
+const goBackSpy = vi.fn();
 
 const fixture = (formValues?: FormValues) => {
   const values = {
@@ -40,9 +40,9 @@ const fixture = (formValues?: FormValues) => {
   );
 };
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  estimate: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -307,7 +307,7 @@ describe("SelectApproversFormPage", () => {
         estimates: [executeParams({ fee: 100 })],
       };
 
-      jest.mocked(estimate).mockResolvedValueOnce(operations);
+      vi.mocked(estimate).mockResolvedValueOnce(operations);
 
       const reviewButton = screen.getByText("Review");
       await waitFor(() => expect(reviewButton).toBeEnabled());
@@ -370,7 +370,7 @@ describe("SelectApproversFormPage", () => {
         ]),
         estimates: [executeParams({ fee: 100 })],
       };
-      jest.mocked(estimate).mockResolvedValueOnce(operations);
+      vi.mocked(estimate).mockResolvedValueOnce(operations);
 
       await waitFor(() =>
         expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(

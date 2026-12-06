@@ -14,14 +14,14 @@ import { type SessionTypes } from "@walletconnect/types";
 import { GenericConnections } from "./GenericConnections";
 import { act, render, screen, userEvent, within } from "../../../testUtils";
 
-const mockDisconnectWalletConnectPeer = jest.fn();
+const mockDisconnectWalletConnectPeer = vi.fn();
 
-jest.mock("@walletconnect/utils", () => ({
-  getSdkError: jest.fn(),
+vi.mock("@walletconnect/utils", () => ({
+  getSdkError: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
   useDisconnectWalletConnectPeer: () => mockDisconnectWalletConnectPeer,
   walletKit: {
     core: {},
@@ -31,10 +31,10 @@ jest.mock("@umami/state", () => ({
       url: "https://umamiwallet.com",
       icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
     },
-    getActiveSessions: jest.fn(),
-    disconnectSession: jest.fn(),
+    getActiveSessions: vi.fn(),
+    disconnectSession: vi.fn(),
   },
-  createWalletKit: jest.fn(),
+  createWalletKit: vi.fn(),
 }));
 
 const peersData: ExtendedPeerInfo[] = [
@@ -85,8 +85,8 @@ let store: UmamiStore;
 beforeEach(() => {
   store = makeStore();
   addTestAccounts(store, [mockMnemonicAccount(1), mockMnemonicAccount(2)]);
-  jest.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData);
-  jest.spyOn(walletKit, "getActiveSessions").mockReturnValue({
+  vi.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData);
+  vi.spyOn(walletKit, "getActiveSessions").mockReturnValue({
     "wc-topic-1": mockWcSession,
   });
 });
@@ -94,8 +94,8 @@ beforeEach(() => {
 describe("<GenericConnections />", () => {
   describe("list of paired dApps", () => {
     it("shows empty list when no paired dApps", () => {
-      jest.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
-      jest.spyOn(walletKit, "getActiveSessions").mockReturnValue({});
+      vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
+      vi.spyOn(walletKit, "getActiveSessions").mockReturnValue({});
 
       render(<GenericConnections />, { store });
 
@@ -200,8 +200,8 @@ describe("<GenericConnections />", () => {
     beforeEach(() => {
       mockDisconnectWalletConnectPeer.mockReset();
 
-      jest.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
-      jest.spyOn(walletKit, "getActiveSessions").mockReturnValue({
+      vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
+      vi.spyOn(walletKit, "getActiveSessions").mockReturnValue({
         "wc-topic-1": mockWcSession,
       });
     });
@@ -235,8 +235,8 @@ describe("<GenericConnections />", () => {
 
   describe("empty state", () => {
     it("shows empty message when no peers are connected", async () => {
-      jest.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
-      jest.spyOn(walletKit, "getActiveSessions").mockReturnValue({});
+      vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
+      vi.spyOn(walletKit, "getActiveSessions").mockReturnValue({});
 
       render(<GenericConnections />, { store });
 
@@ -247,7 +247,7 @@ describe("<GenericConnections />", () => {
 
   describe("deleting a peer", () => {
     beforeEach(() => {
-      jest.spyOn(WalletClient, "removePeer").mockResolvedValue();
+      vi.spyOn(WalletClient, "removePeer").mockResolvedValue();
     });
 
     it("sends a delete request through the beacon api", async () => {

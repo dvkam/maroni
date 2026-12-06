@@ -3,13 +3,13 @@ import { logout } from "@umami/state";
 import { LogoutModal } from "./LogoutModal";
 import { renderInModal, screen, userEvent, waitFor } from "../../testUtils";
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  logout: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  logout: vi.fn(),
 }));
-jest.mock("../../utils/persistor", () => ({
-  persistor: jest.fn(),
-  setupPersistor: jest.fn(),
+vi.mock("../../utils/persistor", () => ({
+  persistor: vi.fn(),
+  setupPersistor: vi.fn(),
 }));
 
 describe("<LogoutModal />", () => {

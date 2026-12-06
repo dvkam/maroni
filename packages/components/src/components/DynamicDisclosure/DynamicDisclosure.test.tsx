@@ -36,7 +36,7 @@ describe("DynamicDisclosure", () => {
     });
 
     it("calls the onClose callback when the modal is closed", async () => {
-      const onClose = jest.fn();
+      const onClose = vi.fn();
       const view = renderHook(() => useDynamicModal());
       await act(() => view.result.current.openWith(<div>test data</div>, { onClose }));
       act(() => view.result.current.onClose());
@@ -44,7 +44,7 @@ describe("DynamicDisclosure", () => {
     });
 
     it("calls the onClose callback when the modal is closed", async () => {
-      const onClose = jest.fn();
+      const onClose = vi.fn();
       const view = renderHook(() => useDynamicModal());
       await act(() => view.result.current.openWith(<div>test data</div>, { onClose }));
       act(() => view.result.current.onClose());
@@ -86,7 +86,7 @@ describe("DynamicDisclosure", () => {
     });
 
     it("calls the onClose callback when the modal is closed", async () => {
-      const onClose = jest.fn();
+      const onClose = vi.fn();
       const view = renderHook(() => useDynamicDrawer());
       await act(() => view.result.current.openWith(<div>test data</div>, { onClose }));
       await act(() => view.result.current.onClose());

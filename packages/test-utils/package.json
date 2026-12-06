@@ -42,8 +42,8 @@
     "format": "prettier --ignore-path ../../.gitignore --write .",
     "lint:ci": "eslint src --ext .ts --max-warnings=0",
     "lint": "eslint src --ext .ts --fix",
-    "test:watch": "jest --watch",
-    "test": "jest"
+    "test:watch": "vitest --watch --config ../../vitest.config.mts",
+    "test": "vitest run --coverage --config ../../vitest.config.mts"
   },
   "tsup": {
     "entry": [
@@ -58,10 +58,7 @@
   "dependencies": {
     "@taquito/rpc": "^23.0.0-beta.0",
     "@taquito/utils": "^23.0.0-beta.0",
-    "@types/jest": "^29.5.14",
     "@tzkt/sdk-api": "^2.2.1",
-    "@umami/jest-config": "workspace:^",
-    "jest": "^29.7.0",
     "lodash": "^4.17.21",
     "zod": "^3.24.1"
   }

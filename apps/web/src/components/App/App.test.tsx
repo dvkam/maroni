@@ -4,17 +4,17 @@ import { addTestAccount, makeStore } from "@umami/state";
 import { App } from "./App";
 import { render, screen } from "../../testUtils";
 
-jest.mock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useBreakpointValue: jest.fn(map => map["lg"]),
+vi.mock("@chakra-ui/react", async () => ({
+  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
+  useBreakpointValue: vi.fn(map => map["lg"]),
 }));
 
-jest.mock("@umami/state", () => {
+vi.mock("@umami/state", async () => {
   const mockedEmitter = {
-    removeAllListeners: jest.fn(),
+    removeAllListeners: vi.fn(),
   };
   return {
-    ...jest.requireActual("@umami/state"),
+    ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
     walletKit: {
       core: {},
       metadata: {
@@ -23,14 +23,14 @@ jest.mock("@umami/state", () => {
         url: "https://umamiwallet.com",
         icons: ["https://umamiwallet.com/assets/favicon-32-45gq0g6M.png"],
       },
-      on: jest.fn().mockReturnValue(mockedEmitter),
+      on: vi.fn().mockReturnValue(mockedEmitter),
     },
-    createWalletKit: jest.fn(),
+    createWalletKit: vi.fn(),
   };
 });
 
 describe("<App />", () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => vi.restoreAllMocks());
 
   it("renders welcome screen for a new user", () => {
     render(<App />);

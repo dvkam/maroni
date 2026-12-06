@@ -56,7 +56,7 @@ describe("<SignPayloadRequestModal />", () => {
 
   it("sends the signed payload back to the DApp", async () => {
     const user = userEvent.setup();
-    jest.spyOn(WalletClient, "respond");
+    vi.spyOn(WalletClient, "respond");
     render(<SignPayloadRequestModal request={request} />, { store });
 
     await act(() => user.click(screen.getByLabelText("Password")));

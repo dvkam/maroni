@@ -8,14 +8,14 @@ import {
 import { RestoreLedger } from "./RestoreLedger";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
-const closeModalMock = jest.fn(() => {});
+const closeModalMock = vi.fn(() => {});
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  getLedgerPublicKeyPair: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...await vi.importActual<typeof import("@umami/tezos")>("@umami/tezos"),
+  getLedgerPublicKeyPair: vi.fn(),
 }));
 
-const getPkMock = jest.mocked(getLedgerPublicKeyPair);
+const getPkMock = vi.mocked(getLedgerPublicKeyPair);
 
 const fixture = () => {
   const account = {

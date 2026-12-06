@@ -16,20 +16,20 @@ import {
 } from "../../../mocks/testUtils";
 import { SuccessStep } from "../SuccessStep";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  executeOperations: jest.fn(),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  executeOperations: vi.fn(),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/tezos", () => ({
-  ...jest.requireActual("@umami/tezos"),
-  makeToolkit: jest.fn(),
+vi.mock("@umami/tezos", async () => ({
+  ...await vi.importActual<typeof import("@umami/tezos")>("@umami/tezos"),
+  makeToolkit: vi.fn(),
 }));
 
-jest.mock("@umami/state", () => ({
-  ...jest.requireActual("@umami/state"),
-  useGetSecretKey: jest.fn(),
+vi.mock("@umami/state", async () => ({
+  ...await vi.importActual<typeof import("@umami/state")>("@umami/state"),
+  useGetSecretKey: vi.fn(),
 }));
 
 describe("<TezSignPage />", () => {
@@ -51,10 +51,10 @@ describe("<TezSignPage />", () => {
       estimates: [executeParams({ fee: 123 })],
     };
     store.dispatch(networksActions.setCurrent(MAINNET));
-    jest.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+    vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
 
-    jest.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
-    jest.spyOn(WalletClient, "respond").mockResolvedValue();
+    vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
     render(<TezSignPage message={message} operation={operation} />, { store });
 

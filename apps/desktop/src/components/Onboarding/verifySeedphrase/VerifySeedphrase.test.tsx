@@ -4,14 +4,14 @@ import { mnemonic1 } from "@umami/test-utils";
 import { VerifySeedphrase } from "./VerifySeedphrase";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
 
-const goToStepMock = jest.fn();
+const goToStepMock = vi.fn();
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  selectRandomElements: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  selectRandomElements: vi.fn(),
 }));
 
-const selectRandomElementsMock = jest.mocked(selectRandomElements);
+const selectRandomElementsMock = vi.mocked(selectRandomElements);
 
 beforeEach(() => {
   const splitted = mnemonic1.split(" ").map((value, index) => ({

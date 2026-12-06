@@ -1,12 +1,11 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 
 import { mockToast } from "@umami/state";
 import { mockLocalStorage, mockSessionStorage } from "@umami/test-utils";
-import { setupJestCanvasMock } from "jest-canvas-mock";
 
-(window as any).gtag = jest.fn();
+(window as any).gtag = vi.fn();
 
-const writeText = jest.fn();
+const writeText = vi.fn();
 
 Object.assign(navigator, {
   clipboard: {
@@ -14,18 +13,18 @@ Object.assign(navigator, {
   },
 });
 
-const XMLHttpRequestMock = jest.fn(() => ({
-  open: jest.fn(),
-  send: jest.fn(),
-  setRequestHeader: jest.fn(),
+const XMLHttpRequestMock = vi.fn(() => ({
+  open: vi.fn(),
+  send: vi.fn(),
+  setRequestHeader: vi.fn(),
   readyState: 4,
   status: 200,
   responseText: "",
-  onload: jest.fn(),
-  onerror: jest.fn(),
-  ontimeout: jest.fn(),
+  onload: vi.fn(),
+  onerror: vi.fn(),
+  ontimeout: vi.fn(),
   upload: {
-    onprogress: jest.fn(),
+    onprogress: vi.fn(),
   },
 }));
 
@@ -38,49 +37,48 @@ Object.defineProperties(XMLHttpRequestMock, {
 });
 
 XMLHttpRequestMock.prototype = {
-  open: jest.fn(),
-  send: jest.fn(),
-  setRequestHeader: jest.fn(),
+  open: vi.fn(),
+  send: vi.fn(),
+  setRequestHeader: vi.fn(),
 };
 
 global.XMLHttpRequest = XMLHttpRequestMock as unknown as typeof XMLHttpRequest;
 
 const mockIntersectionObserver = class MockIntersectionObserver {
-  callback: jest.Mock;
-  options: jest.Mock;
-  observe: jest.Mock;
-  unobserve: jest.Mock;
-  disconnect: jest.Mock;
+  callback: Mock;
+  options: Mock;
+  observe: Mock;
+  unobserve: Mock;
+  disconnect: Mock;
 
-  constructor(callback: jest.Mock, options: jest.Mock) {
+  constructor(callback: Mock, options: Mock) {
     this.callback = callback;
     this.options = options;
-    this.observe = jest.fn();
-    this.unobserve = jest.fn();
-    this.disconnect = jest.fn();
+    this.observe = vi.fn();
+    this.unobserve = vi.fn();
+    this.disconnect = vi.fn();
   }
 };
 
-jest.mock("./env", () => ({ IS_DEV: false }));
+vi.mock("./env", () => ({ IS_DEV: false }));
 
-jest.doMock("@chakra-ui/react", () => ({
-  ...jest.requireActual("@chakra-ui/react"),
-  useBreakpointValue: jest.fn(),
+vi.doMock("@chakra-ui/react", async () => ({
+  ...await vi.importActual<typeof import("@chakra-ui/react")>("@chakra-ui/react"),
+  useBreakpointValue: vi.fn(),
   useToast: () => mockToast,
-  useColorMode: () => ({ colorMode: "light", toggleColorMode: jest.fn() }),
+  useColorMode: () => ({ colorMode: "light", toggleColorMode: vi.fn() }),
 }));
 
-jest.mock("@umami/utils", () => ({
-  ...jest.requireActual("@umami/utils"),
+vi.mock("@umami/utils", async () => ({
+  ...await vi.importActual<typeof import("@umami/utils")>("@umami/utils"),
   useCustomToast: () => mockToast,
 }));
 
-jest.mock("./utils/persistor", () => ({
-  pause: jest.fn(),
+vi.mock("./utils/persistor", () => ({
+  pause: vi.fn(),
 }));
 
 beforeEach(() => {
-  setupJestCanvasMock();
 
   mockLocalStorage();
   mockSessionStorage();
@@ -91,12 +89,12 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
 });
 
 // TODO: fix act warnings
 const originalError = console.error;
-jest.spyOn(console, "error").mockImplementation((...args) => {
+vi.spyOn(console, "error").mockImplementation((...args) => {
   // suppress act warnings temporarily
   if (args[0].includes("Warning: An update to %s inside a test was not wrapped in act")) {
     return;
@@ -104,14 +102,14 @@ jest.spyOn(console, "error").mockImplementation((...args) => {
   originalError(...args);
 });
 
-jest.mock("@walletconnect/core", () => ({
-  Core: jest.fn().mockImplementation(config => ({
+vi.mock("@walletconnect/core", () => ({
+  Core: vi.fn().mockImplementation(config => ({
     projectId: config.projectId,
   })),
 }));
-jest.mock("@reown/walletkit", () => ({
-  WalletKit: jest.fn(),
+vi.mock("@reown/walletkit", () => ({
+  WalletKit: vi.fn(),
 }));
-jest.mock("@walletconnect/utils", () => ({
-  WalletConnect: jest.fn(),
+vi.mock("@walletconnect/utils", () => ({
+  WalletConnect: vi.fn(),
 }));

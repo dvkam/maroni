@@ -18,7 +18,7 @@ let store: UmamiStore;
 
 beforeEach(() => {
   store = makeStore();
-  jest.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
+  vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
 });
 
 describe("useRemoveDependenciesAndMultisigs", () => {
@@ -99,8 +99,8 @@ describe("useRemoveDependenciesAndMultisigs", () => {
 
       beforeEach(() => {
         connections.forEach(connection => store.dispatch(beaconActions.addConnection(connection)));
-        jest.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData as ExtendedPeerInfo[]);
-        jest.spyOn(WalletClient, "removePeer");
+        vi.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData as ExtendedPeerInfo[]);
+        vi.spyOn(WalletClient, "removePeer");
       });
 
       it("removes related connections from the beacon slice", () => {

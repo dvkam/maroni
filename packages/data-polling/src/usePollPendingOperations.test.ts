@@ -5,15 +5,15 @@ import { addTestAccount, makeStore } from "@umami/state";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollPendingOperations } from "./usePollPendingOperations";
 
-jest.mock("@umami/multisig", () => ({
-  ...jest.requireActual("@umami/multisig"),
-  getPendingOperations: jest.fn(),
+vi.mock("@umami/multisig", async () => ({
+  ...await vi.importActual<typeof import("@umami/multisig")>("@umami/multisig"),
+  getPendingOperations: vi.fn(),
 }));
 
 describe("usePollPendingOperations", () => {
   it("fetches pending operations and updates the state", async () => {
     const store = makeStore();
-    jest.mocked(getPendingOperations).mockResolvedValue(multisigPendingOpsFixtures);
+    vi.mocked(getPendingOperations).mockResolvedValue(multisigPendingOpsFixtures);
     addTestAccount(store, mockMultisigAccount(0));
 
     renderHook(() => usePollPendingOperations(), { store });

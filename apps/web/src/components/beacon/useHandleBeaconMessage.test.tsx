@@ -24,12 +24,12 @@ import { act, dynamicModalContextMock, renderHook, screen, waitFor } from "../..
 import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
 import { type SdkSignPageProps, type SignHeaderProps } from "../SendFlow/utils";
 
-jest.mock("@umami/core", () => ({
-  ...jest.requireActual("@umami/core"),
-  estimate: jest.fn(),
+vi.mock("@umami/core", async () => ({
+  ...await vi.importActual<typeof import("@umami/core")>("@umami/core"),
+  estimate: vi.fn(),
 }));
 
-jest.spyOn(WalletClient, "respond");
+vi.spyOn(WalletClient, "respond");
 
 const SENDER_ID = "mockSenderId";
 
@@ -283,7 +283,7 @@ describe("<useHandleBeaconMessage />", () => {
     });
 
     it("doesn't open a modal on an error while estimating the fee", async () => {
-      jest.mocked(estimate).mockRejectedValueOnce(new CustomError("Something went very wrong!"));
+      vi.mocked(estimate).mockRejectedValueOnce(new CustomError("Something went very wrong!"));
 
       const message: BeaconRequestOutputMessage = {
         type: BeaconMessageType.OperationRequest,
@@ -353,7 +353,7 @@ describe("<useHandleBeaconMessage />", () => {
 
     describe("single operation", () => {
       it("opens a modal with the SingleSignPage for 1 operation", async () => {
-        jest.mocked(estimate).mockResolvedValueOnce({
+        vi.mocked(estimate).mockResolvedValueOnce({
           ...makeAccountOperations(account, account, [
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
           ]),
@@ -412,7 +412,7 @@ describe("<useHandleBeaconMessage />", () => {
       });
 
       it("sends an error response to the dapp on close", async () => {
-        jest.mocked(estimate).mockResolvedValueOnce({
+        vi.mocked(estimate).mockResolvedValueOnce({
           ...makeAccountOperations(account, account, [
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
           ]),
@@ -456,7 +456,7 @@ describe("<useHandleBeaconMessage />", () => {
 
     describe("batch operation", () => {
       it("opens a modal  for multiple operations", async () => {
-        jest.mocked(estimate).mockResolvedValueOnce({
+        vi.mocked(estimate).mockResolvedValueOnce({
           ...makeAccountOperations(account, account, [
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
@@ -519,7 +519,7 @@ describe("<useHandleBeaconMessage />", () => {
     });
 
     it("sends an error response to the dapp on close", async () => {
-      jest.mocked(estimate).mockResolvedValueOnce({
+      vi.mocked(estimate).mockResolvedValueOnce({
         ...makeAccountOperations(account, account, [
           { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
         ]),

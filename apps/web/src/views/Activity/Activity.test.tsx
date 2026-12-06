@@ -17,10 +17,10 @@ import {
 import { Activity } from "./Activity";
 import { render, screen, waitFor } from "../../testUtils";
 
-jest.mock("@umami/tzkt", () => ({
-  ...jest.requireActual("@umami/tzkt"),
-  getCombinedOperations: jest.fn(),
-  getRelatedTokenTransfers: jest.fn(),
+vi.mock("@umami/tzkt", async () => ({
+  ...await vi.importActual<typeof import("@umami/tzkt")>("@umami/tzkt"),
+  getCombinedOperations: vi.fn(),
+  getRelatedTokenTransfers: vi.fn(),
 }));
 
 let store: UmamiStore;
@@ -41,8 +41,8 @@ describe("<Activity />", () => {
 
   describe("without operations", () => {
     beforeEach(() => {
-      jest.mocked(getCombinedOperations).mockResolvedValue([]);
-      jest.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+      vi.mocked(getCombinedOperations).mockResolvedValue([]);
+      vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
     });
 
     it("displays an empty state", async () => {
@@ -87,8 +87,8 @@ describe("<Activity />", () => {
 
   describe("with operations", () => {
     beforeEach(() => {
-      jest.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
-      jest.mocked(getCombinedOperations).mockResolvedValue([
+      vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+      vi.mocked(getCombinedOperations).mockResolvedValue([
         {
           ...mockTzktTezTransfer(
             mockMnemonicAccount(1).address.pkh,

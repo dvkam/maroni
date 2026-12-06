@@ -4,15 +4,15 @@ import { makeStore } from "@umami/state";
 import { renderHook, waitFor } from "./testUtils";
 import { usePollMultisigs } from "./usePollMultisigs";
 
-jest.mock("@umami/multisig", () => ({
-  ...jest.requireActual("@umami/multisig"),
-  getRelevantMultisigContracts: jest.fn(),
+vi.mock("@umami/multisig", async () => ({
+  ...await vi.importActual<typeof import("@umami/multisig")>("@umami/multisig"),
+  getRelevantMultisigContracts: vi.fn(),
 }));
 
 describe("usePollMultisigs", () => {
   it("fetches multisigs and updates the state", async () => {
     const store = makeStore();
-    jest.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
+    vi.mocked(getRelevantMultisigContracts).mockResolvedValue(multisigsFixture);
 
     renderHook(() => usePollMultisigs(), { store });
 

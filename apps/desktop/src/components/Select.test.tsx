@@ -40,7 +40,7 @@ describe("<Select />", () => {
 
   it("sets the selected option on option click and calls onChange", async () => {
     const user = userEvent.setup();
-    const onChange = jest.fn();
+    const onChange = vi.fn();
 
     render(
       <Select
