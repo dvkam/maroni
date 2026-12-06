@@ -999,4 +999,16 @@ describe("Base UI + CSS Modules UI primitives", () => {
       fireEvent.click(t);
     }
   });
+
+  it("scales unitless numeric string spacing and sizing tokens to px", () => {
+    render(
+      <Box bottom="4" data-testid="analytics-box" position="fixed" right="4" width="10">
+        Consent
+      </Box>
+    );
+    const el = screen.getByTestId("analytics-box");
+    expect(el.style.bottom).toBe("16px");
+    expect(el.style.right).toBe("16px");
+    expect(el.style.width).toBe("40px");
+  });
 });

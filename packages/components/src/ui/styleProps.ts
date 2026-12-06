@@ -383,6 +383,8 @@ export const resolveColor = (value: unknown): string | undefined => {
   return COLOR_TOKENS[str] ?? str;
 };
 
+const NUMERIC_TOKEN_RE = /^-?\d+(\.\d+)?$/;
+
 export const resolveSpace = (value: unknown): string | number | undefined => {
   const raw = resolveResponsive(value as ResponsiveValue<string | number>);
   if (raw === undefined) {
@@ -393,6 +395,11 @@ export const resolveSpace = (value: unknown): string | number | undefined => {
   }
   if (raw === "full") {
     return "100%";
+  }
+  const trimmed = raw.trim();
+  if (NUMERIC_TOKEN_RE.test(trimmed)) {
+    const num = Number(trimmed);
+    return num === 0 ? 0 : `${num * 4}px`;
   }
   return raw;
 };
@@ -405,7 +412,15 @@ const resolveSize = (value: unknown): string | number | undefined => {
   if (typeof raw === "number") {
     return raw === 0 ? 0 : `${raw * 4}px`;
   }
-  return SIZE_TOKENS[raw] ?? raw;
+  if (SIZE_TOKENS[raw] !== undefined) {
+    return SIZE_TOKENS[raw];
+  }
+  const trimmed = raw.trim();
+  if (NUMERIC_TOKEN_RE.test(trimmed)) {
+    const num = Number(trimmed);
+    return num === 0 ? 0 : `${num * 4}px`;
+  }
+  return raw;
 };
 
 const resolveRadius = (value: unknown): string | number | undefined => {
