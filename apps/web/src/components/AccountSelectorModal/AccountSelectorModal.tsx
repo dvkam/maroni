@@ -149,7 +149,7 @@ export const AccountSelectorModal = () => {
           overflowY="auto"
           width="100%"
           maxHeight="430px"
-          divider={<Divider _last={{ display: "none" }} />}
+          divider=<Divider _last={{ display: "none" }} />
           spacing="18px"
         >
           {Object.entries(groupedAccounts).map(([type, accounts]) => (
@@ -168,7 +168,7 @@ export const AccountSelectorModal = () => {
                     <IconButton
                       color={color("500")}
                       aria-label={`Remove ${type} accounts`}
-                      icon={<TrashIcon />}
+                      icon=<TrashIcon />
                       onClick={() => onRemove(type, accounts)}
                       size="sm"
                       variant="ghost"
@@ -177,7 +177,7 @@ export const AccountSelectorModal = () => {
                       <IconButton
                         color={color("500")}
                         aria-label={`Add ${type} account`}
-                        icon={<PlusCircleIcon />}
+                        icon=<PlusCircleIcon />
                         onClick={() => {
                           trackAccountEvent("derive_account_from_mnemonic");
 

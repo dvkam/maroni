@@ -50,7 +50,7 @@ export const FakeAccount = ({ onClose }: { onClose: () => void }) => {
     onClose();
   };
   return (
-    <ModalContentWrapper icon={<WalletPlusIcon />} title="Add a Fake Account">
+    <ModalContentWrapper icon=<WalletPlusIcon /> title="Add a Fake Account">
       <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
         <FormControl isInvalid={!!errors.pkh}>
           <FormLabel>Address</FormLabel>

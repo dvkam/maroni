@@ -38,7 +38,7 @@ const defaultArgs = {
 };
 
 const meta: Meta<StoryProps> = {
-  component: AccountTile as any,
+  component: AccountTile as unknown as Meta<StoryProps>["component"],
   title: "AccountTile",
   argTypes,
   parameters: {
@@ -60,7 +60,7 @@ const meta: Meta<StoryProps> = {
             width="fit-content"
             marginLeft="auto"
             aria-label="Account Selector"
-            icon={<SelectorIcon color={color("400")} />}
+            icon=<SelectorIcon color={color("400")} />
             size="xs"
             variant="empty"
           />
@@ -75,7 +75,7 @@ const meta: Meta<StoryProps> = {
               color={color("500")}
               background="transparent"
               aria-label="Account actions"
-              icon={<ThreeDotsIcon />}
+              icon=<ThreeDotsIcon />
               onClick={event => event.stopPropagation()}
               size="xs"
             />

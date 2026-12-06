@@ -4,10 +4,10 @@ import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@umami/tez
 import { type DelegationOperation } from "@umami/tzkt";
 
 import { DelegationTile } from "./DelegationTile";
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { render, screen } from "../../mocks/testUtils";
 
-const fixture = (context: any, operation: DelegationOperation) => (
+const fixture = (context: OperationTileContextType, operation: DelegationOperation) => (
   <OperationTileContext.Provider value={context}>
     <DelegationTile operation={operation} />
   </OperationTileContext.Provider>
@@ -115,7 +115,7 @@ describe("<DelegationTile />", () => {
   });
 
   describe("drawer mode", () => {
-    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address };
+    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address } as const;
 
     beforeEach(() => addTestAccount(store, mockLedgerAccount(0)));
 

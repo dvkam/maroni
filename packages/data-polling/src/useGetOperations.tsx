@@ -98,9 +98,11 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     getPreviousPageParam: (_, pages) => {
       const lastId = pages
         .flat()
-        .reduce<
-          number | undefined
-        >((maxId, operation) => (maxId === undefined || operation.id > maxId ? operation.id : maxId), undefined);
+        .reduce<number | undefined>(
+          (maxId, operation) =>
+            maxId === undefined || operation.id > maxId ? operation.id : maxId,
+          undefined
+        );
 
       // if lastId is not defined it means that there are no operations yet for the accounts
       // but we still need to keep updating the operations list to get ones once they appear

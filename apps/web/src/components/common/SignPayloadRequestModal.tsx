@@ -80,7 +80,7 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
               <Image
                 borderRadius="4px"
                 objectFit="cover"
-                fallback={<CodeSandboxIcon width="36px" height="36px" />}
+                fallback=<CodeSandboxIcon width="36px" height="36px" />
                 src={opts.appIcon}
               />
             </AspectRatio>

@@ -74,7 +74,7 @@ export const GenericConnections = () => {
       gap="24px"
       marginTop="24px"
       data-testid="beacon-peers"
-      divider={<Divider />}
+      divider=<Divider />
       spacing="0"
     >
       {peers.map(peerInfo => (
@@ -114,7 +114,7 @@ const PeerRow = ({ peerInfo }: { peerInfo: ExtendedPeerSession }) => {
           <Image
             borderRadius="50%"
             objectFit="cover"
-            fallback={<CodeSandboxIcon width="36px" height="36px" />}
+            fallback=<CodeSandboxIcon width="36px" height="36px" />
             src={peerInfo.icon}
           />
         </Center>
@@ -128,7 +128,7 @@ const PeerRow = ({ peerInfo }: { peerInfo: ExtendedPeerSession }) => {
       <IconButton
         color={color("500")}
         aria-label="Remove Peer"
-        icon={<TrashIcon />}
+        icon=<TrashIcon />
         onClick={handleRemovePeer}
         variant="iconButtonSolid"
       />

@@ -1,6 +1,6 @@
 import { useDisclosure } from "@chakra-ui/react";
-import { EstimatedAccountOperations } from "@umami/core";
-import { createContext, PropsWithChildren, useContext, useState } from "react";
+import { type EstimatedAccountOperations } from "@umami/core";
+import { type PropsWithChildren, createContext, useContext, useState } from "react";
 
 interface OperationModalContextState {
   isOpen: boolean;

@@ -5,7 +5,7 @@ import { type RawPkh } from "@umami/tezos";
 import { beaconActions } from "./beacon";
 import { type UmamiStore, makeStore } from "../store";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 let store: UmamiStore;

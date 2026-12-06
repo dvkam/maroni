@@ -46,7 +46,10 @@ Before(async function (this: CustomWorld) {
   void (async () => {
     const predefinedState = await this.getReduxState();
     const initialState = makeStore().getState();
-    const accounts = { ...initialState.accounts, ...predefinedState["accounts"] };
+    const accounts: Record<string, unknown> = {
+      ...initialState.accounts,
+      ...(predefinedState["accounts"] as Partial<typeof initialState.accounts>),
+    };
     const omitKeys = (obj: Record<string, unknown>, keys: string[]): Record<string, unknown> =>
       Object.fromEntries(Object.entries(obj).filter(([key]) => !keys.includes(key)));
     const state: Record<string, unknown> = {
@@ -55,7 +58,7 @@ Before(async function (this: CustomWorld) {
       ...omitKeys(predefinedState as Record<string, unknown>, ["accounts"]),
     };
 
-    const prepareObjForRedux = (obj: any): void => {
+    const prepareObjForRedux = (obj: Record<string, unknown>): void => {
       // without this redux considers the object to be malformed
       // and overrides it with the default state
       obj["_persist"] = { version: stateVersion, rehydrated: true };

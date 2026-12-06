@@ -11,9 +11,9 @@ export type ErrorContext = {
   timestamp: string;
   description: string;
   stacktrace: string;
-  technicalDetails: any;
+  technicalDetails: unknown;
   code: number;
-  data?: any;
+  data?: unknown;
 };
 
 export class CustomError extends Error {
@@ -140,17 +140,24 @@ const isTezosOperationErrorWithMessage = (
   error: TezosGenericOperationError
 ): error is TezosOperationErrorWithMessage => "with" in error;
 
-export const getErrorContext = (error: any, silent: boolean = false): ErrorContext => {
+export const getErrorContext = (error: unknown, silent: boolean = false): ErrorContext => {
   const defaultDescription =
     "Something went wrong. Please try again. Contact support if the issue persists.";
   let description = defaultDescription;
-  let technicalDetails: any = undefined;
+  let technicalDetails: unknown = undefined;
   let code: WcErrorCode | number = WcErrorCode.INTERNAL_ERROR;
-  const errorMessage = typeof error === "string" ? error : error.message;
+  const errorRecord =
+    typeof error === "object" && error !== null ? (error as Record<string, unknown>) : null;
+  const errorMessage =
+    typeof error === "string"
+      ? error
+      : typeof errorRecord?.message === "string"
+        ? errorRecord.message
+        : "";
 
   let stacktrace = "";
-  if (typeof error === "object" && "stack" in error) {
-    stacktrace = error.stack;
+  if (errorRecord && typeof errorRecord.stack === "string") {
+    stacktrace = errorRecord.stack;
   } else if (typeof error === "string") {
     technicalDetails = error;
   }
@@ -178,23 +185,23 @@ export const getErrorContext = (error: any, silent: boolean = false): ErrorConte
       technicalDetails = [lastError.id];
     }
   } else if (
-    typeof error === "object" &&
-    error !== null &&
-    "status" in error &&
-    typeof error.status === "number" &&
-    "url" in error &&
-    typeof error.url === "string"
+    errorRecord !== null &&
+    typeof errorRecord.status === "number" &&
+    typeof errorRecord.url === "string"
   ) {
     // HttpErrorResponse exception has these fields. Since we need the fields only, we can use them directly.
-    const httpError = getHttpErrorMessage(error.status);
-    const plainMessage = stripHtmlTags(error.message);
-    description = `HTTP request failed for ${error.url} (${error.status}) ${httpError}`;
-    code = error.status;
+    const httpError = getHttpErrorMessage(errorRecord.status);
+    const plainMessage = stripHtmlTags(errorMessage);
+    description = `HTTP request failed for ${errorRecord.url} (${errorRecord.status}) ${httpError}`;
+    code = errorRecord.status;
     if (code === 500) {
       description = `${description}\nDetails: ${plainMessage}`;
     }
-    technicalDetails = [error.status, httpError, error.url, plainMessage];
-  } else if (error instanceof Error || Object.prototype.hasOwnProperty.call(error, "message")) {
+    technicalDetails = [errorRecord.status, httpError, errorRecord.url, plainMessage];
+  } else if (
+    error instanceof Error ||
+    (errorRecord !== null && Object.prototype.hasOwnProperty.call(errorRecord, "message"))
+  ) {
     description = getTezErrorMessage(errorMessage) ?? defaultDescription;
     technicalDetails = errorMessage;
   }
@@ -212,12 +219,12 @@ export const getErrorContext = (error: any, silent: boolean = false): ErrorConte
   };
 };
 
-export const getWcErrorResponse = (error: any): ErrorResponse => {
+export const getWcErrorResponse = (error: unknown): ErrorResponse => {
   const context = getErrorContext(error);
   const response: ErrorResponse = {
     code: context.code,
     message: context.description,
-    data: context.technicalDetails,
+    data: context.technicalDetails as string | undefined,
   };
   return response;
 };

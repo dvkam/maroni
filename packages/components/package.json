@@ -1,8 +1,8 @@
 {
   "name": "@umami/components",
   "type": "module",
-  "module": "./dist/index.js",
   "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
@@ -12,35 +12,6 @@
       "types": "./dist/index.d.ts"
     }
   },
-  "devDependencies": {
-    "@babel/core": "^7.26.0",
-    "@testing-library/dom": "^10.4.0",
-    "@testing-library/jest-dom": "^6.6.3",
-    "@testing-library/react": "^16.1.0",
-    "@testing-library/user-event": "^14.5.2",
-    "@types/babel__core": "^7.20.5",
-    "@types/eslint": "^8",
-    "@types/md5": "^2.3.5",
-    "@types/react": "18.3.12",
-    "@types/react-dom": "18.3.1",
-    "@types/zxcvbn": "^4.4.5",
-    "@umami/eslint-config": "workspace:^",
-    "@umami/jest-config": "workspace:^",
-    "@umami/multisig": "workspace:^",
-    "@umami/state": "workspace:^",
-    "@umami/test-utils": "workspace:^",
-    "@umami/typescript-config": "workspace:^",
-    "babel-jest": "^29.7.0",
-    "depcheck": "^1.4.7",
-    "eslint": "^8.57.0",
-    "jest": "^29.7.0",
-    "madge": "^8.0.0",
-    "prettier": "^3.4.2",
-    "react-redux": "^9.2.0",
-    "rimraf": "^6.0.1",
-    "tsup": "^8.3.5",
-    "typescript": "^5.7.2"
-  },
   "scripts": {
     "build": "tsup-node --dts",
     "build:quick": "tsup-node",
@@ -49,10 +20,10 @@
     "check-types:watch": "pnpm check-types --watch",
     "check-types": "tsc",
     "dev": "tsup-node --watch",
-    "format:ci": "prettier --ignore-path ../../.gitignore --check .",
-    "format": "prettier --ignore-path ../../.gitignore --write .",
-    "lint:ci": "eslint src --ext .ts --max-warnings=0",
-    "lint": "eslint src --ext .ts --fix",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
     "test:watch": "jest --watch",
     "test": "jest"
   },
@@ -73,5 +44,40 @@
     "react-remove-scroll": "^2.6.2",
     "zod": "^3.24.1",
     "zxcvbn": "^4.4.2"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/babel__core": "^7.20.5",
+    "@types/md5": "^2.3.5",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@types/zxcvbn": "^4.4.5",
+    "@umami/jest-config": "workspace:^",
+    "@umami/multisig": "workspace:^",
+    "@umami/state": "workspace:^",
+    "@umami/test-utils": "workspace:^",
+    "@umami/typescript-config": "workspace:^",
+    "babel-jest": "^29.7.0",
+    "depcheck": "^1.4.7",
+    "jest": "^29.7.0",
+    "madge": "^8.0.0",
+    "react-redux": "^9.2.0",
+    "rimraf": "^6.0.1",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  },
+  "tsup": {
+    "entry": [
+      "src/index.ts"
+    ],
+    "clean": true,
+    "format": [
+      "cjs",
+      "esm"
+    ]
   }
 }

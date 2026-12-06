@@ -25,7 +25,7 @@ const createWalletClient = () => {
 
 export const WalletClient =
   typeof window === "undefined" || typeof window.localStorage === "undefined" // cucumber or react-native, stub it
-    ? ({} as any as WalletClientClass)
+    ? ({} as unknown as WalletClientClass)
     : createWalletClient();
 
 export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnvelopeV3) => {

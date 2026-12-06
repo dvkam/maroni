@@ -21,7 +21,7 @@ import {
 } from "../../../mocks/testUtils";
 import { SuccessStep } from "../SuccessStep";
 
-// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+// oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
 const message = {

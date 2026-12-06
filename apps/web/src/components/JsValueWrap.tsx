@@ -7,7 +7,7 @@ export const JsValueWrap = ({
   value,
   space = 2,
   ...props
-}: { value: any; space?: number } & CardProps) => {
+}: { value: unknown; space?: number } & CardProps) => {
   const color = useColor();
 
   return (

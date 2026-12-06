@@ -29,19 +29,21 @@ export const OriginationTile = ({
       destination="outgoing"
       fee={fee}
       from={operation.sender}
-      icon={
-        <Icon as={ContractIcon} width="22px" height="22px" marginRight="8px" color={color("400")} />
-      }
+      icon=<Icon
+        as={ContractIcon}
+        width="22px"
+        height="22px"
+        marginRight="8px"
+        color={color("400")}
+      />
       operationType="Contract Origination"
       status={status}
       timestamp={operation.timestamp}
-      title={
-        <OriginationTileTitle
-          counter={operation.counter}
-          hash={operation.hash}
-          operationType={contractTitle}
-        />
-      }
+      title=<OriginationTileTitle
+        counter={operation.counter}
+        hash={operation.hash}
+        operationType={contractTitle}
+      />
       {...props}
     />
   );

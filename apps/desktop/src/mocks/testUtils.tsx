@@ -87,4 +87,5 @@ const customRenderHook = <
 // override render methods
 export { customRender as render, customRenderHook as renderHook, act };
 export const { fireEvent, screen, waitFor, within } = testLib;
+// oxlint-disable-next-line import/export
 export * from "@testing-library/user-event";

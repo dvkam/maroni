@@ -69,7 +69,12 @@ export const refetch = (page: Page, force = false) =>
   runAndWaitUntilRefetch(page, () => page.getByTestId("refetch-button").click({ force }));
 
 const runAndWaitUntilRefetch = async (page: Page, action: () => Promise<void>) => {
-  const getLastTimeUpdated = () => (window as any).reduxStore.getState().assets.lastTimeUpdated;
+  const getLastTimeUpdated = () =>
+    (
+      window as unknown as {
+        reduxStore: { getState: () => { assets: { lastTimeUpdated: string | null } } };
+      }
+    ).reduxStore.getState().assets.lastTimeUpdated;
 
   const prevTimeUpdated = await page.evaluate(getLastTimeUpdated);
 

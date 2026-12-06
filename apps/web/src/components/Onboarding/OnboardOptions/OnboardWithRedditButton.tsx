@@ -14,7 +14,7 @@ export const OnboardWithRedditButton = ({
       boxSize="full"
       aria-label="Reddit SSO"
       data-testid="login-button-reddit"
-      icon={<RedditIcon width="30px" height="30px" />}
+      icon=<RedditIcon width="30px" height="30px" />
       isLoading={isLoading}
       onClick={onboard}
       variant="socialLogin"

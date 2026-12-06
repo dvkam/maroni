@@ -35,7 +35,7 @@ const fixture = (formValues?: FormValues) => {
   };
   return (
     <Modal isOpen={true} onClose={() => {}}>
-      <SelectApproversFormPage form={values as any} goBack={goBackSpy} sender={SENDER} />
+      <SelectApproversFormPage form={values as FormValues} goBack={goBackSpy} sender={SENDER} />
     </Modal>
   );
 };

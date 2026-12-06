@@ -1,4 +1,5 @@
 import { TEZ } from "./constants";
+import type * as ConstantsModule from "./constants";
 
 describe("TEZ", () => {
   it("should return XTZ by default", () => {
@@ -11,7 +12,7 @@ describe("TEZ", () => {
         "Mozilla/5.0 (iPhone; CPU iPhone OS 14_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)",
     });
 
-    let constants: any;
+    let constants: typeof ConstantsModule | undefined;
 
     // Need to isolate the module to make it use the mocked navigator before importing the constants
     jest.isolateModules(() => {
@@ -19,6 +20,6 @@ describe("TEZ", () => {
       constants = require("./constants");
     });
 
-    expect(constants.TEZ).toBe("XTZ");
+    expect(constants?.TEZ).toBe("XTZ");
   });
 });

@@ -3,8 +3,8 @@ import {
   type Network,
   type RequestMessage,
   type RequestType,
+  type UmamiIframeConfig,
   toMatchingResponseType,
-  UmamiIframeConfig,
 } from "@trilitech-umami/umami-embed";
 import { useEffect } from "react";
 
@@ -28,12 +28,16 @@ export function EmbeddedComponent() {
     useSignPayloadModal();
 
   useEffect(() => {
+    const legacyWindow = window as Window & {
+      attachEvent?: (event: string, listener: (event: MessageEvent<string>) => void) => void;
+      detachEvent?: (event: string, listener: (event: MessageEvent<string>) => void) => void;
+    };
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (window.addEventListener) {
       window.addEventListener("message", handleRequest, false);
-    } else if ((window as any).attachEvent) {
+    } else if (legacyWindow.attachEvent) {
       // fallback for older browsers (IE8 and below)
-      (window as any).attachEvent("onmessage", handleRequest);
+      legacyWindow.attachEvent("onmessage", handleRequest);
     } else {
       throw new Error("Umami-embed does not support this browser");
     }
@@ -48,14 +52,15 @@ export function EmbeddedComponent() {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (window.removeEventListener) {
         window.removeEventListener("message", handleRequest, false);
-      } else if ((window as any).detachEvent) {
+      } else if (legacyWindow.detachEvent) {
         // fallback for older browsers (IE8 and below)
-        (window as any).detachEvent("onmessage", handleRequest);
+        legacyWindow.detachEvent("onmessage", handleRequest);
       }
     };
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleRequest = (event: any) => {
+  const handleRequest = (event: MessageEvent<string>) => {
     try {
       const data: RequestMessage = JSON.parse(event.data);
 
@@ -88,7 +93,7 @@ export function EmbeddedComponent() {
           break;
         case "operation_request":
           if (validateUserSession(data.type)) {
-            openOperationModal(data.operations);
+            void openOperationModal(data.operations);
           }
           break;
         case "sign_request":

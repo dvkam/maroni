@@ -128,7 +128,11 @@ describe("helpers", () => {
 
     it("returns a LedgerSigner for ledger config", async () => {
       jest.spyOn(TransportWebUSB, "list").mockResolvedValue([]);
-      jest.spyOn(TransportWebUSB, "create").mockResolvedValue({ setScrambleKey: jest.fn() } as any);
+      jest
+        .spyOn(TransportWebUSB, "create")
+        .mockResolvedValue({ setScrambleKey: jest.fn() } as unknown as Awaited<
+          ReturnType<typeof TransportWebUSB.create>
+        >);
 
       const signer = await makeSigner({
         type: "ledger",

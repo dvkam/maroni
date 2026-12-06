@@ -1,10 +1,17 @@
-import { type FieldValues, type UseFormProps, type UseFormReturn, useForm } from "react-hook-form";
+import { type BaseSyntheticEvent } from "react";
+import {
+  type FieldValues,
+  type SubmitHandler,
+  type UseFormProps,
+  type UseFormReturn,
+  useForm,
+} from "react-hook-form";
 
 import { deepMerge, useDynamicDrawerContext, useDynamicModalContext } from "./DynamicDisclosure";
 
 export const useMultiForm = <
   TFieldValues extends FieldValues = FieldValues,
-  TContext = any,
+  TContext = unknown,
   TTransformedValues extends FieldValues | undefined = undefined,
 >({
   usedIn,
@@ -22,19 +29,19 @@ export const useMultiForm = <
 
   const form = useForm<TFieldValues, TContext, TTransformedValues>({
     ...props,
-    defaultValues: { ...props.defaultValues, ...formDefaultValues } as any,
+    defaultValues: {
+      ...props.defaultValues,
+      ...formDefaultValues,
+    } as UseFormProps<TFieldValues, TContext>["defaultValues"],
   });
 
-  const handleSubmit = (
-    onValid: Parameters<typeof form.handleSubmit>[0],
-    onInvalid: Parameters<typeof form.handleSubmit>[1]
-  ) =>
+  const handleSubmit: typeof form.handleSubmit = (onValid, onInvalid) =>
     form.handleSubmit(
-      ((submittedValues: any) => {
+      ((submittedValues: TFieldValues, event?: BaseSyntheticEvent) => {
         // update current context values
         deepMerge(formDefaultValues, submittedValues);
-        return onValid(submittedValues);
-      }) as any,
+        return (onValid as SubmitHandler<TFieldValues>)(submittedValues, event);
+      }) as Parameters<typeof form.handleSubmit>[0],
       onInvalid
     );
 

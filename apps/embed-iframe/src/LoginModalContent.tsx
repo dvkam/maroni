@@ -28,8 +28,9 @@ export const LoginModalContent = () => {
 
   useEffect(() => {
     if (isOpen && !isLoading && getLoginOptions().length === 1) {
-      onLoginClick(getLoginOptions()[0]);
+      void onLoginClick(getLoginOptions()[0]);
     }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const onLoginClick = async (loginType: TypeOfLogin) => {

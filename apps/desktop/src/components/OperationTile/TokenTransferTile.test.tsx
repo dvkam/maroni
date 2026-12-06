@@ -16,7 +16,7 @@ import { ghostnetThezard } from "@umami/test-utils";
 import { DefaultNetworks, TEZ, formatPkh, mockImplicitAddress } from "@umami/tezos";
 import { type TokenTransferOperation, type TransactionOperation } from "@umami/tzkt";
 
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { TokenTransferTile } from "./TokenTransferTile";
 import { render, screen } from "../../mocks/testUtils";
 
@@ -26,7 +26,7 @@ jest.mock("@umami/state", () => ({
 }));
 
 const fixture = (
-  context: any,
+  context: OperationTileContextType,
   tokenTransfer: TokenTransferOperation,
   operation?: TransactionOperation
 ) => (
@@ -353,7 +353,7 @@ describe("<TokenTransferTile />", () => {
   });
 
   describe("drawer mode", () => {
-    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address };
+    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address } as const;
 
     beforeEach(() => addTestAccount(store, mockLedgerAccount(0)));
 

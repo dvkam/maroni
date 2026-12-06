@@ -85,7 +85,7 @@ const ContactItem = ({ contact }: ContactItemProps) => {
           color={color("500")}
           transform="rotate(90deg)"
           aria-label="More Options"
-          icon={<ThreeDotsIcon />}
+          icon=<ThreeDotsIcon />
           title="More Options"
           variant="iconButtonSolid"
         />
@@ -116,13 +116,7 @@ export const AddressBookMenu = () => {
       title="Address book"
     >
       {contacts.length ? (
-        <VStack
-          alignItems="flex-start"
-          gap="24px"
-          marginTop="24px"
-          divider={<Divider />}
-          spacing="0"
-        >
+        <VStack alignItems="flex-start" gap="24px" marginTop="24px" divider=<Divider /> spacing="0">
           {contacts.map(contact => (
             <ContactItem key={contact.pkh} contact={contact} />
           ))}

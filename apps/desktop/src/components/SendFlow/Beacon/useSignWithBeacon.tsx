@@ -38,7 +38,7 @@ export const useSignWithBeacon = (
 
         return openWith(<SuccessStep hash={opHash} />);
       },
-      (error: { message: any }) => ({
+      error => ({
         description: `Failed to confirm Beacon operation: ${error.message}`,
       })
     );

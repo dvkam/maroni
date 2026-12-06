@@ -222,7 +222,9 @@ describe("multisig fetch", () => {
     it.each(DefaultNetworks)(
       "on $name calls contractsGet with correct arguments",
       async network => {
-        mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as any);
+        mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as unknown as Parameters<
+          typeof mockedContractsGet.mockResolvedValue
+        >[0]);
 
         await getExistingContracts(["pkh1", "pkh2", "pkh3"], network);
 
@@ -240,7 +242,9 @@ describe("multisig fetch", () => {
     );
 
     it("extracts contract addresses from the api response", async () => {
-      mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as any);
+      mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as unknown as Parameters<
+        typeof mockedContractsGet.mockResolvedValue
+      >[0]);
 
       const result = await getExistingContracts(["pkh1", "pkh2", "pkh3"], GHOSTNET);
 

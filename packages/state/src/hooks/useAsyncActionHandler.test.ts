@@ -130,7 +130,7 @@ describe("useAsyncActionHandler", () => {
       await act(() =>
         view.result.current.handleAsyncAction(
           () => Promise.reject(new Error("test")),
-          (err: any) => ({ title: "testTitle", description: err.message })
+          err => ({ title: "testTitle", description: err.message })
         )
       );
 
@@ -170,7 +170,9 @@ describe("useAsyncActionHandler", () => {
 
       expect(mockToast).toHaveBeenCalledTimes(0);
 
-      const error: any = new CustomError("test nested error handling");
+      const error: CustomError & { processed?: boolean } = new CustomError(
+        "test nested error handling"
+      );
       await expect(
         act(() => view.result.current.handleAsyncActionUnsafe(() => Promise.reject(error)))
       ).rejects.toThrow("test nested error handling");
@@ -189,7 +191,9 @@ describe("useAsyncActionHandler", () => {
 
       expect(mockToast).toHaveBeenCalledTimes(0);
 
-      const error: any = new CustomError("test nested error handling");
+      const error: CustomError & { processed?: boolean } = new CustomError(
+        "test nested error handling"
+      );
       error.processed = true;
       await expect(
         act(() => view.result.current.handleAsyncActionUnsafe(() => Promise.reject(error)))

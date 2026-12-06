@@ -22,19 +22,21 @@ export const ContractCallTile = ({
       destination="outgoing"
       fee={fee}
       from={operation.sender}
-      icon={
-        <Icon as={ContractIcon} width="22px" height="22px" marginRight="8px" color={color("400")} />
-      }
+      icon=<Icon
+        as={ContractIcon}
+        width="22px"
+        height="22px"
+        marginRight="8px"
+        color={color("400")}
+      />
       operationType="Contract Call"
       status={status}
       timestamp={operation.timestamp}
-      title={
-        <ContractCallTileTitle
-          counter={operation.counter}
-          entrypoint={operation.parameter?.entrypoint}
-          hash={operation.hash}
-        />
-      }
+      title=<ContractCallTileTitle
+        counter={operation.counter}
+        entrypoint={operation.parameter?.entrypoint}
+        hash={operation.hash}
+      />
       to={operation.target}
       {...props}
     />

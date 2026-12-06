@@ -1,6 +1,6 @@
 import { useDisclosure } from "@chakra-ui/react";
-import { createContext, PropsWithChildren, useContext, useState } from "react";
-import { SigningType } from "@ecadlabs/beacon-types";
+import { type PropsWithChildren, createContext, useContext, useState } from "react";
+import { type SigningType } from "@ecadlabs/beacon-types";
 
 interface SignPayloadModalContextState {
   isOpen: boolean;

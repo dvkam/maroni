@@ -72,8 +72,10 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
   const form = useMultiForm<FormFields>({
     mode: "all",
     defaultValues: {
-      derivationPath: allFormValues.current?.derivationPath || defaultDerivationPathTemplate,
-      curve: allFormValues.current?.curve || "ed25519",
+      derivationPath:
+        (allFormValues.current?.derivationPath as string | undefined) ||
+        defaultDerivationPathTemplate,
+      curve: (allFormValues.current?.curve as FormFields["curve"] | undefined) || "ed25519",
     },
   });
 

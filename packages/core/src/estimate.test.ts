@@ -20,14 +20,11 @@ describe("estimate", () => {
     it("Catches unrevealed account", async () => {
       jest.mocked(isAccountRevealed).mockResolvedValue(false);
 
-      jest.mocked(makeToolkit).mockImplementation(
-        () =>
-          ({
-            estimate: {
-              batch: jest.fn().mockRejectedValue(new Error("Batch estimation failed")),
-            },
-          }) as any
-      );
+      jest.mocked(makeToolkit).mockResolvedValue({
+        estimate: {
+          batch: jest.fn().mockRejectedValue(new Error("Batch estimation failed")),
+        },
+      } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
 
       await expect(() => estimate(accountOperations, GHOSTNET)).rejects.toThrow(
         "Signer address is not revealed on the ghostnet."
@@ -55,14 +52,11 @@ describe("estimate", () => {
       estimates: [executeParams({ fee: 289, gasLimit: 169 })],
     };
 
-    jest.mocked(makeToolkit).mockImplementation(
-      () =>
-        ({
-          estimate: {
-            batch: jest.fn().mockResolvedValue(estimateResult),
-          },
-        }) as any
-    );
+    jest.mocked(makeToolkit).mockResolvedValue({
+      estimate: {
+        batch: jest.fn().mockResolvedValue(estimateResult),
+      },
+    } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
 
     const result = await estimate(accountOperations, GHOSTNET);
 
@@ -101,14 +95,11 @@ describe("estimate", () => {
       revealEstimate: executeParams({ fee: 7, gasLimit: 2, storageLimit: 5 }),
     };
 
-    jest.mocked(makeToolkit).mockImplementation(
-      () =>
-        ({
-          estimate: {
-            batch: jest.fn().mockResolvedValue(estimateResult),
-          },
-        }) as any
-    );
+    jest.mocked(makeToolkit).mockResolvedValue({
+      estimate: {
+        batch: jest.fn().mockResolvedValue(estimateResult),
+      },
+    } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
 
     const result = await estimate(accountOperations, GHOSTNET);
 

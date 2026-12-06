@@ -74,7 +74,7 @@ const PeerRow = ({ peerInfo }: { peerInfo: ExtendedPeerInfo }) => {
       <Center>
         <IconButton
           aria-label="Remove Peer"
-          icon={<TrashIcon />}
+          icon=<TrashIcon />
           onClick={() => removeBeaconPeer(peerInfo)}
           size="xs"
           variant="circle"

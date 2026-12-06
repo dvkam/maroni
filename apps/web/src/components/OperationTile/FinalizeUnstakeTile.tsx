@@ -23,19 +23,21 @@ export const FinalizeUnstakeTile = ({
       data-testid="operation-tile-finalize-unstake"
       destination="outgoing"
       fee={fee}
-      icon={
-        <Icon as={DelegateIcon} width="22px" height="22px" marginRight="8px" color={color("400")} />
-      }
+      icon=<Icon
+        as={DelegateIcon}
+        width="22px"
+        height="22px"
+        marginRight="8px"
+        color={color("400")}
+      />
       operationType="Finalize Unstake"
       status={status}
       timestamp={operation.timestamp}
-      title={
-        <FinalizeUnstakeTileTitle
-          amount={amount}
-          counter={operation.counter}
-          hash={operation.hash}
-        />
-      }
+      title=<FinalizeUnstakeTileTitle
+        amount={amount}
+        counter={operation.counter}
+        hash={operation.hash}
+      />
       to={operation.sender}
       {...props}
     />

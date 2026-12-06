@@ -75,7 +75,7 @@ describe("useAddressKind", () => {
     const tokenContractAddress = parseContractPkh(tokenBalance.token.contract.address);
 
     it("returns empty label if name is not present", () => {
-      const metadata = { ...tokenBalance.token.metadata } as Record<string, unknown>;
+      const metadata = { ...tokenBalance.token.metadata } as { name?: string };
       delete metadata.name;
       const withoutName = {
         ...tokenBalance,

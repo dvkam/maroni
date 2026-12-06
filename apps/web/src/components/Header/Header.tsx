@@ -61,7 +61,7 @@ export const Header = () => {
       <IconButton
         pointerEvents={{ base: "auto", md: "none" }}
         aria-label="Logo"
-        icon={<Icon as={LogoLightIcon} {...size} />}
+        icon=<Icon as={LogoLightIcon} {...size} />
         onClick={() => {
           scrollTo({ top: 0, behavior: "smooth" });
         }}
@@ -85,7 +85,7 @@ export const Header = () => {
             width="fit-content"
             marginLeft="auto"
             aria-label="Account Selector"
-            icon={<Icon as={SelectorIcon} boxSize="18px" color={color("400")} />}
+            icon=<Icon as={SelectorIcon} boxSize="18px" color={color("400")} />
             size="xs"
             variant="empty"
           />
