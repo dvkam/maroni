@@ -8,6 +8,8 @@ import {
 import {
   createSimulatedMemoCiphertext,
   createSimulatedShadownetBackend,
+  decryptTzelSeed,
+  encryptTzelSeed,
   loadTzelWasmBackend,
 } from "./crypto";
 import { TzelError, TzelValidationError } from "./errors";
@@ -99,5 +101,20 @@ describe("TzelCryptoBackend", () => {
     await expect(loadTzelWasmBackend("https://example.com/tzel.wasm", mockFetch)).rejects.toThrow(
       TzelError
     );
+  });
+
+  it("encrypts and decrypts a 32-byte vault seed with PBKDF2 + AES-GCM and rejects wrong passphrases", async () => {
+    const seed = new Uint8Array(32).fill(42);
+    const encrypted = await encryptTzelSeed(seed, "correct-horse-battery", 10_000);
+    expect(encrypted.version).toBe(1);
+    expect(encrypted.kdf).toBe("pbkdf2-sha256");
+
+    const decrypted = await decryptTzelSeed(encrypted, "correct-horse-battery");
+    expect(Array.from(decrypted)).toEqual(Array.from(seed));
+
+    await expect(decryptTzelSeed(encrypted, "wrong-passphrase")).rejects.toThrow(
+      TzelValidationError
+    );
+    await expect(encryptTzelSeed(seed, "short", 10_000)).rejects.toThrow(TzelValidationError);
   });
 });

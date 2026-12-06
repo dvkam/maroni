@@ -465,8 +465,25 @@ export class TzelVaultController {
     this.emit();
   }
 
+  lock(): void {
+    this.cancelActiveProof();
+    if (this.masterSeed) {
+      this.masterSeed.fill(0);
+      this.masterSeed = null;
+    }
+    this.diversifiedAddresses = [];
+    this.activeAddressIndex = 0;
+    this.notes = [];
+    this.wotsState = null;
+    this.emit();
+  }
+
   dispose(): void {
     this.cancelActiveProof();
+    if (this.masterSeed) {
+      this.masterSeed.fill(0);
+      this.masterSeed = null;
+    }
     this.listeners.clear();
   }
 }

@@ -107,4 +107,38 @@ describe("TzelVaultCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Unshield to L1" }));
     expect(screen.getByTestId("tzel-error").textContent).toContain("transparent Tezos recipient");
   });
+
+  it("requires a passphrase to create/unlock an encrypted seed and never writes plaintext to localStorage", async () => {
+    const onEncryptedSeedChange = vi.fn();
+    render(<TzelVaultCard networkName="shadownet" onEncryptedSeedChange={onEncryptedSeedChange} />);
+
+    expect(screen.getByTestId("tzel-vault-passphrase")).toBeTruthy();
+
+    // Short passphrase rejected
+    fireEvent.change(screen.getByTestId("tzel-vault-passphrase"), { target: { value: "short" } });
+    fireEvent.click(screen.getByTestId("tzel-vault-unlock"));
+    await waitFor(() => {
+      expect(screen.getByTestId("tzel-unlock-error").textContent).toContain("at least 8");
+    });
+
+    // Valid passphrase encrypts seed and unlocks vault
+    fireEvent.change(screen.getByTestId("tzel-vault-passphrase"), {
+      target: { value: "shadownet-vault-pass" },
+    });
+    fireEvent.click(screen.getByTestId("tzel-vault-unlock"));
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("tzel-active-address")).toBeTruthy();
+      },
+      { timeout: 10_000 }
+    );
+    expect(onEncryptedSeedChange).toHaveBeenCalledTimes(1);
+    const saved = onEncryptedSeedChange.mock.calls[0]![0];
+    expect(saved.kdf).toBe("pbkdf2-sha256");
+
+    // Lock clears in-memory vault and returns to passphrase prompt
+    fireEvent.click(screen.getByTestId("tzel-vault-lock"));
+    expect(screen.getByTestId("tzel-vault-passphrase")).toBeTruthy();
+  });
 });

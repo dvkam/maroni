@@ -221,13 +221,13 @@ export class WotsLeafLock {
     this.now = now;
   }
 
-  private withCrossTabLock<T>(address: string, task: () => Promise<T>): Promise<T> {
+  private async withCrossTabLock<T>(address: string, task: () => Promise<T>): Promise<T> {
     const webLocks =
       typeof navigator !== "undefined" && "locks" in navigator ? navigator.locks : undefined;
     if (webLocks && typeof webLocks.request === "function") {
-      return webLocks.request(`maroni-tzel-wots:${address}`, () => task());
+      return await webLocks.request(`maroni-tzel-wots:${address}`, () => task());
     }
-    return task();
+    return await task();
   }
 
   private enqueue<T>(address: string, task: () => Promise<T>): Promise<T> {

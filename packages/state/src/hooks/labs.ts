@@ -3,7 +3,7 @@ import { type Network, SHADOWNET } from "@maroni/tezos";
 import { useSelectedNetwork } from "./network";
 import { useAppDispatch } from "./useAppDispatch";
 import { useAppSelector } from "./useAppSelector";
-import { labsActions } from "../slices/labs";
+import { type PersistedTzelEncryptedSeed, labsActions } from "../slices/labs";
 
 export const isCanonicalShadownet = (network: Network): boolean =>
   network.name.toLowerCase() === SHADOWNET.name && network.rpcUrl === SHADOWNET.rpcUrl;
@@ -27,5 +27,12 @@ export const useSetTzelEndpoints = () => {
   const dispatch = useAppDispatch();
   return (proverUrl: string, detectionUrl: string) => {
     dispatch(labsActions.setTzelEndpoints({ proverUrl, detectionUrl }));
+  };
+};
+
+export const useSetTzelEncryptedSeed = () => {
+  const dispatch = useAppDispatch();
+  return (encryptedSeed: PersistedTzelEncryptedSeed | null) => {
+    dispatch(labsActions.setTzelEncryptedSeed(encryptedSeed));
   };
 };

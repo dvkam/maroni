@@ -15,41 +15,15 @@ import {
   TZEL_MIN_PROTOCOL_FEE_MUTEZ,
   TZEL_TESTNET_DISCLAIMER,
 } from "../constants";
-import { bytesToHex } from "../crypto";
+import {
+  TZEL_MIN_PASSPHRASE_LENGTH,
+  type TzelEncryptedSeed,
+  decryptTzelSeed,
+  encryptTzelSeed,
+} from "../crypto";
 import { TzelProverClient } from "../proverClient";
 import { type TzelOperationKind } from "../types";
 import { TzelVaultController } from "../vaultController";
-
-const DEFAULT_SEED_STORAGE_KEY = "maroni:tzel:shadownet:seed:v1";
-
-const hexToBytes = (hex: string): Uint8Array | null => {
-  if (!/^[0-9a-f]{64}$/i.test(hex)) {
-    return null;
-  }
-  const bytes = new Uint8Array(32);
-  for (let i = 0; i < 32; i += 1) {
-    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
-  return bytes;
-};
-
-const loadOrCreatePersistedSeed = (storageKey: string): Uint8Array => {
-  try {
-    const existing = globalThis.localStorage.getItem(storageKey);
-    const parsed = existing ? hexToBytes(existing) : null;
-    if (parsed) {
-      return parsed;
-    }
-    const fresh = new Uint8Array(32);
-    globalThis.crypto.getRandomValues(fresh);
-    globalThis.localStorage.setItem(storageKey, bytesToHex(fresh));
-    return fresh;
-  } catch {
-    const fallback = new Uint8Array(32);
-    globalThis.crypto.getRandomValues(fallback);
-    return fallback;
-  }
-};
 
 export type TzelVaultCardProps = {
   networkName: string;
@@ -57,7 +31,8 @@ export type TzelVaultCardProps = {
   detectionServiceUrl?: string;
   controller?: TzelVaultController;
   allowSimulatedFallback?: boolean;
-  seedStorageKey?: string;
+  encryptedSeed?: TzelEncryptedSeed | null;
+  onEncryptedSeedChange?: (seed: TzelEncryptedSeed) => void;
 };
 
 const MUTEZ_PER_TEZ = 1_000_000n;
@@ -87,7 +62,8 @@ export const TzelVaultCard = ({
   detectionServiceUrl = DEFAULT_TZEL_DETECTION_URL,
   controller: externalController,
   allowSimulatedFallback = false,
-  seedStorageKey = DEFAULT_SEED_STORAGE_KEY,
+  encryptedSeed = null,
+  onEncryptedSeedChange,
 }: TzelVaultCardProps) => {
   const idPrefix = useId();
   const [activeTab, setActiveTab] = useState<TzelOperationKind>("shield");
@@ -96,6 +72,9 @@ export const TzelVaultCard = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const [passphraseInput, setPassphraseInput] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
 
   const [endpointError, setEndpointError] = useState<string | null>(null);
 
@@ -129,13 +108,44 @@ export const TzelVaultCard = ({
   }, [controller, proverUrl, detectionServiceUrl]);
 
   useEffect(() => {
-    if (networkName.toLowerCase() === TZEL_ALLOWED_NETWORK && !snapshot.initialized) {
-      const persistedSeed = externalController
-        ? undefined
-        : loadOrCreatePersistedSeed(seedStorageKey);
-      void controller.initialize(persistedSeed);
+    if (
+      externalController &&
+      networkName.toLowerCase() === TZEL_ALLOWED_NETWORK &&
+      !snapshot.initialized
+    ) {
+      void controller.initialize();
     }
-  }, [controller, externalController, networkName, seedStorageKey, snapshot.initialized]);
+  }, [controller, externalController, networkName, snapshot.initialized]);
+
+  const handleUnlockOrCreate = async (event: SyntheticEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setUnlockError(null);
+    setUnlocking(true);
+    try {
+      let seed: Uint8Array;
+      if (encryptedSeed) {
+        seed = await decryptTzelSeed(encryptedSeed, passphraseInput);
+      } else {
+        if (passphraseInput.length < TZEL_MIN_PASSPHRASE_LENGTH) {
+          setUnlockError(
+            `Vault passphrase must be at least ${TZEL_MIN_PASSPHRASE_LENGTH} characters.`
+          );
+          return;
+        }
+        const fresh = new Uint8Array(32);
+        globalThis.crypto.getRandomValues(fresh);
+        seed = fresh;
+        const encrypted = await encryptTzelSeed(fresh, passphraseInput);
+        onEncryptedSeedChange?.(encrypted);
+      }
+      await controller.initialize(seed);
+      setPassphraseInput("");
+    } catch (error) {
+      setUnlockError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setUnlocking(false);
+    }
+  };
 
   useEffect(() => {
     if (!externalController) {
@@ -240,6 +250,69 @@ export const TzelVaultCard = ({
     );
   }
 
+  if (!externalController && !snapshot.initialized) {
+    return (
+      <section
+        aria-label="Private PQ Vault (Experimental, Shadownet)"
+        className="maroni-tzel-card"
+        data-testid="tzel-vault-card"
+      >
+        <div className="maroni-tzel-header">
+          <h3 className="maroni-tzel-title">Private PQ Vault (Experimental, Shadownet)</h3>
+          <span className="maroni-tzel-badge">Locked</span>
+        </div>
+
+        <div className="maroni-tzel-banner" role="note" data-testid="tzel-testnet-banner">
+          {TZEL_TESTNET_DISCLAIMER}
+        </div>
+
+        <form className="maroni-tzel-form" onSubmit={event => void handleUnlockOrCreate(event)}>
+          <div className="maroni-tzel-field">
+            <label className="maroni-tzel-label" htmlFor={`${idPrefix}-passphrase`}>
+              {encryptedSeed ? "Vault Passphrase" : "Create Vault Passphrase"}
+            </label>
+            <input
+              autoComplete={encryptedSeed ? "current-password" : "new-password"}
+              className="maroni-tzel-input"
+              data-testid="tzel-vault-passphrase"
+              data-umami-control="TzEL Vault Passphrase"
+              disabled={unlocking}
+              id={`${idPrefix}-passphrase`}
+              onChange={event => setPassphraseInput(event.target.value)}
+              placeholder={
+                encryptedSeed
+                  ? "Enter vault passphrase to decrypt seed"
+                  : `At least ${TZEL_MIN_PASSPHRASE_LENGTH} characters (encrypted in wallet backups)`
+              }
+              type="password"
+              value={passphraseInput}
+            />
+          </div>
+          {unlockError && (
+            <div className="maroni-tzel-error" data-testid="tzel-unlock-error" role="alert">
+              {unlockError}
+            </div>
+          )}
+          <div className="maroni-tzel-actions">
+            <button
+              className="maroni-tzel-button maroni-tzel-button--primary"
+              data-testid="tzel-vault-unlock"
+              data-umami-control="Unlock TzEL Vault"
+              disabled={unlocking}
+              type="submit"
+            >
+              {unlocking
+                ? "Deriving key..."
+                : encryptedSeed
+                  ? "Unlock Private PQ Vault"
+                  : "Create & Unlock Vault"}
+            </button>
+          </div>
+        </form>
+      </section>
+    );
+  }
+
   return (
     <section
       aria-label="Private PQ Vault (Experimental, Shadownet)"
@@ -248,9 +321,23 @@ export const TzelVaultCard = ({
     >
       <div className="maroni-tzel-header">
         <h3 className="maroni-tzel-title">Private PQ Vault (Experimental, Shadownet)</h3>
-        <span className="maroni-tzel-badge">
-          {snapshot.cryptoMode === "wasm" ? "PQ WASM" : "PQ Labs"}
-        </span>
+        <div className="maroni-tzel-inline-actions">
+          <span className="maroni-tzel-badge">
+            {snapshot.cryptoMode === "wasm" ? "PQ WASM" : "PQ Labs"}
+          </span>
+          {!externalController && (
+            <button
+              className="maroni-tzel-button maroni-tzel-button--compact"
+              data-testid="tzel-vault-lock"
+              data-umami-control="Lock TzEL Vault"
+              disabled={isProving}
+              onClick={() => controller.lock()}
+              type="button"
+            >
+              Lock
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="maroni-tzel-banner" role="note" data-testid="tzel-testnet-banner">

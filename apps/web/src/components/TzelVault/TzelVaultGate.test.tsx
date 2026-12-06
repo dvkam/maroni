@@ -47,6 +47,25 @@ describe("TzelVaultGate & LabsMenu (window.umamiApi)", () => {
       expect(screen.getByTestId("tzel-vault-card")).toBeTruthy();
     });
 
+    // Vault starts locked until passphrase is set
+    const lockedControls = ui.list().map(item => item.label);
+    expect(lockedControls).toContain("TzEL Vault Passphrase");
+    expect(lockedControls).toContain("Unlock TzEL Vault");
+
+    fireEvent.change(screen.getByTestId("tzel-vault-passphrase"), {
+      target: { value: "shadownet-test-pass" },
+    });
+    fireEvent.click(screen.getByTestId("tzel-vault-unlock"));
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("tzel-active-address")).toBeTruthy();
+      },
+      { timeout: 10_000 }
+    );
+
+    expect(store.getState().labs.tzelEncryptedSeed).not.toBeNull();
+
     const vaultControls = ui.list().map(item => item.label);
     expect(vaultControls).toContain("TzEL Amount Input");
     expect(vaultControls).toContain("Submit TzEL Shield");

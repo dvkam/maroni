@@ -1,15 +1,26 @@
 import { type PayloadAction, createSlice } from "@reduxjs/toolkit";
 
+export type PersistedTzelEncryptedSeed = {
+  version: 1;
+  kdf: "pbkdf2-sha256";
+  iterations: number;
+  saltHex: string;
+  ivHex: string;
+  ciphertextHex: string;
+};
+
 export type LabsState = {
   tzelEnabled: boolean;
   tzelProverUrl: string;
   tzelDetectionUrl: string;
+  tzelEncryptedSeed: PersistedTzelEncryptedSeed | null;
 };
 
 export const labsInitialState: LabsState = {
   tzelEnabled: false,
   tzelProverUrl: "https://prover.tzel.shadownet.teztnets.com",
   tzelDetectionUrl: "https://detect.tzel.shadownet.teztnets.com",
+  tzelEncryptedSeed: null,
 };
 
 export const labsSlice = createSlice({
@@ -32,6 +43,9 @@ export const labsSlice = createSlice({
       if (detectionUrl) {
         state.tzelDetectionUrl = detectionUrl;
       }
+    },
+    setTzelEncryptedSeed: (state, action: PayloadAction<PersistedTzelEncryptedSeed | null>) => {
+      state.tzelEncryptedSeed = action.payload;
     },
   },
 });

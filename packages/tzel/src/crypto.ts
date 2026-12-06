@@ -29,6 +29,129 @@ const textEncoder = new TextEncoder();
 export const bytesToHex = (bytes: Uint8Array): string =>
   Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 
+export const hexToBytes = (hex: string): Uint8Array | null => {
+  if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) {
+    return null;
+  }
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i += 1) {
+    bytes[i] = Number.parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+};
+
+export type TzelEncryptedSeed = {
+  version: 1;
+  kdf: "pbkdf2-sha256";
+  iterations: number;
+  saltHex: string;
+  ivHex: string;
+  ciphertextHex: string;
+};
+
+export const TZEL_SEED_PBKDF2_ITERATIONS = 600_000;
+export const TZEL_MIN_PASSPHRASE_LENGTH = 8;
+
+const deriveAesKeyFromPassphrase = async (
+  passphrase: string,
+  salt: Uint8Array,
+  iterations: number
+): Promise<CryptoKey> => {
+  const keyMaterial = await globalThis.crypto.subtle.importKey(
+    "raw",
+    textEncoder.encode(passphrase),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+  return globalThis.crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt: salt as Uint8Array<ArrayBuffer>,
+      iterations,
+      hash: "SHA-256",
+    },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+};
+
+export const encryptTzelSeed = async (
+  seed: Uint8Array,
+  passphrase: string,
+  iterations: number = TZEL_SEED_PBKDF2_ITERATIONS
+): Promise<TzelEncryptedSeed> => {
+  if (seed.length !== 32) {
+    throw new TzelValidationError("TzEL master seed must be 32 bytes.");
+  }
+  if (passphrase.length < TZEL_MIN_PASSPHRASE_LENGTH) {
+    throw new TzelValidationError(
+      `Vault passphrase must be at least ${TZEL_MIN_PASSPHRASE_LENGTH} characters.`
+    );
+  }
+  const salt = new Uint8Array(16);
+  const iv = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(salt);
+  globalThis.crypto.getRandomValues(iv);
+
+  const aesKey = await deriveAesKeyFromPassphrase(passphrase, salt, iterations);
+  const encrypted = await globalThis.crypto.subtle.encrypt(
+    { name: "AES-GCM", iv: iv as Uint8Array<ArrayBuffer> },
+    aesKey,
+    seed as Uint8Array<ArrayBuffer>
+  );
+
+  return {
+    version: 1,
+    kdf: "pbkdf2-sha256",
+    iterations,
+    saltHex: bytesToHex(salt),
+    ivHex: bytesToHex(iv),
+    ciphertextHex: bytesToHex(new Uint8Array(encrypted)),
+  };
+};
+
+export const decryptTzelSeed = async (
+  encrypted: TzelEncryptedSeed,
+  passphrase: string
+): Promise<Uint8Array> => {
+  const salt = hexToBytes(encrypted.saltHex);
+  const iv = hexToBytes(encrypted.ivHex);
+  const ciphertext = hexToBytes(encrypted.ciphertextHex);
+  if (
+    !salt ||
+    salt.length !== 16 ||
+    !iv ||
+    iv.length !== 12 ||
+    !ciphertext ||
+    !passphrase ||
+    encrypted.iterations < 1
+  ) {
+    throw new TzelValidationError("Invalid encrypted TzEL vault seed.");
+  }
+
+  try {
+    const aesKey = await deriveAesKeyFromPassphrase(passphrase, salt, encrypted.iterations);
+    const decrypted = await globalThis.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: iv as Uint8Array<ArrayBuffer> },
+      aesKey,
+      ciphertext as Uint8Array<ArrayBuffer>
+    );
+    const seed = new Uint8Array(decrypted);
+    if (seed.length !== 32) {
+      throw new TzelValidationError("Decrypted TzEL seed has unexpected length.");
+    }
+    return seed;
+  } catch (error) {
+    if (error instanceof TzelValidationError) {
+      throw error;
+    }
+    throw new TzelValidationError("Incorrect vault passphrase or corrupted encrypted seed.");
+  }
+};
+
 const sha256Hex = async (...parts: (Uint8Array | string)[]): Promise<string> => {
   const chunks = parts.map(part => (typeof part === "string" ? textEncoder.encode(part) : part));
   const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
