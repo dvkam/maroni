@@ -8,7 +8,6 @@ import {
   type UnstakeOperation,
 } from "@umami/tzkt";
 import { BigNumber } from "bignumber.js";
-import get from "lodash/get";
 
 const FEE_FIELDS = ["bakerFee", "storageFee", "allocationFee"] as const;
 
@@ -37,7 +36,8 @@ export const useFee = (operation?: SupportedOperation): null | string => {
 
   const totalFee = FEE_FIELDS.reduce((acc, curr) => {
     if (curr in operation) {
-      return acc.plus(get(operation, curr) || 0);
+      const value = (operation as Partial<Record<(typeof FEE_FIELDS)[number], number>>)[curr];
+      return acc.plus(value || 0);
     }
 
     return acc;

@@ -10,13 +10,12 @@ import {
   type UnstakeOperation,
 } from "@umami/tzkt";
 import { BigNumber } from "bignumber.js";
-import { get } from "lodash";
 import { useContext } from "react";
 
 import { OperationTileContext } from "./OperationTileContext";
 import colors from "../../style/colors";
 
-const FEE_FIELDS = ["bakerFee", "storageFee", "allocationFee"];
+const FEE_FIELDS = ["bakerFee", "storageFee", "allocationFee"] as const;
 
 export const Fee = ({
   operation,
@@ -44,7 +43,8 @@ export const Fee = ({
 
   const totalFee = FEE_FIELDS.reduce((acc, curr) => {
     if (curr in operation) {
-      return acc.plus(get(operation, curr) || 0);
+      const value = (operation as Partial<Record<(typeof FEE_FIELDS)[number], number>>)[curr];
+      return acc.plus(value || 0);
     }
 
     return acc;

@@ -10,7 +10,6 @@ import {
 import { type EncryptedData } from "@umami/crypto";
 import { type RawPkh } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import remove from "lodash/remove";
 
 import { type AccountsState } from "./State";
 import { changeMnemonicPassword } from "../../thunks/changeMnemonicPassword";
@@ -61,8 +60,7 @@ export const accountsSlice = createSlice({
       state,
       { payload }: { type: string; payload: { accountType: AccountType } }
     ) => {
-      state.items = remove(
-        state.items,
+      state.items = state.items.filter(
         account => account.type === "mnemonic" || account.type !== payload.accountType
       );
       if (payload.accountType === "secret_key") {
@@ -74,7 +72,7 @@ export const accountsSlice = createSlice({
       state,
       { payload }: { type: string; payload: SocialAccount | LedgerAccount | SecretKeyAccount }
     ) => {
-      remove(state.items, account => account.address.pkh === payload.address.pkh);
+      state.items = state.items.filter(account => account.address.pkh !== payload.address.pkh);
       if (payload.type === "secret_key") {
         delete state.secretKeys[payload.address.pkh];
       }

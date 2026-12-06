@@ -1,7 +1,6 @@
 import { contractsGet } from "@tzkt/sdk-api";
 import { type Network, type RawPkh } from "@umami/tezos";
 import { withRateLimit } from "@umami/tzkt";
-import sortBy from "lodash/sortBy";
 
 import { type RawTzktMultisigBigMap, type RawTzktMultisigContract } from "./types";
 
@@ -34,7 +33,7 @@ export const getAllMultisigContracts = async (network: Network) => {
     );
     contracts.push(...(page as RawTzktMultisigContract[]));
     if (page.length < LIMIT) {
-      return sortBy(contracts, "id");
+      return [...contracts].sort((a, b) => a.id - b.id);
     }
   }
 };

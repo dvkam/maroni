@@ -6,9 +6,6 @@ import {
   type MultisigPendingOperations,
 } from "@umami/multisig";
 import { type RawPkh } from "@umami/tezos";
-import fromPairs from "lodash/fromPairs";
-import groupBy from "lodash/groupBy";
-import omit from "lodash/omit";
 
 type State = {
   items: MultisigAccount[];
@@ -38,7 +35,7 @@ export const multisigsSlice = createSlice({
       });
     },
     setMultisigs: (state, { payload }: { payload: Multisig[] }) => {
-      const labelsByAddress = fromPairs(
+      const labelsByAddress = Object.fromEntries(
         state.items.map(multisig => [multisig.address.pkh, multisig.label])
       );
 
@@ -58,7 +55,10 @@ export const multisigsSlice = createSlice({
       state.labelsMap[pkh] = label;
     },
     setPendingOperations: (state, { payload }: { payload: MultisigOperation[] }) => {
-      state.pendingOperations = groupBy(payload, operation => operation.bigmapId);
+      state.pendingOperations = payload.reduce<MultisigPendingOperations>((acc, operation) => {
+        (acc[operation.bigmapId] ??= []).push(operation);
+        return acc;
+      }, {});
     },
     // Do not call this directly, use the RenameAccount thunk
     setName: (state, { payload }: { payload: { newName: string; account: MultisigAccount } }) => {
@@ -81,8 +81,14 @@ export const multisigsSlice = createSlice({
         .filter(multisig => addresses.includes(multisig.address.pkh))
         .map(multisig => String(multisig.pendingOperationsBigmapId));
 
-      state.pendingOperations = omit(state.pendingOperations, operationIdsToRemove);
-      state.labelsMap = omit(state.labelsMap, addresses);
+      const operationIdsSet = new Set(operationIdsToRemove);
+      state.pendingOperations = Object.fromEntries(
+        Object.entries(state.pendingOperations).filter(([id]) => !operationIdsSet.has(id))
+      );
+      const addressesSet = new Set(addresses);
+      state.labelsMap = Object.fromEntries(
+        Object.entries(state.labelsMap).filter(([pkh]) => !addressesSet.has(pkh))
+      );
     },
   },
 });

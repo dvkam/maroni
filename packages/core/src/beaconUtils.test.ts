@@ -1,6 +1,5 @@
 import { type PartialTezosOperation, TezosOperationType } from "@ecadlabs/beacon-wallet";
 import { mockContractAddress, mockImplicitAddress } from "@umami/tezos";
-import { without } from "lodash";
 
 import { makeAccountOperations } from "./AccountOperations";
 import { partialOperationToOperation, toAccountOperations } from "./beaconUtils";
@@ -40,11 +39,11 @@ describe("toAccountOperations", () => {
 
 describe("partialOperationToOperation", () => {
   describe.each(
-    without(
-      Object.values(TezosOperationType),
-      TezosOperationType.TRANSACTION,
-      TezosOperationType.DELEGATION,
-      TezosOperationType.ORIGINATION
+    Object.values(TezosOperationType).filter(
+      kind =>
+        kind !== TezosOperationType.TRANSACTION &&
+        kind !== TezosOperationType.DELEGATION &&
+        kind !== TezosOperationType.ORIGINATION
     )
   )("for %s", kind => {
     it("throws an error", () => {

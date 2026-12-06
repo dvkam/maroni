@@ -6,7 +6,6 @@ import { BLOCK_TIME } from "@umami/tezos";
 import { getOperationsByHash } from "@umami/tzkt";
 import { CustomError } from "@umami/utils";
 import { minutesToMilliseconds } from "date-fns";
-import { some } from "lodash";
 
 import { BASE_URL } from "./onboarding";
 import { type CustomWorld } from "./world";
@@ -100,7 +99,7 @@ When(
         operations = await getOperationsByHash(this.lastOperationHash, TEST_NETWORK);
       } while (
         operations.length === 0 ||
-        some(operations, op => "status" in op && op.status !== "applied")
+        operations.some(op => "status" in op && op.status !== "applied")
       );
 
       return;

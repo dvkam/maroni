@@ -13,7 +13,6 @@ import {
 } from "@tzkt/sdk-api";
 import * as tzktApi from "@tzkt/sdk-api";
 import { type Network, type RawPkh } from "@umami/tezos";
-import { identity, pickBy, sortBy } from "lodash";
 
 import {
   type DelegationOperation,
@@ -121,20 +120,19 @@ export const getStakingOperations = async (
   }
 ): Promise<StakingOperation[]> =>
   withRateLimit(async () => {
-    const params = pickBy(
-      {
+    const params = new URLSearchParams(
+      Object.entries({
         limit: options.limit,
         "sender.in": addresses.join(","),
         "sort.asc": options.sort.asc,
         "sort.desc": options.sort.desc,
         "offset.cr": options.offset?.cr,
         // TODO: add select.fields
-      },
-      identity
+      })
+        .filter((entry): entry is [string, string | number] => Boolean(entry[1]))
+        .map(([key, value]) => [key, String(value)])
     );
-    const response = await fetch(
-      `${network.tzktApiUrl}/v1/operations/staking?${new URLSearchParams(params as Record<string, string>)}`
-    );
+    const response = await fetch(`${network.tzktApiUrl}/v1/operations/staking?${params}`);
     const data = (await response.json()) as Array<
       Omit<StakingOperation, "type"> & { action: StakingOperation["type"] }
     >;
@@ -170,9 +168,10 @@ export const getCombinedOperations = async (
     getStakingOperations(addresses, network, tzktRequestOptions),
   ]);
 
-  return sortBy(operations.flat(), operation =>
-    sort === "asc" ? operation.id : -operation.id
-  ).slice(0, limit) as TzktCombinedOperation[];
+  return operations
+    .flat()
+    .sort((a, b) => (sort === "asc" ? a.id - b.id : b.id - a.id))
+    .slice(0, limit) as TzktCombinedOperation[];
 };
 
 // This function is used to make sure that if a transaction that we made

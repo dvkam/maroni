@@ -4,7 +4,6 @@ import { After, AfterAll, Before, BeforeAll, setDefaultTimeout } from "@cucumber
 import { type ChromiumBrowser, chromium } from "@playwright/test";
 import { makeStore, VERSION as stateVersion } from "@umami/state";
 import { secondsToMilliseconds } from "date-fns";
-import { omit } from "lodash";
 
 import { BASE_URL } from "./onboarding";
 import { type CustomWorld } from "./world";
@@ -51,10 +50,12 @@ Before(async function (this: CustomWorld) {
       ...initialState.accounts,
       ...(predefinedState["accounts"] as Partial<typeof initialState.accounts>),
     };
+    const omitKeys = (obj: Record<string, unknown>, keys: string[]): Record<string, unknown> =>
+      Object.fromEntries(Object.entries(obj).filter(([key]) => !keys.includes(key)));
     const state: Record<string, unknown> = {
-      ...omit(initialState, ["accounts", "_persist"]),
+      ...omitKeys(initialState as Record<string, unknown>, ["accounts", "_persist"]),
       networks: TEST_NETWORKS_STATE,
-      ...omit(predefinedState, "accounts"),
+      ...omitKeys(predefinedState as Record<string, unknown>, ["accounts"]),
     };
 
     const prepareObjForRedux = (obj: Record<string, unknown>): void => {

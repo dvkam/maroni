@@ -20,13 +20,13 @@ export const SignPage = (props: SignPageProps) => {
       <Form>
         <ModalCloseButton />
         <ModalBackButton goBack={props.goBack} />
-        <YStack padding="$4" paddingTop="$10" space="$4">
+        <YStack padding="$4" paddingTop="$10" gap="$4">
           <Text fontSize="$6" fontWeight="bold">
             Sign Transaction
           </Text>
 
-          <YStack space="$4">
-            <YStack space="$2">
+          <YStack gap="$4">
+            <YStack gap="$2">
               <Text fontWeight="bold">Amount</Text>
               <Text>{prettyTezAmount(mutezAmount)}</Text>
               <XStack justifyContent="flex-end" marginTop="$3">
@@ -34,18 +34,18 @@ export const SignPage = (props: SignPageProps) => {
               </XStack>
             </YStack>
 
-            <YStack space="$2">
+            <YStack gap="$2">
               <Text fontWeight="bold">From</Text>
               <Text>{operations.sender.address.pkh}</Text>
             </YStack>
 
-            <YStack space="$2">
+            <YStack gap="$2">
               <Text fontWeight="bold">To</Text>
               <Text>{recipient.pkh}</Text>
             </YStack>
           </YStack>
 
-          <XStack justifyContent="flex-end" marginTop="$4" space="$3">
+          <XStack justifyContent="flex-end" marginTop="$4" gap="$3">
             <SignButton
               isDisabled={estimationFailed}
               isLoading={isLoading}

@@ -8,7 +8,6 @@ import {
   executeOperations,
 } from "@umami/core";
 import { useAsyncActionHandler } from "@umami/state";
-import { capitalize } from "lodash";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
@@ -50,7 +49,7 @@ export const SignPage = ({
       { title: `Failed ${actionType}` }
     );
 
-  const title = `${capitalize(actionType)} transaction`;
+  const title = `${actionType[0].toUpperCase() + actionType.slice(1).toLowerCase()} transaction`;
 
   return (
     <FormProvider {...form}>

@@ -1,8 +1,7 @@
 import { Box, Button, Text } from "@chakra-ui/react";
 import { useDynamicModalContext } from "@umami/components";
-import { getAccountGroupLabel } from "@umami/core";
+import { type Account, getAccountGroupLabel } from "@umami/core";
 import { useAllAccounts } from "@umami/state";
-import { compact, groupBy } from "lodash";
 
 import { AccountGroup } from "./AccountGroup";
 import { KeyIcon } from "../../assets/icons";
@@ -12,7 +11,11 @@ import colors from "../../style/colors";
 
 export const AccountsList = () => {
   const accounts = useAllAccounts();
-  const accountsByKind = groupBy(accounts, getAccountGroupLabel);
+  const accountsByKind = accounts.reduce<Record<string, Account[]>>((acc, account) => {
+    const key = getAccountGroupLabel(account);
+    (acc[key] ??= []).push(account);
+    return acc;
+  }, {});
   const { openWith } = useDynamicModalContext();
 
   const accountTiles = Object.entries(accountsByKind).map(([accountGroupLabel, accountsByType]) => (
@@ -27,7 +30,7 @@ export const AccountsList = () => {
     <>
       <Box height="100%" marginRight={0}>
         <NestedScroll>
-          {compact(accountTiles)}
+          {accountTiles.filter(Boolean)}
           <Button
             width="100%"
             height="90px"

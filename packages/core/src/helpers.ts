@@ -2,8 +2,6 @@ import { OpKind } from "@taquito/rpc";
 import { type ParamsWithKind, type WalletParamsWithKind } from "@taquito/taquito";
 import { isValidMichelson } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import shuffle from "lodash/shuffle";
-import zipWith from "lodash/zipWith";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import {
@@ -13,6 +11,15 @@ import {
   makeMultisigProposeOperation,
 } from "./Operation";
 
+const shuffleArray = <T>(items: T[]): T[] => {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+
 export const selectRandomElements = <T>(
   arr: T[],
   n: number
@@ -20,7 +27,7 @@ export const selectRandomElements = <T>(
   index: number;
   value: T;
 }[] =>
-  shuffle(arr.map((value, index) => ({ value, index })))
+  shuffleArray(arr.map((value, index) => ({ value, index })))
     .slice(0, n)
     .sort((a, b) => a.index - b.index);
 
@@ -125,11 +132,14 @@ export const operationsToBatchParams = ({
   return operations.map(operationToTaquitoOperation);
 };
 
-export const operationsToWalletParams = (operations: EstimatedAccountOperations) =>
-  zipWith(operationsToBatchParams(operations), operations.estimates, (operation, estimate) => ({
-    ...operation,
-    ...estimate,
+export const operationsToWalletParams = (operations: EstimatedAccountOperations) => {
+  const batchParams = operationsToBatchParams(operations);
+  const length = Math.max(batchParams.length, operations.estimates.length);
+  return Array.from({ length }, (_, index) => ({
+    ...batchParams[index],
+    ...operations.estimates[index],
   })) as WalletParamsWithKind[];
+};
 
 // allows to kill a promise if it takes more than the specified timeout
 export const withTimeout = <T>(fn: () => Promise<T>, timeout: number, errorMessage?: string) =>

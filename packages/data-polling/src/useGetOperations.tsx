@@ -15,7 +15,6 @@ import {
   getCombinedOperations,
   getRelatedTokenTransfers,
 } from "@umami/tzkt";
-import maxBy from "lodash/maxBy";
 import { useEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
@@ -97,7 +96,13 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
       return { lastId };
     },
     getPreviousPageParam: (_, pages) => {
-      const lastId = maxBy(pages.flat(), "id")?.id;
+      const lastId = pages
+        .flat()
+        .reduce<number | undefined>(
+          (maxId, operation) =>
+            maxId === undefined || operation.id > maxId ? operation.id : maxId,
+          undefined
+        );
 
       // if lastId is not defined it means that there are no operations yet for the accounts
       // but we still need to keep updating the operations list to get ones once they appear

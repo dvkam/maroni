@@ -10,7 +10,6 @@ import {
   tokensGetTokenTransfers,
 } from "@tzkt/sdk-api";
 import { DefaultNetworks, mockImplicitAddress } from "@umami/tezos";
-import { sortBy } from "lodash";
 
 import {
   getAccounts,
@@ -549,18 +548,15 @@ describe("tezos utils fetch", () => {
             limit: 500,
           });
           expect(res2).toEqual(
-            sortBy(
-              [
-                ...originations,
-                ...delegations,
-                ...transactions,
-                ...[
-                  { id: 15, type: "token_transfer" },
-                  { id: 4, type: "token_transfer" },
-                ],
+            [
+              ...originations,
+              ...delegations,
+              ...transactions,
+              ...[
+                { id: 15, type: "token_transfer" },
+                { id: 4, type: "token_transfer" },
               ],
-              o => -o.id
-            )
+            ].sort((a, b) => b.id - a.id)
           );
         });
 
@@ -600,16 +596,13 @@ describe("tezos utils fetch", () => {
             sort: "asc",
           });
           expect(res2).toEqual(
-            sortBy(
-              [
-                { id: 0, type: "token_transfer" },
-                { id: 88, type: "token_transfer" },
-                ...originations,
-                ...delegations,
-                ...transactions,
-              ],
-              o => o.id
-            )
+            [
+              { id: 0, type: "token_transfer" },
+              { id: 88, type: "token_transfer" },
+              ...originations,
+              ...delegations,
+              ...transactions,
+            ].sort((a, b) => a.id - b.id)
           );
         });
       });

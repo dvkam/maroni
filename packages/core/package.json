@@ -40,12 +40,10 @@
     "@umami/tezos": "workspace:^",
     "@umami/tzkt": "workspace:^",
     "@umami/utils": "workspace:^",
-    "bignumber.js": "^9.1.2",
-    "lodash": "^4.17.21"
+    "bignumber.js": "^9.1.2"
   },
   "devDependencies": {
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",
-    "@types/lodash": "^4",
     "@umami/test-utils": "workspace:^",
     "@umami/typescript-config": "workspace:^",
     "depcheck": "^1.4.7",

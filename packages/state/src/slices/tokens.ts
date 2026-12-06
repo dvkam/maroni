@@ -2,13 +2,12 @@ import { createSlice } from "@reduxjs/toolkit";
 import { type Token, type TokenId, fromRawToken } from "@umami/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
 import { type RawTzktTokenInfo } from "@umami/tzkt";
-import compact from "lodash/compact";
-import fromPairs from "lodash/fromPairs";
-import setWith from "lodash/setWith";
 
 type State = Record<NetworkName, Record<RawPkh, Record<TokenId, Token>> | undefined>;
 
-export const tokensInitialState: State = fromPairs(
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+export const tokensInitialState: State = Object.fromEntries(
   DefaultNetworks.map(network => [network.name, {}])
 );
 
@@ -23,9 +22,24 @@ export const tokensSlice = createSlice({
         payload: { network, tokens },
       }: { payload: { network: Network; tokens: RawTzktTokenInfo[] } }
     ) => {
-      compact(tokens.map(fromRawToken)).forEach(token => {
-        setWith(state, [network.name, token.contract, token.tokenId], token, Object);
-      });
+      if (UNSAFE_KEYS.has(network.name)) {
+        return;
+      }
+      tokens
+        .map(fromRawToken)
+        .filter((token): token is Token => Boolean(token))
+        .forEach(token => {
+          if (UNSAFE_KEYS.has(token.contract) || UNSAFE_KEYS.has(token.tokenId)) {
+            return;
+          }
+          const networkTokens = Object.hasOwn(state, network.name)
+            ? (state[network.name] ?? (state[network.name] = {}))
+            : (state[network.name] = {});
+          const contractTokens = Object.hasOwn(networkTokens, token.contract)
+            ? networkTokens[token.contract]
+            : (networkTokens[token.contract] = {});
+          contractTokens[token.tokenId] = token;
+        });
     },
   },
 });
