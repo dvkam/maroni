@@ -26,6 +26,15 @@ export const useAccountsFilter = () => {
 
   useEffect(() => {
     const accounts = selectedAccounts.map(acc => acc.address.pkh);
+    const currentAccounts = searchAccounts ?? [];
+    const isSame =
+      accounts.length === currentAccounts.length &&
+      accounts.every((pkh, idx) => pkh === currentAccounts[idx]);
+
+    if (isSame) {
+      return;
+    }
+
     void navigate({
       to: ".",
       replace: true,
@@ -37,7 +46,7 @@ export const useAccountsFilter = () => {
         return { ...prev, accounts };
       },
     });
-  }, [selectedAccounts, navigate]);
+  }, [selectedAccounts, searchAccounts, navigate]);
 
   return {
     selectedAccounts: isEmpty ? cachedAllAccounts : selectedAccounts,

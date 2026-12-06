@@ -1,9 +1,17 @@
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { mockMnemonicAccount } from "@umami/core";
 import { type UmamiStore, addTestAccounts, makeStore } from "@umami/state";
 
 import { useAccountsFilter } from "./useAccountsFilter";
-import { type UserEvent, act, render, renderHook, screen, userEvent } from "../mocks/testUtils";
+import {
+  type UserEvent,
+  act,
+  render,
+  renderHook,
+  screen,
+  userEvent,
+  waitFor,
+} from "../mocks/testUtils";
 
 const useAccountsSearchParam = () => {
   const { accounts } = useSearch({ from: "__root__" });
@@ -347,6 +355,31 @@ describe("AccountsFilter", () => {
         expect(getAccountListItems()).toHaveLength(2);
         expect(getAccountListItems()[0]).toHaveTextContent(accounts[0].label);
         expect(getAccountListItems()[1]).toHaveTextContent(accounts[1].label);
+      });
+
+      it("restores accounts url param if cleared externally while filter stays active", async () => {
+        const user = userEvent.setup();
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[0].address.pkh]));
+
+        const TestWithNavLink = () => {
+          const { accountsFilter } = useAccountsFilter();
+          return (
+            <>
+              <Link to="/">Clear search</Link>
+              {accountsFilter}
+            </>
+          );
+        };
+
+        render(<TestWithNavLink />, { store });
+
+        await act(() => user.click(screen.getByRole("link", { name: "Clear search" })));
+
+        await waitFor(() => {
+          expect(window.location.hash).toContain(`accounts=${accounts[0].address.pkh}`);
+        });
       });
     });
   });
