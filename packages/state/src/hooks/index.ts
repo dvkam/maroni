@@ -9,6 +9,7 @@ export * from "./batches";
 export * from "./beacon";
 export * from "./contacts";
 export * from "./getAccountData";
+export * from "./labs";
 export * from "./labels";
 export * from "./mnemonic";
 export * from "./multisig";

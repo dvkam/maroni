@@ -1,0 +1,69 @@
+{
+  "name": "@maroni/tzel",
+  "version": "0.1.0",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@maroni/source": "./src/index.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "types": "./dist/index.d.ts"
+    },
+    "./ui": {
+      "@maroni/source": "./src/ui/index.ts",
+      "import": "./dist/ui.js",
+      "require": "./dist/ui.cjs",
+      "types": "./dist/ui.d.ts"
+    },
+    "./styles.css": "./dist/ui.css"
+  },
+  "scripts": {
+    "build": "tsup-node --dts",
+    "build:quick": "tsup-node",
+    "clean": "rimraf build dist .turbo",
+    "check-circular-deps": "madge --circular src/index.ts src/ui/index.ts",
+    "check-types:watch": "pnpm check-types --watch",
+    "check-types": "node ../../node_modules/typescript/bin/tsc",
+    "dev": "tsup-node --watch",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
+    "test:watch": "vitest --watch --config ../../vitest.config.mts",
+    "test": "vitest run --coverage --config ../../vitest.config.mts"
+  },
+  "devDependencies": {
+    "@maroni/test-utils": "workspace:^",
+    "@maroni/typescript-config": "workspace:^",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.5.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "madge": "^8.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rimraf": "^6.0.1",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  }
+}

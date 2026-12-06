@@ -12,6 +12,7 @@ import { batchesSlice } from "./slices/batches";
 import { beaconSlice } from "./slices/beacon";
 import { contactsSlice } from "./slices/contacts";
 import { errorsSlice } from "./slices/errors";
+import { labsSlice } from "./slices/labs";
 import { multisigsSlice } from "./slices/multisigs";
 import { networksSlice } from "./slices/networks";
 import { sessionSlice } from "./slices/session";
@@ -40,6 +41,7 @@ export const makeReducer = () => {
     walletconnect: wcSlice.reducer,
     contacts: contactsSlice.reducer,
     errors: errorsSlice.reducer,
+    labs: labsSlice.reducer,
     multisigs: multisigsSlice.reducer,
     networks: networksSlice.reducer,
     session: sessionSlice.reducer,
@@ -83,6 +85,7 @@ export const makePersistedReducer = (storage_?: Storage) => {
     walletconnect: wcSlice.reducer,
     contacts: contactsSlice.reducer,
     errors: errorsSlice.reducer,
+    labs: labsSlice.reducer,
     multisigs: multisigsSlice.reducer,
     networks: networksSlice.reducer,
     session: sessionSlice.reducer,

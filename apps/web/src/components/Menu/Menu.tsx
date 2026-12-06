@@ -6,6 +6,7 @@ import { AddressBookMenu } from "./AddressBookMenu/AddressBookMenu";
 import { AppsMenu } from "./AppsMenu/AppsMenu";
 import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { GenericMenu } from "./GenericMenu";
+import { LabsMenu } from "./LabsMenu/LabsMenu";
 import { LogoutModal } from "./LogoutModal";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
 import {
@@ -85,6 +86,12 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
     onClick: () => openDrawer(<NetworkMenu />),
     hasArrow: true,
   };
+  const labs = {
+    label: "Labs (Shadownet Only)",
+    icon: <CodeSandboxIcon />,
+    onClick: () => openDrawer(<LabsMenu />),
+    hasArrow: true,
+  };
   const lock = {
     label: "Lock Maroni",
     icon: <LockIcon />,
@@ -98,8 +105,8 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   };
 
   const coreMenuItems = hasVerified
-    ? [addAccount, addressBook, changePassword, backup, apps, errorLogs]
-    : [addAccount, changePassword, errorLogs];
+    ? [addAccount, addressBook, changePassword, backup, apps, labs, errorLogs]
+    : [addAccount, changePassword, labs, errorLogs];
 
   if (isSelectedAccountVerified) {
     coreMenuItems.splice(coreMenuItems.length - 1, 0, network);
