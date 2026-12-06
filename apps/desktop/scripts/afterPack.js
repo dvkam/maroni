@@ -28,13 +28,14 @@ module.exports = async function afterPack(
       break;
     }
     case "darwin": {
-      executableName = "Umami";
+      executableName = productFilename;
       ext = ".app";
       break;
     }
     case "win32": {
-      executableName = "Umami";
+      executableName = productFilename;
       ext = ".exe";
+      break;
     }
   }
 
