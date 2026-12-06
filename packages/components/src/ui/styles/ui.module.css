@@ -96,6 +96,19 @@
   box-sizing: border-box;
 }
 
+:global(html),
+:global(body) {
+  margin: 0;
+  background: var(--umami-color-bg);
+  color: var(--umami-color-gray-900);
+  font-family: var(--umami-font-body);
+}
+
+:global(:root[data-app-theme="desktop"]) :global(body) {
+  background: var(--umami-color-gray-900);
+  color: #ffffff;
+}
+
 :global(.js-focus-visible :focus:not([data-focus-visible-added])) {
   outline: none;
   box-shadow: none;
@@ -918,8 +931,10 @@
   transition: opacity 150ms ease;
 }
 .modalBackdrop[data-starting-style],
-.modalBackdrop[data-ending-style] {
+.modalBackdrop[data-ending-style],
+.modalBackdrop[data-closed] {
   opacity: 0;
+  pointer-events: none;
 }
 :global(:root[data-app-theme="desktop"]) .modalBackdrop {
   background: rgba(0, 0, 0, 0.85);
@@ -943,6 +958,7 @@
   width: 100%;
   max-width: 508px;
   background: var(--umami-color-white);
+  color: var(--umami-color-gray-900);
   border: 1.5px solid var(--umami-color-gray-100);
   border-radius: 30px;
   padding: 42px;
@@ -952,9 +968,11 @@
     transform 150ms ease;
 }
 .modalPopup[data-starting-style],
-.modalPopup[data-ending-style] {
+.modalPopup[data-ending-style],
+.modalPopup[data-closed] {
   opacity: 0;
   transform: translateY(8px);
+  pointer-events: none;
 }
 .modalSize_xl {
   max-width: 570px;
@@ -1023,15 +1041,18 @@
   height: 100%;
   overflow-y: auto;
   background: var(--umami-color-white);
+  color: var(--umami-color-gray-900);
   box-shadow: -4px 0px 12px 0px rgba(45, 55, 72, 0.05);
   transition:
     transform 200ms ease,
     opacity 200ms ease;
 }
 .drawerPopup[data-starting-style],
-.drawerPopup[data-ending-style] {
+.drawerPopup[data-ending-style],
+.drawerPopup[data-closed] {
   transform: translateX(100%);
   opacity: 0;
+  pointer-events: none;
 }
 :global(:root[data-app-theme="desktop"]) .drawerPopup {
   background: var(--umami-color-gray-900);

@@ -64,7 +64,7 @@ export const Drawer = ({
       }}
       open={isOpen}
     >
-      <BaseDialog.Portal>{children}</BaseDialog.Portal>
+      {isOpen ? <BaseDialog.Portal>{children}</BaseDialog.Portal> : null}
     </BaseDialog.Root>
   </DrawerContext>
 );

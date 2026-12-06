@@ -17,17 +17,21 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
   { as: AsComponent, className, children, ...props },
   ref
 ) {
-  if (AsComponent) {
-    return <AsComponent className={className} {...props} />;
-  }
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props, {
     preserveSvgAttrs: true,
   });
+  const resolvedClassName = withStyledClass(styles["icon"] ?? "", hasStyledClass, className);
+
+  if (AsComponent) {
+    return (
+      <AsComponent ref={ref} className={resolvedClassName} style={style} {...dataAttrs} {...rest} />
+    );
+  }
 
   return (
     <svg
       ref={ref}
-      className={withStyledClass(styles["icon"] ?? "", hasStyledClass, className)}
+      className={resolvedClassName}
       style={style}
       {...dataAttrs}
       {...(rest as SVGProps<SVGSVGElement>)}
