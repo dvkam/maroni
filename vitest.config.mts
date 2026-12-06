@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { basename } from "node:path";
+import { basename, resolve } from "node:path";
 
 import svgr from "vite-plugin-svgr";
 import { defineConfig } from "vitest/config";
@@ -14,6 +14,7 @@ const setups: Record<string, string[]> = {
   crypto: ["./src/setupTests.ts"],
   "data-polling": ["./src/setupPolyfills.ts", "./src/setupTests.ts"],
   desktop: ["./src/setupTestsGlobal.ts", "vitest-canvas-mock", "./src/setupTests.tsx"],
+  mobile: ["./setupTests.tsx"],
   multisig: ["./src/setupTests.ts"],
   "social-auth": ["./src/setupTests.ts"],
   state: ["./src/setupTests.ts", "./src/setupTestsAfterEnv.ts"],
@@ -38,6 +39,14 @@ export default defineConfig({
         find: /^@ecadlabs\/beacon-wallet$/,
         replacement: require.resolve("@ecadlabs/beacon-wallet"),
       },
+      ...(workspace === "mobile"
+        ? [
+            {
+              find: /^react-native$/,
+              replacement: resolve(process.cwd(), "test/reactNativeMock.tsx"),
+            },
+          ]
+        : []),
     ],
   },
   test: {
@@ -52,7 +61,11 @@ export default defineConfig({
     setupFiles: setups[workspace] ?? [],
     sequence: { setupFiles: "list" },
     testTimeout: timeouts[workspace] ?? 5000,
-    server: { deps: { inline: ["redux-persist-transform-encrypt"] } },
+    server: {
+      deps: {
+        inline: ["redux-persist-transform-encrypt", /@testing-library\/react-native/],
+      },
+    },
     coverage: {
       provider: "istanbul",
       reporter: ["json-summary", "text", "lcov"],
@@ -69,6 +82,8 @@ export default defineConfig({
         "**/packages/core/src/execute.ts",
         "**/apps/desktop/src/{index,Router}.tsx",
         "**/apps/desktop/src/components/Onboarding/FakeAccount.tsx",
+        "**/apps/mobile/setupTests.tsx",
+        "**/apps/mobile/test/**",
       ],
       thresholds: { branches: 70, functions: 70, lines: 70, statements: 70 },
     },
