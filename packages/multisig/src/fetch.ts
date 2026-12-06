@@ -1,7 +1,6 @@
-import { contractsGet, contractsGetCount } from "@tzkt/sdk-api";
+import { contractsGet } from "@tzkt/sdk-api";
 import { type Network, type RawPkh } from "@umami/tezos";
 import { withRateLimit } from "@umami/tzkt";
-import range from "lodash/range";
 import sortBy from "lodash/sortBy";
 
 import { type RawTzktMultisigBigMap, type RawTzktMultisigContract } from "./types";
@@ -16,29 +15,28 @@ const MULTISIG_QUERY = {
 const LIMIT = 10000;
 
 export const getAllMultisigContracts = async (network: Network) => {
-  const count = await withRateLimit(() =>
-    contractsGetCount(MULTISIG_QUERY as any, { baseUrl: network.tzktApiUrl })
-  );
-
-  const batches = await Promise.all(
-    range(Math.ceil(count / LIMIT)).map(index =>
-      withRateLimit(() =>
-        contractsGet(
-          {
-            ...MULTISIG_QUERY,
-            includeStorage: true,
-            limit: LIMIT,
-            offset: { pg: index },
-            select: { fields: [["id", "address", "storage"].join(",")] },
-          },
-          {
-            baseUrl: network.tzktApiUrl,
-          }
-        )
+  const contracts: RawTzktMultisigContract[] = [];
+  for (let index = 0; ; index++) {
+    const page = await withRateLimit(() =>
+      contractsGet(
+        {
+          ...MULTISIG_QUERY,
+          includeStorage: true,
+          limit: LIMIT,
+          offset: { pg: index },
+          select: { fields: [["id", "address", "storage"].join(",")] },
+          sort: { asc: "id" },
+        },
+        {
+          baseUrl: network.tzktApiUrl,
+        }
       )
-    )
-  );
-  return sortBy(batches.flat(), "id") as RawTzktMultisigContract[];
+    );
+    contracts.push(...(page as RawTzktMultisigContract[]));
+    if (page.length < LIMIT) {
+      return sortBy(contracts, "id");
+    }
+  }
 };
 
 /**

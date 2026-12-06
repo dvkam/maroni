@@ -1,4 +1,8 @@
-import { BeaconMessageType, NetworkType, type OperationRequestOutput } from "@airgap/beacon-wallet";
+import {
+  BeaconMessageType,
+  NetworkType,
+  type OperationRequestOutput,
+} from "@ecadlabs/beacon-wallet";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import {
   type EstimatedAccountOperations,
@@ -70,6 +74,9 @@ jest.mock("@umami/state", () => ({
 }));
 
 // check all types of Modals called by SingleSignOperation
+// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+const legacyGhostnet = NetworkType.GHOSTNET;
+
 const mockedOperations: Record<SignPage, Operation> = {
   tez: mockTezOperation(0),
   contract_call: mockContractCall(0),
@@ -96,7 +103,7 @@ describe("<SingleSignPage />", () => {
   const message = {
     id: "messageid",
     type: BeaconMessageType.OperationRequest,
-    network: { type: NetworkType.GHOSTNET },
+    network: { type: legacyGhostnet },
     appMetadata: { name: "mockDappName", icon: "mockIcon" },
   } as OperationRequestOutput;
 
@@ -220,7 +227,7 @@ describe("batch handling", () => {
     const message = {
       id: "messageid",
       type: BeaconMessageType.OperationRequest,
-      network: { type: NetworkType.GHOSTNET },
+      network: { type: legacyGhostnet },
       appMetadata: { name: "mockDappName", icon: "mockIcon" },
     } as OperationRequestOutput;
 

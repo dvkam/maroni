@@ -56,10 +56,14 @@ describe("WalletConnectProvider", () => {
     expect(walletKit.pair).toHaveBeenCalledWith({ uri: "wc:test" });
   });
 
-  const setIndexedDbSessions = (sessions: { expiry: number }[]) => {
+  const setIndexedDbState = (entries: Record<string, { expiry: number; active?: boolean }[]>) => {
     databases.mockResolvedValue([{ name: "WALLET_CONNECT_V2_INDEXED_DB" }]);
-    const readRequest = { result: JSON.stringify(sessions), onsuccess: () => {} };
-    const read = jest.fn(() => {
+    const read = jest.fn((key: string) => {
+      const value = entries[key];
+      const readRequest = {
+        result: value === undefined ? undefined : JSON.stringify(value),
+        onsuccess: () => {},
+      };
       queueMicrotask(() => readRequest.onsuccess());
       return readRequest;
     });
@@ -79,7 +83,9 @@ describe("WalletConnectProvider", () => {
   };
 
   it("initializes on mount when restoring stored WalletConnect state", async () => {
-    const read = setIndexedDbSessions([{ expiry: Date.now() / 1000 + 60 }]);
+    const read = setIndexedDbState({
+      "wc@2:client:0.3:session": [{ expiry: Date.now() / 1000 + 60 }],
+    });
     const { unmount } = render(<WalletConnectProvider />);
 
     await waitFor(() => expect(walletKit.on).toHaveBeenCalledTimes(3));
@@ -90,11 +96,29 @@ describe("WalletConnectProvider", () => {
     expect(walletKit.off).toHaveBeenCalledTimes(3);
   });
 
+  it("initializes on mount when an active pairing remains without a session", async () => {
+    const read = setIndexedDbState({
+      "wc@2:client:0.3:session": [],
+      "wc@2:core:0.3:pairing": [{ active: true, expiry: Date.now() / 1000 + 60 }],
+    });
+    render(<WalletConnectProvider />);
+
+    await waitFor(() => expect(createWalletKit).toHaveBeenCalledTimes(1));
+    expect(read).toHaveBeenCalledWith("wc@2:core:0.3:pairing");
+  });
+
   it.each([
-    ["empty", []],
-    ["expired", [{ expiry: 0 }]],
-  ])("does not initialize when the SDK database has %s sessions", async (_case, sessions) => {
-    const read = setIndexedDbSessions(sessions);
+    ["empty", {}],
+    ["expired sessions", { "wc@2:client:0.3:session": [{ expiry: 0 }] }],
+    [
+      "inactive pairings",
+      {
+        "wc@2:client:0.3:session": [],
+        "wc@2:core:0.3:pairing": [{ active: false, expiry: Date.now() / 1000 + 60 }],
+      },
+    ],
+  ])("does not initialize when the SDK database has %s", async (_case, entries) => {
+    const read = setIndexedDbState(entries);
     localStorage.setItem("walletconnect unrelated", "1");
     render(<WalletConnectProvider />);
 

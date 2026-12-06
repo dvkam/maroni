@@ -1,4 +1,4 @@
-import { type ExtendedPeerInfo, NetworkType } from "@airgap/beacon-wallet";
+import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount } from "@umami/core";
 import {
   type UmamiStore,
@@ -13,6 +13,9 @@ import { type SessionTypes } from "@walletconnect/types";
 
 import { GenericConnections } from "./GenericConnections";
 import { act, render, screen, userEvent, within } from "../../../testUtils";
+
+// eslint-disable-next-line deprecation/deprecation -- Keep coverage for legacy Ghostnet requests.
+const legacyGhostnet = NetworkType.GHOSTNET;
 
 const mockDisconnectWalletConnectPeer = jest.fn();
 
@@ -163,7 +166,7 @@ describe("<GenericConnections />", () => {
           beaconActions.addConnection({
             dAppId: peersData[2].senderId,
             accountPkh: mockMnemonicAccount(1).address.pkh,
-            networkType: NetworkType.OXFORDNET,
+            networkType: NetworkType.SHADOWNET,
           })
         );
 
@@ -171,7 +174,7 @@ describe("<GenericConnections />", () => {
         const peerRows = await screen.findAllByTestId("peer-row");
 
         const network = within(peerRows[2]).getByTestId("dapp-connection-network");
-        expect(network).toHaveTextContent("Oxfordnet");
+        expect(network).toHaveTextContent("Shadownet");
       });
     });
 
@@ -273,7 +276,7 @@ describe("<GenericConnections />", () => {
         {
           dAppId: peersData[1].senderId,
           accountPkh: mockMnemonicAccount(1).address.pkh,
-          networkType: NetworkType.GHOSTNET,
+          networkType: legacyGhostnet,
         },
         {
           dAppId: peersData[2].senderId,

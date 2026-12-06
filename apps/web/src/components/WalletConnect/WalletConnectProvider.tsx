@@ -1,4 +1,4 @@
-import { type NetworkType } from "@airgap/beacon-wallet";
+import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
 import { useDynamicModalContext } from "@umami/components";
 import {
@@ -32,53 +32,87 @@ import { useHandleWcRequest } from "./useHandleWcRequest";
 const WalletConnectContext = createContext<(() => Promise<void>) | undefined>(undefined);
 
 const sessionStorageKey = "wc@2:client:0.3//session";
+const pairingStorageKey = "wc@2:core:0.3//pairing";
 const walletConnectDatabase = "WALLET_CONNECT_V2_INDEXED_DB";
 const walletConnectStore = "keyvaluestorage";
 
+const parseStoredArray = (stored: unknown): Record<string, unknown>[] => {
+  try {
+    const parsed: unknown = typeof stored === "string" ? JSON.parse(stored) : stored;
+    return Array.isArray(parsed)
+      ? parsed.filter(
+          (item): item is Record<string, unknown> => typeof item === "object" && item !== null
+        )
+      : [];
+  } catch {
+    return [];
+  }
+};
+
 const hasActiveSessions = (stored: unknown) => {
-  const sessions: unknown = typeof stored === "string" ? JSON.parse(stored) : stored;
   const now = Date.now() / 1000;
-  return (
-    Array.isArray(sessions) &&
-    sessions.some(session => typeof session?.expiry === "number" && session.expiry > now)
+  return parseStoredArray(stored).some(
+    session => typeof session.expiry === "number" && session.expiry > now
   );
 };
 
-const readIndexedDbSessions = () =>
-  new Promise<unknown>((resolve, reject) => {
+const hasActivePairings = (stored: unknown) => {
+  const now = Date.now() / 1000;
+  return parseStoredArray(stored).some(
+    pairing => pairing.active === true && typeof pairing.expiry === "number" && pairing.expiry > now
+  );
+};
+
+const readIndexedDbEntries = (keys: string[]) =>
+  new Promise<Record<string, unknown>>((resolve, reject) => {
     const open = indexedDB.open(walletConnectDatabase);
     open.onupgradeneeded = () => open.transaction?.abort();
-    open.onerror = () => resolve(undefined);
-    open.onblocked = () => resolve(undefined);
+    open.onerror = () => resolve({});
+    open.onblocked = () => resolve({});
     open.onsuccess = () => {
       const db = open.result;
       try {
         if (!db.objectStoreNames.contains(walletConnectStore)) {
-          resolve(undefined);
+          db.close();
+          resolve({});
           return;
         }
-        // WalletConnect's unstorage driver normalizes slashes to colons.
-        const request = db
-          .transaction(walletConnectStore)
-          .objectStore(walletConnectStore)
-          .get(sessionStorageKey.replace("//", ":"));
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
+        const store = db.transaction(walletConnectStore).objectStore(walletConnectStore);
+        const results: Record<string, unknown> = {};
+        let remaining = keys.length;
+        for (const key of keys) {
+          // WalletConnect's unstorage driver normalizes slashes to colons.
+          const request = store.get(key.replace("//", ":"));
+          request.onsuccess = () => {
+            results[key] = request.result;
+            remaining -= 1;
+            if (remaining === 0) {
+              db.close();
+              resolve(results);
+            }
+          };
+          request.onerror = () => {
+            db.close();
+            reject(request.error);
+          };
+        }
       } catch (error) {
-        reject(error);
-      } finally {
         db.close();
+        reject(error);
       }
     };
   });
 
 const hasStoredWalletConnectSessions = async () => {
   try {
-    if (hasActiveSessions(localStorage.getItem(sessionStorageKey))) {
+    if (
+      hasActiveSessions(localStorage.getItem(sessionStorageKey)) ||
+      hasActivePairings(localStorage.getItem(pairingStorageKey))
+    ) {
       return true;
     }
   } catch {
-    // IndexedDB may still have sessions even if localStorage is unavailable or corrupt.
+    // IndexedDB may still have sessions or pairings even if localStorage is unavailable or corrupt.
   }
   try {
     if (typeof indexedDB.databases === "function") {
@@ -87,7 +121,11 @@ const hasStoredWalletConnectSessions = async () => {
         return false;
       }
     }
-    return hasActiveSessions(await readIndexedDbSessions());
+    const entries = await readIndexedDbEntries([sessionStorageKey, pairingStorageKey]);
+    return (
+      hasActiveSessions(entries[sessionStorageKey]) ||
+      hasActivePairings(entries[pairingStorageKey])
+    );
   } catch {
     return false;
   }

@@ -16,7 +16,14 @@ export const RightIcon = memo(
     const { openWith } = useDynamicModalContext();
 
     if (onRemove) {
-      return <XMarkIcon cursor="pointer" onClick={onRemove} {...rest} />;
+      return (
+        <XMarkIcon
+          cursor="pointer"
+          data-umami-control="Remove address"
+          onClick={onRemove}
+          {...rest}
+        />
+      );
     }
 
     if (KNOWN_ADDRESS_TYPES.includes(type) || addressExistsInContacts(pkh)) {
@@ -26,6 +33,7 @@ export const RightIcon = memo(
     return (
       <AddContactIcon
         data-testid="add-contact-icon"
+        data-umami-control="Add contact"
         onClick={() => openWith(<UpsertContactModal contact={{ name: "", pkh }} />)}
         {...rest}
       />

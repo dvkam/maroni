@@ -10,6 +10,7 @@
     "format": "prettier --ignore-path ../../.gitignore --write .",
     "lint:ci": "eslint src --ext .ts,.tsx --max-warnings=0",
     "lint": "eslint src --ext .ts,.tsx --fix",
+    "test:ui": "playwright test --config playwright.ui.config.ts",
     "test:e2e:focus": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 'cucumber-js --tags=\"@focus\"'",
     "test:e2e": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 cucumber-js"
   },
@@ -27,7 +28,7 @@
   "dependencies": {
     "@cucumber/cucumber": "^11.1.1",
     "@playwright/test": "^1.49.1",
-    "@taquito/signer": "^23.0.0-beta.0",
+    "@taquito/signer": "25.2.0",
     "@umami/core": "workspace:^",
     "@umami/state": "workspace:^",
     "@umami/test-utils": "workspace:^",

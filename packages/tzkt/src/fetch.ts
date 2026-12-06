@@ -231,6 +231,7 @@ export const getLatestBlock = async (network: Network): Promise<RawTzktBlock> =>
     const [block] = await blocksGet(
       {
         limit: 1,
+        select: { fields: ["level,cycle"] },
         sort: { desc: "id" },
       },
       {
@@ -246,7 +247,6 @@ export const getBakers = async (
   withRateLimit(() =>
     delegatesGet(
       {
-        sort: { desc: "stakingBalance" },
         active: { eq: true },
         limit: 10000,
         select: { fields: ["address,alias,stakingBalance"] },
@@ -255,11 +255,13 @@ export const getBakers = async (
         baseUrl: network.tzktApiUrl,
       }
     ).then(delegates =>
-      delegates.map((delegate: Delegate) => ({
-        name: delegate.alias || "Unknown baker",
-        address: delegate.address!,
-        stakingBalance: delegate.stakingBalance!,
-      }))
+      delegates
+        .map((delegate: Delegate) => ({
+          name: delegate.alias || "Unknown baker",
+          address: delegate.address!,
+          stakingBalance: delegate.stakingBalance!,
+        }))
+        .sort((a, b) => b.stakingBalance - a.stakingBalance)
     )
   );
 

@@ -120,6 +120,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
           borderColor={color("300")}
           borderRadius="4px"
           data-testid={`selected-address-tile-${currentRealValue}`}
+          data-umami-control="Clear address"
           onClick={clearInput}
           paddingY={0}
         >
@@ -172,6 +173,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
             ) : (
               <ChevronDownIcon
                 data-testid="chevron-icon"
+                data-umami-control="Show address suggestions"
                 onClick={() => setHideSuggestions(false)}
               />
             )}
@@ -191,11 +193,13 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
   );
 };
 
-const CrossButton = (props: IconProps) => (
+const CrossButton = ({ onClick, ...props }: IconProps) => (
   <Icon
     as={XMarkIcon}
     cursor="pointer"
     data-testid="clear-input-button"
+    data-umami-control={onClick ? "Clear address input" : undefined}
+    onClick={onClick}
     {...props}
     width="24px"
     height="auto"
