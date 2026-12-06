@@ -33,4 +33,22 @@ describe("usePollBakers", () => {
     await waitFor(() => expect(getBakers).toHaveBeenCalled());
     expect(store.getState().assets.bakers).toEqual(mockBakers);
   });
+
+  it("logs a query error only once across re-renders", async () => {
+    const store = makeStore();
+    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    jest
+      .mocked(getBakers)
+      .mockRejectedValue(
+        new Error('Fetching data from tzkt failed with: 400, {"code":400,"errors":{"sort":"bad"}}')
+      );
+
+    const { rerender } = renderHook(() => usePollBakers(), { store });
+
+    await waitFor(() => expect(store.getState().errors).toHaveLength(1));
+    rerender();
+    rerender();
+    expect(store.getState().errors).toHaveLength(1);
+    consoleErrorSpy.mockRestore();
+  });
 });

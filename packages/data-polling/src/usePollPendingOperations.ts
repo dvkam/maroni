@@ -35,7 +35,9 @@ export const usePollPendingOperations = () => {
     pendingOperations && dispatch(multisigsActions.setPendingOperations(pendingOperations));
   }, [dispatch, pendingOperations]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };

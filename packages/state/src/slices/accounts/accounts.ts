@@ -10,7 +10,7 @@ import {
 import { type EncryptedData } from "@umami/crypto";
 import { type RawPkh } from "@umami/tezos";
 import { CustomError } from "@umami/utils";
-import { remove } from "lodash";
+import remove from "lodash/remove";
 
 import { type AccountsState } from "./State";
 import { changeMnemonicPassword } from "../../thunks/changeMnemonicPassword";

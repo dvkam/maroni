@@ -2,7 +2,9 @@ import { createSlice } from "@reduxjs/toolkit";
 import { type Token, type TokenId, fromRawToken } from "@umami/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
 import { type RawTzktTokenInfo } from "@umami/tzkt";
-import { compact, fromPairs, setWith } from "lodash";
+import compact from "lodash/compact";
+import fromPairs from "lodash/fromPairs";
+import setWith from "lodash/setWith";
 
 type State = Record<NetworkName, Record<RawPkh, Record<TokenId, Token>> | undefined>;
 

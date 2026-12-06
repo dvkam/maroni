@@ -37,6 +37,7 @@ export const NFTCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
       borderRadius="8px"
       cursor="pointer"
       data-testid={`nft-card${isSelected ? "-selected" : ""}`}
+      data-umami-control={name ?? "Select NFT"}
       onClick={() => select(nft)}
     >
       <CardBody

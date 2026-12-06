@@ -1,3 +1,4 @@
+import { type UmamiUi, installUmamiUi } from "@umami/components";
 import {
   getAccountGroupLabel,
   mockLedgerAccount,
@@ -190,6 +191,16 @@ describe("<AccountSelectorModal />", () => {
     const user = userEvent.setup();
     const { onClose } = dynamicModalContextMock;
     await renderInModal(<AccountSelectorModal />, store);
+
+    installUmamiUi(window);
+    const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+    expect(ui.list().map(item => item.label)).toEqual(
+      expect.arrayContaining(
+        [mockMnemonicAccount(0), mockLedgerAccount(1), mockSocialAccount(2)].map(
+          account => `Account: ${account.label} (${account.address.pkh})`
+        )
+      )
+    );
 
     const accountTile = screen.getByText(mockMnemonicAccount(0).label);
     await act(() => user.click(accountTile));

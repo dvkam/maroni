@@ -52,6 +52,7 @@ export const EmptyMessage = ({
           marginTop={{ base: "12px", md: "0" }}
           padding="0 24px"
           fontSize="18px"
+          data-umami-control={cta}
           href={ctaUrl}
           isExternal
           onClick={onClick}

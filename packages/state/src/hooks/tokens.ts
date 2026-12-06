@@ -1,6 +1,6 @@
 import { type Token } from "@umami/core";
 import { type Network, type RawPkh } from "@umami/tezos";
-import { get } from "lodash";
+import get from "lodash/get";
 
 import { useSelectedNetwork } from "./network";
 import { useAppSelector } from "./useAppSelector";

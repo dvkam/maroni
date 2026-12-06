@@ -26,6 +26,7 @@ export const ClickableCard = ({
     _hover={{ border: `1px solid ${colors.gray[500]}`, bg: colors.gray[800] }}
     cursor={onClick ? "pointer" : undefined}
     backgroundColor={colors.gray[900]}
+    data-umami-control={onClick ? "Open card" : undefined}
     onClick={onClick}
     {...props}
   >
@@ -42,7 +43,11 @@ export const SettingsCardWithDrawerIcon = ({
   isSelected: boolean;
   onClick?: () => void;
 }) => (
-  <ClickableCard isSelected={isSelected} onClick={onClick}>
+  <ClickableCard
+    data-umami-control={onClick ? left : undefined}
+    isSelected={isSelected}
+    onClick={onClick}
+  >
     <Flex alignItems="center" height="100%">
       <Flex alignItems="center" justifyContent="space-between" width="100%">
         <Heading size="sm">{left}</Heading>

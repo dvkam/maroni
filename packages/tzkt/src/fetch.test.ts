@@ -1,5 +1,6 @@
 import {
   blocksGet,
+  delegatesGet,
   operationsGetByHash,
   operationsGetDelegations,
   operationsGetOriginations,
@@ -13,6 +14,7 @@ import { sortBy } from "lodash";
 
 import {
   getAccounts,
+  getBakers,
   getCombinedOperations,
   getDelegations,
   getLatestBlock,
@@ -34,6 +36,7 @@ jest.mock("@tzkt/sdk-api", () => ({
   tokensGetTokenTransfers: jest.fn(),
   quotesGetLast: jest.fn(),
   blocksGet: jest.fn(),
+  delegatesGet: jest.fn(),
   operationsGetByHash: jest.fn(),
 }));
 
@@ -93,6 +96,28 @@ describe("tezos utils fetch", () => {
         { baseUrl: network.tzktApiUrl }
       );
       expect(res).toEqual({ level: 123, cycle: 5 });
+    });
+
+    test("gets active bakers and sorts by staking balance locally", async () => {
+      const first = mockImplicitAddress(0).pkh;
+      const second = mockImplicitAddress(1).pkh;
+      jest.mocked(delegatesGet).mockResolvedValue([
+        { type: "delegate", address: first, stakingBalance: 5 },
+        { type: "delegate", address: second, alias: "Second baker", stakingBalance: 20 },
+      ]);
+
+      await expect(getBakers(network)).resolves.toEqual([
+        { address: second, name: "Second baker", stakingBalance: 20 },
+        { address: first, name: "Unknown baker", stakingBalance: 5 },
+      ]);
+      expect(delegatesGet).toHaveBeenCalledWith(
+        {
+          active: { eq: true },
+          limit: 10000,
+          select: { fields: ["address,alias,stakingBalance"] },
+        },
+        { baseUrl: network.tzktApiUrl }
+      );
     });
 
     test("getAccounts", async () => {

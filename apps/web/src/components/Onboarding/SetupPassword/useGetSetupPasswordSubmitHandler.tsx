@@ -43,7 +43,7 @@ const useGetMnemonicHandler = () => {
 
   return async ({ password, curve, derivationPath }: FormFields, isNewMnemonic: boolean) => {
     const mnemonic = isNewMnemonic
-      ? generate24WordMnemonic()
+      ? await generate24WordMnemonic()
       : allFormValues.current?.mnemonic.map(({ val }: { val: string }) => val).join(" ");
 
     const accounts = await restoreFromMnemonic({

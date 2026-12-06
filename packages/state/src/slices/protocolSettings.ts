@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { DefaultNetworks, type Network, type NetworkName } from "@umami/tezos";
-import { fromPairs } from "lodash";
+import fromPairs from "lodash/fromPairs";
 
 type ProtocolSettings = {
   maxSlashingPeriod: number;
