@@ -34,7 +34,9 @@ export const usePollMultisigs = () => {
     multisigs && dispatch(multisigsActions.setMultisigs(multisigs));
   }, [multisigs, dispatch]);
 
-  handleError(query.error);
+  useEffect(() => {
+    handleError(query.error);
+  }, [handleError, query.error]);
 
   return query;
 };
