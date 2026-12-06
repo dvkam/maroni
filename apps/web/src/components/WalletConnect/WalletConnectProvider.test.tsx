@@ -20,11 +20,15 @@ const Connect = () => {
 
 describe("WalletConnectProvider", () => {
   const databases = jest.fn();
+  const open = jest.fn();
   const originalIndexedDb = globalThis.indexedDB;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: { databases } });
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: { databases, open },
+    });
     databases.mockResolvedValue([]);
   });
 
@@ -52,14 +56,60 @@ describe("WalletConnectProvider", () => {
     expect(walletKit.pair).toHaveBeenCalledWith({ uri: "wc:test" });
   });
 
-  it("initializes on mount when restoring stored WalletConnect state", async () => {
+  const setIndexedDbSessions = (sessions: { expiry: number }[]) => {
     databases.mockResolvedValue([{ name: "WALLET_CONNECT_V2_INDEXED_DB" }]);
+    const readRequest = { result: JSON.stringify(sessions), onsuccess: () => {} };
+    const read = jest.fn(() => {
+      queueMicrotask(() => readRequest.onsuccess());
+      return readRequest;
+    });
+    const openRequest = {
+      result: {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({ objectStore: () => ({ get: read }) }),
+        close: jest.fn(),
+      },
+      onsuccess: () => {},
+    };
+    open.mockImplementation(() => {
+      queueMicrotask(() => openRequest.onsuccess());
+      return openRequest;
+    });
+    return read;
+  };
+
+  it("initializes on mount when restoring stored WalletConnect state", async () => {
+    const read = setIndexedDbSessions([{ expiry: Date.now() / 1000 + 60 }]);
     const { unmount } = render(<WalletConnectProvider />);
 
     await waitFor(() => expect(walletKit.on).toHaveBeenCalledTimes(3));
+    expect(read).toHaveBeenCalledWith("wc@2:client:0.3:session");
     expect(createWalletKit).toHaveBeenCalledTimes(1);
     expect(walletKit.pair).not.toHaveBeenCalled();
     unmount();
     expect(walletKit.off).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["empty", []],
+    ["expired", [{ expiry: 0 }]],
+  ])("does not initialize when the SDK database has %s sessions", async (_case, sessions) => {
+    const read = setIndexedDbSessions(sessions);
+    localStorage.setItem("walletconnect unrelated", "1");
+    render(<WalletConnectProvider />);
+
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect(createWalletKit).not.toHaveBeenCalled();
+  });
+
+  it("restores active sessions saved to localStorage", async () => {
+    localStorage.setItem(
+      "wc@2:client:0.3//session",
+      JSON.stringify([{ expiry: Date.now() / 1000 + 60 }])
+    );
+    render(<WalletConnectProvider />);
+
+    await waitFor(() => expect(createWalletKit).toHaveBeenCalledTimes(1));
+    expect(open).not.toHaveBeenCalled();
   });
 });

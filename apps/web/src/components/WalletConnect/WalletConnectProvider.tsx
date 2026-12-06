@@ -31,20 +31,65 @@ import { useHandleWcRequest } from "./useHandleWcRequest";
 
 const WalletConnectContext = createContext<(() => Promise<void>) | undefined>(undefined);
 
-const hasWalletConnectStorage = async () => {
+const sessionStorageKey = "wc@2:client:0.3//session";
+const walletConnectDatabase = "WALLET_CONNECT_V2_INDEXED_DB";
+const walletConnectStore = "keyvaluestorage";
+
+const hasActiveSessions = (stored: unknown) => {
+  const sessions: unknown = typeof stored === "string" ? JSON.parse(stored) : stored;
+  const now = Date.now() / 1000;
+  return (
+    Array.isArray(sessions) &&
+    sessions.some(session => typeof session?.expiry === "number" && session.expiry > now)
+  );
+};
+
+const readIndexedDbSessions = () =>
+  new Promise<unknown>((resolve, reject) => {
+    const open = indexedDB.open(walletConnectDatabase);
+    open.onupgradeneeded = () => open.transaction?.abort();
+    open.onerror = () => resolve(undefined);
+    open.onblocked = () => resolve(undefined);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        if (!db.objectStoreNames.contains(walletConnectStore)) {
+          resolve(undefined);
+          return;
+        }
+        // WalletConnect's unstorage driver normalizes slashes to colons.
+        const request = db
+          .transaction(walletConnectStore)
+          .objectStore(walletConnectStore)
+          .get(sessionStorageKey.replace("//", ":"));
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      } catch (error) {
+        reject(error);
+      } finally {
+        db.close();
+      }
+    };
+  });
+
+const hasStoredWalletConnectSessions = async () => {
   try {
-    if (
-      Object.keys(localStorage).some(key => key.startsWith("wc@") || key.includes("walletconnect"))
-    ) {
+    if (hasActiveSessions(localStorage.getItem(sessionStorageKey))) {
       return true;
     }
-    if (typeof indexedDB.databases !== "function") {
-      return true;
-    }
-    const databases = await indexedDB.databases();
-    return databases.some(database => database.name === "WALLET_CONNECT_V2_INDEXED_DB");
   } catch {
-    return true;
+    // IndexedDB may still have sessions even if localStorage is unavailable or corrupt.
+  }
+  try {
+    if (typeof indexedDB.databases === "function") {
+      const databases = await indexedDB.databases();
+      if (!databases.some(database => database.name === walletConnectDatabase)) {
+        return false;
+      }
+    }
+    return hasActiveSessions(await readIndexedDbSessions());
+  } catch {
+    return false;
   }
 };
 
@@ -206,8 +251,8 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     mounted.current = true;
     let cancelled = false;
-    void hasWalletConnectStorage().then(hasStorage => {
-      if (hasStorage && !cancelled) {
+    void hasStoredWalletConnectSessions().then(hasSessions => {
+      if (hasSessions && !cancelled) {
         void handlers.current.handleAsyncAction(ensureWalletKit);
       }
     });

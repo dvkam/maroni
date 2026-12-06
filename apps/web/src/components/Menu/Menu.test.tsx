@@ -114,12 +114,12 @@ describe("<Menu />", () => {
     });
 
     it.each([
-      ["Address book", AddressBookMenu],
-      ["Apps", AppsMenu],
-      ["Password", ChangePasswordMenu],
-      ["Network", NetworkMenu],
-      ["Error logs", ErrorLogsMenu],
-    ])("opens %s menu correctly", async (label, Component) => {
+      ["Address book", <AddressBookMenu />],
+      ["Apps", <AppsMenu onWalletConnect={onWalletConnect} />],
+      ["Password", <ChangePasswordMenu />],
+      ["Network", <NetworkMenu />],
+      ["Error logs", <ErrorLogsMenu />],
+    ])("opens %s menu correctly", async (label, component) => {
       const user = userEvent.setup();
       const { openWith } = dynamicDrawerContextMock;
       jest.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
@@ -127,9 +127,7 @@ describe("<Menu />", () => {
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(screen.getByText(label));
-      expect(openWith).toHaveBeenCalledWith(
-        <Component {...(label === "Apps" ? { onWalletConnect } : {})} />
-      );
+      expect(openWith).toHaveBeenCalledWith(component);
     });
 
     it("opens Logout menu correctly", async () => {
@@ -260,11 +258,11 @@ describe("<Menu />", () => {
       });
 
       it.each([
-        ["Address book", AddressBookMenu],
-        ["Apps", AppsMenu],
-        ["Password", ChangePasswordMenu],
-        ["Error logs", ErrorLogsMenu],
-      ])("opens %s menu correctly", async (label, Component) => {
+        ["Address book", <AddressBookMenu />],
+        ["Apps", <AppsMenu onWalletConnect={onWalletConnect} />],
+        ["Password", <ChangePasswordMenu />],
+        ["Error logs", <ErrorLogsMenu />],
+      ])("opens %s menu correctly", async (label, component) => {
         const user = userEvent.setup();
         const { openWith } = dynamicDrawerContextMock;
         jest.spyOn(walletKit, "getActiveSessions").mockImplementation(() => ({}));
@@ -272,9 +270,7 @@ describe("<Menu />", () => {
         await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         await user.click(screen.getByText(label));
-        expect(openWith).toHaveBeenCalledWith(
-          <Component {...(label === "Apps" ? { onWalletConnect } : {})} />
-        );
+        expect(openWith).toHaveBeenCalledWith(component);
       });
 
       it("opens LogoutModal modal when Sign Out button is clicked", async () => {
