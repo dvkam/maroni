@@ -22,7 +22,7 @@ import { tokensSlice } from "./slices/tokens";
 let TEST_STORAGE: Storage | undefined;
 
 const getTestStorage = () => {
-  if (!(process.env.NODE_ENV === "test" || process.env.CUCUMBER_WORKER_ID)) {
+  if (!(process.env["NODE_ENV"] === "test" || process.env["CUCUMBER_WORKER_ID"])) {
     return;
   }
   if (!TEST_STORAGE) {

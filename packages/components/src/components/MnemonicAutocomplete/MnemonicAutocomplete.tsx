@@ -38,7 +38,7 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
 
   const value = watch(inputName);
 
-  const matching = wordlists.EN.filter(word => value && word.startsWith(value)).sort();
+  const matching = wordlists["EN"].filter(word => value && word.startsWith(value)).sort();
 
   const showSuggestions =
     !hidden &&

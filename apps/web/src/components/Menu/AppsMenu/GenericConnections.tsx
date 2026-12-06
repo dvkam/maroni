@@ -49,8 +49,8 @@ export const GenericConnections = () => {
           icon: session.peer.metadata.icons[0],
           type: "wc",
           sessionInfo: session,
-          accountPkh: session.namespaces.tezos.accounts[0].split(":")[2],
-          networkType: session.namespaces.tezos.chains?.[0].split(":")[1],
+          accountPkh: session.namespaces["tezos"].accounts[0].split(":")[2],
+          networkType: session.namespaces["tezos"].chains?.[0].split(":")[1],
         })),
       ] as ExtendedPeerSession[],
     [beaconPeers, wcPeers]

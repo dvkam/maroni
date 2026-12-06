@@ -173,7 +173,7 @@ export const renderInModal = async (
       result.current.openWith(
         <DummyForm
           defaultValues={
-            (allFormValues.current as Record<string, unknown> | undefined) ?? allFormValues
+            (allFormValues["current"] as Record<string, unknown> | undefined) ?? allFormValues
           }
           nextPage={component}
         />

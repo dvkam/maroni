@@ -20,7 +20,7 @@ const resourceCleanup = () => {
 };
 
 BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
-  browser = await chromium.launch({ headless: !process.env.OPEN_BROWSER });
+  browser = await chromium.launch({ headless: !process.env["OPEN_BROWSER"] });
   process.on("SIGINT", resourceCleanup);
 
   Object.defineProperty(global, "crypto", crypto);
@@ -92,7 +92,7 @@ Before(async function (this: CustomWorld) {
       },
     });
     this.page = await this.context.newPage();
-    if (process.env.PRINT_BROWSER_LOGS) {
+    if (process.env["PRINT_BROWSER_LOGS"]) {
       this.page.on("console", msg => console.log("PAGE LOG:", msg.text()));
     }
     this.page.setDefaultTimeout(secondsToMilliseconds(10));

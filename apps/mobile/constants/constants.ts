@@ -14,7 +14,7 @@ export const STRINGS = {
   privacyPolicy: "Privacy Policy",
 };
 
-export const WEB3_AUTH_CLIENT_ID = process.env.EXPO_PUBLIC_WEB3_AUTH_CLIENT_ID;
+export const WEB3_AUTH_CLIENT_ID = process.env["EXPO_PUBLIC_WEB3_AUTH_CLIENT_ID"];
 
 export const CHAIN_CONFIG_MAINNET: CustomChainConfig = {
   chainNamespace: CHAIN_NAMESPACES.EIP155,
