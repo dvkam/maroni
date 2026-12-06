@@ -67,8 +67,20 @@ export const validateOperationInput = (params: {
       `TzEL transfers support at most ${TZEL_MAX_INPUT_NOTES} input notes (received ${params.inputCommitmentsCount}).`
     );
   }
-  if (!params.recipient.trim()) {
+  const recipient = params.recipient.trim();
+  if (!recipient) {
     throw new TzelValidationError("Recipient address is required.");
+  }
+  if (params.kind === "unshield") {
+    if (!/^(tz[1-4]|KT1)[1-9A-HJ-NP-Za-km-z]{33}$/.test(recipient)) {
+      throw new TzelValidationError(
+        "Unshield recipient must be a valid Tezos address (tz1, tz2, tz3, tz4, or KT1)."
+      );
+    }
+  } else if (!/^tzel1[a-z0-9]{16,}$/i.test(recipient)) {
+    throw new TzelValidationError(
+      "Private transfer and shield recipients must be valid tzel1... addresses."
+    );
   }
 };
 

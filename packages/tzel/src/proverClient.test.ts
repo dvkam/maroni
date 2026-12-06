@@ -42,7 +42,7 @@ describe("TzelProverClient & validation", () => {
         protocolFeeMutez: TZEL_MIN_PROTOCOL_FEE_MUTEZ - 1n,
         dalFeeMutez: TZEL_DEFAULT_DAL_FEE_MUTEZ,
         inputCommitmentsCount: 1,
-        recipient: "tzel1abc",
+        recipient: "tzel1recipient0000000000000000000000000000",
       })
     ).toThrow(TzelValidationError);
 
@@ -54,7 +54,7 @@ describe("TzelProverClient & validation", () => {
         protocolFeeMutez: TZEL_MIN_PROTOCOL_FEE_MUTEZ,
         dalFeeMutez: TZEL_DEFAULT_DAL_FEE_MUTEZ,
         inputCommitmentsCount: TZEL_MAX_INPUT_NOTES + 1,
-        recipient: "tzel1abc",
+        recipient: "tzel1recipient0000000000000000000000000000",
       })
     ).toThrow(TzelValidationError);
 
@@ -80,7 +80,7 @@ describe("TzelProverClient & validation", () => {
         payload: {
           kind: "shield",
           network: TZEL_ALLOWED_NETWORK,
-          recipient: "tzel1abc",
+          recipient: "tzel1recipient0000000000000000000000000000",
           amountMutez: 2_000_000n,
           protocolFeeMutez: TZEL_MIN_PROTOCOL_FEE_MUTEZ,
           dalFeeMutez: TZEL_DEFAULT_DAL_FEE_MUTEZ,
@@ -108,7 +108,7 @@ describe("TzelProverClient & validation", () => {
         payload: {
           kind: "shield",
           network: TZEL_ALLOWED_NETWORK,
-          recipient: "tzel1abc",
+          recipient: "tzel1recipient0000000000000000000000000000",
           amountMutez: 1_000_000n,
           protocolFeeMutez: TZEL_MIN_PROTOCOL_FEE_MUTEZ,
           dalFeeMutez: TZEL_DEFAULT_DAL_FEE_MUTEZ,
@@ -150,7 +150,7 @@ describe("TzelProverClient & validation", () => {
 
     const memos = await client.fetchDetectedNotes("tag1", TZEL_ALLOWED_NETWORK);
     expect(memos).toHaveLength(1);
-    const maxSpent = await client.fetchSpentLeafIndex("tzel1abc", TZEL_ALLOWED_NETWORK);
+    const maxSpent = await client.fetchSpentLeafIndex("tzel1recipient0000000000000000000000000000", TZEL_ALLOWED_NETWORK);
     expect(maxSpent).toBe(7);
   });
 
@@ -163,7 +163,7 @@ describe("TzelProverClient & validation", () => {
         protocolFeeMutez: TZEL_MIN_PROTOCOL_FEE_MUTEZ,
         dalFeeMutez: 0n,
         inputCommitmentsCount: 0,
-        recipient: "tzel1abc",
+        recipient: "tzel1recipient0000000000000000000000000000",
       })
     ).toThrow(TzelValidationError);
 
@@ -175,7 +175,7 @@ describe("TzelProverClient & validation", () => {
         protocolFeeMutez: TZEL_MIN_PROTOCOL_FEE_MUTEZ,
         dalFeeMutez: -1n,
         inputCommitmentsCount: 0,
-        recipient: "tzel1abc",
+        recipient: "tzel1recipient0000000000000000000000000000",
       })
     ).toThrow(TzelValidationError);
 
