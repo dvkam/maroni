@@ -49,11 +49,13 @@ export type ProtocolSettings = {
   // since Rio (022), previously max_slashing_period + consensus_rights_delay
   unstakeFinalizationDelay: number;
   consensusRightsDelay: number;
+  tz5AccountEnable: boolean;
 };
 
 export const DEFAULT_PROTOCOL_SETTINGS: ProtocolSettings = {
   unstakeFinalizationDelay: 4,
   consensusRightsDelay: 2,
+  tz5AccountEnable: false,
 };
 
 export type RawProtocolConstants = {
@@ -62,6 +64,7 @@ export type RawProtocolConstants = {
   denunciation_period?: number;
   slashing_delay?: number;
   unstake_finalization_delay?: number;
+  tz5_account_enable?: boolean;
 };
 
 export type TokensMap = Record<RawPkh, Record<TokenId, Token> | undefined>;
@@ -171,6 +174,7 @@ export const transformProtocolSettings = (constants: RawProtocolConstants): Prot
   return {
     unstakeFinalizationDelay,
     consensusRightsDelay,
+    tz5AccountEnable: Boolean(constants.tz5_account_enable),
   };
 };
 

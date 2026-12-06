@@ -13,6 +13,7 @@ import {
   Input,
   InputGroup,
   InputRightElement,
+  Text,
 } from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
 import { useFormContext } from "react-hook-form";
@@ -54,6 +55,9 @@ export const AdvancedAccountSettings = () => {
               <Flex gap="8px">
                 <RadioButtons fontSize="sm" fontWeight="400" inputName="curve" options={CURVES} />
               </Flex>
+              <Text marginTop="8px" color={color("600")} fontSize="xs">
+                For tz4 (BLS) or tz5 (Post-Quantum) accounts, import via Secret Key.
+              </Text>
             </FormControl>
 
             <FormControl isInvalid={!!errors.derivationPath}>

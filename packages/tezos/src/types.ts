@@ -1,5 +1,7 @@
 import { type Curves } from "@taquito/signer";
 
+export type AccountCurve = Curves | "bls" | "mldsa44";
+
 export type NetworkName = string; // must be unique
 
 export type Network = {
@@ -48,5 +50,8 @@ export type SignerConfig = { network: Network } & (
   | { type: "mnemonic"; secretKey: string }
   | { type: "secret_key"; secretKey: string }
   | { type: "social"; secretKey: string }
-  | { type: "fake"; signer: { pk: string; address: ImplicitAddress } }
+  | {
+      type: "fake";
+      signer: { pk: string; address: ImplicitAddress; proof?: string | undefined };
+    }
 );

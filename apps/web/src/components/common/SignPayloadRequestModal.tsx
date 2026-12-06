@@ -134,7 +134,7 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
         </ModalBody>
 
         <ModalFooter justifyContent="center" display="flex" padding="16px 0 0 0">
-          <SignButton onSubmit={sign} signer={opts.signer} text="Sign" />
+          <SignButton isOffChainSign onSubmit={sign} signer={opts.signer} text="Sign" />
         </ModalFooter>
       </ModalContent>
     </FormProvider>

@@ -27,6 +27,7 @@ describe("usePollProtocolSettings", () => {
     expect(queryClient.getQueryData(queryKeys.protocolSettings(MAINNET))).toEqual({
       unstakeFinalizationDelay: 128,
       consensusRightsDelay: 123,
+      tz5AccountEnable: false,
     });
   });
 
@@ -39,6 +40,7 @@ describe("usePollProtocolSettings", () => {
       slashing_delay: 1,
       unstake_finalization_delay: 3,
       consensus_rights_delay: 2,
+      tz5_account_enable: true,
     } as unknown as ProtocolSettingsResponse);
 
     renderHook(() => usePollProtocolSettings(), { store, queryClient });
@@ -49,6 +51,7 @@ describe("usePollProtocolSettings", () => {
     expect(queryClient.getQueryData(queryKeys.protocolSettings(MAINNET))).toEqual({
       unstakeFinalizationDelay: 3,
       consensusRightsDelay: 2,
+      tz5AccountEnable: true,
     });
   });
 });
