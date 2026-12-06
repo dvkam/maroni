@@ -1,7 +1,8 @@
 import { createSlice } from "@reduxjs/toolkit";
 import { type AccountOperations } from "@umami/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@umami/tezos";
-import { findIndex, fromPairs } from "lodash";
+import findIndex from "lodash/findIndex";
+import fromPairs from "lodash/fromPairs";
 
 type State = Record<NetworkName, AccountOperations[] | undefined>;
 

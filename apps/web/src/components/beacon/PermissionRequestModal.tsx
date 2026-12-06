@@ -30,7 +30,7 @@ import {
   useAsyncActionHandler,
   useGetImplicitAccount,
 } from "@umami/state";
-import { capitalize } from "lodash";
+import capitalize from "lodash/capitalize";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { CodeSandboxIcon } from "../../assets/icons";
