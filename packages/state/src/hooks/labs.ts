@@ -1,14 +1,19 @@
+import { type Network, SHADOWNET } from "@maroni/tezos";
+
 import { useSelectedNetwork } from "./network";
 import { useAppDispatch } from "./useAppDispatch";
 import { useAppSelector } from "./useAppSelector";
 import { labsActions } from "../slices/labs";
+
+export const isCanonicalShadownet = (network: Network): boolean =>
+  network.name.toLowerCase() === SHADOWNET.name && network.rpcUrl === SHADOWNET.rpcUrl;
 
 export const useLabsSettings = () => useAppSelector(state => state.labs);
 
 export const useIsTzelActive = () => {
   const { tzelEnabled } = useLabsSettings();
   const network = useSelectedNetwork();
-  return tzelEnabled && network.name.toLowerCase() === "shadownet";
+  return tzelEnabled && isCanonicalShadownet(network);
 };
 
 export const useSetTzelEnabled = () => {

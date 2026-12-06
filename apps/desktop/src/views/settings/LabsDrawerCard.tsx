@@ -14,6 +14,7 @@ import {
   useDisclosure,
 } from "@maroni/components/ui";
 import {
+  isCanonicalShadownet,
   useLabsSettings,
   useSelectedNetwork,
   useSetTzelEnabled,
@@ -75,7 +76,7 @@ const LabsDrawerBody = () => {
   const [endpointError, setEndpointError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const isShadownet = network.name.toLowerCase() === "shadownet";
+  const isShadownet = isCanonicalShadownet(network);
 
   const handleSave = () => {
     if (!isValidLabsEndpoint(proverUrl) || !isValidLabsEndpoint(detectionUrl)) {

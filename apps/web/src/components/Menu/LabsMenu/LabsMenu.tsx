@@ -1,5 +1,6 @@
 import { Box, Button, Flex, Heading, Input, Switch, Text, VStack } from "@maroni/components/ui";
 import {
+  isCanonicalShadownet,
   useLabsSettings,
   useSelectedNetwork,
   useSetTzelEnabled,
@@ -40,7 +41,7 @@ export const LabsMenu = () => {
   const [endpointError, setEndpointError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const isShadownet = network.name.toLowerCase() === "shadownet";
+  const isShadownet = isCanonicalShadownet(network);
 
   const handleSaveEndpoints = () => {
     if (!isValidLabsEndpoint(proverUrl) || !isValidLabsEndpoint(detectionUrl)) {
