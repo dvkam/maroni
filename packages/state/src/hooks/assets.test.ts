@@ -117,9 +117,11 @@ describe("refetchAllPolling", () => {
   it("refetches polling queries even after a read-only subscriber mounts", async () => {
     const address = mockImplicitAddress(0).pkh;
     let callCount = 0;
-    const queryFn = vi.fn(async (): Promise<AccountStatesMap> => {
+    const queryFn = vi.fn((): Promise<AccountStatesMap> => {
       callCount += 1;
-      return transformAccountStates([rawAccountFixture({ address, balance: callCount * 1000 })]);
+      return Promise.resolve(
+        transformAccountStates([rawAccountFixture({ address, balance: callCount * 1000 })])
+      );
     });
 
     const { result } = renderHook(
@@ -137,7 +139,7 @@ describe("refetchAllPolling", () => {
     await waitFor(() => expect(result.current(address)).toBe(1000));
     expect(queryFn).toHaveBeenCalledTimes(1);
 
-    await act(async () => {
+    act(() => {
       refetchAllPolling(queryClient);
     });
 

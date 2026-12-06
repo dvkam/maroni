@@ -165,9 +165,7 @@ export const useGetTokenTransfer = () => {
   };
 };
 
-const useConversionRate = () => {
-  return useQueryCacheData<number | undefined>(queryKeys.conversionRate());
-};
+const useConversionRate = () => useQueryCacheData<number | undefined>(queryKeys.conversionRate());
 
 export const useTezToDollar = () => {
   const rate = useConversionRate();
