@@ -11,7 +11,7 @@ enum GAEvent {
 }
 
 const trackGAEvent = ({ eventName, params }: EventProps) => {
-  (window as any).gtag("event", eventName, {
+  (window as unknown as Window & { gtag: (...args: unknown[]) => void }).gtag("event", eventName, {
     ...params,
     surface: "web",
   });

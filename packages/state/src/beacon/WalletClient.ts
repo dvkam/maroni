@@ -3,7 +3,7 @@ import { type Persistor } from "redux-persist";
 
 export const WalletClient =
   typeof window === "undefined" || typeof window.localStorage === "undefined" // cucumber or react-native, stub it
-    ? ({} as any as WalletClientClass)
+    ? ({} as unknown as WalletClientClass)
     : new WalletClientClass({
         // production
         name: "Umami",

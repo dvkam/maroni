@@ -1,27 +1,31 @@
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["eslint", "import", "jest", "react", "typescript"],
-  "categories": {
-    "correctness": "off"
+import { defineConfig } from "oxlint";
+
+export default defineConfig({
+  plugins: ["eslint", "import", "jest", "react", "typescript"],
+  categories: {
+    correctness: "off",
   },
-  "env": {
-    "browser": true,
-    "node": true,
-    "jest": true
+  options: {
+    typeAware: true,
   },
-  "ignorePatterns": [
+  env: {
+    browser: true,
+    node: true,
+    jest: true,
+  },
+  ignorePatterns: [
     "**/dist/**",
     "**/build/**",
     "**/coverage/**",
     "**/.expo/**",
     "**/android/**",
     "**/ios/**",
-    "**/metro.config.js"
+    "**/metro.config.js",
   ],
-  "rules": {
+  rules: {
     "arrow-body-style": ["warn", "as-needed"],
-    "curly": ["warn", "all"],
-    "eqeqeq": ["warn", "always"],
+    curly: ["warn", "all"],
+    eqeqeq: ["warn", "always"],
     "for-direction": "error",
     "import/default": "error",
     "import/export": "error",
@@ -51,8 +55,8 @@
     "no-empty-function": [
       "warn",
       {
-        "allow": ["arrowFunctions"]
-      }
+        allow: ["arrowFunctions"],
+      },
     ],
     "no-empty-pattern": "error",
     "no-ex-assign": "error",
@@ -70,14 +74,14 @@
     "no-restricted-imports": [
       "warn",
       {
-        "paths": [
+        paths: [
           {
-            "name": "react",
-            "importNames": ["default"],
-            "message": "use `import { <...> } from 'react'` instead"
-          }
-        ]
-      }
+            name: "react",
+            importNames: ["default"],
+            message: "use `import { <...> } from 'react'` instead",
+          },
+        ],
+      },
     ],
     "no-self-assign": "error",
     "no-shadow-restricted-names": "error",
@@ -88,19 +92,19 @@
     "no-unused-expressions": [
       "warn",
       {
-        "allowShortCircuit": true,
-        "allowTernary": true,
-        "allowTaggedTemplates": false
-      }
+        allowShortCircuit: true,
+        allowTernary: true,
+        allowTaggedTemplates: false,
+      },
     ],
     "no-unused-labels": "error",
     "no-unused-vars": [
       "warn",
       {
-        "argsIgnorePattern": "^_",
-        "varsIgnorePattern": "^_",
-        "caughtErrorsIgnorePattern": "^_"
-      }
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_",
+        caughtErrorsIgnorePattern: "^_",
+      },
     ],
     "no-useless-backreference": "error",
     "no-useless-catch": "error",
@@ -115,50 +119,54 @@
     "react/jsx-key": [
       "warn",
       {
-        "checkFragmentShorthand": true,
-        "checkKeyMustBeforeSpread": true,
-        "warnOnDuplicates": true
-      }
+        checkFragmentShorthand: true,
+        checkKeyMustBeforeSpread: true,
+        warnOnDuplicates: true,
+      },
     ],
     "react/rules-of-hooks": "error",
     "require-yield": "error",
     "sort-imports": [
       "warn",
       {
-        "ignoreCase": false,
-        "ignoreDeclarationSort": true,
-        "ignoreMemberSort": false,
-        "memberSyntaxSortOrder": ["none", "all", "multiple", "single"],
-        "allowSeparatedGroups": true
-      }
+        ignoreCase: false,
+        ignoreDeclarationSort: true,
+        ignoreMemberSort: false,
+        memberSyntaxSortOrder: ["none", "all", "multiple", "single"],
+        allowSeparatedGroups: true,
+      },
     ],
     "typescript/await-thenable": "warn",
     "typescript/ban-ts-comment": [
-      "warn",
+      "error",
       {
-        "ts-ignore": "allow-with-description",
-        "minimumDescriptionLength": 3
-      }
+        "ts-ignore": true,
+        "ts-expect-error": "allow-with-description",
+        "ts-nocheck": true,
+        "ts-check": false,
+        minimumDescriptionLength: 3,
+      },
     ],
     "typescript/consistent-type-imports": [
       "error",
       {
-        "fixStyle": "inline-type-imports"
-      }
+        fixStyle: "inline-type-imports",
+      },
     ],
     "typescript/no-deprecated": "warn",
     "typescript/no-duplicate-enum-values": "error",
     "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
     "typescript/no-extra-non-null-assertion": "error",
     "typescript/no-floating-promises": "warn",
     "typescript/no-misused-new": "error",
     "typescript/no-misused-promises": [
       "warn",
       {
-        "checksVoidReturn": {
-          "attributes": false
-        }
-      }
+        checksVoidReturn: {
+          attributes: false,
+        },
+      },
     ],
     "typescript/no-namespace": "error",
     "typescript/no-non-null-asserted-optional-chain": "error",
@@ -174,21 +182,21 @@
     "typescript/require-await": "warn",
     "typescript/switch-exhaustiveness-check": "warn",
     "use-isnan": "error",
-    "valid-typeof": "error"
+    "valid-typeof": "error",
   },
-  "overrides": [
+  overrides: [
     {
-      "files": ["apps/mobile/**"],
-      "rules": {
-        "no-restricted-imports": "off"
-      }
+      files: ["apps/mobile/**"],
+      rules: {
+        "no-restricted-imports": "off",
+      },
     },
     {
-      "files": ["**/*.stories.tsx"],
-      "rules": {
+      files: ["**/*.stories.tsx"],
+      rules: {
         "react/rules-of-hooks": "off",
-        "typescript/no-deprecated": "off"
-      }
-    }
-  ]
-}
+        "typescript/no-deprecated": "off",
+      },
+    },
+  ],
+});

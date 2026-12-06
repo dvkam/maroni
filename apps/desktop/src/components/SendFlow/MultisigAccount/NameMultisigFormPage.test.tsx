@@ -136,7 +136,7 @@ describe("NameMultisigFormPage", () => {
       await waitFor(() => {
         expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
           <SelectApproversFormPage
-            form={{ name: MULTISIG_NAME } as any}
+            form={{ name: MULTISIG_NAME } as Parameters<typeof SelectApproversFormPage>[0]["form"]}
             goBack={expect.any(Function)}
             sender={mockMnemonicAccount(1)}
           />
@@ -160,7 +160,11 @@ describe("NameMultisigFormPage", () => {
       await waitFor(() => {
         expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
           <SelectApproversFormPage
-            form={{ name: "Updated Multisig Name" } as any}
+            form={
+              { name: "Updated Multisig Name" } as Parameters<
+                typeof SelectApproversFormPage
+              >[0]["form"]
+            }
             goBack={expect.any(Function)}
             sender={mockMnemonicAccount(1)}
           />

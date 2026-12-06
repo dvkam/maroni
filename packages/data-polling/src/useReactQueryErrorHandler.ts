@@ -9,7 +9,7 @@ export const useReactQueryErrorHandler = () => {
   const toastId = "data-fetching-error";
 
   return useCallback(
-    (error: any) => {
+    (error: unknown) => {
       if (!error) {
         return;
       }

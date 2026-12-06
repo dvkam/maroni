@@ -128,7 +128,7 @@ export const BatchView = ({ operations: accountOperations }: { operations: Accou
         setOperationsEstimationResults(operations.map(_ => SUCCESSFUL_ESTIMATION_RESULT));
 
         return openWith(<SignPage initialOperations={estimatedOperations} />);
-      } catch (error: any) {
+      } catch (error: unknown) {
         // This exception contains per-operation info on its estimation status and errors if any
         // It's thrown if there were any errors during the estimation
         if (error instanceof TezosOperationError) {

@@ -74,7 +74,7 @@ export const VerifySeedphrase = ({
                       }}
                     />
                   </Box>
-                  {error?.message && <FormErrorMessage>{(error as any).message}</FormErrorMessage>}
+                  {error?.message && <FormErrorMessage>{String(error.message)}</FormErrorMessage>}
                 </FormControl>
               );
             })}

@@ -17,7 +17,9 @@ const LIMIT = 10000;
 
 export const getAllMultisigContracts = async (network: Network) => {
   const count = await withRateLimit(() =>
-    contractsGetCount(MULTISIG_QUERY as any, { baseUrl: network.tzktApiUrl })
+    contractsGetCount(MULTISIG_QUERY as unknown as Parameters<typeof contractsGetCount>[0], {
+      baseUrl: network.tzktApiUrl,
+    })
   );
 
   const batches = await Promise.all(
@@ -60,7 +62,7 @@ export const getExistingContracts = (pkhs: RawPkh[], network: Network): Promise<
         baseUrl: network.tzktApiUrl,
       }
     )
-  ) as any as Promise<RawPkh[]>;
+  ) as unknown as Promise<RawPkh[]>;
 
 // get all pending operations for a multisig contract address specified by the big map id
 export const getPendingOperationsForMultisigs = async (

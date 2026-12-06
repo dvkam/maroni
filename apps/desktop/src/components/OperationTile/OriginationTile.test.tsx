@@ -3,11 +3,11 @@ import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@um
 import { DefaultNetworks, TEZ, mockContractAddress } from "@umami/tezos";
 import { type OriginationOperation } from "@umami/tzkt";
 
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { OriginationTile } from "./OriginationTile";
 import { render, screen } from "../../mocks/testUtils";
 
-const fixture = (context: any, operation: OriginationOperation) => (
+const fixture = (context: OperationTileContextType, operation: OriginationOperation) => (
   <OperationTileContext.Provider value={context}>
     <OriginationTile operation={operation} />
   </OperationTileContext.Provider>
@@ -135,7 +135,7 @@ describe("<OriginationTile />", () => {
   });
 
   describe("drawer mode", () => {
-    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address };
+    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address } as const;
     beforeEach(() => addTestAccount(store, mockLedgerAccount(0)));
 
     it("hides the fee", () => {

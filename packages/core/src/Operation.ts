@@ -41,7 +41,7 @@ export type ContractOrigination = {
   type: "contract_origination";
   sender: Address;
   code: MichelsonV1Expression[];
-  storage: any;
+  storage: unknown;
 };
 
 export type ContractCall = {

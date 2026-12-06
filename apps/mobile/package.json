@@ -11,10 +11,10 @@
     "web": "expo start --web",
     "test": "jest",
     "test:watch": "pnpm run test --watch",
-    "format:ci": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore --check .",
-    "format": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore .",
-    "lint:ci": "oxlint --config ../../.oxlintrc.json --type-aware --deny-warnings .",
-    "lint": "oxlint --config ../../.oxlintrc.json --type-aware --fix ."
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings .",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix ."
   },
   "dependencies": {
     "@airgap/beacon-types": "^4.4.0",

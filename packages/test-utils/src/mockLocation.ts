@@ -1,14 +1,20 @@
 const originalWindowLocation = window.location;
 
 export const mockWindowLocation = () => {
-  delete (window as any).location;
-  (window as any).location = {
-    reload: jest.fn(),
-    pathname: "",
-  };
+  Object.defineProperty(window, "location", {
+    value: {
+      reload: jest.fn(),
+      pathname: "",
+    },
+    configurable: true,
+    writable: true,
+  });
 };
 
 export const restoreOriginalWindowLocation = () => {
-  delete (window as any).location;
-  (window as any).location = originalWindowLocation;
+  Object.defineProperty(window, "location", {
+    value: originalWindowLocation,
+    configurable: true,
+    writable: true,
+  });
 };

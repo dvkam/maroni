@@ -139,7 +139,7 @@ export const useHandleBeaconMessage = () => {
 
         return openWith(modal, { onClose });
       },
-      (error: { message: any }) => ({
+      error => ({
         description: `Error while processing Beacon request: ${error.message}`,
       })
     );

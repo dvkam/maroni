@@ -51,7 +51,7 @@ export const makeReducer = () => {
     session: sessionSlice.reducer,
   });
 
-  return (state: any, action: Action) => {
+  return (state: Parameters<typeof appReducer>[0], action: Action) => {
     if (action.type === "RESET_ALL") {
       state = undefined;
     }

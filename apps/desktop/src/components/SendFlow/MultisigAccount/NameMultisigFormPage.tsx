@@ -42,7 +42,7 @@ export const NameMultisigFormPage = ({ name }: { name?: string }) => {
   const openSelectApproversFormPage = ({ name }: FormValues) =>
     openWith(
       <SelectApproversFormPage
-        form={{ name: name.trim() } as any}
+        form={{ name: name.trim() } as Parameters<typeof SelectApproversFormPage>[0]["form"]}
         goBack={() => openWith(<NameMultisigFormPage name={name} />)}
         sender={getMostFundedImplicitAccount(implicitAccounts)}
       />

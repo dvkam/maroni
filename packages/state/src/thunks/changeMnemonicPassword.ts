@@ -36,8 +36,8 @@ export const changeMnemonicPassword = createAsyncThunk<
         const newEncryptedMnemonic = await encrypt(mnemonic, newPassword);
 
         return [fingerprint, newEncryptedMnemonic];
-      } catch (err: any) {
-        throw new CustomError(err.message);
+      } catch (err: unknown) {
+        throw new CustomError(err instanceof Error ? err.message : String(err));
       }
     })
   );

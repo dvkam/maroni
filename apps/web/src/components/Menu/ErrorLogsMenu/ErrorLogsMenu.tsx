@@ -61,7 +61,7 @@ export const ErrorLogsMenu = () => {
                     <Text color={color("700")} size="sm">
                       {errorLog.timestamp}
                     </Text>
-                    {errorLog.technicalDetails && (
+                    {Boolean(errorLog.technicalDetails) && (
                       <Text marginTop="12px" color={color("700")} size="sm">
                         {JSON.stringify(errorLog.technicalDetails)}
                       </Text>

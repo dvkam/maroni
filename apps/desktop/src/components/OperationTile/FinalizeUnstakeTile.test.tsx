@@ -4,10 +4,10 @@ import { DefaultNetworks, TEZ } from "@umami/tezos";
 import { type FinalizeUnstakeOperation } from "@umami/tzkt";
 
 import { FinalizeUnstakeTile } from "./FinalizeUnstakeTile";
-import { OperationTileContext } from "./OperationTileContext";
+import { OperationTileContext, type OperationTileContextType } from "./OperationTileContext";
 import { render, screen } from "../../mocks/testUtils";
 
-const fixture = (context: any, operation: FinalizeUnstakeOperation) => (
+const fixture = (context: OperationTileContextType, operation: FinalizeUnstakeOperation) => (
   <OperationTileContext.Provider value={context}>
     <FinalizeUnstakeTile operation={operation} />
   </OperationTileContext.Provider>
@@ -120,7 +120,7 @@ describe("<FinalizeUnstakeTile />", () => {
   });
 
   describe("drawer mode", () => {
-    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address };
+    const contextValue = { mode: "drawer", selectedAddress: mockLedgerAccount(0).address } as const;
 
     beforeEach(() => addTestAccount(store, mockLedgerAccount(0)));
 

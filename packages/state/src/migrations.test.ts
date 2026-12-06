@@ -125,7 +125,10 @@ describe("migrations", () => {
           },
         };
 
-        const migratedState = produce(initialState, (draft: any) => migration(draft));
+        const migratedState = produce(
+          initialState,
+          draft => migration(draft) as typeof initialState
+        );
 
         expect(migratedState).toEqual(expectedState);
       });
@@ -153,7 +156,10 @@ describe("migrations", () => {
           },
         };
 
-        const migratedState = produce(initialState, (draft: any) => migration(draft));
+        const migratedState = produce(
+          initialState,
+          draft => migration(draft) as typeof initialState
+        );
 
         expect(migratedState).toEqual(expectedState);
       });

@@ -121,7 +121,9 @@ describe("multisig helpers", () => {
 
   describe("getNetworksForContracts", () => {
     it("calls contractsGet with correct arguments", async () => {
-      mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as any);
+      mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as unknown as Parameters<
+        typeof mockedContractsGet.mockResolvedValue
+      >[0]);
 
       await getNetworksForContracts([MAINNET, GHOSTNET], ["pkh1", "pkh2", "pkh3"]);
 
@@ -151,9 +153,13 @@ describe("multisig helpers", () => {
     it("transforms api responses into map with data", async () => {
       mockedContractsGet.mockImplementation((...args) => {
         if (args[1]!.baseUrl === MAINNET.tzktApiUrl) {
-          return Promise.resolve(["pkh1", "pkh3"] as any);
+          return Promise.resolve(["pkh1", "pkh3"] as unknown as Awaited<
+            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
+          >);
         } else {
-          return Promise.resolve(["pkh2"] as any);
+          return Promise.resolve(["pkh2"] as unknown as Awaited<
+            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
+          >);
         }
       });
 
@@ -171,9 +177,13 @@ describe("multisig helpers", () => {
     it("returns empty map for empty contracts list", async () => {
       mockedContractsGet.mockImplementation((...args) => {
         if (args[1]!.baseUrl === MAINNET.tzktApiUrl) {
-          return Promise.resolve(["pkh1", "pkh3", "pkh4"] as any);
+          return Promise.resolve(["pkh1", "pkh3", "pkh4"] as unknown as Awaited<
+            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
+          >);
         } else {
-          return Promise.resolve(["pkh2", "pkh5"] as any);
+          return Promise.resolve(["pkh2", "pkh5"] as unknown as Awaited<
+            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
+          >);
         }
       });
 

@@ -52,9 +52,8 @@ describe("fromRaw", () => {
     });
 
     test("invalid fa2 token (missing tokenId)", () => {
-      const { token } = fa2Token;
-      delete (token as any).tokenId;
-      const result = fromRawToken(token);
+      const { tokenId: _tokenId, ...tokenWithoutId } = fa2Token.token;
+      const result = fromRawToken(tokenWithoutId as Parameters<typeof fromRawToken>[0]);
       expect(result).toEqual(null);
     });
   });

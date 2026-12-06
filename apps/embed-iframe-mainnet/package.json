@@ -5,8 +5,8 @@
     "build": "vite build",
     "dev": "vite dev",
     "preview": "vite preview",
-    "format:ci": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore --check .",
-    "format": "oxfmt --config ../../.oxfmtrc.json --ignore-path ../../.gitignore ."
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore ."
   },
   "dependencies": {
     "@umami/embed-iframe": "workspace:^",

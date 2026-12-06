@@ -1,8 +1,10 @@
 /* istanbul ignore file */
 import { DEFAULT_VERSION, type PersistedState } from "redux-persist";
 
-type MigrationManifest = {
-  [key: string]: (state: PersistedState) => Promise<PersistedState>;
+export type MigrationState = PersistedState | Record<string, unknown>;
+
+export type MigrationManifest = {
+  [key: string]: (state: MigrationState) => MigrationState | Promise<MigrationState>;
 };
 /**
  * Custom redux-persist createMigrate function that allows async migrations.
@@ -49,13 +51,13 @@ export function createAsyncMigrate(
       console.log("redux-persist: migrationKeys", migrationKeys);
     }
 
-    let migratedState: any = state;
+    let migratedState: MigrationState = state;
     for (const versionKey of migrationKeys) {
       if (process.env.NODE_ENV !== "production" && debug) {
         console.log("redux-persist: running migration for versionKey", versionKey);
       }
       migratedState = await migrations[versionKey](migratedState);
     }
-    return migratedState;
+    return migratedState as PersistedState;
   };
 }

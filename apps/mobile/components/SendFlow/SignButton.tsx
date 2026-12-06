@@ -87,7 +87,7 @@ export const SignButton = ({
           })
         );
       },
-      (error: any) => ({
+      error => ({
         description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,
         status: "error",
       })

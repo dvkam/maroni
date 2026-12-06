@@ -70,7 +70,18 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
     throw new CustomError("Unsupported operation type");
   }
 
-  const fields: Record<string, any> = {};
+  const fields: {
+    mutezAmount?: string;
+    from?: Address;
+    to?: Address;
+    contract?: Address;
+    entrypoint?: string;
+    args?: unknown;
+    code?: unknown;
+    storage?: unknown;
+    operations?: unknown;
+    transactionCount?: number;
+  } = {};
 
   switch (operationType) {
     case "tez":
@@ -104,7 +115,7 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
       break;
     case "finalize_unstake":
       fields["from"] = signProps.operation.sender.address;
-      fields["mutezAmount"] = totalFinalizableAmount;
+      fields["mutezAmount"] = totalFinalizableAmount.toFixed();
       break;
     case "batch":
       fields["from"] = signProps.operation.signer.address;
@@ -131,7 +142,7 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
     );
   };
 
-  const JsLabelAndCode = (heading: string, code: any | undefined) => {
+  const JsLabelAndCode = (heading: string, code: unknown) => {
     if (!code) {
       return null;
     }

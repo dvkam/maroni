@@ -58,8 +58,10 @@ describe("ErrorPage", () => {
 
     it("refreshes the page when 'Refresh' link is clicked", async () => {
       const user = userEvent.setup();
-      delete (window as any).location;
-      window.location = { href: "", hash: "" } as any;
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { href: "", hash: "" },
+      });
 
       render(<ErrorPage />, { store });
 
@@ -126,8 +128,10 @@ describe("ErrorPage", () => {
 
     it("refreshes the page when 'Refresh' link is clicked", async () => {
       const user = userEvent.setup();
-      delete (window as any).location;
-      window.location = { href: "", hash: "" } as any;
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { href: "", hash: "" },
+      });
 
       render(<ErrorPage />, { store });
 

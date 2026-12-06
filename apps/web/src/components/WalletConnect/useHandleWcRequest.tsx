@@ -1,4 +1,4 @@
-import { type SigningType } from "@airgap/beacon-wallet";
+import { type PartialTezosOperation, type SigningType } from "@airgap/beacon-wallet";
 import { useDynamicModalContext } from "@umami/components";
 import {
   type ImplicitAccount,
@@ -47,7 +47,11 @@ export const useHandleWcRequest = () => {
     } & SignClientTypes.BaseEventArgs<{
       request: {
         method: string;
-        params: any;
+        params: {
+          account?: string;
+          payload?: string;
+          operations?: PartialTezosOperation[];
+        };
         expiryTimestamp?: number;
       };
       chainId: string;
@@ -122,11 +126,11 @@ export const useHandleWcRequest = () => {
             );
           }
 
-          const signingType: SigningType = getSigningTypeFromPayload(request.params.payload);
+          const signingType: SigningType = getSigningTypeFromPayload(request.params.payload ?? "");
           const signPayloadProps: SignPayloadProps = {
             appName: session.peer.metadata.name,
             appIcon: session.peer.metadata.icons[0],
-            payload: request.params.payload,
+            payload: request.params.payload ?? "",
             isScam: event.verifyContext.verified.isScam,
             validationStatus: event.verifyContext.verified.validation,
             signer,
@@ -158,7 +162,7 @@ export const useHandleWcRequest = () => {
             );
           }
           const operation = toAccountOperations(
-            request.params.operations,
+            request.params.operations ?? [],
             signer as ImplicitAccount
           );
           const network = findNetwork(chainId.split(":")[1]);

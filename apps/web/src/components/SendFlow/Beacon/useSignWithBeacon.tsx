@@ -39,7 +39,7 @@ export const useSignWithBeacon = ({
 
         return openWith(<SuccessStep hash={opHash} />, { canBeOverridden: true });
       },
-      (error: any) => {
+      error => {
         const context = getErrorContext(error);
         void WalletClient.respond({
           id: headerProps.requestId.id.toString(),

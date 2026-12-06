@@ -323,7 +323,7 @@ describe("<useHandleBeaconMessage />", () => {
         operationDetails: [],
         senderId: "mockSenderId",
         id: "mockMessageId",
-        network: { type: "Whatever" as any },
+        network: { type: "Whatever" as NetworkType },
         appMetadata: { name: "mockDappName", senderId: "mockSenderId" },
         sourceAddress: account.address.pkh,
       };

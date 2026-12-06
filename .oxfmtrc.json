@@ -1,6 +1,0 @@
-{
-  "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "arrowParens": "avoid",
-  "trailingComma": "es5",
-  "ignorePatterns": ["**/.yarn/**"]
-}

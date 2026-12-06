@@ -39,7 +39,7 @@ const defaultArgs = {
 };
 
 const meta: Meta<StoryProps> = {
-  component: AccountTile as any,
+  component: AccountTile as unknown as Meta<StoryProps>["component"],
   title: "AccountTile",
   argTypes,
   parameters: {

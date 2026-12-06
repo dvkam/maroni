@@ -4,7 +4,7 @@ import { mockToast } from "@umami/state";
 import { mockLocalStorage, mockSessionStorage } from "@umami/test-utils";
 import { setupJestCanvasMock } from "jest-canvas-mock";
 
-(window as any).gtag = jest.fn();
+(window as Window & { gtag?: (...args: unknown[]) => void }).gtag = jest.fn();
 
 const writeText = jest.fn();
 
