@@ -53,15 +53,16 @@ const useGetMnemonicHandler = () => {
       password,
       derivationPath,
       derivationPathTemplate: defaultDerivationPathTemplate,
-      label: (allFormValues.current["accountName"] as string | undefined) || label,
+      label: (allFormValues.current["accountName"] as string | undefined) || label || "Account",
       curve,
       isVerified: !isNewMnemonic,
     });
 
     setupPersistence(mnemonic);
-    if (isNewMnemonic) {
+    const firstAccount = accounts[0];
+    if (isNewMnemonic && firstAccount) {
       dispatch(accountsActions.setPassword(password));
-      dispatch(accountsActions.setCurrent(accounts[0].address.pkh));
+      dispatch(accountsActions.setCurrent(firstAccount.address.pkh));
     }
   };
 };

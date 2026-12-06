@@ -59,14 +59,15 @@ const useGetMnemonicHandler = () => {
       mnemonic,
       password,
       derivationPathTemplate: derivationPath,
-      label: allFormValues.accountName || label,
+      label: allFormValues.accountName || label || "Account",
       curve,
       isVerified: !isNewMnemonic,
     });
 
-    if (isNewMnemonic) {
+    const firstAccount = accounts[0];
+    if (isNewMnemonic && firstAccount) {
       dispatch(accountsActions.setPassword(password));
-      dispatch(accountsActions.setCurrent(accounts[0].address.pkh));
+      dispatch(accountsActions.setCurrent(firstAccount.address.pkh));
     }
   };
 };

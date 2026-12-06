@@ -61,7 +61,7 @@ describe("<RestoreMnemonic />", () => {
       const user = userEvent.setup();
       render(fixture());
 
-      await act(() => user.click(screen.getAllByTestId("mnemonic-input")[0]));
+      await act(() => user.click(screen.getAllByTestId("mnemonic-input")[0]!));
       await act(() => user.paste("test test"));
 
       expect(mockToast).toHaveBeenCalledWith({
@@ -80,7 +80,7 @@ describe("<RestoreMnemonic />", () => {
       const inputFields = screen.getAllByTestId("mnemonic-input");
 
       for (const [i, input] of inputFields.entries()) {
-        await act(() => user.type(input, splitted[i]));
+        await act(() => user.type(input, splitted[i]!));
       }
 
       expect(confirmBtn).toBeEnabled();

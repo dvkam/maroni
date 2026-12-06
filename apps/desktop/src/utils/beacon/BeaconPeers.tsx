@@ -106,7 +106,7 @@ const StoredPeerInfo = ({ peerInfo }: { peerInfo: ExtendedPeerInfo }) => {
         Network:
       </Text>
       <Text marginTop="2px" color={colors.white} data-testid="dapp-connection-network" size="sm">
-        {connectionInfo.networkType[0].toUpperCase() +
+        {connectionInfo.networkType.charAt(0).toUpperCase() +
           connectionInfo.networkType.slice(1).toLowerCase()}
       </Text>
     </Flex>

@@ -83,8 +83,8 @@ describe("labelsHooks", () => {
           mockSecretKeyAccount(2, "Secret Key Account Label"),
           mockMnemonicAccount(3, { label: "Mnemonic Account Label" }),
         ]);
-        store.dispatch(multisigsActions.setMultisigs([mockMultisigAccount(4)]));
-        store.dispatch(renameAccount(mockMultisigAccount(5), "Multisig Account Label"));
+        store.dispatch(multisigsActions.setMultisigs([mockMultisigAccount(0)]));
+        store.dispatch(renameAccount(mockMultisigAccount(0), "Multisig Account Label"));
         store.dispatch(
           contactsActions.upsert({
             name: "Implicit Contact Label",

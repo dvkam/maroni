@@ -29,8 +29,8 @@ describe("useNFTFilter", () => {
       mockNFTToken(2, address, { lastLevel: 2 }),
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    ] as const;
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );
@@ -53,9 +53,9 @@ describe("useNFTFilter", () => {
       mockNFTToken(2, address, { lastLevel: 2 }),
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
+    ] as const;
     nfts[1].token.contract.alias = "Contract NAME";
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );
@@ -77,10 +77,10 @@ describe("useNFTFilter", () => {
     const nfts = [
       mockNFTToken(0, address, { lastLevel: 0 }),
       mockNFTToken(1, address, { lastLevel: 1 }),
-    ];
+    ] as const;
     nfts[0].token.contract.alias = "Contract A";
     nfts[1].token.contract.alias = "Contract B";
-    store.dispatch(assetsActions.updateTokenBalance(nfts));
+    store.dispatch(assetsActions.updateTokenBalance([...nfts]));
     store.dispatch(
       tokensActions.addTokens({ tokens: nfts.map(nft => nft.token), network: MAINNET })
     );

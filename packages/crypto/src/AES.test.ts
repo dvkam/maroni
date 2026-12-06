@@ -16,7 +16,7 @@ describe("AES", () => {
 
   it("decrypts from v1 backup file", async () => {
     for (let i = 0; i < umamiBackup.recoveryPhrases.length; i++) {
-      const encrypted = umamiBackup.recoveryPhrases[i];
+      const encrypted = umamiBackup.recoveryPhrases[i]!;
       const expected = recoveredPhrases[i];
       const decrypted = await decrypt(encrypted, "password", "V1");
       expect(decrypted).toEqual(expected);

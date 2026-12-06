@@ -17,12 +17,17 @@ export const AccountGroup = ({
   groupLabel: string;
 }) => {
   const first = accounts[0];
-  const isMultisig = first.type === "multisig";
-  const isMnemonic = first.type === "mnemonic";
   const { openWith, onClose } = useDynamicModalContext();
   const removeMnemonic = useRemoveMnemonic();
   const removeNonMnemonic = useRemoveNonMnemonic();
   const isLastImplicitAccounts = useImplicitAccounts().length === accounts.length;
+
+  if (!first) {
+    return null;
+  }
+
+  const isMultisig = first.type === "multisig";
+  const isMnemonic = first.type === "mnemonic";
 
   const title = "Remove All Accounts";
   let description: string;

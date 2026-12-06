@@ -21,7 +21,7 @@ describe("useGetPendingMultisigOperations", () => {
       result: { current: getMultisigOperations },
     } = renderHook(() => useGetPendingMultisigOperations(), { store });
 
-    expect(getMultisigOperations(multisigsFixture[0])).toEqual([
+    expect(getMultisigOperations(multisigsFixture[0]!)).toEqual([
       {
         id: "2",
         bigmapId: 0,

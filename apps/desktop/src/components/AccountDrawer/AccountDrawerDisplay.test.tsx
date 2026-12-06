@@ -275,9 +275,11 @@ describe("<AccountDrawerDisplay />", () => {
       const tokenTiles = screen.getAllByTestId("token-tile");
       await waitFor(() => expect(tokenTiles).toHaveLength(expectedTokensAttributes.length));
       for (let i = 0; i < expectedTokensAttributes.length; i++) {
-        const { getByTestId } = within(tokenTiles[i]);
-        expect(getByTestId("token-name")).toHaveTextContent(expectedTokensAttributes[i].name);
-        expect(getByTestId("token-balance")).toHaveTextContent(expectedTokensAttributes[i].balance);
+        const { getByTestId } = within(tokenTiles[i]!);
+        expect(getByTestId("token-name")).toHaveTextContent(expectedTokensAttributes[i]!.name);
+        expect(getByTestId("token-balance")).toHaveTextContent(
+          expectedTokensAttributes[i]!.balance
+        );
       }
     });
   });
@@ -320,7 +322,7 @@ describe("<AccountDrawerDisplay />", () => {
       expect(signers).toBeInTheDocument();
       const { getByText } = within(signers);
 
-      expect(getByText(formatPkh(multisigAccount.signers[0].pkh))).toBeInTheDocument();
+      expect(getByText(formatPkh(multisigAccount.signers[0]!.pkh))).toBeInTheDocument();
     });
 
     it("displays pending operation if any", async () => {
@@ -339,7 +341,7 @@ describe("<AccountDrawerDisplay />", () => {
 
     it("hides pending operations tab if there are none", async () => {
       const multisigWithNoOps: Multisig = {
-        ...multisigsFixture[2],
+        ...multisigsFixture[2]!,
         pendingOperationsBigmapId: 0,
       };
       addTestAccount(store, multisigWithNoOps);

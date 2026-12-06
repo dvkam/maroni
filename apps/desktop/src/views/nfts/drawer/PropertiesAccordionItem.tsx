@@ -21,10 +21,10 @@ import { TzktLink } from "../../../components/TzktLink";
 import colors from "../../../style/colors";
 
 const CreatorElement = ({ nft }: { nft: NFTBalance }) => {
-  if (!nft.metadata.creators || nft.metadata.creators.length === 0) {
+  const firstCreator = nft.metadata.creators?.[0];
+  if (!firstCreator) {
     return <>-</>;
   }
-  const firstCreator = nft.metadata.creators[0];
   if (firstCreator.startsWith("tz")) {
     return <AddressPill marginRight={1} address={parsePkh(firstCreator)} />;
   }

@@ -214,7 +214,7 @@ export const getSmallestUnit = (decimals: number): string => {
 
 export const makeValidateDecimals = (decimals: number) => (val: string) => {
   if (val.includes(".")) {
-    const decimalPart = val.split(".")[1];
+    const decimalPart = val.split(".")[1] ?? "";
     if (decimalPart.length > decimals) {
       return `Please enter a value with up to ${decimals} decimal places`;
     }

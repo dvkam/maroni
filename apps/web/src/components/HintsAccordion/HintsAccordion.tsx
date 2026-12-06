@@ -17,7 +17,8 @@ type HintsProps = {
 export const HintsAccordion = ({ signPage }: HintsProps) => {
   const color = useColor();
 
-  if (!(signPage in Hints) || !Hints[signPage].header || !Hints[signPage].description) {
+  const hint = Hints[signPage];
+  if (!hint || !hint.header || !hint.description) {
     return null;
   }
 
@@ -33,12 +34,12 @@ export const HintsAccordion = ({ signPage }: HintsProps) => {
         <Heading>
           <AccordionButton padding="12px" borderRadius="8px">
             <Heading flex="1" textAlign="left" size="md">
-              {Hints[signPage].header}
+              {hint.header}
             </Heading>
             <AccordionIcon />
           </AccordionButton>
         </Heading>
-        <AccordionPanel padding="16px">{Hints[signPage].description}</AccordionPanel>
+        <AccordionPanel padding="16px">{hint.description}</AccordionPanel>
       </AccordionItem>
     </Accordion>
   );

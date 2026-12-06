@@ -50,7 +50,7 @@ export const LedgerTab = () => {
         derivationPath,
         pk,
         address: parseImplicitPkh(pkh),
-        label: getNextAvailableAccountLabels("Account")[0],
+        label: getNextAvailableAccountLabels("Account")[0] ?? "Account",
         curve,
       });
       return onClose();

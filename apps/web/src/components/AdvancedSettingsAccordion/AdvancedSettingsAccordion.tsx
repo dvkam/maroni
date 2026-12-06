@@ -35,7 +35,7 @@ export const AdvancedSettingsAccordion = ({ index = 0 }: AdvancedSettingsAccordi
   const color = useColor();
 
   const [tezFee, setTezFee] = useState<string>(
-    mutezToTez(getValues().executeParams[index].fee).toFixed()
+    mutezToTez(getValues().executeParams[index]?.fee ?? 0).toFixed()
   );
 
   const handleFeeChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -71,7 +71,9 @@ export const AdvancedSettingsAccordion = ({ index = 0 }: AdvancedSettingsAccordi
               <Input
                 paddingRight="28px"
                 fontSize="14px"
-                onBlur={() => setTezFee(mutezToTez(getValues().executeParams[index].fee).toFixed())}
+                onBlur={() =>
+                  setTezFee(mutezToTez(getValues().executeParams[index]?.fee ?? 0).toFixed())
+                }
                 onChange={handleFeeChange}
                 placeholder="0.000000"
                 step={getSmallestUnit(TEZ_DECIMALS)}

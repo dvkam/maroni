@@ -76,9 +76,14 @@ export const useRestoreFromMnemonic = () => {
     });
     const encryptedMnemonic = await encrypt(mnemonic, password);
 
+    const firstAccount = accounts[0];
+    if (!firstAccount) {
+      throw new CustomError("No accounts derived from mnemonic");
+    }
+
     dispatch(
       accountsActions.addMnemonicAccounts({
-        seedFingerprint: accounts[0].seedFingerPrint,
+        seedFingerprint: firstAccount.seedFingerPrint,
         accounts,
         encryptedMnemonic,
       })
@@ -130,12 +135,17 @@ export const useDeriveMnemonicAccount = () => {
       (acc): acc is MnemonicAccount =>
         acc.type === "mnemonic" && acc.seedFingerPrint === fingerPrint
     );
+    const firstGroupAccount = existingGroupAccounts[0];
+    const lastGroupAccount = existingGroupAccounts[existingGroupAccounts.length - 1];
+    if (!firstGroupAccount || !lastGroupAccount) {
+      throw new CustomError(`No accounts found for seedphrase fingerprint: ${fingerPrint}`);
+    }
     // Newly derived accounts use a derivation path in the same pattern as the first account
-    const { derivationPathTemplate, curve: existingCurve } = existingGroupAccounts[0];
+    const { derivationPathTemplate, curve: existingCurve } = firstGroupAccount;
 
     // We can only delete the whole group, so skipped indexes are not possible.
     const nextIndex = getDerivationPathNextIndex(
-      existingGroupAccounts[existingGroupAccounts.length - 1].derivationPath,
+      lastGroupAccount.derivationPath,
       derivationPathTemplate
     );
 
@@ -148,7 +158,7 @@ export const useDeriveMnemonicAccount = () => {
 
     const { pk, pkh } = await derivePublicKeyPair(seedphrase, nextDerivationPath, nextCurve);
 
-    const uniqueLabel = getNextAvailableAccountLabels(label, 1)[0];
+    const uniqueLabel = getNextAvailableAccountLabels(label, 1)[0] ?? label;
     const account: MnemonicAccount = {
       type: "mnemonic",
       curve: nextCurve,

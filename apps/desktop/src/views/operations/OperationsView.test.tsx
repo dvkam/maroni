@@ -52,7 +52,7 @@ describe("OperationsView", () => {
 
       // filter by one of the accounts
       await act(() => user.click(screen.getByTestId("account-filter")));
-      await act(() => user.click(screen.getAllByTestId("address-tile")[0]));
+      await act(() => user.click(screen.getAllByTestId("address-tile")[0]!));
       expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
 
       await waitFor(() => expect(screen.getByTestId("empty-state-message")).toBeVisible());

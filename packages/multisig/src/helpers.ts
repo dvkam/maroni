@@ -65,10 +65,9 @@ export const getNetworksForContracts = async (
 
   const accountsWithNetwork = await Promise.all(
     availableNetworks.map(async network =>
-      (await getExistingContracts(contractPkhs, network)).map(contractPkh => [
-        contractPkh,
-        network.name,
-      ])
+      (await getExistingContracts(contractPkhs, network)).map(
+        contractPkh => [contractPkh, network.name] as const
+      )
     )
   );
   accountsWithNetwork.flat().forEach(([pkh, network]) => result.set(pkh, network));

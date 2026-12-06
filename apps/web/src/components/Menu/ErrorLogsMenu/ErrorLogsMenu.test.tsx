@@ -26,8 +26,8 @@ describe("<ErrorLogsMenu />", () => {
         { timestamp: "2023-01-02", description: "Error 2" },
       ] as ErrorContext[];
 
-      store.dispatch(errorsActions.add(mockErrors[0]));
-      store.dispatch(errorsActions.add(mockErrors[1]));
+      store.dispatch(errorsActions.add(mockErrors[0]!));
+      store.dispatch(errorsActions.add(mockErrors[1]!));
     });
 
     it("renders error logs", async () => {

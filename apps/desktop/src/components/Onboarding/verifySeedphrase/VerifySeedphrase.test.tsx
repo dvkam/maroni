@@ -63,10 +63,10 @@ describe("<VerifySeedphrase />", () => {
     const inputFields = screen.getAllByTestId("mnemonic-input");
 
     // Enter correct value
-    fireEvent.change(inputFields[0], {
+    fireEvent.change(inputFields[0]!, {
       target: { value: mnemonic1.split(" ")[0] },
     });
-    fireEvent.blur(inputFields[0]);
+    fireEvent.blur(inputFields[0]!);
 
     // Enter incorrect values
     inputFields.forEach(input => {

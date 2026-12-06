@@ -84,17 +84,17 @@ describe("useRemoveDependenciesAndMultisigs", () => {
       ];
       const connections = [
         {
-          dAppId: peersData[0].senderId,
+          dAppId: peersData[0]!.senderId,
           accountPkh: account0.address.pkh,
           networkType: NetworkType.MAINNET,
         },
         {
-          dAppId: peersData[1].senderId,
+          dAppId: peersData[1]!.senderId,
           accountPkh: account1.address.pkh,
           networkType: legacyGhostnet,
         },
         {
-          dAppId: peersData[2].senderId,
+          dAppId: peersData[2]!.senderId,
           accountPkh: account2.address.pkh,
           networkType: NetworkType.CUSTOM,
         },
@@ -114,9 +114,9 @@ describe("useRemoveDependenciesAndMultisigs", () => {
         act(() => removeAccountsDependencies([account0, account2]));
 
         expect(store.getState().beacon).toEqual({
-          [connections[1].dAppId]: {
-            accountPkh: connections[1].accountPkh,
-            networkType: connections[1].networkType,
+          [connections[1]!.dAppId]: {
+            accountPkh: connections[1]!.accountPkh,
+            networkType: connections[1]!.networkType,
           },
         });
       });

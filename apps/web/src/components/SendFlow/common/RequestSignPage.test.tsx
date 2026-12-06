@@ -113,7 +113,7 @@ describe("<SingleSignPage />", () => {
   });
 
   const testOperation = async (key: string, sdkType: "beacon" | "walletconnect") => {
-    operation.operations = [mockedOperations[key]];
+    operation.operations = [mockedOperations[key]!];
     const headerProps: SignHeaderProps = {
       network: GHOSTNET,
       appName: message.appMetadata.name,
@@ -138,20 +138,21 @@ describe("<SingleSignPage />", () => {
     expect(screen.queryByText("Mainnet")).not.toBeInTheDocument();
     expect(screen.getByTestId(key)).toBeInTheDocument(); // e.g. tez
 
-    expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles[key]);
+    expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles[key]!);
     expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
-    if (key in Hints && Hints[key].header && Hints[key].description) {
-      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(Hints[key].header);
-      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(Hints[key].description);
+    const hint = Hints[key];
+    if (hint && hint.header && hint.description) {
+      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(hint.header);
+      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(hint.description);
     } else {
       expect(screen.queryByTestId("hints-accordion")).not.toBeInTheDocument();
     }
 
-    expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles[key]);
+    expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles[key]!);
     expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
-    if (key in Hints && Hints[key].header && Hints[key].description) {
-      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(Hints[key].header);
-      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(Hints[key].description);
+    if (hint && hint.header && hint.description) {
+      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(hint.header);
+      expect(screen.getByTestId("hints-accordion")).toHaveTextContent(hint.description);
     } else {
       expect(screen.queryByTestId("hints-accordion")).not.toBeInTheDocument();
     }
@@ -231,7 +232,7 @@ describe("batch handling", () => {
       appMetadata: { name: "mockDappName", icon: "mockIcon" },
     } as OperationRequestOutput;
 
-    operation.operations = [mockedOperations["tez"], mockedOperations["contract_call"]];
+    operation.operations = [mockedOperations["tez"]!, mockedOperations["contract_call"]!];
 
     const headerProps: SignHeaderProps = {
       network: GHOSTNET,
@@ -257,7 +258,7 @@ describe("batch handling", () => {
     expect(screen.queryByText("Mainnet")).not.toBeInTheDocument();
     expect(screen.getByTestId("batch")).toBeInTheDocument();
 
-    expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles["batch"]);
+    expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles["batch"]!);
     expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
 
     const signButton = screen.getByRole("button", {

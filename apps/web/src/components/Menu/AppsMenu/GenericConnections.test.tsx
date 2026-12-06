@@ -40,7 +40,7 @@ vi.mock("@umami/state", async () => ({
   createWalletKit: vi.fn(),
 }));
 
-const peersData: ExtendedPeerInfo[] = [
+const peersData: [ExtendedPeerInfo, ExtendedPeerInfo, ExtendedPeerInfo] = [
   {
     name: "dApp-1",
     publicKey: "e15835f5b7bb7fae5a3ddbe3c71b3cdd9ee0a5ea2586f04e7669e9040f61810c",
@@ -141,7 +141,7 @@ describe("<GenericConnections />", () => {
         render(<GenericConnections />, { store });
         const peerRows = await screen.findAllByTestId("peer-row");
 
-        const addressPill = within(peerRows[1]).getByTestId("address-pill-text");
+        const addressPill = within(peerRows[1]!).getByTestId("address-pill-text");
         expect(addressPill).toHaveTextContent(mockMnemonicAccount(1).label);
       });
 
@@ -157,7 +157,7 @@ describe("<GenericConnections />", () => {
         render(<GenericConnections />, { store });
         const peerRows = await screen.findAllByTestId("peer-row");
 
-        const addressPill = within(peerRows[1]).getByTestId("address-pill-text");
+        const addressPill = within(peerRows[1]!).getByTestId("address-pill-text");
         expect(addressPill).toHaveTextContent(formatPkh(mockMnemonicAccount(5).address.pkh));
       });
 
@@ -173,7 +173,7 @@ describe("<GenericConnections />", () => {
         render(<GenericConnections />, { store });
         const peerRows = await screen.findAllByTestId("peer-row");
 
-        const network = within(peerRows[2]).getByTestId("dapp-connection-network");
+        const network = within(peerRows[2]!).getByTestId("dapp-connection-network");
         expect(network).toHaveTextContent("Shadownet");
       });
     });
@@ -184,7 +184,7 @@ describe("<GenericConnections />", () => {
 
         const peerRows = await screen.findAllByTestId("peer-row");
 
-        expect(within(peerRows[0]).queryByTestId("address-pill")).not.toBeInTheDocument();
+        expect(within(peerRows[0]!).queryByTestId("address-pill")).not.toBeInTheDocument();
       });
 
       it("hides network", async () => {
@@ -193,7 +193,7 @@ describe("<GenericConnections />", () => {
         const peerRows = await screen.findAllByTestId("peer-row");
 
         expect(
-          within(peerRows[0]).queryByTestId("dapp-connection-network")
+          within(peerRows[0]!).queryByTestId("dapp-connection-network")
         ).not.toBeInTheDocument();
       });
     });
@@ -259,7 +259,7 @@ describe("<GenericConnections />", () => {
 
       const peerRows = await screen.findAllByTestId("peer-row");
 
-      const deleteButton = within(peerRows[1]).getByRole("button", { name: "Remove Peer" });
+      const deleteButton = within(peerRows[1]!).getByRole("button", { name: "Remove Peer" });
       await act(() => user.click(deleteButton));
 
       expect(WalletClient.removePeer).toHaveBeenCalledWith(peersData[1], true);
@@ -290,7 +290,7 @@ describe("<GenericConnections />", () => {
 
       const peerRows = await screen.findAllByTestId("peer-row");
 
-      const deleteButton = within(peerRows[1]).getByRole("button", {
+      const deleteButton = within(peerRows[1]!).getByRole("button", {
         name: "Remove Peer",
       });
       await act(() => user.click(deleteButton));

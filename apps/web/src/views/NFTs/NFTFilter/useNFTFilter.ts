@@ -26,7 +26,10 @@ export const useNFTFilter = () => {
     }
   }
   const options = Array.from(groupedNFTs.entries())
-    .map(([name, group]): [string, (typeof group)[number]["contract"]] => [name, group[0].contract])
+    .map(([name, group]): [string, (typeof group)[number]["contract"]] => [
+      name,
+      group[0]!.contract,
+    ])
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
   // when we change a user, we should clear the selected filters

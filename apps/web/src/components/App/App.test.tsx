@@ -81,7 +81,7 @@ describe("<App />", () => {
       expect(walletKit.on).toHaveBeenCalledWith("session_proposal", expect.any(Function));
       expect(walletKit.pair).toHaveBeenCalledWith({ uri: "wc:test" });
       expect(vi.mocked(walletKit.on).mock.invocationCallOrder[0]).toBeLessThan(
-        vi.mocked(walletKit.pair).mock.invocationCallOrder[0]
+        vi.mocked(walletKit.pair).mock.invocationCallOrder[0]!
       );
     } finally {
       Object.defineProperty(globalThis, "indexedDB", {

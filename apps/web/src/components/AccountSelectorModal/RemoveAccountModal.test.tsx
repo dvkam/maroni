@@ -18,7 +18,7 @@ import {
   waitFor,
 } from "../../testUtils";
 
-const accounts = [mockSocialAccount(0), mockSocialAccount(1)];
+const accounts = [mockSocialAccount(0), mockSocialAccount(1)] as const;
 
 let store: UmamiStore;
 
@@ -39,7 +39,7 @@ describe("<RemoveAccountModal />", () => {
   });
 
   it("renders with default description and button label", async () => {
-    addTestAccounts(store, accounts);
+    addTestAccounts(store, [...accounts]);
     store.dispatch(accountsActions.setDefaultAccount());
     await renderInModal(<RemoveAccountModal account={accounts[1]} />, store);
 
@@ -82,7 +82,7 @@ describe("<RemoveAccountModal />", () => {
   });
 
   it("handles account removal and goes back correctly", async () => {
-    addTestAccounts(store, accounts);
+    addTestAccounts(store, [...accounts]);
     store.dispatch(accountsActions.setDefaultAccount());
     const user = userEvent.setup();
     const { goBack } = dynamicModalContextMock;

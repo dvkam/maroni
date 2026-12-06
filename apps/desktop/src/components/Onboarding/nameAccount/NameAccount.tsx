@@ -28,7 +28,7 @@ export const NameAccount = ({
   const getNextAvailableAccountLabels = useGetNextAvailableAccountLabels();
   const onSubmit = (p: { accountName: string }) => {
     const baseLabel = p.accountName.trim() || DEFAULT_ACCOUNT_LABEL;
-    const uniqueLabel = getNextAvailableAccountLabels(baseLabel)[0];
+    const uniqueLabel = getNextAvailableAccountLabels(baseLabel)[0] ?? baseLabel;
 
     switch (account.type) {
       case "secret_key":

@@ -16,14 +16,14 @@ export const useGetTokenType = (network: Network) => {
   const tokens = useAppSelector(s => s.tokens[network.name]);
 
   return (contract: RawPkh): Token["type"] | undefined => {
-    if (!(tokens && contract in tokens)) {
+    const contractTokens = tokens?.[contract];
+    if (!contractTokens) {
       return undefined;
     }
-    const contractTokens = tokens[contract];
     const anyTokenId = Object.keys(contractTokens)[0];
     if (!anyTokenId) {
       return undefined;
     }
-    return contractTokens[anyTokenId].type;
+    return contractTokens[anyTokenId]?.type;
   };
 };

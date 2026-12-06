@@ -7,11 +7,11 @@ import { accountsMigrations, mainStoreMigrations } from "./migrations";
 describe("migrations", () => {
   describe("main migrations", () => {
     test("0", () => {
-      expect(mainStoreMigrations[0]({ multisigs: {} })).toEqual({ multisigs: { labelsMap: {} } });
+      expect(mainStoreMigrations[0]!({ multisigs: {} })).toEqual({ multisigs: { labelsMap: {} } });
     });
 
     test("1", () => {
-      expect(mainStoreMigrations[1]({})).toEqual({
+      expect(mainStoreMigrations[1]!({})).toEqual({
         announcement: {
           html: "",
           seen: true,
@@ -21,7 +21,7 @@ describe("migrations", () => {
 
     test("5", () => {
       expect(
-        mainStoreMigrations[5]({
+        mainStoreMigrations[5]!({
           assets: { transfers: { tez: "something" } },
         })
       ).toEqual({ assets: { transfers: {} } });
@@ -94,13 +94,13 @@ describe("migrations", () => {
           },
         },
       };
-      expect(mainStoreMigrations[7](initialState)).toEqual({
+      expect(mainStoreMigrations[7]!(initialState)).toEqual({
         assets: { accountStates: {}, block: { level: 5 } },
       });
     });
 
     describe("9", () => {
-      const migration = mainStoreMigrations[9];
+      const migration = mainStoreMigrations[9]!;
 
       it("should update rpcUrl for mainnet", () => {
         const initialState = {
@@ -309,7 +309,7 @@ describe("migrations", () => {
   describe("account migrations", () => {
     test("2", () => {
       expect(
-        accountsMigrations[2]({ items: [{ ...mockSecretKeyAccount(0), curve: undefined }] })
+        accountsMigrations[2]!({ items: [{ ...mockSecretKeyAccount(0), curve: undefined }] })
       ).toEqual({
         items: [
           {
@@ -338,7 +338,7 @@ describe("migrations", () => {
       };
       const nonLedgerAcc = mockMnemonicAccount(4);
       expect(
-        accountsMigrations[4]({
+        accountsMigrations[4]!({
           items: [
             ledgerAcc,
             ledgerAccWithLongPath,
@@ -370,7 +370,7 @@ describe("migrations", () => {
 
   test("8", () => {
     expect(
-      accountsMigrations[8]({
+      accountsMigrations[8]!({
         items: [
           mockMnemonicAccount(0, { isVerified: false }),
           mockMnemonicAccount(1, { isVerified: false }),

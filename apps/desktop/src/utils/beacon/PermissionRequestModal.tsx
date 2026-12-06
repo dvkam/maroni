@@ -113,7 +113,8 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
               Network:
             </Heading>
             <Text color={colors.gray[400]}>
-              {request.network.type[0].toUpperCase() + request.network.type.slice(1).toLowerCase()}
+              {request.network.type.charAt(0).toUpperCase() +
+                request.network.type.slice(1).toLowerCase()}
             </Text>
           </Flex>
         </Flex>

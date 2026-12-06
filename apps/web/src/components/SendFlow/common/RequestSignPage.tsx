@@ -47,7 +47,8 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
     signProps.operation.signer.address.pkh
   );
   const operation = signProps.operation.operations[0];
-  const operationType = signProps.operation.operations.length === 1 ? operation.type : "batch";
+  const operationType =
+    signProps.operation.operations.length === 1 && operation ? operation.type : "batch";
   const network = signProps.headerProps.network;
 
   const beaconCalculatedProps = useSignWithBeacon({ ...signProps });
@@ -208,7 +209,10 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
     <FormProvider {...form}>
       <ModalContent data-testid={operationType}>
         <form>
-          <Header headerProps={signProps.headerProps} title={Titles[operationType]} />
+          <Header
+            headerProps={signProps.headerProps}
+            {...(Titles[operationType] !== undefined ? { title: Titles[operationType] } : {})}
+          />
           <HintsAccordion signPage={operationType} />
           <ModalBody>
             {fields["mutezAmount"] && renderField("mutezAmount")}

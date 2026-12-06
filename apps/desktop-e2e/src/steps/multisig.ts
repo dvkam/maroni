@@ -14,16 +14,16 @@ When("I fill approvers with", async function (this: CustomWorld, table: DataTabl
   const page = new CreateMultisigPage(this.page);
   const rows = table.raw();
   for (let i = 0; i < rows.length; i++) {
-    const signer = rows[i][0];
+    const signer = rows[i]![0]!;
     await page.setApprover(i, signer);
   }
 });
 
 Then("I see multisig confirmation page", async function (this: CustomWorld, table: DataTable) {
   const data = table.rowsHash();
-  await expect(this.page.getByTestId("contract-name")).toContainText(data["Contract Name"]);
+  await expect(this.page.getByTestId("contract-name")).toContainText(data["Contract Name"]!);
 
-  const signers = data["Approvers"].split(",");
+  const signers = data["Approvers"]!.split(",");
   await expect(this.page.getByTestId(/approver-/)).toHaveCount(signers.length);
 
   const approvers = this.page.getByTestId("approvers");

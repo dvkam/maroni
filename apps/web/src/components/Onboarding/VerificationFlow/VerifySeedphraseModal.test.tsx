@@ -66,10 +66,10 @@ describe("<VerifySeedphraseModal />", () => {
     await renderInModal(fixture(), store);
     const inputFields = screen.getAllByTestId("mnemonic-input");
 
-    fireEvent.change(inputFields[0], {
+    fireEvent.change(inputFields[0]!, {
       target: { value: mnemonic1.split(" ")[0] },
     });
-    fireEvent.blur(inputFields[0]);
+    fireEvent.blur(inputFields[0]!);
 
     inputFields.forEach(input => {
       fireEvent.change(input, { target: { value: "test" } });

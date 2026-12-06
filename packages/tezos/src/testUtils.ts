@@ -2,10 +2,13 @@ import { type ContractAddress, type ImplicitAddress, type SmartRollupAddress } f
 
 const validSmartRollupAddresses = ["sr1Ghq66tYK9y3r8CC1Tf8i8m5nxh8nTvZEf"];
 
-export const mockSmartRollupAddress = (index: number): SmartRollupAddress => ({
-  type: "smart_rollup",
-  pkh: validSmartRollupAddresses[index],
-});
+export const mockSmartRollupAddress = (index: number): SmartRollupAddress => {
+  const pkh = validSmartRollupAddresses[index];
+  if (pkh === undefined) {
+    throw Error("index out of bound");
+  }
+  return { type: "smart_rollup", pkh };
+};
 
 const validContractAddresses = [
   "KT1QuofAgnsWffHzLA7D78rxytJruGHDe7XG",
@@ -14,10 +17,13 @@ const validContractAddresses = [
   "KT1Ex8LrDbCrZuTgmWin8eEo7HFw74jAqTvz",
 ];
 
-export const mockContractAddress = (index: number): ContractAddress => ({
-  type: "contract",
-  pkh: validContractAddresses[index],
-});
+export const mockContractAddress = (index: number): ContractAddress => {
+  const pkh = validContractAddresses[index];
+  if (pkh === undefined) {
+    throw Error("index out of bound");
+  }
+  return { type: "contract", pkh };
+};
 
 const validMockPkhs = [
   "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h",
@@ -34,10 +40,11 @@ const validMockPkhs = [
 ];
 
 export const mockImplicitAddress = (index: number): ImplicitAddress => {
-  if (index >= validMockPkhs.length) {
+  const pkh = validMockPkhs[index];
+  if (pkh === undefined) {
     throw Error("index out of bound");
   }
-  return { type: "implicit", pkh: validMockPkhs[index] };
+  return { type: "implicit", pkh };
 };
 
 export const mockPk = (index: number) =>

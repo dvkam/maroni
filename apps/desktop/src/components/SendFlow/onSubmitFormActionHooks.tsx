@@ -99,9 +99,28 @@ export const useAddToBatchFormAction = <FormValues extends BaseFormValues>(
 
 // Wraps the OnSubmitFormActions in a async action handler that shows a toast if the action fails.
 // If any of the actions is loading then isLoading will be true.
-export const useHandleOnSubmitFormActions = <FormValues extends BaseFormValues>(
+type FormSubmitActionHandler<FormValues extends BaseFormValues> = (
+  formValues: FormValues
+) => Promise<void>;
+
+export function useHandleOnSubmitFormActions<FormValues extends BaseFormValues>(
+  onSubmitFormActions: [OnSubmitFormAction<FormValues>]
+): { onFormSubmitActionHandlers: [FormSubmitActionHandler<FormValues>]; isLoading: boolean };
+export function useHandleOnSubmitFormActions<FormValues extends BaseFormValues>(
+  onSubmitFormActions: [OnSubmitFormAction<FormValues>, OnSubmitFormAction<FormValues>]
+): {
+  onFormSubmitActionHandlers: [
+    FormSubmitActionHandler<FormValues>,
+    FormSubmitActionHandler<FormValues>,
+  ];
+  isLoading: boolean;
+};
+export function useHandleOnSubmitFormActions<FormValues extends BaseFormValues>(
   onSubmitFormActions: OnSubmitFormAction<FormValues>[]
-) => {
+): { onFormSubmitActionHandlers: FormSubmitActionHandler<FormValues>[]; isLoading: boolean };
+export function useHandleOnSubmitFormActions<FormValues extends BaseFormValues>(
+  onSubmitFormActions: OnSubmitFormAction<FormValues>[]
+) {
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
 
   const onFormSubmitActionHandlers = onSubmitFormActions.map(
@@ -112,4 +131,4 @@ export const useHandleOnSubmitFormActions = <FormValues extends BaseFormValues>(
     onFormSubmitActionHandlers,
     isLoading,
   };
-};
+}

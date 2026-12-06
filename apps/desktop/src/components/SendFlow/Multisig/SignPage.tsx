@@ -49,7 +49,7 @@ export const SignPage = ({
       { title: `Failed ${actionType}` }
     );
 
-  const title = `${actionType[0].toUpperCase() + actionType.slice(1).toLowerCase()} transaction`;
+  const title = `${actionType.charAt(0).toUpperCase() + actionType.slice(1).toLowerCase()} transaction`;
 
   return (
     <FormProvider {...form}>

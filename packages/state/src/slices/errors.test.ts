@@ -35,7 +35,7 @@ describe("Errors reducer", () => {
     }
 
     const errors = store.getState().errors;
-    expect(errors[0].description).toEqual("error 1");
-    expect(errors[errors.length - 1].description).toEqual("error 100");
+    expect(errors[0]!.description).toEqual("error 1");
+    expect(errors[errors.length - 1]!.description).toEqual("error 100");
   });
 });

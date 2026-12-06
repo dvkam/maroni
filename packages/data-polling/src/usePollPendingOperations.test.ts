@@ -19,7 +19,7 @@ describe("usePollPendingOperations", () => {
     renderHook(() => usePollPendingOperations(), { store });
 
     await waitFor(() => expect(getPendingOperations).toHaveBeenCalledTimes(1));
-    const bigMapId = multisigPendingOpsFixtures[0].bigmapId;
+    const bigMapId = multisigPendingOpsFixtures[0]!.bigmapId;
     expect(store.getState().multisigs.pendingOperations).toEqual({
       [bigMapId]: multisigPendingOpsFixtures,
     });

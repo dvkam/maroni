@@ -15,7 +15,7 @@ export const ProjectInfoCard = ({ metadata, intention }: Props) => {
   return (
     <Box textAlign="center">
       <Box>
-        <Avatar marginX="auto" size="lg" src={icons[0]} />
+        <Avatar marginX="auto" size="lg" {...(icons[0] !== undefined ? { src: icons[0] } : {})} />
       </Box>
       <Box marginTop="16px">
         <Card data-testid="session-info-card-text">

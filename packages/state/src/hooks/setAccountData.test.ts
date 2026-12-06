@@ -64,7 +64,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
     describe("mnemonic accounts", () => {
       const LABEL_BASE = "Test acc";
       const PASSWORD = "password";
-      const DERIVATION_PATH_TEMPLATE = AVAILABLE_DERIVATION_PATH_TEMPLATES[2].value;
+      const DERIVATION_PATH_TEMPLATE = AVAILABLE_DERIVATION_PATH_TEMPLATES[2]!.value;
 
       const MOCK_FINGERPRINT = "mockFingerPrint";
       const MOCK_ENCRYPTED = { mock: "encrypted" } as unknown as EncryptedData;

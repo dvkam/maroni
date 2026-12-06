@@ -108,7 +108,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
 
     it("stops at first unrevealed account", async () => {
       vi.mocked(isAccountRevealed).mockImplementation(
-        fakeIsAccountRevealed([testPublicKeys[curve][0], testPublicKeys[curve][2]])
+        fakeIsAccountRevealed([testPublicKeys[curve][0]!, testPublicKeys[curve][2]!])
       );
 
       const result = await restoreRevealedPublicKeyPairs({

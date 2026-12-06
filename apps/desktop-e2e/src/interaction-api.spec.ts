@@ -18,7 +18,7 @@ const control = async (ui: UmamiUiDriver, label: string | RegExp, role?: string)
       (typeof label === "string" ? label === item.label : label.test(item.label))
   );
   expect(matches, `visible control matching ${label}`).toHaveLength(1);
-  return matches[0];
+  return matches[0]!;
 };
 
 const measure = async (page: Page, ui: UmamiUiDriver, name: string) => {

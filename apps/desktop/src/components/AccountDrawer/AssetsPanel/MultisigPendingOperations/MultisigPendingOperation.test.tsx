@@ -94,7 +94,7 @@ describe("<MultisigPendingOperation />", () => {
       makeMultisigApproveOrExecuteOperation(
         multisig.address,
         "execute",
-        multisigPendingOpsFixtures[0].id
+        multisigPendingOpsFixtures[0]!.id
       ),
     ]);
 
@@ -109,14 +109,14 @@ describe("<MultisigPendingOperation />", () => {
 
     addTestAccount(store, account);
 
-    const executablePendingOp: MultisigOperation = multisigPendingOpsFixtures[0];
+    const executablePendingOp: MultisigOperation = multisigPendingOpsFixtures[0]!;
 
     render(<MultisigPendingOperation operation={executablePendingOp} sender={multisig} />, {
       store,
     });
 
     const firstPendingOp = screen.getByTestId(
-      "multisig-pending-operation-" + multisigPendingOpsFixtures[0].id
+      "multisig-pending-operation-" + multisigPendingOpsFixtures[0]!.id
     );
 
     await act(() => user.click(within(firstPendingOp).getByText("Execute")));
@@ -157,7 +157,7 @@ describe("<MultisigPendingOperation />", () => {
       makeMultisigApproveOrExecuteOperation(
         multisig.address,
         "approve",
-        multisigPendingOpsFixtures[0].id
+        multisigPendingOpsFixtures[0]!.id
       ),
     ]);
 
@@ -172,7 +172,7 @@ describe("<MultisigPendingOperation />", () => {
 
     addTestAccount(store, signer);
     const approvablePendingOp: MultisigOperation = {
-      ...multisigPendingOpsFixtures[0],
+      ...multisigPendingOpsFixtures[0]!,
       approvals: [],
     };
     render(<MultisigPendingOperation operation={approvablePendingOp} sender={multisig} />, {
@@ -180,7 +180,7 @@ describe("<MultisigPendingOperation />", () => {
     });
 
     const firstPendingOp = screen.getByTestId(
-      "multisig-pending-operation-" + multisigPendingOpsFixtures[0].id
+      "multisig-pending-operation-" + multisigPendingOpsFixtures[0]!.id
     );
     await act(() => user.click(within(firstPendingOp).getByText("Approve")));
 

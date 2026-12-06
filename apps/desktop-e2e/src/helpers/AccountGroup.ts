@@ -62,7 +62,7 @@ export class AccountGroupBuilder {
     if (this.accountGroup.type !== "secret_key") {
       throw new CustomError(`Secret key is not used for ${this.accountGroup.type} accounts`);
     }
-    this.accountGroup.accounts[accountIndex].pkh = await (
+    this.accountGroup.accounts[accountIndex]!.pkh = await (
       await InMemorySigner.fromSecretKey(secretKey)
     ).publicKeyHash();
   }
@@ -70,12 +70,12 @@ export class AccountGroupBuilder {
   setAllAccountNames(accountPrefix?: string): void {
     const prefix = accountPrefix || "Account";
     for (let i = 0; i < this.accountGroup.accounts.length; i++) {
-      this.accountGroup.accounts[i].name = i === 0 ? prefix : `${prefix} ${i + 1}`;
+      this.accountGroup.accounts[i]!.name = i === 0 ? prefix : `${prefix} ${i + 1}`;
     }
   }
 
   setAccountName(accountName: string, accountIndex = 0): void {
-    this.accountGroup.accounts[accountIndex].name = accountName;
+    this.accountGroup.accounts[accountIndex]!.name = accountName;
   }
 
   async build(): Promise<AccountGroup> {
@@ -98,7 +98,7 @@ export class AccountGroupBuilder {
         makeDerivationPath(this.derivationPathTemplate, i),
         "ed25519"
       );
-      this.accountGroup.accounts[i].pkh = keyPair.pkh;
+      this.accountGroup.accounts[i]!.pkh = keyPair.pkh;
     }
   }
 }

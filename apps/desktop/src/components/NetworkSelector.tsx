@@ -30,7 +30,8 @@ export const NetworkSelector = () => {
           variant="unstyled"
         >
           {currentNetwork.name
-            ? currentNetwork.name[0].toUpperCase() + currentNetwork.name.slice(1).toLowerCase()
+            ? currentNetwork.name.charAt(0).toUpperCase() +
+              currentNetwork.name.slice(1).toLowerCase()
             : ""}
 
           {isOpen ? (
@@ -65,7 +66,7 @@ export const NetworkSelector = () => {
                   variant="unstyled"
                 >
                   {network.name
-                    ? network.name[0].toUpperCase() + network.name.slice(1).toLowerCase()
+                    ? network.name.charAt(0).toUpperCase() + network.name.slice(1).toLowerCase()
                     : ""}
                 </Button>
                 {index < availableNetworks.length - 1 && <Divider />}

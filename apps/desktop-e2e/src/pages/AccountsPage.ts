@@ -50,14 +50,14 @@ export class AccountsPage {
     const allGroups = await this.getAllGroups();
 
     const group = allGroups.find(group =>
-      group.accounts.some(acc => acc.pkh === formatPkh(expectedGroup.accounts[0].pkh))
+      group.accounts.some(acc => acc.pkh === formatPkh(expectedGroup.accounts[0]!.pkh))
     )!;
 
     expect(group).not.toBeUndefined();
     expect(group.accounts.length).toEqual(expectedGroup.accounts.length);
     for (let i = 0; i < group.accounts.length; i++) {
-      expect(group.accounts[i].name).toEqual(expectedGroup.accounts[i].name);
-      expect(group.accounts[i].pkh).toEqual(formatPkh(expectedGroup.accounts[i].pkh));
+      expect(group.accounts[i]!.name).toEqual(expectedGroup.accounts[i]!.name);
+      expect(group.accounts[i]!.pkh).toEqual(formatPkh(expectedGroup.accounts[i]!.pkh));
     }
   }
 }
