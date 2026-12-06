@@ -1,4 +1,4 @@
-const originalWindowLocation = window.location;
+const originalWindowLocation = typeof window === "undefined" ? undefined : window.location;
 
 export const mockWindowLocation = () => {
   delete (window as any).location;
@@ -9,6 +9,9 @@ export const mockWindowLocation = () => {
 };
 
 export const restoreOriginalWindowLocation = () => {
+  if (!originalWindowLocation) {
+    return;
+  }
   delete (window as any).location;
   (window as any).location = originalWindowLocation;
 };

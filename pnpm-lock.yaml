@@ -479,9 +479,6 @@ importers:
       mockdate:
         specifier: ^3.0.5
         version: 3.0.5
-      node-fetch:
-        specifier: 2.7.0
-        version: 2.7.0(encoding@0.1.13)
       ordinal:
         specifier: ^1.0.3
         version: 1.0.3
@@ -1272,9 +1269,6 @@ importers:
       mockdate:
         specifier: ^3.0.5
         version: 3.0.5
-      node-fetch:
-        specifier: 2.7.0
-        version: 2.7.0(encoding@0.1.13)
       ordinal:
         specifier: ^1.0.3
         version: 1.0.3

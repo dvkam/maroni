@@ -1,8 +1,8 @@
 import { Box, Button, Divider, Flex, Heading, Link, Text, VStack } from "@chakra-ui/react";
-import hj from "@hotjar/browser";
 import { errorsActions, useAppDispatch, useAppSelector } from "@umami/state";
 
 import { useColor } from "../../../styles/useColor";
+import hj from "../../../utils/hotjar";
 import { EmptyMessage } from "../../EmptyMessage";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 

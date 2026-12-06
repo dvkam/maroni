@@ -1,4 +1,6 @@
-import { render, screen } from "./mocks/testUtils";
+import { type UmamiUi, installUmamiUi } from "@umami/components";
+
+import { fireEvent, render, screen } from "./mocks/testUtils";
 import { WelcomeScreen } from "./WelcomeScreen";
 
 describe("<WelcomeScreen />", () => {
@@ -8,5 +10,23 @@ describe("<WelcomeScreen />", () => {
     expect(screen.getAllByTestId("slide-1")).toHaveLength(2);
     expect(screen.getByTestId("slide-2")).toBeInTheDocument();
     expect(screen.getAllByTestId("slide-3")).toHaveLength(2);
+  });
+
+  it("catalogs the start button and the terms checkbox it opens", () => {
+    installUmamiUi(window);
+    const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+    render(<WelcomeScreen />);
+
+    const start = screen.getByRole("button", { name: "Get started" });
+    const startControl = ui.list().find(item => item.label === "Get started");
+    expect(start).toHaveAttribute("data-umami-control-id", startControl?.id);
+    expect(ui.target(startControl!.id)).not.toBeNull();
+    fireEvent.click(start);
+
+    expect(screen.getByRole("heading", { name: "Accept to Continue" })).toBeInTheDocument();
+    const checkbox = screen.getByRole("checkbox");
+    const checkboxControl = ui.list().find(item => item.role === "checkbox");
+    expect(checkbox).toHaveAttribute("data-umami-control-id", checkboxControl?.id);
+    expect(ui.target(startControl!.id)).toBeNull();
   });
 });

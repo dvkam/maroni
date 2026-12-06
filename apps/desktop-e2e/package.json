@@ -9,6 +9,7 @@
     "format": "prettier --ignore-path ../../.gitignore --write .",
     "lint:ci": "eslint src --ext .ts,.tsx --max-warnings=0",
     "lint": "eslint src --ext .ts,.tsx --fix",
+    "test:ui": "playwright test --config playwright.ui.config.ts",
     "test:e2e:focus": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 'cucumber-js --tags=\"@focus\"'",
     "test:e2e": "start-server-and-test \"turbo preview --filter=@umami/desktop\" http://127.0.0.1:3000 cucumber-js"
   },

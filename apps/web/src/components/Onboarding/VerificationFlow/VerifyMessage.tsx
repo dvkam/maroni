@@ -24,6 +24,7 @@ export const VerifyMessage = ({ ...props }: Omit<EmptyMessageProps, "title">) =>
         marginTop="16px"
         color={color("500")}
         fontSize="12px"
+        data-umami-control="How does verification work?"
         onClick={() => openWith(<VerificationInfoModal />)}
         textDecor="underline"
       >

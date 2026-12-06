@@ -55,16 +55,6 @@
     "test:watch": "jest --watch",
     "test": "jest"
   },
-  "tsup": {
-    "entry": [
-      "src/index.ts"
-    ],
-    "clean": true,
-    "format": [
-      "cjs",
-      "esm"
-    ]
-  },
   "dependencies": {
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",
     "@reduxjs/toolkit": "^2.5.0",
