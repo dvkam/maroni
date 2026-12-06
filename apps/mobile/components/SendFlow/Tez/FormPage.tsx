@@ -102,7 +102,7 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
                   {...field}
                   disabled={isLoading}
                   keyboardType="decimal-pad"
-                  onChangeText={field.onChange}
+                  onChangeText={text => field.onChange(text.replace(/,/g, "."))}
                   placeholder="0.000000"
                 />
               )}
