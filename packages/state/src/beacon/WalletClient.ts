@@ -44,28 +44,31 @@ export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnv
   });
 };
 
-export const logout = (persistor: Persistor, keepLocalStorageKeys: readonly string[] = []) =>
-  WalletClient.destroy()
-    .catch(() => {})
-    .finally(async () => {
-      persistor.pause();
-      const migrationCompleted = localStorage.getItem("migration_to_2_3_5_completed");
+export const logout = async (persistor: Persistor, keepLocalStorageKeys: readonly string[] = []) => {
+  try {
+    await WalletClient.destroy();
+  } catch {
+    // Ignore destroy errors during logout
+  }
 
-      if (keepLocalStorageKeys.length === 0) {
-        localStorage.clear(); // TODO: fix for react-native
-      } else {
-        for (const key of Object.keys(localStorage)) {
-          if (!keepLocalStorageKeys.includes(key)) {
-            localStorage.removeItem(key);
-          }
-        }
+  persistor.pause();
+  const migrationCompleted = localStorage.getItem("migration_to_2_3_5_completed");
+
+  if (keepLocalStorageKeys.length === 0) {
+    localStorage.clear(); // TODO: fix for react-native
+  } else {
+    for (const key of Object.keys(localStorage)) {
+      if (!keepLocalStorageKeys.includes(key)) {
+        localStorage.removeItem(key);
       }
-      sessionStorage.clear();
-      if (migrationCompleted) {
-        localStorage.setItem("migration_to_2_3_5_completed", "true");
-      }
+    }
+  }
+  sessionStorage.clear();
+  if (migrationCompleted) {
+    localStorage.setItem("migration_to_2_3_5_completed", "true");
+  }
 
-      await clearAllPersistedQueryCaches();
+  await clearAllPersistedQueryCaches();
 
-      window.location.replace("/"); // TODO: fix for react-native
-    });
+  window.location.replace("/"); // TODO: fix for react-native
+};
