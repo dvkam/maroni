@@ -129,7 +129,7 @@ describe("<TokenList />", () => {
 
       expect(screen.getByRole("link", { name: "View All" })).toHaveAttribute(
         "href",
-        `#/tokens?accounts=${ACCOUNT.address.pkh}`
+        `/#/tokens?accounts=${ACCOUNT.address.pkh}`
       );
     });
   });

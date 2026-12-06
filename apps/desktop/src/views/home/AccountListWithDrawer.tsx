@@ -6,10 +6,10 @@ import {
   Flex,
   useDisclosure,
 } from "@chakra-ui/react";
+import { useNavigate, useParams } from "@tanstack/react-router";
 import { type Account, fullId } from "@umami/core";
 import { useAllNfts } from "@umami/state";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
 
 import { AccountsList } from "./AccountsList";
 import { SelectedAccountContext } from "./SelectedAccountContext";
@@ -21,7 +21,7 @@ import { NFTDrawerBody } from "../nfts/NFTDrawerBody";
 export const AccountListWithDrawer = () => {
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
 
-  const { ownerPkh, nftId } = useParams();
+  const { ownerPkh, nftId } = useParams({ strict: false });
   const nfts = useAllNfts();
   const drawerNFT = ownerPkh && (nfts[ownerPkh] ?? []).find(nft => fullId(nft) === nftId);
   const isNFT = !!drawerNFT;
@@ -32,7 +32,7 @@ export const AccountListWithDrawer = () => {
   const closeDrawer = useCallback(() => {
     setSelectedAccount(null);
     onClose();
-    navigate("/home");
+    void navigate({ to: "/home" });
   }, [onClose, navigate]);
 
   // For some reason the drawer doesn't close on esc for this particular component

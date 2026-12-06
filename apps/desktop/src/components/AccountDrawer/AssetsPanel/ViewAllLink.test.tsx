@@ -11,7 +11,7 @@ describe("<ViewAllLink />", () => {
 
     expect(screen.getByText("View All").closest("a")).toHaveAttribute(
       "href",
-      `#/operations?accounts=${ownerAddress}`
+      `/#/operations?accounts=${ownerAddress}`
     );
   });
 });

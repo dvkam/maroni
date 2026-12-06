@@ -180,7 +180,7 @@ describe("<AccountTile />", () => {
         expect(screen.getAllByTestId("nft-link")).toHaveLength(6);
         expect(screen.getByTestId("show-more-nfts-link")).toHaveAttribute(
           "href",
-          `#/nfts?accounts=${account.address.pkh}`
+          `/#/nfts?accounts=${account.address.pkh}`
         );
       });
 
@@ -203,11 +203,11 @@ describe("<AccountTile />", () => {
         render(<AccountTile account={account} />, { store });
 
         expect(screen.getByTestId("nfts-list")).toBeInTheDocument();
-        const urlPrefix = `#/home/${account.address.pkh}/${balances[0]!.token.contract.address}`;
+        const urlPrefix = `/#/home/${account.address.pkh}/${balances[0]!.token.contract.address}`;
         expect(screen.getAllByTestId("nft-link").map(el => el.getAttribute("href"))).toEqual([
-          `${urlPrefix}:0`,
-          `${urlPrefix}:1`,
-          `${urlPrefix}:2`,
+          `${urlPrefix}%3A0`,
+          `${urlPrefix}%3A1`,
+          `${urlPrefix}%3A2`,
         ]);
       });
     });

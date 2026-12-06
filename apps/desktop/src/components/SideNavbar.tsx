@@ -1,7 +1,7 @@
 import { Box, Divider, Flex, type FlexProps, Text, useMediaQuery } from "@chakra-ui/react";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useSpendableBalanceOfAllAccounts } from "@umami/state";
 import { type ReactElement } from "react";
-import { Link, useLocation } from "react-router-dom";
 
 import { AppVersion } from "./AppVersion";
 import { CollapseMenuButton, useCollapseMenu } from "./CollapseMenuButton";
@@ -107,6 +107,16 @@ export const SideNavbar = () => {
   );
 };
 
+type SideNavRoute =
+  | "/home"
+  | "/nfts"
+  | "/operations"
+  | "/tokens"
+  | "/batch"
+  | "/address-book"
+  | "/settings"
+  | "/help";
+
 const MenuItem = ({
   icon,
   label,
@@ -116,11 +126,10 @@ const MenuItem = ({
 }: {
   label: string;
   icon: ReactElement;
-  to: string;
+  to: SideNavRoute;
   isCollapsed: boolean;
 } & FlexProps) => {
   const currentLocation = useLocation();
-  // TODO: check if there are named routes in react-router-dom
   const isSelected = currentLocation.pathname.startsWith(to);
 
   return (

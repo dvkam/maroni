@@ -9,10 +9,10 @@ import {
   type SimpleGridProps,
   Text,
 } from "@chakra-ui/react";
+import { Link } from "@tanstack/react-router";
 import { type NFTBalance, fullId, sortedByLastUpdate, thumbnailUri } from "@umami/core";
 import { type RawPkh, getIPFSurl } from "@umami/tezos";
 import { type FC } from "react";
-import { Link } from "react-router-dom";
 
 import { ViewAllLink } from "./ViewAllLink";
 import colors from "../../../style/colors";
@@ -59,7 +59,8 @@ export const NFTsGrid: FC<{ owner: RawPkh; nfts: NFTBalance[] } & SimpleGridProp
             <Link
               key={`${owner}:${fullId(nft)}`}
               data-testid="nft-link"
-              to={`/home/${owner}/${fullId(nft)}`}
+              params={{ ownerPkh: owner, nftId: fullId(nft) }}
+              to="/home/$ownerPkh/$nftId"
             >
               <Card
                 background={colors.gray[800]}

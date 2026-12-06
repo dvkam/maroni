@@ -1,12 +1,70 @@
+import {
+  RouterProvider,
+  createHashHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router";
 import * as testLib from "@testing-library/react";
 import { DynamicModalContext, useDynamicModal } from "@umami/components";
 import { type UmamiStore, makeStore } from "@umami/state";
-import { type PropsWithChildren, type ReactNode, act } from "react";
+import {
+  type PropsWithChildren,
+  type ReactNode,
+  act,
+  createContext,
+  useContext,
+  useState,
+} from "react";
 import { Provider } from "react-redux";
-import { HashRouter } from "react-router-dom";
 
 import { ReactQueryProvider } from "../providers/ReactQueryProvider";
 import { UmamiTheme } from "../providers/UmamiTheme";
+import {
+  parseDesktopSearch,
+  stringifyDesktopSearch,
+  validateAccountsSearch,
+} from "../searchParams";
+
+const TestChildrenContext = createContext<ReactNode>(null);
+
+const TestRootComponent = () => useContext(TestChildrenContext);
+
+const createTestRouter = () => {
+  const rootRoute = createRootRoute({
+    component: TestRootComponent,
+    validateSearch: validateAccountsSearch,
+  });
+  const routeTree = rootRoute.addChildren([
+    createRoute({ getParentRoute: () => rootRoute, path: "/", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/home", component: () => null }),
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/home/$ownerPkh/$nftId",
+      component: () => null,
+    }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/nfts", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/operations", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/tokens", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/address-book", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/settings", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/help", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/batch", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/welcome", component: () => null }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/$", component: () => null }),
+  ]);
+  const testRouter = createRouter({
+    routeTree,
+    history: createHashHistory(),
+    parseSearch: parseDesktopSearch,
+    stringifySearch: stringifyDesktopSearch,
+  });
+  testRouter.stores.setMatches(
+    testRouter.matchRoutes(testRouter.state.location.pathname, testRouter.state.location.search)
+  );
+  testRouter.stores.resolvedLocation.set(testRouter.state.location);
+  return testRouter;
+};
 
 // can be used to spyOn the openWith and onClose methods
 export const dynamicModalContextMock = {
@@ -31,19 +89,27 @@ const makeWrapper =
       return onClose(...args);
     });
 
+    const [testRouter] = useState(() => createTestRouter());
+
     return (
-      <HashRouter>
-        <ReactQueryProvider>
-          <UmamiTheme>
-            <Provider store={store}>
-              <DynamicModalContext value={dynamicModal}>
-                {children}
-                {dynamicModal.content}
-              </DynamicModalContext>
-            </Provider>
-          </UmamiTheme>
-        </ReactQueryProvider>
-      </HashRouter>
+      <ReactQueryProvider>
+        <UmamiTheme>
+          <Provider store={store}>
+            <DynamicModalContext value={dynamicModal}>
+              <TestChildrenContext
+                value={
+                  <>
+                    {children}
+                    {dynamicModal.content}
+                  </>
+                }
+              >
+                <RouterProvider router={testRouter} />
+              </TestChildrenContext>
+            </DynamicModalContext>
+          </Provider>
+        </UmamiTheme>
+      </ReactQueryProvider>
     );
   };
 

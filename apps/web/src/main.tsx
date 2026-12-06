@@ -1,17 +1,16 @@
-import { DynamicDisclosureProvider, installUmamiUi } from "@umami/components";
+import { RouterProvider } from "@tanstack/react-router";
+import { installUmamiUi } from "@umami/components";
 import { errorsActions } from "@umami/state";
 import { getErrorContext } from "@umami/utils";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";
-import { BrowserRouter } from "react-router-dom";
 
-import { AnalyticsConsent } from "./components/AnalyticsConsent";
-import { App } from "./components/App";
 import { ErrorPage } from "./components/ErrorPage";
 import { ReactQueryProvider } from "./providers/ReactQueryProvider";
 import { ReduxStore } from "./providers/ReduxStore";
 import { UmamiTheme } from "./providers/UmamiTheme";
+import { router } from "./router";
 import { store } from "./utils/store";
 
 import "./utils/sentry";
@@ -30,12 +29,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <ReduxStore>
         <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
           <ReactQueryProvider>
-            <BrowserRouter>
-              <DynamicDisclosureProvider>
-                <App />
-                <AnalyticsConsent />
-              </DynamicDisclosureProvider>
-            </BrowserRouter>
+            <RouterProvider router={router} />
             {/* Uncomment to use react-query devtools */}
             {/* <ReactQueryDevtools initialIsOpen={true} /> */}
           </ReactQueryProvider>

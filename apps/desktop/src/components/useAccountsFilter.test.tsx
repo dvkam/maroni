@@ -1,9 +1,37 @@
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { mockMnemonicAccount } from "@umami/core";
 import { type UmamiStore, addTestAccounts, makeStore } from "@umami/state";
-import { useSearchParams } from "react-router-dom";
 
 import { useAccountsFilter } from "./useAccountsFilter";
-import { type UserEvent, act, render, renderHook, screen, userEvent } from "../mocks/testUtils";
+import {
+  type UserEvent,
+  act,
+  render,
+  renderHook,
+  screen,
+  userEvent,
+  waitFor,
+} from "../mocks/testUtils";
+
+const useAccountsSearchParam = () => {
+  const { accounts } = useSearch({ from: "__root__" });
+  const navigate = useNavigate();
+
+  const setAccounts = (nextAccounts: string[]) =>
+    navigate({
+      to: ".",
+      replace: true,
+      search: prev => {
+        if (nextAccounts.length === 0) {
+          const { accounts: _removed, ...rest } = prev;
+          return rest;
+        }
+        return { ...prev, accounts: nextAccounts };
+      },
+    });
+
+  return [accounts ?? [], setAccounts] as const;
+};
 
 const accounts = [mockMnemonicAccount(0), mockMnemonicAccount(1), mockMnemonicAccount(2)] as const;
 
@@ -31,12 +59,12 @@ describe("AccountsFilter", () => {
       });
 
       it("doesn't set 'accounts' query param", () => {
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [searchParams, _] = routerHook.current;
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [searchAccounts] = routerHook.current;
 
         render(<TestComponent />, { store });
 
-        expect(searchParams.getAll("accounts")).toEqual([]);
+        expect(searchAccounts).toEqual([]);
       });
 
       it("displays a list of all accounts on click", async () => {
@@ -56,10 +84,10 @@ describe("AccountsFilter", () => {
     describe("with pre-selected accounts", () => {
       const preSelectedAccounts = [accounts[0].address.pkh, accounts[2].address.pkh];
 
-      it("displays pre-selected accounts as pills", () => {
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: preSelectedAccounts }));
+      it("displays pre-selected accounts as pills", async () => {
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts(preSelectedAccounts));
         render(<TestComponent />, { store });
 
         const pills = screen.getAllByTestId("account-pill");
@@ -68,21 +96,21 @@ describe("AccountsFilter", () => {
         expect(pills[1]).toHaveTextContent(accounts[2].label);
       });
 
-      it("doesn't change 'accounts' query param", () => {
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        let [searchParams, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: preSelectedAccounts }));
+      it("doesn't change 'accounts' query param", async () => {
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        let [searchAccounts, setAccounts] = routerHook.current;
+        await act(() => setAccounts(preSelectedAccounts));
         render(<TestComponent />, { store });
 
-        [searchParams, setSearchParams] = routerHook.current;
-        expect(searchParams.getAll("accounts")).toEqual(preSelectedAccounts);
+        [searchAccounts, setAccounts] = routerHook.current;
+        expect(searchAccounts).toEqual(preSelectedAccounts);
       });
 
       it("displays a list of remaining accounts on click", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: preSelectedAccounts }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts(preSelectedAccounts));
         render(<TestComponent />, { store });
 
         await act(() => user.click(screen.getByTestId("account-filter")));
@@ -141,12 +169,9 @@ describe("AccountsFilter", () => {
 
         await selectAccountListItems(user, [0, 2]);
 
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [searchParams, _] = routerHook.current;
-        expect(searchParams.getAll("accounts")).toEqual([
-          accounts[0].address.pkh,
-          accounts[2].address.pkh,
-        ]);
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [searchAccounts] = routerHook.current;
+        expect(searchAccounts).toEqual([accounts[0].address.pkh, accounts[2].address.pkh]);
       });
 
       it("removes account pills on click", async () => {
@@ -170,9 +195,9 @@ describe("AccountsFilter", () => {
         await act(() => user.click(screen.getAllByTestId("address-pill-right-icon")[0]!));
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
 
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [searchParams, _] = routerHook.current;
-        expect(searchParams.getAll("accounts")).toEqual([accounts[2].address.pkh]);
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [searchAccounts] = routerHook.current;
+        expect(searchAccounts).toEqual([accounts[2].address.pkh]);
       });
 
       it("makes accounts from removed account pills available for selection", async () => {
@@ -192,9 +217,9 @@ describe("AccountsFilter", () => {
     describe("with pre-selected accounts", () => {
       it("removes selected accounts from the list", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: [accounts[0].address.pkh] }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[0].address.pkh]));
         render(<TestComponent />, { store });
 
         // select accounts[2], wait for the second pill to appear
@@ -206,9 +231,9 @@ describe("AccountsFilter", () => {
 
       it("adds selected accounts as pills", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: [accounts[0].address.pkh] }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[0].address.pkh]));
         render(<TestComponent />, { store });
 
         // select accounts[2], wait for the second pill to appear
@@ -222,31 +247,25 @@ describe("AccountsFilter", () => {
 
       it("adds selected accounts to url params", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        let [searchParams, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: [accounts[0].address.pkh] }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[0].address.pkh]));
         render(<TestComponent />, { store });
 
         // select accounts[2], wait for the second pill to appear
         await selectAccountListItems(user, [1], 2);
 
-        // Little hack to get the updated searchParams
-        const { result: routerHook2 } = renderHook(() => useSearchParams());
-        [searchParams, setSearchParams] = routerHook2.current;
+        const { result: routerHook2 } = renderHook(() => useAccountsSearchParam());
+        const [searchAccounts] = routerHook2.current;
 
-        expect(searchParams.getAll("accounts")).toEqual([
-          accounts[0].address.pkh,
-          accounts[2].address.pkh,
-        ]);
+        expect(searchAccounts).toEqual([accounts[0].address.pkh, accounts[2].address.pkh]);
       });
 
       it("removes pre-selected account pills on click", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() =>
-          setSearchParams({ accounts: [accounts[0].address.pkh, accounts[2].address.pkh] })
-        );
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[0].address.pkh, accounts[2].address.pkh]));
         render(<TestComponent />, { store });
 
         await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]!));
@@ -257,9 +276,9 @@ describe("AccountsFilter", () => {
 
       it("removes newly added account pills on click", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: [accounts[2].address.pkh] }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[2].address.pkh]));
         render(<TestComponent />, { store });
         // select accounts[0], wait for the second pill to appear
         await selectAccountListItems(user, [0], 2);
@@ -273,9 +292,9 @@ describe("AccountsFilter", () => {
 
       it("removes un-selected pre-selected accounts from url params on removing selection", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        let [searchParams, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: [accounts[2].address.pkh] }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[2].address.pkh]));
         render(<TestComponent />, { store });
         // select accounts[0], wait for the second pill to appear
         await selectAccountListItems(user, [0], 2);
@@ -284,16 +303,16 @@ describe("AccountsFilter", () => {
         await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]!));
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
 
-        const { result: routerHook2 } = renderHook(() => useSearchParams());
-        [searchParams, setSearchParams] = routerHook2.current;
-        expect(searchParams.getAll("accounts")).toEqual([accounts[0].address.pkh]);
+        const { result: routerHook2 } = renderHook(() => useAccountsSearchParam());
+        const [searchAccounts] = routerHook2.current;
+        expect(searchAccounts).toEqual([accounts[0].address.pkh]);
       });
 
       it("removes un-selected newly-added accounts from url params on removing selection", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        let [searchParams, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: [accounts[2].address.pkh] }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[2].address.pkh]));
         render(<TestComponent />, { store });
         // select accounts[0], wait for the second pill to appear
         await selectAccountListItems(user, [0], 2);
@@ -302,18 +321,16 @@ describe("AccountsFilter", () => {
         await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[1]!));
         expect(screen.getAllByTestId("account-pill")).toHaveLength(1);
 
-        const { result: routerHook2 } = renderHook(() => useSearchParams());
-        [searchParams, setSearchParams] = routerHook2.current;
-        expect(searchParams.getAll("accounts")).toEqual([accounts[2].address.pkh]);
+        const { result: routerHook2 } = renderHook(() => useAccountsSearchParam());
+        const [searchAccounts] = routerHook2.current;
+        expect(searchAccounts).toEqual([accounts[2].address.pkh]);
       });
 
       it("makes accounts from removed pre-selected account pills available for selection", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() =>
-          setSearchParams({ accounts: [accounts[0].address.pkh, accounts[2].address.pkh] })
-        );
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[0].address.pkh, accounts[2].address.pkh]));
         render(<TestComponent />, { store });
 
         await act(() => user.click(screen.getAllByTestId("xmark-icon-path")[0]!));
@@ -325,9 +342,9 @@ describe("AccountsFilter", () => {
 
       it("makes accounts from removed newly added account pills available for selection", async () => {
         const user = userEvent.setup();
-        const { result: routerHook } = renderHook(() => useSearchParams());
-        const [_, setSearchParams] = routerHook.current;
-        act(() => setSearchParams({ accounts: [accounts[2].address.pkh] }));
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[2].address.pkh]));
         render(<TestComponent />, { store });
         // select accounts[0], wait for the second pill to appear
         await selectAccountListItems(user, [0], 2);
@@ -338,6 +355,31 @@ describe("AccountsFilter", () => {
         expect(getAccountListItems()).toHaveLength(2);
         expect(getAccountListItems()[0]).toHaveTextContent(accounts[0].label);
         expect(getAccountListItems()[1]).toHaveTextContent(accounts[1].label);
+      });
+
+      it("restores accounts url param if cleared externally while filter stays active", async () => {
+        const user = userEvent.setup();
+        const { result: routerHook } = renderHook(() => useAccountsSearchParam());
+        const [, setAccounts] = routerHook.current;
+        await act(() => setAccounts([accounts[0].address.pkh]));
+
+        const TestWithNavLink = () => {
+          const { accountsFilter } = useAccountsFilter();
+          return (
+            <>
+              <Link to="/">Clear search</Link>
+              {accountsFilter}
+            </>
+          );
+        };
+
+        render(<TestWithNavLink />, { store });
+
+        await act(() => user.click(screen.getByRole("link", { name: "Clear search" })));
+
+        await waitFor(() => {
+          expect(window.location.hash).toContain(`accounts=${accounts[0].address.pkh}`);
+        });
       });
     });
   });

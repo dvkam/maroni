@@ -9,9 +9,9 @@ import {
   ModalHeader,
   Text,
 } from "@chakra-ui/react";
+import { useNavigate } from "@tanstack/react-router";
 import { useDynamicModalContext } from "@umami/components";
 import { useSelectedNetwork } from "@umami/state";
-import { Link, useNavigate } from "react-router-dom";
 
 import { WindowLinkIcon } from "../../assets/icons/WindowLink";
 
@@ -40,20 +40,20 @@ export const SuccessStep = ({ hash }: { hash: string }) => {
           width="100%"
           onClick={() => {
             onClose();
-            navigate("/operations");
+            void navigate({ to: "/operations" });
           }}
           size="lg"
         >
           See all Operations
         </Button>
-        <Link rel="noopener noreferrer" target="_blank" to={tzktUrl}>
+        <a href={tzktUrl} rel="noopener noreferrer" target="_blank">
           <Flex alignItems="center" marginTop="24px">
             <Button variant="CTAWithIcon">
               <Text marginRight="4px">View in TzKT</Text>
               <WindowLinkIcon stroke="currentcolor" />
             </Button>
           </Flex>
-        </Link>
+        </a>
       </ModalFooter>
     </ModalContent>
   );

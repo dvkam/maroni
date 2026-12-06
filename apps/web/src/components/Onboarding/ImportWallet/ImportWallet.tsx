@@ -9,8 +9,8 @@ import {
   TabPanels,
   Tabs,
 } from "@chakra-ui/react";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useImplicitAccounts } from "@umami/state";
-import { useSearchParams } from "react-router-dom";
 
 import { ImportBackupTab } from "./ImportBackupTab";
 import { LedgerTab } from "./LedgerTab";
@@ -28,19 +28,20 @@ const AFTER_ONBOARDING_OPTIONS = ["Seed phrase", "Secret key", "Ledger"];
 
 export const ImportWallet = () => {
   const color = useColor();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { importWalletTab } = useSearch({ from: "__root__" });
+  const navigate = useNavigate();
   const hasOnboarded = useImplicitAccounts().length > 0;
 
   hj.stateChange("importWallet");
 
   const handleTabChange = (index: number) => {
-    setSearchParams(prev => {
-      prev.set("importWalletTab", index.toString());
-      return prev;
+    void navigate({
+      to: ".",
+      search: prev => ({ ...prev, importWalletTab: index }),
     });
   };
 
-  const currentTab = parseInt(searchParams.get("importWalletTab") || "0");
+  const currentTab = importWalletTab ?? 0;
 
   return (
     <ModalContent>

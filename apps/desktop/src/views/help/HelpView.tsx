@@ -1,6 +1,5 @@
 import { Box, Flex, Grid, GridItem, Heading, Text } from "@chakra-ui/react";
 import { type PropsWithChildren } from "react";
-import { Link } from "react-router-dom";
 
 import { ExternalLinkIcon } from "../../assets/icons";
 import { ClickableCard } from "../../components/ClickableCard";
@@ -64,7 +63,7 @@ const HelpLinkRow = ({
   externalLink: string;
   linkDescription?: string;
 }) => (
-  <Link rel="noopener noreferrer" target="_blank" to={externalLink}>
+  <a href={externalLink} rel="noopener noreferrer" target="_blank">
     <ClickableCard cursor="pointer" isSelected={false}>
       <Flex alignItems="center" justifyContent="space-between">
         <Heading size="sm">{about}</Heading>
@@ -79,7 +78,7 @@ const HelpLinkRow = ({
         </Flex>
       </Flex>
     </ClickableCard>
-  </Link>
+  </a>
 );
 
 const HelpCard = ({
