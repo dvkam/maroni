@@ -6,6 +6,7 @@ import { useCallback } from "react";
 
 import { preloadWebRoute } from "../../routePreloaders";
 import { useColor } from "../../styles/useColor";
+import { useIsAccountVerified } from "../Onboarding/VerificationFlow";
 
 export type TabRoute = "/tokens" | "/nfts" | "/earn" | "/activity";
 
@@ -19,14 +20,15 @@ export const Tab = ({ to, label }: TabProps) => {
   const isActive = Boolean(matchRoute({ to }));
   const color = useColor();
   const currentAccount = useCurrentAccount();
+  const isVerified = useIsAccountVerified();
   const prefetchOperations = usePrefetchOperations();
 
   const handlePrefetch = useCallback(() => {
     preloadWebRoute(to);
-    if (to === "/activity" && currentAccount) {
+    if (to === "/activity" && currentAccount && isVerified) {
       prefetchOperations([currentAccount]);
     }
-  }, [to, currentAccount, prefetchOperations]);
+  }, [to, currentAccount, isVerified, prefetchOperations]);
 
   return (
     <ChakraTab

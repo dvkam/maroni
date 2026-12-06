@@ -47,7 +47,7 @@ export const Activity = () => {
         ) : (
           <VerifyMessage />
         )}
-        {operations.length > 0 && (
+        {isVerified && operations.length > 0 && (
           <Box borderRadius="8px">
             {operations.map((operation, i) => {
               const isFirst = i === 0;

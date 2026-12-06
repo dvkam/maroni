@@ -8,6 +8,7 @@ import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Main } from "./components/Main";
 import { Navbar } from "./components/Navbar";
+import { useIsAccountVerified } from "./components/Onboarding/VerificationFlow";
 import { SecurityWarningModal } from "./components/SecurityWarningModal";
 import { Sidebar } from "./components/Sidebar";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
@@ -17,6 +18,7 @@ export const Layout = () => {
   useDataPolling();
   const { openWith } = useDynamicModalContext();
   const currentUser = useCurrentAccount();
+  const isVerified = useIsAccountVerified();
   const getUserAlerts = useGetUserAlerts();
   const dispatch = useAppDispatch();
   const prefetchOperations = usePrefetchOperations();
@@ -30,7 +32,9 @@ export const Layout = () => {
       preloadWebRoute("/activity");
       preloadWebRoute("/earn");
       preloadWebRoute("/nfts");
-      prefetchOperations([currentUser]);
+      if (isVerified) {
+        prefetchOperations([currentUser]);
+      }
     };
 
     if (typeof window.requestIdleCallback === "function") {
@@ -40,7 +44,7 @@ export const Layout = () => {
 
     const timer = setTimeout(warmRoutes, 150);
     return () => clearTimeout(timer);
-  }, [currentUser, prefetchOperations]);
+  }, [currentUser, isVerified, prefetchOperations]);
 
   useEffect(() => {
     const CLOSING_DELAY = 300;
