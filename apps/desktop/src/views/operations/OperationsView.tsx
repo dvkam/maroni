@@ -34,7 +34,7 @@ export const OperationsView = () => {
           borderRadius="8px"
           paddingX="20px"
         >
-          <OperationTileContext.Provider value={{ mode: "page" }}>
+          <OperationTileContext value={{ mode: "page" }}>
             {operations.map((operation, i) => {
               const isLast = i === operations.length - 1;
               return (
@@ -53,7 +53,7 @@ export const OperationsView = () => {
                 </Box>
               );
             })}
-          </OperationTileContext.Provider>
+          </OperationTileContext>
           <Box ref={triggerRef} />
           <Center flexDirection="column" display={isLoading && !isFirstLoad ? "flex" : "none"}>
             <Divider />

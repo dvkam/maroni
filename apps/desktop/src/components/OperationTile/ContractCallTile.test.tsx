@@ -8,9 +8,9 @@ import { OperationTileContext, type OperationTileContextType } from "./Operation
 import { render, screen } from "../../mocks/testUtils";
 
 const fixture = (context: OperationTileContextType, operation: TransactionOperation) => (
-  <OperationTileContext.Provider value={context}>
+  <OperationTileContext value={context}>
     <ContractCallTile operation={operation} />
-  </OperationTileContext.Provider>
+  </OperationTileContext>
 );
 
 let store: UmamiStore;

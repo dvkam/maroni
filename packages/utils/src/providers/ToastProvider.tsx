@@ -27,5 +27,5 @@ export const useCustomToast = () => {
 };
 
 export const ToastProvider = ({ children, toast }: PropsWithChildren<{ toast: Toast }>) => (
-  <ToastContext.Provider value={{ toast }}>{children}</ToastContext.Provider>
+  <ToastContext value={{ toast }}>{children}</ToastContext>
 );

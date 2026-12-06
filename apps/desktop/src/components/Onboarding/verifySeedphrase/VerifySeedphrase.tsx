@@ -71,6 +71,7 @@ export const VerifySeedphrase = ({
                         if (value !== item.value) {
                           return "Word doesn't match";
                         }
+                        return undefined;
                       }}
                     />
                   </Box>

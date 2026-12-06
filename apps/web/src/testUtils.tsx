@@ -82,13 +82,13 @@ const makeWrapper =
       <BrowserRouter>
         <QueryClientProvider client={new QueryClient()}>
           <Provider store={store}>
-            <DynamicModalContext.Provider value={dynamicModal}>
-              <DynamicDrawerContext.Provider value={dynamicDrawer}>
+            <DynamicModalContext value={dynamicModal}>
+              <DynamicDrawerContext value={dynamicDrawer}>
                 {children}
                 {dynamicModal.content}
                 {dynamicDrawer.content}
-              </DynamicDrawerContext.Provider>
-            </DynamicModalContext.Provider>
+              </DynamicDrawerContext>
+            </DynamicModalContext>
           </Provider>
         </QueryClientProvider>
       </BrowserRouter>

@@ -100,6 +100,8 @@ export const getTezErrorMessage = (err: string): string | undefined => {
       return description;
     }
   }
+
+  return undefined;
 };
 
 export const getHttpErrorMessage = (status: number): string => {

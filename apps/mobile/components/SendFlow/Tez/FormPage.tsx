@@ -39,6 +39,7 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
     if (props.sender?.address.pkh) {
       return getBalance(props.sender.address.pkh);
     }
+    return undefined;
   };
 
   const getDollarBalance = () => {

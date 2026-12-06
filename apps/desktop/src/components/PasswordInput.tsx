@@ -53,6 +53,8 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
     } else if (isStrengthCheckEnabled) {
       return validatePasswordStrength(val);
     }
+
+    return undefined;
   };
 
   return (

@@ -30,13 +30,13 @@ const fixture = (
   tokenTransfer: TokenTransferOperation,
   operation?: TransactionOperation
 ) => (
-  <OperationTileContext.Provider value={context}>
+  <OperationTileContext value={context}>
     <TokenTransferTile
       operation={operation}
       token={fromRawToken(tokenTransfer.token) as Token}
       tokenTransfer={tokenTransfer}
     />
-  </OperationTileContext.Provider>
+  </OperationTileContext>
 );
 
 let store: UmamiStore;

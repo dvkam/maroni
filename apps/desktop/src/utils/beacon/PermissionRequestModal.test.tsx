@@ -28,9 +28,9 @@ const TestPermissionDisclosure = ({
 }) => {
   const disclosure = useDynamicModal();
   return (
-    <DynamicModalContext.Provider value={{ ...disclosure, goBack, onClose }}>
+    <DynamicModalContext value={{ ...disclosure, goBack, onClose }}>
       <TestComponent request={request} />
-    </DynamicModalContext.Provider>
+    </DynamicModalContext>
   );
 };
 

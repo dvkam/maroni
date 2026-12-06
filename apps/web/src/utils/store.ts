@@ -25,6 +25,6 @@ export const setupPersistence = (key: string) => {
     store.dispatch(accountsActions.setDefaultAccount());
   } catch (error) {
     console.error("Failed to initialize persistence:", error);
-    return null;
+    return;
   }
 };

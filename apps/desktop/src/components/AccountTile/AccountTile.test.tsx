@@ -88,11 +88,9 @@ describe("<AccountTile />", () => {
 
       it("is not selected if nothing has been selected", () => {
         render(
-          <SelectedAccountContext.Provider
-            value={{ selectAccount: vi.fn(), selectedAccount: null }}
-          >
+          <SelectedAccountContext value={{ selectAccount: vi.fn(), selectedAccount: null }}>
             <AccountTile account={account} />
-          </SelectedAccountContext.Provider>,
+          </SelectedAccountContext>,
           { store }
         );
 
@@ -102,11 +100,11 @@ describe("<AccountTile />", () => {
 
       it("is not selected if another account is selected", () => {
         render(
-          <SelectedAccountContext.Provider
+          <SelectedAccountContext
             value={{ selectAccount: vi.fn(), selectedAccount: mockImplicitAccount(1) }}
           >
             <AccountTile account={account} />
-          </SelectedAccountContext.Provider>,
+          </SelectedAccountContext>,
           { store }
         );
 
@@ -116,11 +114,9 @@ describe("<AccountTile />", () => {
 
       it("takes the selected account from the outer context", () => {
         render(
-          <SelectedAccountContext.Provider
-            value={{ selectedAccount: account, selectAccount: vi.fn() }}
-          >
+          <SelectedAccountContext value={{ selectedAccount: account, selectAccount: vi.fn() }}>
             <AccountTile account={account} />
-          </SelectedAccountContext.Provider>,
+          </SelectedAccountContext>,
           { store }
         );
 
@@ -133,9 +129,9 @@ describe("<AccountTile />", () => {
         const spy = vi.fn();
 
         render(
-          <SelectedAccountContext.Provider value={{ selectedAccount: null, selectAccount: spy }}>
+          <SelectedAccountContext value={{ selectedAccount: null, selectAccount: spy }}>
             <AccountTile account={account} />
-          </SelectedAccountContext.Provider>,
+          </SelectedAccountContext>,
           { store }
         );
 

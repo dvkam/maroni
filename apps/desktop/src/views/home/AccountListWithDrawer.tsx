@@ -60,7 +60,7 @@ export const AccountListWithDrawer = () => {
   );
 
   return (
-    <SelectedAccountContext.Provider value={selectedAccountContextValue}>
+    <SelectedAccountContext value={selectedAccountContextValue}>
       <AccountsList />
       <Drawer
         autoFocus={false}
@@ -87,6 +87,6 @@ export const AccountListWithDrawer = () => {
           )}
         </DrawerContent>
       </Drawer>
-    </SelectedAccountContext.Provider>
+    </SelectedAccountContext>
   );
 };
