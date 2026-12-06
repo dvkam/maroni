@@ -168,12 +168,14 @@ function checkToolVersions() {
 }
 
 const comment = /(?:^\s*(\*|#|<!--)|(\/\/|\/\*+))\s*(?:TODO|FIXME)\b/i;
+const markupComment = /(<!--)\s*(?:TODO|FIXME)\b/i;
 const task = /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
 const quoted = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g;
-const todoSource = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson)$/;
+const todoSource = /(?:^|\/)Dockerfile(?:\.[^/]+)?$|\.(?:[cm]?[jt]sx?|mdx?|feature|ya?ml|sh|css|scss|gradle|kt|swift|m|mm|h|conf|hjson|html|xml)$/;
 
-function hasUnlinkedTodo(text) {
-  const match = comment.exec(text.replace(quoted, value => " ".repeat(value.length)));
+function hasUnlinkedTodo(file, text) {
+  const pattern = /\.(?:html|xml)$/.test(file) ? markupComment : comment;
+  const match = pattern.exec(text.replace(quoted, value => " ".repeat(value.length)));
   if (!match) return false;
   const marker = match[1] ?? match[2];
   const body = text.slice(match.index + match[0].length);
@@ -199,7 +201,7 @@ function checkTodoReferences() {
     } else if (entry.startsWith("@@")) {
       line = Number(entry.match(/ \+(\d+)/)?.[1]);
     } else if (entry.startsWith("+")) {
-      if (source && hasUnlinkedTodo(entry.slice(1))) {
+      if (source && hasUnlinkedTodo(file, entry.slice(1))) {
         problems.push(`${file}:${line}`);
       }
       line++;
@@ -209,7 +211,7 @@ function checkTodoReferences() {
     for (const file of git("ls-files", "--others", "--exclude-standard", "-z").split("\0")) {
       if (!todoSource.test(file)) continue;
       read(file).split(/\r?\n/).forEach((text, index) => {
-        if (hasUnlinkedTodo(text)) problems.push(`${file}:${index + 1}`);
+        if (hasUnlinkedTodo(file, text)) problems.push(`${file}:${index + 1}`);
       });
     }
   }
