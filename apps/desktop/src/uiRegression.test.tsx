@@ -1,12 +1,15 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { type UmamiUi, installUmamiUi } from "@umami/components";
 import { mockImplicitAccount, mockMnemonicAccount } from "@umami/core";
 import {
   type UmamiStore,
   addTestAccount,
-  assetsActions,
   contactsActions,
+  makeQueryClient,
   makeStore,
+  setAccountStatesData,
 } from "@umami/state";
+import { MAINNET } from "@umami/tezos";
 
 import { FormPage as SendTezFormPage } from "./components/SendFlow/Tez/FormPage";
 import { act, render, screen, userEvent, waitFor, within } from "./mocks/testUtils";
@@ -33,35 +36,35 @@ const queryControlElement = (ui: UmamiUi, label: string): HTMLElement => {
 
 describe("Desktop UI regression baseline", () => {
   let store: UmamiStore;
+  let queryClient: QueryClient;
   const account0 = mockMnemonicAccount(0, { label: "Primary Account" });
   const account1 = { ...mockImplicitAccount(1), label: "Secondary Account" };
 
   beforeEach(() => {
     store = makeStore();
+    queryClient = makeQueryClient();
     addTestAccount(store, account0);
     addTestAccount(store, account1);
-    store.dispatch(
-      assetsActions.updateAccountStates([
-        {
-          address: account0.address.pkh,
-          balance: 25_000_000,
-          delegate: null,
-          stakedBalance: 0,
-          unstakedBalance: 0,
-          rollupBonds: 0,
-          smartRollupBonds: 0,
-        },
-        {
-          address: account1.address.pkh,
-          balance: 5_000_000,
-          delegate: null,
-          stakedBalance: 0,
-          unstakedBalance: 0,
-          rollupBonds: 0,
-          smartRollupBonds: 0,
-        },
-      ])
-    );
+    setAccountStatesData(queryClient, MAINNET, [
+      {
+        address: account0.address.pkh,
+        balance: 25_000_000,
+        delegate: null,
+        stakedBalance: 0,
+        unstakedBalance: 0,
+        rollupBonds: 0,
+        smartRollupBonds: 0,
+      },
+      {
+        address: account1.address.pkh,
+        balance: 5_000_000,
+        delegate: null,
+        stakedBalance: 0,
+        unstakedBalance: 0,
+        rollupBonds: 0,
+        smartRollupBonds: 0,
+      },
+    ]);
   });
 
   it("drives WelcomeScreen and Terms acceptance modal via window.umamiApi", async () => {
@@ -85,7 +88,7 @@ describe("Desktop UI regression baseline", () => {
   });
 
   it("renders HomeView with SideNavbar, account tiles, and total balance", () => {
-    render(withSideMenu(<HomeView />), { store });
+    render(withSideMenu(<HomeView />), { store, queryClient });
 
     expect(screen.getByRole("heading", { name: "Accounts" })).toBeVisible();
     expect(screen.getByText("Primary Account")).toBeVisible();
@@ -155,7 +158,7 @@ describe("Desktop UI regression baseline", () => {
     const user = userEvent.setup();
     render(
       <SendTezFormPage form={{ sender: account0.address.pkh, recipient: "", prettyAmount: "" }} />,
-      { store }
+      { store, queryClient }
     );
 
     const amountInput = screen.getByLabelText("Amount");

@@ -1,4 +1,4 @@
-import { type ReactNode, createElement } from "react";
+import { type ReactNode, type Ref, createElement, useImperativeHandle } from "react";
 
 type HostProps = Record<string, unknown> & {
   children?: ReactNode;
@@ -23,9 +23,20 @@ const makeHost = (name: string) => {
 
 export const View = makeHost("View");
 export const Text = makeHost("Text");
-export const TextInput = makeHost("TextInput");
+export const TextInput = ({
+  children,
+  ref,
+  ...props
+}: HostProps & { ref?: Ref<{ focus: () => void; blur: () => void }> }) => {
+  useImperativeHandle(ref, () => ({
+    focus: () => undefined,
+    blur: () => undefined,
+  }));
+  return createElement("TextInput", normalizeProps(props), children);
+};
 export const Image = makeHost("Image");
 export const ScrollView = makeHost("ScrollView");
+export const KeyboardAvoidingView = makeHost("KeyboardAvoidingView");
 export const Pressable = makeHost("View");
 export const TouchableOpacity = makeHost("View");
 export const TouchableHighlight = makeHost("View");
@@ -96,6 +107,7 @@ export default {
   TextInput,
   Image,
   ScrollView,
+  KeyboardAvoidingView,
   Pressable,
   TouchableOpacity,
   TouchableHighlight,

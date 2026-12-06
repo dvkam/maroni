@@ -1,21 +1,26 @@
-import { X } from "@tamagui/lucide-icons";
-import { Button, styled } from "tamagui";
+import { StyleSheet, TouchableOpacity } from "react-native";
 
 import { useModal } from "../../providers/ModalProvider";
+import { X, colors, radii, spacing } from "../../theme";
 
 export const ModalCloseButton = () => {
   const { hideModal } = useModal();
 
-  return <CloseButton icon=<X /> onPress={hideModal} />;
+  return (
+    <TouchableOpacity accessibilityRole="button" onPress={hideModal} style={styles.button}>
+      <X />
+    </TouchableOpacity>
+  );
 };
 
-const CloseButton = styled(Button, {
-  position: "absolute",
-  top: 12,
-  right: 12,
-  zIndex: 1000,
-  borderRadius: 100,
-  width: "auto",
-  height: "auto",
-  padding: 10,
+const styles = StyleSheet.create({
+  button: {
+    position: "absolute",
+    top: spacing.md,
+    right: spacing.md,
+    zIndex: 1000,
+    borderRadius: radii.pill,
+    padding: 10,
+    backgroundColor: colors.surfaceSubtle,
+  },
 });

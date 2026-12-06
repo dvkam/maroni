@@ -1,8 +1,9 @@
 import { type TezTransfer } from "@umami/core";
 import { prettyTezAmount } from "@umami/tezos";
 import { FormProvider } from "react-hook-form";
-import { Form, Text, XStack, YStack } from "tamagui";
+import { StyleSheet, Text, View } from "react-native";
 
+import { colors, fontSizes, fontWeights, spacing } from "../../../theme";
 import { ModalBackButton } from "../../ModalBackButton";
 import { ModalCloseButton } from "../../ModalCloseButton";
 import { SignButton } from "../SignButton";
@@ -17,44 +18,82 @@ export const SignPage = (props: SignPageProps) => {
 
   return (
     <FormProvider {...form}>
-      <Form>
+      <View>
         <ModalCloseButton />
         <ModalBackButton {...(props.goBack !== undefined ? { goBack: props.goBack } : {})} />
-        <YStack padding="$4" paddingTop="$10" gap="$4">
-          <Text fontSize="$6" fontWeight="bold">
-            Sign Transaction
-          </Text>
+        <View style={styles.content}>
+          <Text style={styles.heading}>Sign Transaction</Text>
 
-          <YStack gap="$4">
-            <YStack gap="$2">
-              <Text fontWeight="bold">Amount</Text>
-              <Text>{prettyTezAmount(mutezAmount)}</Text>
-              <XStack justifyContent="flex-end" marginTop="$3">
-                <Text color="$gray11">Fee: {prettyTezAmount(fee)}</Text>
-              </XStack>
-            </YStack>
+          <View style={styles.details}>
+            <View style={styles.section}>
+              <Text style={styles.label}>Amount</Text>
+              <Text style={styles.value}>{prettyTezAmount(mutezAmount)}</Text>
+              <View style={styles.feeRow}>
+                <Text style={styles.feeText}>Fee: {prettyTezAmount(fee)}</Text>
+              </View>
+            </View>
 
-            <YStack gap="$2">
-              <Text fontWeight="bold">From</Text>
-              <Text>{operations.sender.address.pkh}</Text>
-            </YStack>
+            <View style={styles.section}>
+              <Text style={styles.label}>From</Text>
+              <Text style={styles.value}>{operations.sender.address.pkh}</Text>
+            </View>
 
-            <YStack gap="$2">
-              <Text fontWeight="bold">To</Text>
-              <Text>{recipient.pkh}</Text>
-            </YStack>
-          </YStack>
+            <View style={styles.section}>
+              <Text style={styles.label}>To</Text>
+              <Text style={styles.value}>{recipient.pkh}</Text>
+            </View>
+          </View>
 
-          <XStack justifyContent="flex-end" marginTop="$4" gap="$3">
+          <View style={styles.footer}>
             <SignButton
               isDisabled={estimationFailed}
               isLoading={isLoading}
               onSubmit={onSign}
               signer={signer}
             />
-          </XStack>
-        </YStack>
-      </Form>
+          </View>
+        </View>
+      </View>
     </FormProvider>
   );
 };
+
+const styles = StyleSheet.create({
+  content: {
+    padding: spacing.lg,
+    paddingTop: spacing.sheetTop,
+    gap: spacing.lg,
+  },
+  heading: {
+    fontSize: fontSizes.lg,
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+  },
+  details: {
+    gap: spacing.lg,
+  },
+  section: {
+    gap: spacing.sm,
+  },
+  label: {
+    fontWeight: fontWeights.bold,
+    color: colors.textPrimary,
+  },
+  value: {
+    color: colors.textPrimary,
+  },
+  feeRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginTop: spacing.md,
+  },
+  feeText: {
+    color: colors.textMuted,
+  },
+  footer: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginTop: spacing.lg,
+    gap: spacing.md,
+  },
+});

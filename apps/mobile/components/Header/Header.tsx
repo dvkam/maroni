@@ -1,16 +1,31 @@
-import { XStack } from "tamagui";
+import { StyleSheet, View } from "react-native";
 
 import { AccountBadge } from "../AccountBadge";
 import { HeaderIcon } from "../HeaderIcon";
 
 export const Header = () => (
-  <XStack alignItems="center" justifyContent="space-between" width="100%" paddingHorizontal={10}>
+  <View style={styles.container}>
     <AccountBadge />
 
-    <XStack justifyContent="space-between" width="35%">
+    <View style={styles.actions}>
       <HeaderIcon />
       <HeaderIcon />
       <HeaderIcon />
-    </XStack>
-  </XStack>
+    </View>
+  </View>
 );
+
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+    paddingHorizontal: 10,
+  },
+  actions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "35%",
+  },
+});
