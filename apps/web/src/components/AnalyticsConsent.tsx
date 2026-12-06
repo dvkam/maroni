@@ -29,14 +29,15 @@ export const AnalyticsConsent = () => {
   return (
     <Flex
       position="fixed"
-      zIndex="popover"
+      zIndex="sticky"
       right="4"
       bottom="4"
       alignItems="center"
       flexWrap="wrap"
       gap="2"
       padding="3"
-      background="chakra-body-bg"
+      color="gray.900"
+      background="white"
       borderWidth="1px"
       borderRadius="md"
       aria-label="Analytics preferences"
@@ -44,15 +45,15 @@ export const AnalyticsConsent = () => {
       {showOptions ? (
         <>
           <Text fontSize="sm">Allow optional Google Analytics and Hotjar?</Text>
-          <Button onClick={() => choose(true)} size="sm">
+          <Button color="inherit" onClick={() => choose(true)} size="sm">
             Allow analytics
           </Button>
-          <Button onClick={() => choose(false)} size="sm">
+          <Button color="inherit" onClick={() => choose(false)} size="sm">
             Decline analytics
           </Button>
         </>
       ) : (
-        <Button onClick={() => setShowOptions(true)} size="sm" variant="ghost">
+        <Button color="inherit" onClick={() => setShowOptions(true)} size="sm" variant="ghost">
           Analytics preferences
         </Button>
       )}
