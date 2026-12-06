@@ -227,12 +227,20 @@ export class TzelProverClient {
         message: "Posting proof and DAL fee note to Shadownet rollup...",
       });
 
-      const jobId = parsed.jobId ?? `job-${request.payload.nonce.slice(0, 12)}`;
-      const operationHash = parsed.operationHash ?? `opTzel${request.payload.nonce.slice(0, 24)}`;
-      const dalSlotCommitment =
-        parsed.dalSlotCommitment ?? `sh${request.payload.nonce.slice(0, 20)}`;
+      const jobId = parsed.jobId?.trim();
+      const operationHash = parsed.operationHash?.trim();
+      if (!operationHash) {
+        throw new TzelProverError(
+          `Delegated prover response for ${request.payload.kind} omitted operationHash.`
+        );
+      }
+      const dalSlotCommitment = parsed.dalSlotCommitment?.trim() ?? "";
 
-      return { jobId, operationHash, dalSlotCommitment };
+      return {
+        jobId: jobId || `job-${request.payload.nonce.slice(0, 12)}`,
+        operationHash,
+        dalSlotCommitment,
+      };
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         throw error;

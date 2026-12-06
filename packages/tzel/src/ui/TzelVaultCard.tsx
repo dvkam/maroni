@@ -53,7 +53,7 @@ export const TzelVaultCard = ({
   proverUrl = DEFAULT_TZEL_PROVER_URL,
   detectionServiceUrl = DEFAULT_TZEL_DETECTION_URL,
   controller: externalController,
-  allowSimulatedFallback = true,
+  allowSimulatedFallback = false,
 }: TzelVaultCardProps) => {
   const idPrefix = useId();
   const [activeTab, setActiveTab] = useState<TzelOperationKind>("shield");
