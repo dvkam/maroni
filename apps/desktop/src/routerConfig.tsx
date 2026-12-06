@@ -1,5 +1,6 @@
 /* istanbul ignore file */
 import {
+  type ErrorComponentProps,
   Navigate,
   Outlet,
   type RouterHistory,
@@ -226,6 +227,11 @@ export const desktopRouteTree = rootRoute.addChildren([
   catchAllRoute,
 ]);
 
+// Re-throw route errors so the outer react-error-boundary renders Umami's ErrorPage and logs them.
+const RethrowRouteError = ({ error }: ErrorComponentProps): never => {
+  throw error;
+};
+
 // Hash history is required for electron prod build:
 // https://stackoverflow.com/a/75648956/6797267
 export const createDesktopRouter = (history?: RouterHistory) =>
@@ -234,6 +240,7 @@ export const createDesktopRouter = (history?: RouterHistory) =>
     history: history ?? createHashHistory(),
     parseSearch: parseDesktopSearch,
     stringifySearch: stringifyDesktopSearch,
+    defaultErrorComponent: RethrowRouteError,
   });
 
 export const router = createDesktopRouter();

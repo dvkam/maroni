@@ -1,4 +1,5 @@
 import {
+  type ErrorComponentProps,
   Navigate,
   type RouterHistory,
   createBrowserHistory,
@@ -90,10 +91,16 @@ export const webRouteTree = rootRoute.addChildren([
   catchAllRoute,
 ]);
 
+// Re-throw route errors so the outer react-error-boundary renders Umami's ErrorPage and logs them.
+const RethrowRouteError = ({ error }: ErrorComponentProps): never => {
+  throw error;
+};
+
 export const createWebRouter = (history?: RouterHistory) =>
   createRouter({
     routeTree: webRouteTree,
     history: history ?? createBrowserHistory(),
+    defaultErrorComponent: RethrowRouteError,
   });
 
 export const router = createWebRouter();
