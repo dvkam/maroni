@@ -5,7 +5,7 @@
   "homepage": "https://umamiwallet.com",
   "license": "MIT",
   "author": "Trilitech <umami-admin@trili.tech>",
-  "repository": "https://github.com/trilitech/umami-v2",
+  "repository": "https://github.com/dvkam/umami-v2",
   "type": "commonjs",
   "main": "build/electron.js",
   "scripts": {

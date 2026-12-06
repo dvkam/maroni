@@ -14,7 +14,9 @@ protocols:
 afterPack: scripts/afterPack.js
 publish:
   provider: github
-  private: true
+  owner: dvkam
+  repo: umami-v2
+  private: false
 mac:
   hardenedRuntime: true
   gatekeeperAssess: false

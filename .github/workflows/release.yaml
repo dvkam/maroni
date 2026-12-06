@@ -107,11 +107,53 @@ jobs:
           echo "%_gpg_name ${{ secrets.GPG_KEY_ID }}" > ~/.rpmmacros
           rpm --addsign ./dist/*.rpm
 
-      - name: Upload deb and rpm files
+      - name: Refresh latest-linux.yml checksums after signing
+        working-directory: apps/desktop
+        run: |
+          node -e '
+            const crypto = require("node:crypto");
+            const fs = require("node:fs");
+            const path = require("node:path");
+            const ymlPath = path.join("dist", "latest-linux.yml");
+            const stats = new Map();
+            const infoFor = file => {
+              if (!stats.has(file)) {
+                const fullPath = path.join("dist", file);
+                const data = fs.readFileSync(fullPath);
+                stats.set(file, {
+                  sha512: crypto.createHash("sha512").update(data).digest("base64"),
+                  size: data.length,
+                });
+              }
+              return stats.get(file);
+            };
+            let currentFile = null;
+            const updated = fs
+              .readFileSync(ymlPath, "utf8")
+              .split(/\r?\n/)
+              .map(line => {
+                const fileMatch = line.match(/^(\s*(?:-\s+url|path):\s+)(.+)$/);
+                if (fileMatch) {
+                  currentFile = fileMatch[2].trim().replace(/^["'\'']|["'\'']$/g, "");
+                  return line;
+                }
+                if (currentFile) {
+                  const shaMatch = line.match(/^(\s*sha512:\s+).+$/);
+                  if (shaMatch) return `${shaMatch[1]}${infoFor(currentFile).sha512}`;
+                  const sizeMatch = line.match(/^(\s*size:\s+).+$/);
+                  if (sizeMatch) return `${sizeMatch[1]}${infoFor(currentFile).size}`;
+                }
+                return line;
+              })
+              .join("\n");
+            fs.writeFileSync(ymlPath, updated);
+          '
+
+      - name: Upload deb, rpm, and auto-updater metadata files
         working-directory: apps/desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload ${{  github.ref_name }} ./dist/*.deb ./dist/*.rpm
+        run: gh release upload ${{ github.ref_name }} ./dist/*.deb ./dist/*.rpm ./dist/latest-linux.yml --clobber
 
   create-release-mac:
     runs-on: macos-latest

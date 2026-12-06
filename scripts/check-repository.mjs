@@ -71,7 +71,9 @@ async function checkDesktopWindow() {
         ipcMain: { handle: noop, on: noop },
         protocol: { handle: noop, registerSchemesAsPrivileged: noop },
       },
-      "electron-updater": { autoUpdater: { checkForUpdatesAndNotify: noop, on: noop } },
+      "electron-updater": {
+        autoUpdater: { checkForUpdates: noop, checkForUpdatesAndNotify: noop, on: noop },
+      },
       "electron-log": { transports: { file: {} }, error: noop },
       fs: { existsSync: () => false },
       level: {},
@@ -518,9 +520,44 @@ function checkTodoReferences() {
   );
 }
 
+function checkDesktopAutoUpdater() {
+  const expectedRepo = "https://github.com/dvkam/umami-v2";
+  for (const file of ["package.json", "apps/desktop/package.json"]) {
+    assert.equal(
+      json(file).repository,
+      expectedRepo,
+      `${file}: repository must point to ${expectedRepo}`
+    );
+  }
+  const builderConfig = read("apps/desktop/electron-builder.yml");
+  const publishBlock = builderConfig.match(/^publish:\r?\n((?:[ \t]+.*\r?\n?)*)/m)?.[1] ?? "";
+  assert(publishBlock, "apps/desktop/electron-builder.yml is missing a publish block");
+  assert.match(
+    publishBlock,
+    /^\s*provider:\s*github\b/m,
+    "electron-builder publish provider must be github"
+  );
+  assert.match(
+    publishBlock,
+    /^\s*owner:\s*dvkam\b/m,
+    "electron-builder publish owner must be dvkam"
+  );
+  assert.match(
+    publishBlock,
+    /^\s*repo:\s*umami-v2\b/m,
+    "electron-builder publish repo must be umami-v2"
+  );
+  assert.match(
+    publishBlock,
+    /^\s*private:\s*false\b/m,
+    "electron-builder publish private must be false for public fork"
+  );
+}
+
 for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
   ["Desktop DevTools default", checkDesktopWindow],
+  ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],
   ["New TODO/FIXME task references", checkTodoReferences],
 ]) {
