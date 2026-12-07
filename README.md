@@ -33,7 +33,7 @@ Wallet capabilities include mnemonic seed phrases, encrypted secret keys, Ledger
 
 ## Prerequisites
 
-- Node.js 22.18.0 or newer, matching `engines.node` in [`package.json`](package.json).
+- Node.js 24 or newer, matching `engines.node` in [`package.json`](package.json).
 - pnpm 12.27.0, enabled with `corepack enable`.
 - Python 3 on Linux if you build native Electron dependencies locally.
 - Docker if you run the local Tezos sandbox end-to-end tests.

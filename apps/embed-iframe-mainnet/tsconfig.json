@@ -2,6 +2,7 @@
   "extends": "@maroni/typescript-config/tsconfig.json",
   "include": ["src", "vite.config.ts", "../../types/vite-plugin-sri.d.ts"],
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@maroni/embed-iframe/*": ["../embed-iframe/*"]
     }

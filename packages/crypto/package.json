@@ -19,13 +19,13 @@
     }
   },
   "scripts": {
-    "build": "tsup-node && node ../../node_modules/typescript/bin/tsc --declaration --emitDeclarationOnly --noEmit false --customConditions \"\" --outDir dist --rootDir src",
-    "build:quick": "tsup-node",
+    "build": "tsdown && node ../../node_modules/typescript/bin/tsc --declaration --emitDeclarationOnly --noEmit false --customConditions \"\" --outDir dist --rootDir src",
+    "build:quick": "tsdown --no-clean",
     "clean": "node -e \"for (const d of ['build', 'dist', '.turbo']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
     "check-circular-deps": "madge --circular src/index.ts",
     "check-types:watch": "pnpm check-types --watch",
     "check-types": "node ../../node_modules/typescript/bin/tsc",
-    "dev": "tsup-node --watch",
+    "dev": "tsdown --watch",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
     "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
@@ -34,6 +34,7 @@
     "test": "vitest run --coverage --config ../../vitest.config.mts"
   },
   "dependencies": {
+    "@maroni/utils": "workspace:^",
     "@taquito/utils": "25.2.0",
     "date-fns": "^4.1.0",
     "react-native-quick-crypto": "^0.7.11"
@@ -41,21 +42,9 @@
   "devDependencies": {
     "@maroni/test-utils": "workspace:^",
     "@maroni/typescript-config": "workspace:^",
-    "@maroni/utils": "workspace:^",
     "depcheck": "^1.4.7",
     "madge": "^8.0.0",
-    "tsup": "^8.3.5",
+    "tsdown": "0.22.2",
     "typescript": "7.1.1-rc"
-  },
-  "tsup": {
-    "entry": [
-      "src/index.ts",
-      "src/mobile/index.ts"
-    ],
-    "clean": true,
-    "format": [
-      "cjs",
-      "esm"
-    ]
   }
 }

@@ -12,7 +12,6 @@ import { getPermissionsForOrigin } from "./ClientsPermissions";
 import { useLoginModal } from "./loginModalHooks";
 import { useOperationModal } from "./operationModalHooks";
 import { sendResponse } from "./utils";
-import "./EmbeddedComponent.scss";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useSignPayloadModal } from "./signPayloadModalHooks";
 import { ENVIRONMENT } from "./env";

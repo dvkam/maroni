@@ -23,11 +23,13 @@ function checkFrameAncestors() {
   const directives = headers[0].value.split(";").map(directive => directive.trim().split(/\s+/));
   const [name, ...ancestors] = directives.find(([name]) => name === "frame-ancestors") ?? [];
   assert.equal(name, "frame-ancestors", "Mainnet CSP is missing frame-ancestors");
-  for (const { origins } of Object.values(permissions)) {
-    for (const origin of origins) {
-      assert(ancestors.includes(origin), `Mainnet CSP frame-ancestors is missing ${origin}`);
-    }
-  }
+  const allowedOrigins = new Set(Object.values(permissions).flatMap(({ origins }) => origins));
+  const missingOrigins = allowedOrigins.difference(new Set(ancestors));
+  assert.equal(
+    missingOrigins.size,
+    0,
+    `Mainnet CSP frame-ancestors is missing ${[...missingOrigins].join(", ")}`
+  );
 }
 
 async function checkDesktopWindow() {
@@ -604,6 +606,6 @@ for (const [name, check] of [
     console.log(`PASS ${name}`);
   } catch (error) {
     process.exitCode = 1;
-    console.error(`FAIL ${name}: ${error.message}`);
+    console.error(`FAIL ${name}: ${Error.isError(error) ? error.message : String(error)}`);
   }
 }
