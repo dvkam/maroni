@@ -20,6 +20,11 @@ export const useReactQueryErrorHandler = () => {
       }
       lastHandledErrorRef.current = error;
 
+      // Suppress raw network error toasts while offline; the offline banner covers this state.
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        return;
+      }
+
       const context = getErrorContext(error);
       dispatch(errorsActions.add(context));
 

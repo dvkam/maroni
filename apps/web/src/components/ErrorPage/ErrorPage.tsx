@@ -1,11 +1,15 @@
-import { Box, Button, Center, Heading, Link, Text, VStack } from "@maroni/components/ui";
+import { Box, Button, Center, Heading, Link, Spinner, Text, VStack } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { useDownloadBackupFile, useImplicitAccounts } from "@maroni/state";
+import { Suspense, lazy } from "react";
 
 import { AlertCircleIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
-import { LogoutModal } from "../Menu/LogoutModal";
 import { useHasVerifiedAccounts } from "../Onboarding/VerificationFlow";
+
+const LogoutModal = lazy(() =>
+  import("../Menu/LogoutModal").then(m => ({ default: m.LogoutModal }))
+);
 
 const feedbackEmailBodyTemplate =
   "What is it about? (if a bug report please consider including your account address) %0A PLEASE FILL %0A%0A What is the feedback? %0A PLEASE FILL";
@@ -70,7 +74,13 @@ export const ErrorPage = () => {
             {isLoggedIn && (
               <Button
                 width="full"
-                onClick={() => openModal(<LogoutModal />)}
+                onClick={() =>
+                  openModal(
+                    <Suspense fallback=<Spinner />>
+                      <LogoutModal />
+                    </Suspense>
+                  )
+                }
                 size="lg"
                 variant="alert"
               >

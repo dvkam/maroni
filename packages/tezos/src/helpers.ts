@@ -1,10 +1,5 @@
-import crypto from "crypto";
-
-import TransportWebUSB from "@ledgerhq/hw-transport-webusb";
-import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
-import { Parser } from "@taquito/michel-codec";
-import { type Curves, InMemorySigner } from "@taquito/signer";
-import { TezosToolkit } from "@taquito/taquito";
+import type { DerivationType } from "@taquito/ledger-signer";
+import { type Curves } from "@taquito/signer";
 import { PrefixV2 } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 
@@ -12,20 +7,28 @@ import { FakeSigner } from "./fakeSigner";
 import { type AccountCurve, type PublicKeyPair, type SignerConfig } from "./types";
 
 export const generateHash = (): string => {
-  const utf8 = new TextEncoder().encode(Date.now().toString());
-  const hash = crypto.createHash("sha256").update(utf8).digest("hex");
-
-  return hash.slice(0, 8);
+  const bytes = new Uint8Array(4);
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.getRandomValues === "function"
+  ) {
+    globalThis.crypto.getRandomValues(bytes);
+    return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+  }
+  return Date.now().toString(16).slice(-8).padStart(8, "0");
 };
 
-export const curveToDerivationType = (curve: AccountCurve): DerivationType => {
+export const curveToDerivationType = (
+  curve: AccountCurve,
+  derivationTypes: typeof DerivationType
+): DerivationType => {
   switch (curve) {
     case "ed25519":
-      return DerivationType.ED25519;
+      return derivationTypes.ED25519;
     case "secp256k1":
-      return DerivationType.SECP256K1;
+      return derivationTypes.SECP256K1;
     case "p256":
-      return DerivationType.P256;
+      return derivationTypes.P256;
     case "bip25519":
       throw new CustomError("bip25519 is not supported in Tezos");
     case "bls":
@@ -41,9 +44,15 @@ export const makeSigner = async (config: SignerConfig) => {
   switch (config.type) {
     case "social":
     case "mnemonic":
-    case "secret_key":
+    case "secret_key": {
+      const { InMemorySigner } = await import("@taquito/signer");
       return new InMemorySigner(config.secretKey);
+    }
     case "ledger": {
+      const [{ default: TransportWebUSB }, { DerivationType, LedgerSigner }] = await Promise.all([
+        import("@ledgerhq/hw-transport-webusb"),
+        import("@taquito/ledger-signer"),
+      ]);
       // Close existing connections to be able to re-initiate
       const devices: unknown[] = await TransportWebUSB.list();
       for (const device of devices) {
@@ -62,7 +71,7 @@ export const makeSigner = async (config: SignerConfig) => {
         transport,
         config.account.derivationPath,
         false, // PK Verification not needed
-        curveToDerivationType(config.account.curve)
+        curveToDerivationType(config.account.curve, DerivationType)
       );
 
       return signer;
@@ -75,6 +84,7 @@ export const makeSigner = async (config: SignerConfig) => {
 };
 
 export const makeToolkit = async (config: SignerConfig) => {
+  const { TezosToolkit } = await import("@taquito/taquito");
   const toolkit = new TezosToolkit(config.network.rpcUrl);
   const signer = await makeSigner(config);
   toolkit.setSignerProvider(signer);
@@ -83,6 +93,7 @@ export const makeToolkit = async (config: SignerConfig) => {
 };
 
 export const getPublicKeyPairFromSk = async (sk: string): Promise<PublicKeyPair> => {
+  const { InMemorySigner } = await import("@taquito/signer");
   const signer = new InMemorySigner(sk);
 
   return { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
@@ -92,6 +103,7 @@ export const getProofOfPossessionFromSk = async (sk: string): Promise<string | u
   if (!sk.startsWith(PrefixV2.BLS12_381SecretKey)) {
     return undefined;
   }
+  const { InMemorySigner } = await import("@taquito/signer");
   const signer = new InMemorySigner(sk);
   const { prefixSig } = await signer.provePossession();
   return prefixSig;
@@ -104,36 +116,29 @@ export const derivePublicKeyPair = async (
 ): Promise<PublicKeyPair> =>
   deriveSecretKey(mnemonic, derivationPath, curve).then(getPublicKeyPairFromSk);
 
-export const deriveSecretKey = async (mnemonic: string, derivationPath: string, curve: Curves) =>
-  InMemorySigner.fromMnemonic({
+export const deriveSecretKey = async (mnemonic: string, derivationPath: string, curve: Curves) => {
+  const { InMemorySigner } = await import("@taquito/signer");
+  return InMemorySigner.fromMnemonic({
     mnemonic,
     derivationPath,
     curve,
   }).secretKey();
-
-export const isValidMichelson = (object: unknown): boolean => {
-  if (typeof object !== "object" || object === null) {
-    return false;
-  }
-  try {
-    new Parser().parseJSON(object);
-
-    return true;
-  } catch {
-    return false;
-  }
 };
 
 export const getLedgerPublicKeyPair = async (
   derivationPath: string,
   curve: Curves
 ): Promise<PublicKeyPair> => {
+  const [{ default: TransportWebUSB }, { DerivationType, LedgerSigner }] = await Promise.all([
+    import("@ledgerhq/hw-transport-webusb"),
+    import("@taquito/ledger-signer"),
+  ]);
   const transport = await TransportWebUSB.create();
   const ledgerSigner = new LedgerSigner(
     transport,
     derivationPath,
     true,
-    curveToDerivationType(curve)
+    curveToDerivationType(curve, DerivationType)
   );
   const pk = await ledgerSigner.publicKey();
   const pkh = await ledgerSigner.publicKeyHash();
@@ -148,6 +153,7 @@ export const getIPFSurl = (ipfsPath?: string) =>
 // todo: test
 export const decryptSecretKey = async (secretKey: string, password: string) => {
   try {
+    const { InMemorySigner } = await import("@taquito/signer");
     const signer = await InMemorySigner.fromSecretKey(secretKey.trim(), password);
 
     return await signer.secretKey();

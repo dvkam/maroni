@@ -1,5 +1,3 @@
-import { RpcClient } from "@taquito/rpc";
-
 import { type Network } from "./types";
 
 export type ProtocolSettingsConstants = {
@@ -11,8 +9,10 @@ export type ProtocolSettingsConstants = {
   tz5_account_enable?: boolean;
 };
 
-export const getProtocolSettings = async (network: Network): Promise<ProtocolSettingsConstants> =>
-  new RpcClient(network.rpcUrl).getConstants();
+export const getProtocolSettings = async (network: Network): Promise<ProtocolSettingsConstants> => {
+  const { RpcClient } = await import("@taquito/rpc");
+  return new RpcClient(network.rpcUrl).getConstants();
+};
 
 export const isAccountRevealed = async (pkh: string, network: Network): Promise<boolean> => {
   const url = `${network.tzktApiUrl}/v1/accounts/${pkh}?select.fields=type,revealed`;

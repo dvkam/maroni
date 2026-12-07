@@ -1,10 +1,13 @@
+import { Center, Spinner } from "@maroni/components/ui";
 import { useHandleSession } from "@maroni/state";
+import { Suspense, lazy } from "react";
 
-import { Layout } from "../../Layout";
 import { SessionLogin } from "../../views/SessionLogin/SessionLogin";
 import { Welcome } from "../../views/Welcome";
-import { BeaconProvider } from "../beacon";
-import { WalletConnectProvider } from "../WalletConnect/WalletConnectProvider";
+
+const AuthenticatedApp = lazy(() =>
+  import("./AuthenticatedApp").then(m => ({ default: m.AuthenticatedApp }))
+);
 
 export const App = () => {
   const { isSessionActive, isOnboarded } = useHandleSession();
@@ -16,11 +19,15 @@ export const App = () => {
     return <Welcome />;
   } else {
     return (
-      <BeaconProvider>
-        <WalletConnectProvider>
-          <Layout />
-        </WalletConnectProvider>
-      </BeaconProvider>
+      <Suspense
+        fallback={
+          <Center minHeight="100vh">
+            <Spinner />
+          </Center>
+        }
+      >
+        <AuthenticatedApp />
+      </Suspense>
     );
   }
 };

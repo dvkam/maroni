@@ -424,15 +424,22 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const isDis = Boolean(isDisabled ?? disabled);
 
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const {
+    "aria-label": ariaLabel,
+    "aria-labelledby": ariaLabelledBy,
+    ...labelRest
+  } = rest as React.LabelHTMLAttributes<HTMLLabelElement>;
 
   return (
     <label
       className={withStyledClass(styles["checkLabel"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...rest}
+      {...labelRest}
     >
       <BaseSwitch.Root
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         checked={currentChecked}
         className={cx(styles["switchRoot"], variant && styles[`switchVariant_${variant}`])}
         disabled={isDis}

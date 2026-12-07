@@ -23,7 +23,8 @@ import {
   useSelectedNetwork,
 } from "@maroni/state";
 import { type ExecuteParams, type Network, type RawPkh } from "@maroni/tezos";
-import { useState } from "react";
+import { getLogger, useCustomToast } from "@maroni/utils";
+import { useRef, useState } from "react";
 import { useForm, useFormContext } from "react-hook-form";
 
 import { SuccessStep } from "./SuccessStep";
@@ -132,6 +133,8 @@ export const useSignPageHelpers = (
   const queryClient = useQueryClient();
   const { isLoading, handleAsyncAction, handleAsyncActionUnsafe } = useAsyncActionHandler();
   const { openWith } = useDynamicModalContext();
+  const toast = useCustomToast();
+  const submittedOperation = useRef<Awaited<ReturnType<typeof executeOperations>> | null>(null);
 
   const form = useForm<{
     sender: string;
@@ -173,10 +176,35 @@ export const useSignPageHelpers = (
 
   const onSign = async (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(async () => {
-      const executedOperations = { ...operations, estimates: form.watch("executeParams") };
-      const operation = await executeOperations(executedOperations, tezosToolkit);
-      applyOptimisticOperations(queryClient, network, executedOperations, operation.opHash);
-      await openWith(<SuccessStep hash={operation.opHash} />, { canBeOverridden: true });
+      if (!submittedOperation.current) {
+        const executedOperations = { ...operations, estimates: form.watch("executeParams") };
+        const operation = await executeOperations(executedOperations, tezosToolkit);
+        submittedOperation.current = operation;
+        try {
+          applyOptimisticOperations(queryClient, network, executedOperations, operation.opHash);
+        } catch (error) {
+          getLogger().error("Failed to update pending operation", {
+            error,
+            hash: operation.opHash,
+          });
+        }
+      }
+
+      const operation = submittedOperation.current;
+      try {
+        await openWith(<SuccessStep hash={operation.opHash} />, { canBeOverridden: true });
+      } catch (error) {
+        getLogger().error("Failed to open operation confirmation", {
+          error,
+          hash: operation.opHash,
+        });
+        toast({
+          title: "Operation submitted",
+          description: operation.opHash,
+          status: "success",
+          isClosable: true,
+        });
+      }
       return operation;
     });
 

@@ -66,6 +66,10 @@ export default defineConfig({
         inline: ["redux-persist-transform-encrypt", /@testing-library\/react-native/],
       },
     },
+    // ReactPlayer lazy-loads CommonJS modules through extensionless paths.
+    ...(workspace === "web"
+      ? { deps: { optimizer: { client: { enabled: true, include: ["react-player"] } } } }
+      : {}),
     coverage: {
       provider: "istanbul",
       reporter: ["json-summary", "text", "lcov"],

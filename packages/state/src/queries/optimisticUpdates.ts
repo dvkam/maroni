@@ -169,7 +169,7 @@ export const applyOptimisticOperations = (
   network: Pick<Network, "name">,
   estimatedOperations: EstimatedAccountOperations,
   opHash: string,
-  options?: { triggerRefetch?: boolean }
+  options?: { triggerRefetch?: boolean; refetchDelayMs?: number }
 ): (() => void) => {
   // Multisig proposals only register a proposal on-chain rather than executing the underlying transfer
   if (estimatedOperations.type === "proposal") {
@@ -369,11 +369,22 @@ export const applyOptimisticOperations = (
     }
   }
 
+  let refetchTimer: ReturnType<typeof setTimeout> | undefined;
   if (options?.triggerRefetch !== false) {
-    refetchAllPolling(queryClient);
+    const delayMs = options?.refetchDelayMs ?? 5000;
+    if (delayMs > 0) {
+      refetchTimer = setTimeout(() => {
+        refetchAllPolling(queryClient);
+      }, delayMs);
+    } else {
+      refetchAllPolling(queryClient);
+    }
   }
 
   return () => {
+    if (refetchTimer !== undefined) {
+      clearTimeout(refetchTimer);
+    }
     queryClient.setQueryData<AccountStatesMap | undefined>(accountStatesKey, prevAccountStates);
     queryClient.setQueryData<AccountTokenBalancesMap | undefined>(
       tokenBalancesKey,

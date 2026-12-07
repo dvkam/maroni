@@ -35,7 +35,7 @@ export const AccountButtons = () => {
           label="Buy"
           variant="iconButtonSolid"
         />
-        <Flex gap="24px">
+        <Flex gap={{ base: "12px", sm: "20px", md: "24px" }}>
           <IconButtonWithText
             icon={QRCodeIcon}
             isDisabled={!isVerified}

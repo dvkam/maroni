@@ -2,6 +2,7 @@
   "name": "@maroni/tezos",
   "description": "Tezos address, network, format, and toolkit utilities for Maroni",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
