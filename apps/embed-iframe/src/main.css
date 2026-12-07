@@ -3,11 +3,26 @@
   line-height: 1.5;
   font-weight: 400;
 
-  // Remove inline style
   color-scheme: none !important;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+  height: 100vh;
+  font-family: Inter, sans-serif;
+}
+
+#main-content {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+#main-content::-webkit-scrollbar {
+  display: none;
 }

@@ -22,13 +22,7 @@ const getTestStorage = () => {
   if (!(process.env["NODE_ENV"] === "test" || process.env["TEST_PARALLEL_INDEX"] !== undefined)) {
     return;
   }
-  if (!TEST_STORAGE) {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    TEST_STORAGE = require("redux-persist/lib/storage");
-  }
-  return TEST_STORAGE && "default" in TEST_STORAGE
-    ? (TEST_STORAGE.default as Storage)
-    : TEST_STORAGE;
+  return (TEST_STORAGE ??= createWebStorage("local"));
 };
 
 export const makeReducer = () => {
