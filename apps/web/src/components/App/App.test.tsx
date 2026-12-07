@@ -40,10 +40,6 @@ vi.mock("@maroni/state", async () => {
 });
 
 describe("<App />", () => {
-  beforeAll(async () => {
-    await import("./AuthenticatedApp");
-  });
-
   afterEach(() => vi.restoreAllMocks());
 
   it("renders welcome screen for a new user", () => {
@@ -59,6 +55,7 @@ describe("<App />", () => {
 
     await act(async () => {
       render(<App />, { store });
+      await import("./AuthenticatedApp");
     });
 
     expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
@@ -85,6 +82,7 @@ describe("<App />", () => {
           </DynamicDisclosureProvider>,
           { store }
         );
+        await import("./AuthenticatedApp");
       });
 
       expect(await screen.findByTestId("signed-in-layout")).toBeVisible();

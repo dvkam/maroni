@@ -75,7 +75,6 @@ describe("Web UI regression baseline", () => {
 
   beforeAll(async () => {
     await Promise.all([
-      import("./components/App/AuthenticatedApp"),
       import("./components/Onboarding/ImportWallet"),
       import("./components/Onboarding/SetupPassword"),
     ]);
@@ -162,6 +161,7 @@ describe("Web UI regression baseline", () => {
       const user = userEvent.setup();
       await act(async () => {
         render(<App />, { store, queryClient });
+        await import("./components/App/AuthenticatedApp");
       });
 
       expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
@@ -190,6 +190,7 @@ describe("Web UI regression baseline", () => {
       const user = userEvent.setup();
       await act(async () => {
         render(<App />, { store, queryClient });
+        await import("./components/App/AuthenticatedApp");
       });
 
       expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
@@ -206,6 +207,7 @@ describe("Web UI regression baseline", () => {
       const user = userEvent.setup();
       await act(async () => {
         render(<App />, { store, queryClient });
+        await import("./components/App/AuthenticatedApp");
       });
 
       expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
