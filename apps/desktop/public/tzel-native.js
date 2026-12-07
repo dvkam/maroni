@@ -21,7 +21,16 @@ const PROGRAM_HASHES = {
   run_transfer: "b0de7bf9e8d4cd6f7ec35fefe82ab931a28eb658612492f19b4e92caf1143e05",
   run_unshield: "39b598a71b10ebf9fc15c5ecefe36a9db30c2564f0bf286c9ece693f52e6ae06",
 };
-const MAX_AMOUNT = BigInt(Number.MAX_SAFE_INTEGER);
+const MAX_AMOUNT = (1n << 64n) - 1n;
+const MAX_TOTAL = (1n << 128n) - 1n;
+const AMOUNT_FIELDS = new Set([
+  "amount",
+  "balance",
+  "available",
+  "value",
+  "incoming_total",
+  "outgoing_total",
+]);
 const IMAGE_UNAVAILABLE = "The pinned TzEL wallet image is unavailable. Install it separately.";
 const NO_SIGNING = "Only the original TzEL signing device can authorize transactions.";
 const NO_OPERATOR =
@@ -60,12 +69,29 @@ function paymentAddress(input) {
 function amount(input) {
   if (
     typeof input !== "string" ||
-    !/^[1-9][0-9]{0,15}$/.test(input) ||
+    !/^[1-9][0-9]{0,19}$/.test(input) ||
     BigInt(input) > MAX_AMOUNT
   ) {
     throw safeError("Invalid TzEL amount.");
   }
   return input;
+}
+
+function parseAmounts(json) {
+  return JSON.parse(json, (key, value, context) => {
+    if (!AMOUNT_FIELDS.has(key) || typeof value !== "number") return value;
+    const source = context?.source ?? (Number.isSafeInteger(value) ? String(value) : "");
+    if (!/^[0-9]{1,39}$/.test(source))
+      throw safeError("The TzEL wallet returned an invalid amount.");
+    return BigInt(source);
+  });
+}
+
+function exactAmount(input, max) {
+  if (typeof input !== "bigint" || input < 0n || input > max) {
+    throw safeError("The TzEL wallet returned an invalid amount.");
+  }
+  return input.toString();
 }
 
 function safeNumber(input) {
@@ -90,7 +116,7 @@ function operationHash(input) {
 }
 
 function parseResult(stdout, command) {
-  const result = JSON.parse(stdout.trim().split("\n").at(-1));
+  const result = parseAmounts(stdout.trim().split("\n").at(-1));
   if (result?.schema_version !== 1 || result.command !== command || !result.result) {
     throw safeError("The TzEL wallet returned an unexpected response.");
   }
@@ -356,7 +382,7 @@ function parsePreparedDeposit(result, amountMutez) {
     result.bridge_contract !== BRIDGE_TICKETER ||
     result.entrypoint !== "mint" ||
     result.pending_saved !== true ||
-    String(safeNumber(result.amount)) !== amountMutez ||
+    exactAmount(result.amount, MAX_AMOUNT) !== amountMutez ||
     params?.prim !== "Pair" ||
     !Array.isArray(params.args) ||
     params.args.length !== 2 ||
@@ -375,7 +401,7 @@ function parsePreparedDeposit(result, amountMutez) {
 }
 
 function sanitizeViewStatus(stdout) {
-  const status = JSON.parse(stdout);
+  const status = parseAmounts(stdout);
   if (status.mode !== "view" || status.spend_status !== "unavailable_without_spend_key") {
     throw safeError("The native TzEL wallet returned invalid view-only data.");
   }
@@ -385,7 +411,7 @@ function sanitizeViewStatus(stdout) {
       index: safeNumber(note.index),
       addr_index: safeNumber(note.addr_index),
       cm: note.cm,
-      value: safeNumber(note.value),
+      value: JSON.rawJSON(exactAmount(note.value, MAX_AMOUNT)),
       memo: "",
     };
   });
@@ -394,8 +420,8 @@ function sanitizeViewStatus(stdout) {
     spend_status: "unavailable_without_spend_key",
     scanned: safeNumber(status.scanned),
     tracked: safeNumber(status.tracked),
-    incoming_total: safeNumber(status.incoming_total),
-    outgoing_total: safeNumber(status.outgoing_total),
+    incoming_total: JSON.rawJSON(exactAmount(status.incoming_total, MAX_TOTAL)),
+    outgoing_total: JSON.rawJSON(exactAmount(status.outgoing_total, MAX_TOTAL)),
     ...(notes.length ? { notes } : {}),
   });
 }
@@ -565,8 +591,8 @@ function createTzelNative({
       const addresses = result.addresses.map(item => ({
         index: safeNumber(item.index),
         address: paymentAddress(item.address),
-        balance: String(safeNumber(item.balance)),
-        available: String(safeNumber(item.available)),
+        balance: exactAmount(item.balance, MAX_TOTAL),
+        available: exactAmount(item.available, MAX_TOTAL),
         notes: safeNumber(item.notes),
       }));
       const submission = await getReceipt();

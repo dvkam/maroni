@@ -184,6 +184,22 @@ describe("TzEL native wallet boundary", () => {
     }
   });
 
+  it("preserves large u64 note values and u128 totals in an exported status", async () => {
+    const { userData, native, confirm, launch } = await fixture();
+    try {
+      await native.initialize(confirm);
+      const commitment = "12".repeat(32);
+      launch.mockResolvedValueOnce({
+        stdout: `{"mode":"view","scanned":2,"tracked":2,"incoming_total":36893488147419103230,"outgoing_total":0,"spend_status":"unavailable_without_spend_key","notes":[{"index":0,"addr_index":0,"cm":"${commitment}","value":18446744073709551615},{"index":1,"addr_index":0,"cm":"${commitment}","value":18446744073709551615}]}`,
+      });
+      const snapshot = await native.exportViewStatus(confirm);
+      expect(snapshot).toContain('"incoming_total":36893488147419103230');
+      expect(snapshot.match(/"value":18446744073709551615/g)).toHaveLength(2);
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
   it("rejects IPC from a foreign top-level document and a subframe", async () => {
     const handlers = new Map<string, (event: object) => Promise<unknown>>();
     const frame = { url: "https://other.invalid/" };
