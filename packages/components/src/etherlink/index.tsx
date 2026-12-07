@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useImplicitAccounts, useSelectNetwork, useSelectableNetworks } from "@maroni/state";
 import {
   type EtherlinkMichelsonNetwork,
@@ -13,7 +13,15 @@ import { useState } from "react";
 
 import { Box, Button, Flex, Heading, Text, VStack } from "../ui";
 
-const ReceiveAddress = ({ label, address }: { label: string; address: string }) => {
+const ReceiveAddress = ({
+  label,
+  address,
+  account,
+}: {
+  label: string;
+  address: string;
+  account: string;
+}) => {
   const [feedback, setFeedback] = useState("");
   const copy = async () => {
     try {
@@ -28,7 +36,7 @@ const ReceiveAddress = ({ label, address }: { label: string; address: string }) 
       <Text fontWeight="600">{label}</Text>
       <Flex alignItems="center" flexWrap="wrap" gap="8px">
         <code style={{ overflowWrap: "anywhere" }}>{address}</code>
-        <Button aria-label={`Copy ${label}`} onClick={() => void copy()} size="sm">
+        <Button aria-label={`Copy ${label} for ${account}`} onClick={() => void copy()} size="sm">
           Copy
         </Button>
         <Text role="status" size="sm">
@@ -56,13 +64,16 @@ const EtherlinkAccount = ({
     queryKey: ["etherlink-michelson-balance", network.rpcUrl, network.chainId, address],
     queryFn: async ({ signal }) => readEtherlinkMichelsonBalance(network, address, signal),
     enabled: supported,
-    refetchInterval: 30_000,
+    refetchOnWindowFocus: false,
+    staleTime: 30_000,
     retry: false,
   });
   const alias = useQuery({
     queryKey: ["etherlink-michelson-alias", network.evmRpcUrl, network.evmChainId, address],
     queryFn: async ({ signal }) => readEtherlinkMichelsonAlias(network, address, signal),
     enabled: canReceive && query.isSuccess && showAlias,
+    refetchOnWindowFocus: false,
+    staleTime: 30_000,
     retry: false,
   });
 
@@ -80,7 +91,11 @@ const EtherlinkAccount = ({
       {supported && query.isError && (
         <>
           <Text role="alert">{query.error.message}</Text>
-          <Button onClick={() => void query.refetch()} size="sm">
+          <Button
+            aria-label={`Retry balance for ${label}`}
+            onClick={() => void query.refetch()}
+            size="sm"
+          >
             Retry
           </Button>
         </>
@@ -90,9 +105,17 @@ const EtherlinkAccount = ({
           <Text fontWeight="600">{formatBalance(query.data)} XTZ</Text>
           {canReceive ? (
             <>
-              <ReceiveAddress label="Michelson receiving address" address={address} />
+              <ReceiveAddress
+                label="Michelson receiving address"
+                address={address}
+                account={label}
+              />
               {!showAlias && (
-                <Button onClick={() => setShowAlias(true)} size="sm">
+                <Button
+                  aria-label={`Show derived EVM alias for ${label}`}
+                  onClick={() => setShowAlias(true)}
+                  size="sm"
+                >
                   Show derived EVM alias
                 </Button>
               )}
@@ -130,6 +153,7 @@ const formatBalance = (mutez: string): string => {
 
 export default function EtherlinkAccounts({ network }: { network: EtherlinkMichelsonNetwork }) {
   const verifiedNetwork = getEtherlinkMichelsonNetwork(network.name);
+  const queryClient = useQueryClient();
   const accounts = useImplicitAccounts();
   const networks = useSelectableNetworks();
   const selectNetwork = useSelectNetwork();
@@ -169,6 +193,22 @@ export default function EtherlinkAccounts({ network }: { network: EtherlinkMiche
         <Text role="alert">
           This saved Etherlink network is unavailable. Select a network to continue.
         </Text>
+      )}
+      {verifiedNetwork && accounts.length > 0 && (
+        <Button
+          size="sm"
+          onClick={() => {
+            void queryClient.invalidateQueries({
+              queryKey: [
+                "etherlink-michelson-balance",
+                verifiedNetwork.rpcUrl,
+                verifiedNetwork.chainId,
+              ],
+            });
+          }}
+        >
+          Refresh balances
+        </Button>
       )}
       {verifiedNetwork &&
         accounts.map(account => (
