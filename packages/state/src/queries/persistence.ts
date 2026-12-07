@@ -83,8 +83,8 @@ const getNumericId = (entry: unknown): number | undefined => {
   return typeof id === "number" ? id : undefined;
 };
 
-const sortPageDescending = (page: unknown[]): unknown[] =>
-  page.toSorted((a, b) => {
+const sortPageDescending = (page: unknown[]): unknown[] => {
+  page.sort((a, b) => {
     const idA = getNumericId(a);
     const idB = getNumericId(b);
     if (idA === undefined || idB === undefined) {
@@ -92,6 +92,8 @@ const sortPageDescending = (page: unknown[]): unknown[] =>
     }
     return idB - idA;
   });
+  return page;
+};
 
 const sanitizeQueryData = (queryKey: readonly unknown[], data: unknown): unknown => {
   if (queryKey[0] === "operations" && isInfiniteOperationsData(data)) {

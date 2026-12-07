@@ -37,6 +37,8 @@ export const useGetPendingMultisigOperations = (): ((account: Multisig) => Multi
 
   return (account: Multisig) => {
     const pendings = pendingOperations[account.pendingOperationsBigmapId] ?? [];
-    return pendings.toSorted((a, b) => Number(b.id) - Number(a.id));
+    const sorted = [...pendings];
+    sorted.sort((a, b) => Number(b.id) - Number(a.id));
+    return sorted;
   };
 };

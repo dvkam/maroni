@@ -61,22 +61,22 @@ export const ImportWallet = () => {
           />
 
           <TabPanels padding="20px 0 0 0">
-            <TabPanel>
+            <TabPanel index={0}>
               <SeedPhraseTab />
             </TabPanel>
 
-            <TabPanel>
+            <TabPanel index={1}>
               <SecretKeyTab />
             </TabPanel>
 
             {!hasOnboarded && (
-              <TabPanel>
+              <TabPanel index={2}>
                 <ImportBackupTab />
               </TabPanel>
             )}
 
             {hasOnboarded && (
-              <TabPanel>
+              <TabPanel index={2}>
                 <LedgerTab />
               </TabPanel>
             )}

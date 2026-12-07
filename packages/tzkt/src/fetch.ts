@@ -238,10 +238,9 @@ export const getCombinedOperations = async (
     getStakingOperations(addresses, network, tzktRequestOptions),
   ]);
 
-  return operations
-    .flat()
-    .toSorted((a, b) => (sort === "asc" ? a.id - b.id : b.id - a.id))
-    .slice(0, limit);
+  const combined = operations.flat();
+  combined.sort((a, b) => (sort === "asc" ? a.id - b.id : b.id - a.id));
+  return combined.slice(0, limit);
 };
 
 // This function is used to make sure that if a transaction that we made
@@ -333,18 +332,18 @@ export const getBakers = async (
       {
         baseUrl: network.tzktApiUrl,
       }
-    ).then(delegates =>
-      delegates
-        .map((delegate: Delegate) => ({
-          name:
-            delegate.alias !== undefined && delegate.alias !== null && delegate.alias !== ""
-              ? delegate.alias
-              : "Unknown baker",
-          address: delegate.address!,
-          stakingBalance: delegate.stakingBalance!,
-        }))
-        .toSorted((a, b) => b.stakingBalance - a.stakingBalance)
-    )
+    ).then(delegates => {
+      const bakers = delegates.map((delegate: Delegate) => ({
+        name:
+          delegate.alias !== undefined && delegate.alias !== null && delegate.alias !== ""
+            ? delegate.alias
+            : "Unknown baker",
+        address: delegate.address!,
+        stakingBalance: delegate.stakingBalance!,
+      }));
+      bakers.sort((a, b) => b.stakingBalance - a.stakingBalance);
+      return bakers;
+    })
   );
 
 export const getPendingUnstakeRequests = async (

@@ -199,7 +199,8 @@ export const royalties = (nft: NFT): Array<{ address: string; share: number }> =
     address: address,
     share: (Number(share) * 100) / totalShares,
   }));
-  return shares.toSorted((a, b) => (a.share < b.share ? 1 : -1));
+  shares.sort((a, b) => (a.share < b.share ? 1 : -1));
+  return shares;
 };
 
 export const metadataUri = (token: Token, network: Network) =>

@@ -49,7 +49,8 @@ export const getAllMultisigContracts = async (network: Network) => {
       }
     }
     if (page.length < LIMIT) {
-      return contracts.toSorted((a, b) => a.id - b.id);
+      contracts.sort((a, b) => a.id - b.id);
+      return contracts;
     }
   }
 };

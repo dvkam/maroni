@@ -461,12 +461,12 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
         <Tabs onChange={onTabChange}>
           <TabList>
-            <Tab>Tab 1</Tab>
-            <Tab>Tab 2</Tab>
+            <Tab index={0}>Tab 1</Tab>
+            <Tab index={1}>Tab 2</Tab>
           </TabList>
           <TabPanels>
-            <TabPanel>Panel 1</TabPanel>
-            <TabPanel>Panel 2</TabPanel>
+            <TabPanel index={0}>Panel 1</TabPanel>
+            <TabPanel index={1}>Panel 2</TabPanel>
           </TabPanels>
         </Tabs>
 
@@ -951,12 +951,14 @@ describe("Base UI + CSS Modules UI primitives", () => {
         </Accordion>
         <Tabs defaultIndex={1} isLazy variant="onboarding">
           <TabList>
-            <Tab>T0</Tab>
-            <Tab isDisabled>T1</Tab>
+            <Tab index={0}>T0</Tab>
+            <Tab index={1} isDisabled>
+              T1
+            </Tab>
           </TabList>
           <TabPanels>
-            <TabPanel>P0</TabPanel>
-            <TabPanel>P1</TabPanel>
+            <TabPanel index={0}>P0</TabPanel>
+            <TabPanel index={1}>P1</TabPanel>
           </TabPanels>
         </Tabs>
         <Button isLoading loadingText="Saving" size="xs" variant="ghost">

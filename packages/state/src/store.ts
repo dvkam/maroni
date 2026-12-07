@@ -1,21 +1,8 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { type PersistPartial } from "redux-persist/es/persistReducer";
 import { type Storage, persistReducer, persistStore } from "redux-persist";
 
 import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
-
-const isPersisted = <T extends object>(value: T): value is T & PersistPartial =>
-  "_persist" in value;
-
-const ensurePersisted = <T extends object>(
-  value: T | undefined
-): (T & PersistPartial) | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
-  return isPersisted(value) ? value : { ...value, _persist: { version: -1, rehydrated: false } };
-};
 
 const middleware = {
   serializableCheck: {
@@ -69,14 +56,17 @@ export const initializePersistence = (
     rootPersistConfig,
     rootReducer
   );
-  const persistedAccountsReducer = persistReducer(accountsPersistConfig, accountsSlice.reducer);
+  const persistedAccountsReducer = persistReducer<ReturnType<typeof accountsSlice.reducer>>(
+    accountsPersistConfig,
+    accountsSlice.reducer
+  );
 
   // Combine persisted reducers
   const finalReducer: Parameters<typeof store.replaceReducer>[0] = (state, action) => {
-    const rootState = persistedRootReducer(ensurePersisted(state), action);
+    const rootState = persistedRootReducer(state, action);
 
     if (state?.accounts) {
-      const accountsState = persistedAccountsReducer(ensurePersisted(state.accounts), action);
+      const accountsState = persistedAccountsReducer(state.accounts, action);
       return { ...rootState, accounts: accountsState };
     }
 

@@ -201,6 +201,9 @@ overrides:
   '@types/react-dom': ^19.3.0
   '@types/react-test-renderer': ^19.3.1
 
+patchedDependencies:
+  redux-persist@6.0.0: d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb
+
 importers:
 
   .:
@@ -478,7 +481,7 @@ importers:
         version: 5.0.1
       redux-persist:
         specifier: ^6.0.0
-        version: 6.0.0(react@19.3.1)(redux@5.0.1)
+        version: 6.0.0(patch_hash=d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb)(react@19.3.1)(redux@5.0.1)
       rimraf:
         specifier: ^6.0.1
         version: 6.0.1
@@ -1121,7 +1124,7 @@ importers:
         version: 5.0.1
       redux-persist:
         specifier: ^6.0.0
-        version: 6.0.0(react@19.3.1)(redux@5.0.1)
+        version: 6.0.0(patch_hash=d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb)(react@19.3.1)(redux@5.0.1)
       sanitize-html:
         specifier: ^2.14.0
         version: 2.14.0
@@ -1687,10 +1690,10 @@ importers:
         version: 5.0.1
       redux-persist:
         specifier: ^6.0.0
-        version: 6.0.0(react@19.3.1)(redux@5.0.1)
+        version: 6.0.0(patch_hash=d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb)(react@19.3.1)(redux@5.0.1)
       redux-persist-transform-encrypt:
         specifier: ^5.1.1
-        version: 5.1.1(redux-persist@6.0.0(react@19.3.1)(redux@5.0.1))(redux@5.0.1)
+        version: 5.1.1(redux-persist@6.0.0(patch_hash=d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb)(react@19.3.1)(redux@5.0.1))(redux@5.0.1)
       redux-thunk:
         specifier: ^3.1.0
         version: 3.1.0(redux@5.0.1)
@@ -22327,14 +22330,14 @@ snapshots:
       indent-string: 4.0.0
       strip-indent: 3.0.0
 
-  redux-persist-transform-encrypt@5.1.1(redux-persist@6.0.0(react@19.3.1)(redux@5.0.1))(redux@5.0.1):
+  redux-persist-transform-encrypt@5.1.1(redux-persist@6.0.0(patch_hash=d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb)(react@19.3.1)(redux@5.0.1))(redux@5.0.1):
     dependencies:
       crypto-js: 4.2.0
       json-stringify-safe: 5.0.1
       redux: 5.0.1
-      redux-persist: 6.0.0(react@19.3.1)(redux@5.0.1)
+      redux-persist: 6.0.0(patch_hash=d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb)(react@19.3.1)(redux@5.0.1)
 
-  redux-persist@6.0.0(react@19.3.1)(redux@5.0.1):
+  redux-persist@6.0.0(patch_hash=d4763ed8a9d3bf4971185f573bf5ffca3525d0c47d94ca0542581ff87f372cdb)(react@19.3.1)(redux@5.0.1):
     dependencies:
       redux: 5.0.1
     optionalDependencies:

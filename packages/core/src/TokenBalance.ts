@@ -49,10 +49,13 @@ const compareStringsAsc = (a: string | undefined, b: string | undefined): number
   return a < b ? -1 : 1;
 };
 
-export const sortedByLastUpdate = <T extends NFTBalance>(nfts: T[]): T[] =>
-  nfts.toSorted(
+export const sortedByLastUpdate = <T extends NFTBalance>(nfts: T[]): T[] => {
+  const sorted = [...nfts];
+  sorted.sort(
     (a, b) =>
       compareNumbersDesc(a.lastLevel, b.lastLevel) ||
       a.id - b.id ||
       compareStringsAsc(getOwner(a), getOwner(b))
   );
+  return sorted;
+};

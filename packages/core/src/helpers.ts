@@ -28,10 +28,11 @@ export const selectRandomElements = <T>(
 ): {
   index: number;
   value: T;
-}[] =>
-  shuffleArray(arr.map((value, index) => ({ value, index })))
-    .slice(0, n)
-    .toSorted((a, b) => a.index - b.index);
+}[] => {
+  const selected = shuffleArray(arr.map((value, index) => ({ value, index }))).slice(0, n);
+  selected.sort((a, b) => a.index - b.index);
+  return selected;
+};
 
 export const operationToTaquitoOperation = (operation: Operation): ParamsWithKind => {
   switch (operation.type) {
