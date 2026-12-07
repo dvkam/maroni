@@ -1,3 +1,4 @@
+import { withTimeout } from "@maroni/core";
 import { type Network, SHADOWNET, isEtherlinkMichelson } from "@maroni/tezos";
 import { produce } from "immer";
 import { type PersistedState } from "redux-persist";
@@ -171,10 +172,7 @@ export const mainStoreMigrations: MigrationManifest = {
     const contractsWithNetworks = new Map<string, string>();
     if (contracts.length > 0) {
       const contractPkhs = contracts.map(contact => contact.pkh);
-      const [{ withTimeout }, { getNetworksForContracts }] = await Promise.all([
-        import("@maroni/core"),
-        import("@maroni/multisig"),
-      ]);
+      const { getNetworksForContracts } = await import("@maroni/multisig");
       // Retired indexers must not delay wallet recovery or discard the contacts.
       const l1Networks = mainState.networks.available.filter(
         network => !isEtherlinkMichelson(network)
