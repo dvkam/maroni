@@ -13,11 +13,11 @@ import { useDynamicModalContext } from "@maroni/components";
 import {
   networksActions,
   useAppDispatch,
-  useAvailableNetworks,
   useSelectNetwork,
+  useSelectableNetworks,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, isDefault } from "@maroni/tezos";
+import { type Network, isDefault, networkLabel, networkSelectionId } from "@maroni/tezos";
 import { Fragment } from "react";
 
 import { UpsertNetworkModal } from "./UpsertNetworkModal";
@@ -29,7 +29,7 @@ export const NetworkSettingsDrawerBody = () => {
   const { openWith } = useDynamicModalContext();
   const network = useSelectedNetwork();
   const selectNetwork = useSelectNetwork();
-  const availableNetworks = useAvailableNetworks();
+  const availableNetworks = useSelectableNetworks();
   const dispatch = useAppDispatch();
 
   const removeNetwork = (network: Network) => {
@@ -48,16 +48,16 @@ export const NetworkSettingsDrawerBody = () => {
           <PlusIcon width="18px" height="18px" marginLeft="4px" stroke="currentcolor" />
         </Button>
       </Center>
-      <RadioGroup marginTop="60px" onChange={selectNetwork} value={network.name}>
+      <RadioGroup marginTop="60px" onChange={selectNetwork} value={networkSelectionId(network)}>
         <Stack>
           {availableNetworks.map(network => (
-            <Fragment key={network.name}>
+            <Fragment key={networkSelectionId(network)}>
               <Divider borderColor={colors.gray[700]} />
               <Flex justifyContent="space-between" data-testid={`network-${network.name}`}>
-                <Radio height="100px" value={network.name} variant="primary">
+                <Radio height="100px" value={networkSelectionId(network)} variant="primary">
                   <Flex flexDirection="column" marginLeft="16px">
                     <Heading marginBottom="4px" size="sm">
-                      {network.name}
+                      {networkLabel(network)}
                     </Heading>
                     <Text color={colors.gray[400]}>{network.rpcUrl}</Text>
                   </Flex>

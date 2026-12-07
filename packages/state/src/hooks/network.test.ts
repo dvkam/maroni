@@ -1,6 +1,12 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { rawAccountFixture } from "@maroni/core";
-import { MAINNET, SHADOWNET, mockImplicitAddress } from "@maroni/tezos";
+import {
+  EtherlinkMichelsonNetworks,
+  MAINNET,
+  SHADOWNET,
+  mockImplicitAddress,
+  networkSelectionId,
+} from "@maroni/tezos";
 
 import { useGetAccountState } from "./assets";
 import {
@@ -39,6 +45,24 @@ describe("networkHooks", () => {
       } = renderHook(() => useSelectedNetwork(), { store });
       expect(current.name).toEqual("shadownet");
     });
+  });
+
+  it("keeps an unknown restored Etherlink preset selected until the user switches", () => {
+    const unavailable = { ...EtherlinkMichelsonNetworks[0]!, name: "unavailable" };
+    store.dispatch(networksActions.setCurrent(unavailable));
+    const { result } = renderHook(() => useSelectedNetwork(), { store });
+    expect(result.current).toEqual(unavailable);
+  });
+
+  it("keeps legacy L1 and Etherlink selectors distinct when their names match", () => {
+    const preset = EtherlinkMichelsonNetworks[0]!;
+    const custom = { ...SHADOWNET, name: preset.name };
+    store.dispatch(networksActions.upsertNetwork(custom));
+    const { result } = renderHook(() => useSelectNetwork(), { store });
+    act(() => result.current(networkSelectionId(preset)));
+    expect(store.getState().networks.current).toEqual(preset);
+    act(() => result.current(networkSelectionId(custom)));
+    expect(store.getState().networks.current).toEqual(custom);
   });
 
   describe("useBuyTezUrl", () => {

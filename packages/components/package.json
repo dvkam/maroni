@@ -21,6 +21,12 @@
       "import": "./dist/ui.js",
       "require": "./dist/ui.cjs"
     },
+    "./etherlink": {
+      "@maroni/source": "./src/etherlink/index.tsx",
+      "types": "./dist/etherlink/index.d.ts",
+      "import": "./dist/etherlink.js",
+      "require": "./dist/etherlink.cjs"
+    },
     "./styles.css": "./dist/ui.css"
   },
   "scripts": {
