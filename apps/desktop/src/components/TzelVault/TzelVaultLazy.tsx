@@ -35,8 +35,15 @@ const parsePaymentAddress = (value: string): TzelNativePaymentAddress => {
   const fields = Object.fromEntries(
     paymentAddressFields.map(field => {
       const entry: unknown = (address as Record<string, unknown>)[field];
-      if (typeof entry !== "string" || !entry) {
-        throw new Error("The payment address is missing a required field.");
+      const expectedLength = field === "ek_v" || field === "ek_d" ? 2368 : 64;
+      if (
+        typeof entry !== "string" ||
+        entry.length !== expectedLength ||
+        !/^[0-9a-f]+$/.test(entry)
+      ) {
+        throw new Error(
+          "The TzEL payment address is invalid. Ask the recipient for their full receiving address JSON."
+        );
       }
       return [field, entry];
     })
@@ -180,7 +187,10 @@ const NativeWalletControls = ({
           )}
         </>
       ) : (
-        <p role="status">Deposits and private transactions are unavailable.</p>
+        <p role="status">
+          Deposits and private transactions require a verified Shadownet operator and transaction
+          path.
+        </p>
       )}
       <details>
         <summary>View on another device</summary>

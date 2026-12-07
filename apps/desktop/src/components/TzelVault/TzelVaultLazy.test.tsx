@@ -44,7 +44,9 @@ describe("desktop TzEL wallet", () => {
     vi.stubGlobal("tzelWallet", bridgeWith({ state: "ready", submissionAvailable: false }));
     render(<TzelWallet />);
     expect(
-      await screen.findByText("Deposits and private transactions are unavailable.")
+      await screen.findByText(
+        "Deposits and private transactions require a verified Shadownet operator and transaction path."
+      )
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Create receiving address" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Review transaction" })).toBeNull();
@@ -54,12 +56,12 @@ describe("desktop TzEL wallet", () => {
     const bridge = bridgeWith({ state: "ready", submissionAvailable: true });
     vi.stubGlobal("tzelWallet", bridge);
     const recipient = {
-      d_j: "12",
-      auth_root: "34",
-      auth_pub_seed: "56",
-      nk_tag: "78",
-      ek_d: "90",
-      ek_v: "ab",
+      d_j: "12".repeat(32),
+      auth_root: "34".repeat(32),
+      auth_pub_seed: "56".repeat(32),
+      nk_tag: "78".repeat(32),
+      ek_d: "90".repeat(1184),
+      ek_v: "ab".repeat(1184),
     };
     render(<TzelWallet />);
     fireEvent.click(await screen.findByText("View on another device"));
