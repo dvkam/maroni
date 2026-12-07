@@ -13,7 +13,7 @@ import {
 import { useDynamicModalContext, useMultiForm } from "@maroni/components";
 import { useHandleSession, useIsPasswordSet } from "@maroni/state";
 import { defaultDerivationPathTemplate } from "@maroni/tezos";
-import { FormProvider } from "react-hook-form";
+import { FormProvider, useFormState } from "react-hook-form";
 
 import { type FormFields, type Mode } from "./types";
 import { LockIcon, UserIcon } from "../../../assets/icons";
@@ -79,10 +79,8 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
     },
   });
 
-  const {
-    formState: { isValid },
-    getValues,
-  } = form;
+  const { control, getValues } = form;
+  const { isValid } = useFormState({ control });
 
   const { title, subtitle, buttonLabel, icon } = getModeConfig(mode);
 

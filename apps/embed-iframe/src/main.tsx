@@ -6,7 +6,7 @@ import ReactDOM from "react-dom/client";
 import { EmbeddedComponent } from "./EmbeddedComponent";
 import theme from "./imported/style/theme";
 import { EmbedAppProvider } from "./EmbedAppContext";
-import "./main.scss";
+import "./main.css";
 import { LoginModalProvider } from "./LoginModalContext";
 import { OperationModalProvider } from "./OperationModalContext";
 import { SignPayloadModalProvider } from "./SignPayloadModalContext";

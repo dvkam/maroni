@@ -35,7 +35,6 @@ function requestSignature(userData) {
       useSignPayloadModal: () => ({ onOpen: (...args) => approvals.push(args) }),
     },
     "./utils": { sendResponse: response => responses.push(response) },
-    "./EmbeddedComponent.scss": {},
     "./EmbedAppContext": {
       useEmbedApp: () => ({
         getNetwork: () => "mainnet",
