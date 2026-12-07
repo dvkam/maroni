@@ -1,7 +1,8 @@
 {
   "name": "@maroni/desktop-e2e",
+  "description": "End-to-end tests for the Maroni desktop wallet",
   "scripts": {
-    "clean": "rimraf dist .turbo",
+    "clean": "node -e \"for (const d of ['dist', '.turbo']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
     "check-circular-deps": "madge --extensions ts --circular src/*",
     "check-types:watch": "pnpm check-types --watch",
     "check-types": "node ../../node_modules/typescript/bin/tsc",
@@ -27,12 +28,11 @@
     "date-fns": "^4.1.0",
     "react": "^19.3.1",
     "start-server-and-test": "^2.0.9",
-    "typescript": "^5.7.2"
+    "typescript": "7.1.1-rc"
   },
   "devDependencies": {
-    "@types/node": "^22.10.3",
+    "@types/node": "^24.0.0",
     "depcheck": "^1.4.7",
-    "madge": "^8.0.0",
-    "rimraf": "^6.0.1"
+    "madge": "^8.0.0"
   }
 }

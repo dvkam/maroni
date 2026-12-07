@@ -3,9 +3,8 @@ import { InMemorySigner } from "@taquito/signer";
 import { type TypeOfLogin } from "@trilitech-umami/umami-embed";
 import * as Auth from "@maroni/social-auth";
 
+import { getLogger } from "@maroni/utils";
 import { useEffect } from "react";
-
-import { track } from "@vercel/analytics";
 
 import { TezosLogoIcon, UmamiLogoIcon } from "./assets/icons";
 
@@ -27,8 +26,9 @@ export const LoginModalContent = () => {
   const color = useColor();
 
   useEffect(() => {
-    if (isOpen && !isLoading && getLoginOptions().length === 1) {
-      void onLoginClick(getLoginOptions()[0]);
+    const loginOptions = getLoginOptions();
+    if (isOpen && !isLoading && loginOptions.length === 1 && loginOptions[0] !== undefined) {
+      void onLoginClick(loginOptions[0]);
     }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -36,7 +36,10 @@ export const LoginModalContent = () => {
   const onLoginClick = async (loginType: TypeOfLogin) => {
     const eventDetails = `${getNetwork()}_${loginType}`;
     setIsLoading(true);
-    track("login_button_click", { details: eventDetails, dAppOrigin: getDAppOrigin() });
+    getLogger().trackEvent?.("login_button_click", {
+      details: eventDetails,
+      dAppOrigin: getDAppOrigin(),
+    });
     try {
       const { secretKey, id, name, email, imageUrl } = await withTimeout(
         async () => Auth.forIDP(loginType).getCredentials(),
@@ -55,7 +58,10 @@ export const LoginModalContent = () => {
         ...(imageUrl !== undefined ? { imageUrl } : {}),
       };
       setUserData(userData);
-      track("successful_login", { details: eventDetails, dAppOrigin: getDAppOrigin() });
+      getLogger().trackEvent?.("successful_login", {
+        details: eventDetails,
+        dAppOrigin: getDAppOrigin(),
+      });
       sendResponse({
         ...userData,
         type: "login_response",

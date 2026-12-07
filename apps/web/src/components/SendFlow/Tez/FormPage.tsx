@@ -16,7 +16,6 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { useColor } from "../../../styles/useColor";
-import hj from "../../../utils/hotjar";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { AddressTile } from "../../AddressTile";
 import { FormPageHeader } from "../FormPageHeader";
@@ -48,8 +47,6 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
     defaultFormPageProps: props,
     toOperation,
   });
-
-  hj.stateChange("send_flow/tez_form_page");
 
   const addToBatch = useAddToBatchFormAction(toOperation);
 

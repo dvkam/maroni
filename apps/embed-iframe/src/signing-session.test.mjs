@@ -3,13 +3,14 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import ts from "typescript";
+import { transformSync } from "esbuild";
 
-const { outputText } = ts.transpileModule(
+const { code: outputText } = transformSync(
   readFileSync(new URL("./EmbeddedComponent.tsx", import.meta.url), "utf8"),
   {
-    fileName: "EmbeddedComponent.tsx",
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    loader: "tsx",
+    format: "cjs",
+    jsx: "automatic",
   }
 );
 
@@ -19,7 +20,7 @@ function requestSignature(userData) {
   const approvals = [];
   const origin = "https://signing-client.example";
   let onMessage;
-  const exports = {};
+  const moduleObj = { exports: {} };
   const modules = {
     "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
     react: { useEffect: effect => effects.push(effect) },
@@ -45,7 +46,8 @@ function requestSignature(userData) {
     "./env": { ENVIRONMENT: "mainnet" },
   };
   runInNewContext(outputText, {
-    exports,
+    module: moduleObj,
+    exports: moduleObj.exports,
     require(name) {
       assert.ok(Object.hasOwn(modules, name), `Unexpected module: ${name}`);
       return modules[name];
@@ -58,7 +60,7 @@ function requestSignature(userData) {
       },
     },
   });
-  exports.EmbeddedComponent();
+  moduleObj.exports.EmbeddedComponent();
   effects.forEach(effect => effect());
   assert.equal(typeof onMessage, "function");
   responses.length = 0;

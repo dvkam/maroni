@@ -1,5 +1,6 @@
 {
   "name": "@maroni/social-auth",
+  "description": "Social login and Web3Auth integration for Maroni",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -7,15 +8,15 @@
   "exports": {
     ".": {
       "@maroni/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
-      "require": "./dist/index.cjs",
-      "types": "./dist/index.d.ts"
+      "require": "./dist/index.cjs"
     }
   },
   "scripts": {
-    "build": "tsup-node --dts",
+    "build": "tsup-node && node ../../node_modules/typescript/bin/tsc --declaration --emitDeclarationOnly --noEmit false --customConditions \"\" --outDir dist --rootDir src",
     "build:quick": "tsup-node",
-    "clean": "rimraf build dist .turbo",
+    "clean": "node -e \"for (const d of ['build', 'dist', '.turbo']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
     "check-circular-deps": "madge --circular src/index.ts",
     "check-types:watch": "pnpm check-types --watch",
     "check-types": "node ../../node_modules/typescript/bin/tsc",
@@ -28,7 +29,6 @@
     "test": "vitest run --coverage --config ../../vitest.config.mts"
   },
   "dependencies": {
-    "@babel/runtime": "^7.26.0",
     "@taquito/utils": "25.2.0",
     "@toruslabs/customauth": "16.0.6"
   },
@@ -36,8 +36,7 @@
     "@maroni/typescript-config": "workspace:^",
     "depcheck": "^1.4.7",
     "madge": "^8.0.0",
-    "rimraf": "^6.0.1",
     "tsup": "^8.3.5",
-    "typescript": "^5.7.2"
+    "typescript": "7.1.1-rc"
   }
 }

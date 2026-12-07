@@ -28,7 +28,6 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { Header } from "./Header";
 import { useColor } from "../../../styles/useColor";
-import hj from "../../../utils/hotjar";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
@@ -183,8 +182,6 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
       </Flex>
     );
   };
-
-  hj.stateChange(`single_sign_page/${operationType}`);
 
   const formFields = {
     mutezAmount: TezTile(

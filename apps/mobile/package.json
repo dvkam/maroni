@@ -2,6 +2,7 @@
   "name": "@maroni/mobile",
   "version": "0.1.0",
   "private": true,
+  "description": "Maroni Tezos mobile wallet",
   "main": "index.js",
   "scripts": {
     "start": "expo start",
@@ -9,7 +10,7 @@
     "android": "expo start --android -c",
     "ios": "expo start --ios -c",
     "web": "expo start --web",
-    "check-types": "tsc --noEmit",
+    "check-types": "node ../../node_modules/typescript/bin/tsc --noEmit",
     "test": "vitest run --coverage --config ../../vitest.config.mts",
     "test:watch": "vitest --watch --config ../../vitest.config.mts",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
@@ -18,7 +19,6 @@
     "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix ."
   },
   "dependencies": {
-    "@chriscdn/promise-semaphore": "^2.0.9",
     "@ecadlabs/beacon-types": "4.9.0-ecad",
     "@ecadlabs/beacon-wallet": "4.9.0-ecad",
     "@expo/metro-runtime": "~58.0.18",
@@ -93,8 +93,6 @@
     "@maroni/typescript-config": "workspace:^",
     "@testing-library/react-native": "^14.1.1",
     "@types/react": "~19.3.3",
-    "patch-package": "^8.0.0",
-    "react-test-renderer": "19.3.1",
-    "typescript": "^5.7.3"
+    "typescript": "7.1.1-rc"
   }
 }

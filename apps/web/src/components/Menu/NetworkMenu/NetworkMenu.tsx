@@ -22,7 +22,6 @@ import { type Network, isDefault } from "@maroni/tezos";
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
-import hj from "../../../utils/hotjar";
 import { ActionsDropdown } from "../../ActionsDropdown";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
@@ -95,8 +94,6 @@ export const NetworkMenu = () => {
   const currentNetwork = useSelectedNetwork();
   const { openWith } = useDynamicDrawerContext();
   const availableNetworks = useAvailableNetworks();
-
-  hj.stateChange("menu/network");
 
   return (
     <DrawerContentWrapper

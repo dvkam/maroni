@@ -4,7 +4,7 @@ import "./index.css";
 
 import { installUmamiUi } from "@maroni/components";
 import { errorsActions } from "@maroni/state";
-import { getErrorContext } from "@maroni/utils";
+import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";
@@ -19,9 +19,14 @@ import { Router } from "./Router";
 import { persistor } from "./utils/persistor";
 import { store } from "./utils/store";
 
+setLogger(
+  createErrorContextLogger(errorContext => {
+    store.dispatch(errorsActions.add(errorContext));
+  })
+);
+
 const logError = (error: Error, info: { componentStack?: string | null }) => {
-  const errorContext = { ...getErrorContext(error), stacktrace: String(info.componentStack) };
-  store.dispatch(errorsActions.add(errorContext));
+  getLogger().error(error.message, { error, stacktrace: String(info.componentStack) });
 };
 
 // is used in e2e tests to simplify state reading

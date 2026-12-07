@@ -1,5 +1,6 @@
 {
   "name": "@maroni/typescript-config",
+  "description": "Shared TypeScript configurations for Maroni workspaces",
   "license": "MIT",
   "files": [
     "tsconfig.json"
