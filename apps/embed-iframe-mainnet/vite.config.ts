@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { mergeConfig } from "vite";
 
-import iframeConfig from "../embed-iframe/vite.config";
+import iframeConfig from "../embed-iframe/vite.config.ts";
 
 export default mergeConfig(iframeConfig, {
   resolve: {
