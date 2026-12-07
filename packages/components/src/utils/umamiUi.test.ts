@@ -64,5 +64,79 @@ describe("umamiUi", () => {
     const formCtrl = controls.find(c => c.role === "form");
     expect(api.invoke(formCtrl!.id)).toBe(true);
     expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(api.target(inputCtrl!.id)).toBeTruthy();
+    expect(api.target("missing-id")).toBeNull();
+    expect(api.invoke("missing-id")).toBe(false);
+    expect(api.setValue("missing-id", "x")).toBe(false);
+    expect(api.pressKey("missing-id", "Enter")).toBe(false);
+  });
+
+  it("handles pressKey activation, contenteditable, select, checkbox, expanded, and disabled controls", () => {
+    const onSubmit = vi.fn((e: Event) => e.preventDefault());
+    const onBtnClick = vi.fn();
+    const onLinkClick = vi.fn((e: Event) => e.preventDefault());
+
+    document.body.innerHTML = `
+      <form aria-label="Test form">
+        <input aria-label="Text field" type="text" value="abc" />
+        <button type="submit">Submit form</button>
+      </form>
+      <a href="#next">Next page</a>
+      <textarea aria-label="Notes">hello</textarea>
+      <select aria-label="Network">
+        <option value="mainnet">Mainnet</option>
+        <option value="ghostnet">Ghostnet</option>
+      </select>
+      <input aria-label="Remember me" type="checkbox" checked />
+      <button aria-expanded="true">Accordion</button>
+      <div role="textbox" aria-label="Rich editor" contenteditable="true">initial</div>
+      <button disabled>Disabled action</button>
+      <input aria-label="Disabled input" type="text" disabled />
+    `;
+
+    const form = document.querySelector("form")!;
+    form.addEventListener("submit", onSubmit);
+    const submitBtn = document.querySelector('button[type="submit"]') as HTMLButtonElement;
+    submitBtn.addEventListener("click", onBtnClick);
+    const link = document.querySelector("a") as HTMLAnchorElement;
+    link.addEventListener("click", onLinkClick);
+
+    const api = window.umamiApi!;
+    const controls = api.list();
+
+    const textCtrl = controls.find(c => c.label === "Text field")!;
+    const submitCtrl = controls.find(c => c.label === "Submit form")!;
+    const linkCtrl = controls.find(c => c.label === "Next page")!;
+    const notesCtrl = controls.find(c => c.label === "Notes")!;
+    const selectCtrl = controls.find(c => c.label === "Network")!;
+    const checkCtrl = controls.find(c => c.label === "Remember me")!;
+    const accCtrl = controls.find(c => c.label === "Accordion")!;
+    const richCtrl = controls.find(c => c.label === "Rich editor")!;
+    const disabledBtnCtrl = controls.find(c => c.label === "Disabled action")!;
+    const disabledInputCtrl = controls.find(c => c.label === "Disabled input")!;
+
+    expect(checkCtrl.checked).toBe(true);
+    expect(accCtrl.expanded).toBe(true);
+    expect(richCtrl.value).toBe("initial");
+    expect(disabledBtnCtrl.enabled).toBe(false);
+
+    expect(api.pressKey(textCtrl.id, "Enter")).toBe(true);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    expect(api.pressKey(submitCtrl.id, "Enter")).toBe(true);
+    expect(api.pressKey(submitCtrl.id, " ")).toBe(true);
+    expect(onBtnClick).toHaveBeenCalledTimes(2);
+
+    expect(api.pressKey(linkCtrl.id, "Enter")).toBe(true);
+    expect(onLinkClick).toHaveBeenCalledTimes(1);
+
+    expect(api.setValue(notesCtrl.id, "updated")).toBe(true);
+    expect(api.setValue(selectCtrl.id, "ghostnet")).toBe(true);
+    expect(api.setValue(richCtrl.id, "edited")).toBe(true);
+    expect(api.setValue(accCtrl.id, "noop")).toBe(false);
+
+    expect(api.invoke(disabledBtnCtrl.id)).toBe(false);
+    expect(api.setValue(disabledInputCtrl.id, "nope")).toBe(false);
+    expect(api.pressKey(disabledBtnCtrl.id, "Enter")).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ import {
   useAsyncActionHandler,
   useLoginToWallet,
 } from "@maroni/state";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { LoginButton } from "./LoginButton";
@@ -63,6 +63,11 @@ export const SessionLogin = () => {
     },
     mode: "onChange",
   });
+
+  const passwordValue = form.watch("password");
+  useEffect(() => {
+    setLoginError(null);
+  }, [passwordValue]);
 
   const handleSubmit = () =>
     handleAsyncAction(async () => {
@@ -136,14 +141,7 @@ export const SessionLogin = () => {
               onSubmit={form.handleSubmit(handleSubmit)}
               style={{ width: "100%", display: "flex", flexDirection: "column", gap: "16px" }}
             >
-              <PasswordInput
-                inputName="password"
-                onInput={() => {
-                  if (loginError) {
-                    setLoginError(null);
-                  }
-                }}
-              />
+              <PasswordInput inputName="password" />
               <Box aria-live="polite" minHeight="22px" role="alert">
                 {loginError && (
                   <Text color={color("red")} data-testid="session-login-error" size="sm">
