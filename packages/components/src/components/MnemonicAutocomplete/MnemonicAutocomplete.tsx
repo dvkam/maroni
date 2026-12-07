@@ -61,11 +61,13 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
           onBlur: () => setHidden(true),
         })}
         {...inputProps}
+        data-umami-control={inputProps?.placeholder ?? "Seed phrase word"}
+        data-umami-private
       />
 
       {showSuggestions && (
         <UnorderedList data-testid="suggestions" variant="suggestions" {...listProps}>
-          {matching.map(word => (
+          {matching.map((word, index) => (
             <ListItem
               key={word}
               zIndex={1}
@@ -73,7 +75,9 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
               fontSize="sm"
               fontWeight={600}
               data-testid="suggestion"
-              data-umami-control=""
+              data-umami-control={`Seed phrase suggestion ${index + 1}`}
+              data-umami-private
+              onClick={() => setValue(inputName, word as PathValue<T, U>)}
               onMouseDown={() => setValue(inputName, word as PathValue<T, U>)}
               paddingX="7px"
             >

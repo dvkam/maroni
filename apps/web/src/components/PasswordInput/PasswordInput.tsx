@@ -90,6 +90,8 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
           type={showPassword ? "text" : "password"}
           {...registerProps}
           {...rest}
+          data-umami-control={label}
+          data-umami-private
         />
         <InputRightElement>
           <IconButton
@@ -103,7 +105,6 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
               )
             }
             onClick={() => setShowPassword(val => !val)}
-            tabIndex={-1}
             type="button"
             variant="unstyled"
           />

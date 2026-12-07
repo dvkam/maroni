@@ -52,8 +52,11 @@ describe("umamiUi", () => {
     expect(tabCtrl?.selected).toBe(true);
     expect(tablistCtrl).toBeDefined();
 
-    expect(api.setValue(inputCtrl!.id, "secret123")).toBe(true);
-    expect(api.list().find(c => c.id === inputCtrl!.id)?.value).toBe("secret123");
+    expect(api.setValue(inputCtrl!.id, "test-password")).toBe(true);
+    expect(document.querySelector("input")).toHaveValue("test-password");
+    expect(api.list().find(c => c.id === inputCtrl!.id)).not.toHaveProperty("value");
+    expect(api.pressKey(inputCtrl!.id, "Enter")).toBe(true);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
 
     expect(api.invoke(switchCtrl!.id)).toBe(true);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -63,7 +66,7 @@ describe("umamiUi", () => {
 
     const formCtrl = controls.find(c => c.role === "form");
     expect(api.invoke(formCtrl!.id)).toBe(true);
-    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledTimes(2);
     expect(api.target(inputCtrl!.id)).toBeTruthy();
     expect(api.target("missing-id")).toBeNull();
     expect(api.invoke("missing-id")).toBe(false);
@@ -117,7 +120,9 @@ describe("umamiUi", () => {
 
     expect(checkCtrl.checked).toBe(true);
     expect(accCtrl.expanded).toBe(true);
-    expect(richCtrl.value).toBe("initial");
+    expect(richCtrl).not.toHaveProperty("value");
+    expect(notesCtrl).not.toHaveProperty("value");
+    expect(selectCtrl).not.toHaveProperty("value");
     expect(disabledBtnCtrl.enabled).toBe(false);
 
     expect(api.pressKey(textCtrl.id, "Enter")).toBe(true);
@@ -138,5 +143,34 @@ describe("umamiUi", () => {
     expect(api.invoke(disabledBtnCtrl.id)).toBe(false);
     expect(api.setValue(disabledInputCtrl.id, "nope")).toBe(false);
     expect(api.pressKey(disabledBtnCtrl.id, "Enter")).toBe(false);
+  });
+
+  it("lists visible public labels and keeps editable and private text out of control names", () => {
+    document.body.innerHTML = `
+      <button aria-labelledby="public-label hidden-label editable-label private-label"></button>
+      <span id="public-label">Continue</span>
+      <span id="hidden-label" hidden>Hidden label</span>
+      <span id="editable-label" contenteditable>Editable label</span>
+      <span id="private-label" data-umami-private>Private label</span>
+      <button>Cancel <span style="display: none">Hidden text</span></button>
+      <div hidden><button>Hidden action</button></div>
+      <input type="hidden" tabindex="0" aria-label="Hidden field" />
+      <input type="text" data-umami-private data-umami-control="Password" value="test-password" />
+    `;
+
+    const api = window.umamiApi!;
+    const controls = api.list();
+
+    expect(controls.map(control => control.label).filter(Boolean)).toEqual([
+      "Continue",
+      "Cancel",
+      "Password",
+    ]);
+    expect(controls.find(control => control.label === "Password")).not.toHaveProperty("value");
+
+    const cancel = controls.find(control => control.label === "Cancel")!;
+    document.querySelectorAll("button")[1]!.hidden = true;
+    expect(api.target(cancel.id)).toBeNull();
+    expect(api.invoke(cancel.id)).toBe(false);
   });
 });

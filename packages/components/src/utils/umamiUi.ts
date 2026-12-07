@@ -1,4 +1,7 @@
 const controlAttribute = "data-umami-control-id";
+const hiddenSelector = '[hidden],[aria-hidden="true"],[inert],input[type="hidden"]';
+const privateSelector = "[data-umami-private]";
+const editableSelector = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
 const controlSelector = [
   "a[href]",
   "area[href]",
@@ -41,7 +44,6 @@ export type UmamiControl = {
   role: string;
   visible: boolean;
   enabled: boolean;
-  value?: string;
   checked?: boolean;
   selected?: boolean;
   expanded?: boolean;
@@ -68,12 +70,62 @@ const getRole = (element: Element): string => {
   return element.localName;
 };
 
-const getLabel = (element: Element): string => {
+const createVisibilityCheck = (host: Window) => {
+  const styles = new WeakMap<Element, CSSStyleDeclaration>();
+  const collapsed = new WeakMap<Element, boolean>();
+
+  const getStyle = (element: Element) => {
+    let style = styles.get(element);
+    if (!style) {
+      style = host.getComputedStyle(element);
+      styles.set(element, style);
+    }
+    return style;
+  };
+
+  const isCollapsed = (element: Element): boolean => {
+    let result = collapsed.get(element);
+    if (result === undefined) {
+      const parent = element.parentElement;
+      result = getStyle(element).display === "none" || (parent !== null && isCollapsed(parent));
+      collapsed.set(element, result);
+    }
+    return result;
+  };
+
+  return (element: Element) =>
+    Boolean(element.closest(hiddenSelector)) ||
+    getStyle(element).visibility !== "visible" ||
+    isCollapsed(element);
+};
+
+const getPublicText = (isHidden: (element: Element) => boolean, element: Element): string => {
+  if (isHidden(element) || element.closest(`${privateSelector},${editableSelector}`)) {
+    return "";
+  }
+  return [...element.childNodes]
+    .map(node =>
+      node instanceof Element
+        ? getPublicText(isHidden, node)
+        : node.nodeType === Node.TEXT_NODE
+          ? node.textContent
+          : ""
+    )
+    .join("");
+};
+
+const getLabel = (isHidden: (element: Element) => boolean, element: Element): string => {
+  const controlLabel = element.getAttribute("data-umami-control");
+  if (controlLabel || element.closest(privateSelector)) {
+    return controlLabel ?? "";
+  }
+
   const labelledBy = element.getAttribute("aria-labelledby");
   if (labelledBy) {
     const label = labelledBy
       .split(/\s+/)
-      .map(id => (element.ownerDocument.getElementById(id)?.textContent || "").trim())
+      .map(id => element.ownerDocument.getElementById(id))
+      .map(reference => (reference ? getPublicText(isHidden, reference).trim() : ""))
       .filter(Boolean)
       .join(" ");
     if (label) {
@@ -81,15 +133,14 @@ const getLabel = (element: Element): string => {
     }
   }
 
-  const explicitLabel =
-    element.getAttribute("data-umami-control") || element.getAttribute("aria-label");
+  const explicitLabel = element.getAttribute("aria-label");
   if (explicitLabel) {
     return explicitLabel;
   }
 
   if ("labels" in element) {
     const label = [...((element as HTMLInputElement).labels ?? [])]
-      .map(item => (item.textContent || "").trim())
+      .map(item => getPublicText(isHidden, item).trim())
       .join(" ");
     if (label) {
       return label;
@@ -104,34 +155,19 @@ const getLabel = (element: Element): string => {
     element.getAttribute("title") ||
     element.getAttribute("placeholder") ||
     element.getAttribute("name") ||
-    (hasTextLabel ? (element.textContent || "").trim() : "")
+    (hasTextLabel ? getPublicText(isHidden, element).trim() : "")
   );
 };
-
-const isElementVisible = (host: Window, element: Element): boolean =>
-  !element.closest('[hidden],[aria-hidden="true"],[inert]') &&
-  element.getClientRects().length !== 0 &&
-  host.getComputedStyle(element).visibility === "visible";
 
 const isElementEnabled = (element: Element): boolean =>
   !element.closest(':disabled,[aria-disabled="true"],[inert]');
 
 const getControlState = (
   element: Element
-): Pick<UmamiControl, "value" | "checked" | "selected" | "expanded"> => {
-  const state: Pick<UmamiControl, "value" | "checked" | "selected" | "expanded"> = {};
-
-  if (
-    element instanceof HTMLInputElement ||
-    element instanceof HTMLTextAreaElement ||
-    element instanceof HTMLSelectElement
-  ) {
-    state.value = element.value;
-  } else if (
-    element.getAttribute("contenteditable") &&
-    element.getAttribute("contenteditable") !== "false"
-  ) {
-    state.value = element.textContent || "";
+): Pick<UmamiControl, "checked" | "selected" | "expanded"> => {
+  const state: Pick<UmamiControl, "checked" | "selected" | "expanded"> = {};
+  if (element.closest(privateSelector)) {
+    return state;
   }
 
   const ariaChecked = element.getAttribute("aria-checked");
@@ -197,27 +233,35 @@ export const installUmamiUi = (host: Window): void => {
     }
     const selector = `[${controlAttribute}="${id}"]`;
     const element = document.querySelector(selector);
-    return element?.matches(controlSelector) && ids.get(element) === id ? element : null;
+    return element?.matches(controlSelector) &&
+      ids.get(element) === id &&
+      !createVisibilityCheck(host)(element)
+      ? element
+      : null;
   };
 
-  const list = (): UmamiControl[] =>
-    [...document.querySelectorAll(controlSelector)].map(element => {
-      let id = ids.get(element);
-      if (id === undefined) {
-        id = `${prefix}${++nextId}`;
-        ids.set(element, id);
-        element.setAttribute(controlAttribute, id);
-      }
+  const list = (): UmamiControl[] => {
+    const isHidden = createVisibilityCheck(host);
+    return [...document.querySelectorAll(controlSelector)]
+      .filter(element => !isHidden(element))
+      .map(element => {
+        let id = ids.get(element);
+        if (id === undefined) {
+          id = `${prefix}${++nextId}`;
+          ids.set(element, id);
+          element.setAttribute(controlAttribute, id);
+        }
 
-      return {
-        id,
-        label: getLabel(element),
-        role: getRole(element),
-        visible: isElementVisible(host, element),
-        enabled: isElementEnabled(element),
-        ...getControlState(element),
-      };
-    });
+        return {
+          id,
+          label: getLabel(isHidden, element),
+          role: getRole(element),
+          visible: element.getClientRects().length !== 0,
+          enabled: isElementEnabled(element),
+          ...getControlState(element),
+        };
+      });
+  };
 
   const target = (id: string): string | null =>
     resolveElement(id) ? `[${controlAttribute}="${id}"]` : null;
