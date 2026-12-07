@@ -4,6 +4,7 @@ import { type EstimatedAccountOperations, estimate, makeAccountOperations } from
 import {
   type UmamiStore,
   isCanonicalShadownet,
+  isTzelEnabled,
   useImplicitAccounts,
   useIsTzelActive,
 } from "@maroni/state";
@@ -23,7 +24,7 @@ type PreparedDeposit = Awaited<ReturnType<NativeWallet["prepareDeposit"]>>;
 type TzelStoreState = ReturnType<UmamiStore["getState"]>;
 
 const checkShadownetLabs = ({ labs, networks }: TzelStoreState) => {
-  if (labs.tzelEnabled !== true || !isCanonicalShadownet(networks.current)) {
+  if (!isTzelEnabled(labs.tzelEnabled) || !isCanonicalShadownet(networks.current)) {
     throw new Error("Switch back to Shadownet with TzEL enabled to continue.");
   }
 };

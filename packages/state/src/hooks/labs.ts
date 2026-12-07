@@ -12,8 +12,10 @@ export const isCanonicalShadownet = (network: Network): boolean =>
   network.tzktExplorerUrl === SHADOWNET.tzktExplorerUrl &&
   network.buyTezUrl === SHADOWNET.buyTezUrl;
 
+export const isTzelEnabled = (value: unknown): boolean => value === true;
+
 export const useLabsSettings = () => ({
-  tzelEnabled: useAppSelector(state => state.labs.tzelEnabled === true),
+  tzelEnabled: useAppSelector(state => isTzelEnabled(state.labs.tzelEnabled)),
 });
 
 export const useIsTzelActive = () => {
