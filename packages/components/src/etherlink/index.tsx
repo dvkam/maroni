@@ -9,9 +9,9 @@ import {
   readEtherlinkMichelsonBalance,
   supportsEtherlinkMichelsonAddress,
 } from "@maroni/tezos";
-import { useState } from "react";
+import { useId, useState } from "react";
 
-import { Box, Button, Flex, Heading, Text, VStack } from "../ui";
+import { Box, Button, Flex, Heading, Select, Text, VStack } from "../ui";
 
 const ReceiveAddress = ({
   label,
@@ -36,7 +36,12 @@ const ReceiveAddress = ({
       <Text fontWeight="600">{label}</Text>
       <Flex alignItems="center" flexWrap="wrap" gap="8px">
         <code style={{ overflowWrap: "anywhere" }}>{address}</code>
-        <Button aria-label={`Copy ${label} for ${account}`} onClick={() => void copy()} size="sm">
+        <Button
+          aria-label={`Copy ${label} for ${account}`}
+          onClick={() => void copy()}
+          size="sm"
+          variant="secondary"
+        >
           Copy
         </Button>
         <Text role="status" size="sm">
@@ -152,6 +157,7 @@ const formatBalance = (mutez: string): string => {
 };
 
 export default function EtherlinkAccounts({ network }: { network: EtherlinkMichelsonNetwork }) {
+  const networkPickerId = useId();
   const verifiedNetwork = getEtherlinkMichelsonNetwork(network.name);
   const queryClient = useQueryClient();
   const accounts = useImplicitAccounts();
@@ -159,7 +165,14 @@ export default function EtherlinkAccounts({ network }: { network: EtherlinkMiche
   const selectNetwork = useSelectNetwork();
 
   return (
-    <VStack alignItems="stretch" gap="20px" maxWidth="720px" marginX="auto" padding="20px">
+    <VStack
+      alignItems="stretch"
+      gap="20px"
+      maxWidth="720px"
+      minHeight="100dvh"
+      marginX="auto"
+      padding="20px"
+    >
       <Box>
         <Heading size="xl">{verifiedNetwork?.label ?? "Etherlink Michelson"}</Heading>
         <Text>
@@ -168,12 +181,12 @@ export default function EtherlinkAccounts({ network }: { network: EtherlinkMiche
           unavailable.
         </Text>
       </Box>
-      <label>
-        <Text as="span" fontWeight="600">
-          Network{" "}
-        </Text>
-        <select
-          style={{ maxWidth: "100%" }}
+      <Box maxWidth="430px">
+        <label htmlFor={networkPickerId}>Network</label>
+        <Select
+          id={networkPickerId}
+          marginTop="4px"
+          width="100%"
           onChange={event => selectNetwork(event.target.value)}
           value={networkSelectionId(network)}
         >
@@ -187,8 +200,8 @@ export default function EtherlinkAccounts({ network }: { network: EtherlinkMiche
               {networkLabel(item)}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Box>
       {!verifiedNetwork && (
         <Text role="alert">
           This saved Etherlink network is unavailable. Select a network to continue.
@@ -196,6 +209,8 @@ export default function EtherlinkAccounts({ network }: { network: EtherlinkMiche
       )}
       {verifiedNetwork && accounts.length > 0 && (
         <Button
+          alignSelf="flex-start"
+          variant="secondary"
           size="sm"
           onClick={() => {
             void queryClient.invalidateQueries({
