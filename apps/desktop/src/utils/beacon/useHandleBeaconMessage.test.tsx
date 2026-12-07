@@ -1,4 +1,5 @@
 import {
+  BeaconErrorType,
   BeaconMessageType,
   type BeaconRequestOutputMessage,
   NetworkType,
@@ -9,12 +10,20 @@ import {
   TezosOperationType,
 } from "@ecadlabs/beacon-wallet";
 import { estimate, makeAccountOperations, mockImplicitAccount } from "@maroni/core";
-import { type UmamiStore, WalletClient, addTestAccount, makeStore, mockToast } from "@maroni/state";
+import {
+  type UmamiStore,
+  WalletClient,
+  addTestAccount,
+  makeStore,
+  mockToast,
+  networksActions,
+} from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { mockImplicitAddress } from "@maroni/tezos";
+import { EtherlinkMichelsonNetworks, MAINNET, mockImplicitAddress } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { useHandleBeaconMessage } from "./useHandleBeaconMessage";
+import { store as appStore } from "../store";
 import { BatchSignPage } from "../../components/SendFlow/Beacon/BatchSignPage";
 import { BeaconSignPage } from "../../components/SendFlow/Beacon/BeaconSignPage";
 import { act, dynamicModalContextMock, renderHook, screen, waitFor } from "../../mocks/testUtils";
@@ -38,6 +47,31 @@ beforeEach(() => {
 });
 
 describe("<useHandleBeaconMessage />", () => {
+  it("replies to dApps while Etherlink Michelson is selected", async () => {
+    const message: PermissionRequestOutput = {
+      appMetadata: { name: "Test dApp", senderId: SENDER_ID },
+      id: "readOnlyRequest",
+      network: { type: NetworkType.MAINNET },
+      scopes: [PermissionScope.SIGN],
+      senderId: SENDER_ID,
+      type: BeaconMessageType.PermissionRequest,
+      version: "2",
+    };
+    const { result } = renderHook(() => useHandleBeaconMessage(), { store });
+    appStore.dispatch(networksActions.setCurrent(EtherlinkMichelsonNetworks[0]!));
+    try {
+      await act(async () => result.current(message));
+      expect(WalletClient.respond).toHaveBeenCalledWith({
+        id: message.id,
+        type: BeaconMessageType.Error,
+        errorType: BeaconErrorType.NETWORK_NOT_SUPPORTED,
+      });
+      expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+    } finally {
+      appStore.dispatch(networksActions.setCurrent(MAINNET));
+    }
+  });
+
   describe("permission request", () => {
     it("opens a PermissionRequestModal", async () => {
       const message: PermissionRequestOutput = {

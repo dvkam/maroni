@@ -9,7 +9,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { DynamicModalContext, useDynamicModal } from "@maroni/components";
+import { DynamicModalContext, useDynamicModal, useDynamicModalContext } from "@maroni/components";
 import { Spinner } from "@maroni/components/ui";
 import { useDataPolling } from "@maroni/data-polling";
 import {
@@ -21,7 +21,7 @@ import {
   useSelectedNetwork,
 } from "@maroni/state";
 import { isEtherlinkMichelson } from "@maroni/tezos";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect } from "react";
 
 import { AnnouncementBanner } from "./components/AnnouncementBanner";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
@@ -41,7 +41,7 @@ import { WelcomeScreen } from "./WelcomeScreen";
 
 const LoggedInShell = () => {
   useDataPolling();
-  const modalDisclosure = useDynamicModal();
+  const modalDisclosure = useDynamicModalContext();
   const currentUser = useCurrentAccount();
   const getUserAlerts = useGetUserAlerts();
 
@@ -57,13 +57,10 @@ const LoggedInShell = () => {
   }, [currentUser]);
 
   return (
-    <DynamicModalContext value={modalDisclosure}>
-      <BeaconProvider>
-        <AnnouncementBanner />
-        {withSideMenu(<Outlet />)}
-        {modalDisclosure.content}
-      </BeaconProvider>
-    </DynamicModalContext>
+    <>
+      <AnnouncementBanner />
+      {withSideMenu(<Outlet />)}
+    </>
   );
 };
 
@@ -72,17 +69,31 @@ const EtherlinkAccounts = lazy(() => import("@maroni/components/etherlink"));
 const LoggedInLayout = () => {
   const network = useSelectedNetwork();
   const isLoggedIn = useImplicitAccounts().length > 0;
+  const modal = useDynamicModal();
+  const readOnly = isEtherlinkMichelson(network);
+  useLayoutEffect(() => {
+    if (readOnly && modal.isOpen) {
+      modal.onClose();
+    }
+  }, [modal, readOnly]);
+
   if (!isLoggedIn) {
     return <Navigate replace to="/welcome" />;
   }
-  if (isEtherlinkMichelson(network)) {
-    return (
-      <Suspense fallback=<Spinner />>
-        <EtherlinkAccounts network={network} />
-      </Suspense>
-    );
-  }
-  return <LoggedInShell />;
+  return (
+    <DynamicModalContext value={modal}>
+      <BeaconProvider>
+        {readOnly ? (
+          <Suspense fallback=<Spinner />>
+            <EtherlinkAccounts network={network} />
+          </Suspense>
+        ) : (
+          <LoggedInShell />
+        )}
+        {modal.content}
+      </BeaconProvider>
+    </DynamicModalContext>
+  );
 };
 
 const LoggedOutShell = () => {

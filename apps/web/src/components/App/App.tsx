@@ -36,19 +36,14 @@ export const App = () => {
   const network = useSelectedNetwork();
 
   if (!isSessionActive) {
-    if (isOnboarded()) {
-      return <SessionLogin />;
-    }
-    return <Welcome />;
-  } else if (isEtherlinkMichelson(network)) {
-    return <EtherlinkLayout network={network} />;
-  } else {
-    return (
-      <BeaconProvider>
-        <WalletConnectProvider>
-          <Layout />
-        </WalletConnectProvider>
-      </BeaconProvider>
-    );
+    return isOnboarded() ? <SessionLogin /> : <Welcome />;
   }
+
+  return (
+    <BeaconProvider>
+      <WalletConnectProvider>
+        {isEtherlinkMichelson(network) ? <EtherlinkLayout network={network} /> : <Layout />}
+      </WalletConnectProvider>
+    </BeaconProvider>
+  );
 };

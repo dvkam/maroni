@@ -126,13 +126,14 @@ const hasStoredWalletConnectSessions = async () => {
   }
 };
 
+const etherlinkRejection = {
+  code: WcErrorCode.UNSUPPORTED_CHAINS,
+  message: "dApp connections are unavailable on Etherlink Michelson.",
+};
+
 const checkDappNetwork = () => {
   if (isEtherlinkMichelson(store.getState().networks.current)) {
-    throw new WalletConnectError(
-      "dApp connections are unavailable on Etherlink Michelson.",
-      WcErrorCode.UNSUPPORTED_CHAINS,
-      null
-    );
+    throw new WalletConnectError(etherlinkRejection.message, etherlinkRejection.code, null);
   }
 };
 
@@ -200,7 +201,15 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
 
         const { SessionProposalModal } = await import("./SessionProposalModal");
         checkDappNetwork();
-        await openWith(<SessionProposalModal network={network} proposal={proposal} />, {});
+        await openWith(<SessionProposalModal network={network} proposal={proposal} />, {
+          onClose: () =>
+            handleAsyncAction(async () => {
+              const reason = isEtherlinkMichelson(store.getState().networks.current)
+                ? etherlinkRejection
+                : (await import("@walletconnect/utils")).getSdkError("USER_REJECTED_METHODS");
+              await walletKit.rejectSession({ id: proposal.id, reason });
+            }),
+        });
       }).catch(async error => {
         // dApp is waiting so we need to notify it
         const errorContext = getWcErrorResponse(error);
@@ -213,7 +222,14 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
           },
         });
       }),
-    [handleAsyncActionUnsafe, availableNetworks, isOpen, canBeOverridden, openWith]
+    [
+      handleAsyncAction,
+      handleAsyncActionUnsafe,
+      availableNetworks,
+      isOpen,
+      canBeOverridden,
+      openWith,
+    ]
   );
 
   const onSessionDelete = useCallback(
@@ -331,7 +347,9 @@ export const useOnWalletConnect = () => {
       if (!ensureWalletKit) {
         throw new Error("WalletConnectProvider is required to pair");
       }
+      checkDappNetwork();
       await ensureWalletKit();
+      checkDappNetwork();
       await walletKit.pair({ uri });
     });
 };
