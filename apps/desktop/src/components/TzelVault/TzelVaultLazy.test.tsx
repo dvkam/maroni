@@ -14,6 +14,7 @@ const bridgeWith = (state: TzelNativeStatus): TzelNativeBridge => ({
   shield: vi.fn(),
   prepareDeposit: vi.fn(),
   exportViewStatus: vi.fn(),
+  exportViewMaterial: vi.fn().mockResolvedValue(undefined),
   send: vi.fn().mockResolvedValue({ state: "pending", submissionId: "sub-test" }),
   unshield: vi.fn(),
   submissionStatus: vi.fn().mockResolvedValue({ state: "submitted", submissionId: "sub-test" }),
@@ -51,6 +52,9 @@ describe("desktop TzEL wallet", () => {
       ek_v: "ab",
     };
     render(<TzelWallet />);
+    fireEvent.click(await screen.findByText("View on another device"));
+    fireEvent.click(screen.getByRole("button", { name: "Export viewing keys" }));
+    await waitFor(() => expect(bridge.exportViewMaterial).toHaveBeenCalledOnce());
     fireEvent.change(await screen.findByLabelText("Recipient payment address JSON"), {
       target: { value: JSON.stringify(recipient) },
     });

@@ -175,27 +175,45 @@ const NativeWalletControls = ({
           Deposit pool hash: <code>{preparedPool}</code>
         </p>
       )}
-      <button
-        className="maroni-tzel-button"
-        disabled={busy}
-        onClick={() =>
-          void run(async () => {
-            const json = await wallet.exportViewStatus();
-            const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = "tzel-watch-status.json";
-            try {
-              link.click();
-            } finally {
-              setTimeout(() => URL.revokeObjectURL(url), 1000);
+      <details>
+        <summary>View on another device</summary>
+        <div className="maroni-tzel-stack">
+          <p>
+            Keep a private copy of your viewing export. A native watch wallet can use it to scan for
+            incoming notes on another device.
+          </p>
+          <button
+            className="maroni-tzel-button"
+            disabled={busy}
+            onClick={() => void run(() => wallet.exportViewMaterial())}
+            type="button"
+          >
+            Export viewing keys
+          </button>
+          <p>Download a status snapshot to open in the Maroni watch view.</p>
+          <button
+            className="maroni-tzel-button"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                const json = await wallet.exportViewStatus();
+                const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "tzel-watch-status.json";
+                try {
+                  link.click();
+                } finally {
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                }
+              })
             }
-          })
-        }
-        type="button"
-      >
-        Download watch-wallet status
-      </button>
+            type="button"
+          >
+            Download watch-wallet status
+          </button>
+        </div>
+      </details>
       <form className="maroni-tzel-stack" onSubmit={submit}>
         <fieldset className="maroni-tzel-stack" disabled={busy || unresolvedSubmission}>
           <legend>Private transaction</legend>

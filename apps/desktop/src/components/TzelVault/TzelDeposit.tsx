@@ -2,7 +2,7 @@ import { useDynamicModalContext } from "@maroni/components";
 import { ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type EstimatedAccountOperations, estimate, makeAccountOperations } from "@maroni/core";
 import {
-  type UmamiStore,
+  type RootState,
   isCanonicalShadownet,
   useImplicitAccounts,
   useIsTzelActive,
@@ -21,8 +21,7 @@ import { useSignPageHelpers } from "../SendFlow/utils";
 type NativeWallet = NonNullable<Window["tzelWallet"]>;
 type PreparedDeposit = Awaited<ReturnType<NativeWallet["prepareDeposit"]>>;
 
-const checkShadownetLabs = (store: UmamiStore) => {
-  const { labs, networks } = store.getState();
+const checkShadownetLabs = ({ labs, networks }: RootState) => {
   if (labs.tzelEnabled !== true || !isCanonicalShadownet(networks.current)) {
     throw new Error("Switch back to Shadownet with TzEL enabled to continue.");
   }
@@ -35,7 +34,7 @@ const TzelDepositApproval = ({
   deposit: PreparedDeposit;
   estimatedOperations: EstimatedAccountOperations;
 }) => {
-  const store = useStore<UmamiStore>();
+  const store = useStore<RootState>();
   const isTzelActive = useIsTzelActive();
   const { fee, form, isLoading, onSign, signer } = useSignPageHelpers(
     estimatedOperations,
@@ -68,7 +67,7 @@ const TzelDepositApproval = ({
             isLoading={isLoading}
             network={SHADOWNET}
             onSubmit={toolkit => {
-              checkShadownetLabs(store);
+              checkShadownetLabs(store.getState());
               return onSign(toolkit);
             }}
             signer={signer}
@@ -90,7 +89,7 @@ export const TzelDeposit = ({
   onPrepared: (poolHash: string) => void;
 }) => {
   const accounts = useImplicitAccounts();
-  const store = useStore<UmamiStore>();
+  const store = useStore<RootState>();
   const { openWith } = useDynamicModalContext();
   const [amount, setAmount] = useState("");
   const [sourceAddress, setSourceAddress] = useState("");
@@ -105,7 +104,7 @@ export const TzelDeposit = ({
     setError(null);
     setBusy(true);
     try {
-      checkShadownetLabs(store);
+      checkShadownetLabs(store.getState());
       const source = accounts.find(account => account.address.pkh === sourceAddress);
       const mutez = parseTezToMutez(amount);
       if (!source || mutez === null || mutez <= 0n || mutez > BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -115,7 +114,7 @@ export const TzelDeposit = ({
       if (deposit.amountMutez !== mutez.toString() || deposit.entrypoint !== "mint") {
         throw new Error("The prepared deposit does not match your request.");
       }
-      checkShadownetLabs(store);
+      checkShadownetLabs(store.getState());
       const operations = makeAccountOperations(source, source, [
         {
           type: "contract_call",
@@ -126,7 +125,7 @@ export const TzelDeposit = ({
         },
       ]);
       const estimated = await estimate(operations, SHADOWNET);
-      checkShadownetLabs(store);
+      checkShadownetLabs(store.getState());
       onPrepared(deposit.poolHash);
       await openWith(<TzelDepositApproval deposit={deposit} estimatedOperations={estimated} />);
     } catch (problem) {
