@@ -148,9 +148,10 @@ export const accountsSlice = createSlice({
       state,
       { payload: { pkh, isVerified } }: { payload: { pkh: RawPkh; isVerified: boolean } }
     ) => {
-      const account = state.items.find(account => account.address.pkh === pkh) as MnemonicAccount;
-
-      account.isVerified = isVerified;
+      const account = state.items.find(item => item.address.pkh === pkh);
+      if (account?.type === "mnemonic") {
+        account.isVerified = isVerified;
+      }
     },
     setPassword: (state, { payload }: { payload: string }) => {
       state.password = payload;
@@ -184,7 +185,7 @@ const concatUnique = (existingAccounts: ImplicitAccount[], newAccounts: Implicit
 };
 
 function hideConfidentialData(acct: ImplicitAccount): ImplicitAccount {
-  const account = { ...acct } as ImplicitAccount;
+  const account = { ...acct };
   if (account.type === "social") {
     if (account.label.includes("@")) {
       account.label =

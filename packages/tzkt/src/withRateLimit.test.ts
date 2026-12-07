@@ -20,11 +20,14 @@ describe("AsyncSemaphore", () => {
     let maxActive = 0;
 
     const run = async (id: string, fail = false) => {
-      using _lease = await semaphore.acquire();
+      using lease = await semaphore.acquire();
+      expect(typeof lease.release).toBe("function");
       active++;
       maxActive = Math.max(maxActive, active);
       order.push(`start:${id}`);
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await new Promise(resolve => {
+        setTimeout(resolve, 10);
+      });
       active--;
       order.push(`end:${id}`);
       if (fail) {
@@ -76,25 +79,23 @@ describe("withRateLimit", () => {
         return Promise.resolve("success");
       };
 
-      await expect(() => withRateLimit(fn)).rejects.toThrow("Some error");
+      await expect(async () => withRateLimit(fn)).rejects.toThrow("Some error");
     });
   });
 
   describe("errors", () => {
     it("handles common errors", async () => {
-      const fn = () => Promise.reject(new Error("Some error"));
-
-      await expect(() => withRateLimit(fn)).rejects.toThrow("Some error");
+      await expect(async () =>
+        withRateLimit(async () => Promise.reject(new Error("Some error")))
+      ).rejects.toThrow("Some error");
     });
 
     it("handles tzkt HTTP errors", async () => {
-      const fn = () => {
-        throw new HTTPErrorMock(504, "Gateway timeout");
-      };
-
-      await expect(() => withRateLimit(fn)).rejects.toThrow(
-        "Fetching data from tzkt failed with: 504, Gateway timeout"
-      );
+      await expect(async () =>
+        withRateLimit(() => {
+          throw new HTTPErrorMock(504, "Gateway timeout");
+        })
+      ).rejects.toThrow("Fetching data from tzkt failed with: 504, Gateway timeout");
     });
 
     it("serializes structured JSON tzkt error data instead of [object Object]", async () => {
@@ -105,7 +106,7 @@ describe("withRateLimit", () => {
         });
       });
 
-      await expect(() => withRateLimit(fn)).rejects.toThrow(
+      await expect(async () => withRateLimit(fn)).rejects.toThrow(
         'Fetching data from tzkt failed with: 400, {"code":400,"errors":{"sort":"Sorting by the specified field is not allowed."}}'
       );
       expect(fn).toHaveBeenCalledTimes(1);
@@ -113,7 +114,7 @@ describe("withRateLimit", () => {
 
     it("still retries 429 rate-limit responses", async () => {
       let attempts = 0;
-      const fn = () => {
+      const fn = async () => {
         attempts++;
         if (attempts < 3) {
           return Promise.reject(new HTTPErrorMock(429, "Too Many Requests"));

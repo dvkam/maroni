@@ -58,12 +58,11 @@ describe("useGetProtocolSettings", () => {
   it("fetches protocol settings when an uncached preferredNetwork differs from selected network", async () => {
     const store = makeStore();
     const queryClient = makeQueryClient();
-    type ProtocolSettingsResponse = Awaited<ReturnType<typeof getProtocolSettings>>;
     vi.mocked(getProtocolSettings).mockResolvedValue({
       consensus_rights_delay: 2,
       unstake_finalization_delay: 3,
       tz5_account_enable: true,
-    } as unknown as ProtocolSettingsResponse);
+    });
 
     const { result } = renderHook(() => useGetProtocolSettings(SHADOWNET), { store, queryClient });
 

@@ -39,7 +39,13 @@ export const Tooltip = ({
   className,
   ...props
 }: TooltipProps) => {
-  if (!label || isDisabled) {
+  if (
+    label === undefined ||
+    label === null ||
+    label === false ||
+    label === "" ||
+    isDisabled === true
+  ) {
     return <>{children}</>;
   }
 

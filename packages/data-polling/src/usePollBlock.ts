@@ -12,7 +12,7 @@ export const usePollBlock = () => {
 
   const query = useQuery({
     queryKey: queryKeys.latestBlock(network),
-    queryFn: () => getLatestBlock(network),
+    queryFn: async () => getLatestBlock(network),
     retry: false, // retries are handled by the underlying functions
     refetchInterval: BLOCK_TIME,
     refetchIntervalInBackground: true,

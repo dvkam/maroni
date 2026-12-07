@@ -37,7 +37,7 @@ const derivePasswordBasedKey = async (
     "deriveKey",
   ]);
 
-  return await crypto.subtle.deriveKey(
+  return crypto.subtle.deriveKey(
     algorithm,
     baseKey,
     { name: AES_MODE, length: KEY_SIZE * BYTE_TO_BIT },

@@ -1,7 +1,7 @@
 import { useDisclosure, useOutsideClick } from "../../ui";
 import { type Address, parsePkh } from "@maroni/tezos";
 import { type TzktAlias } from "@maroni/tzkt";
-import { type RefObject, useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { type AddressPillMode } from "./types";
 import { useAddressKind } from "./useAddressKind";
@@ -21,7 +21,7 @@ export const useAddressPill = ({
     addressAlias = undefined;
   } else {
     address = parsePkh(rawAddress.address);
-    addressAlias = rawAddress.alias || undefined;
+    addressAlias = rawAddress.alias ?? undefined;
   }
 
   const addressKind = useAddressKind(address);
@@ -38,7 +38,7 @@ export const useAddressPill = ({
   // Needed to handle styling after contact modal opens
   const elementRef = useRef<HTMLDivElement>(null);
   useOutsideClick({
-    ref: elementRef as RefObject<HTMLElement>,
+    ref: elementRef,
     handler: () => setIsMouseHover(false),
   });
 

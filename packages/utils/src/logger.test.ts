@@ -1,3 +1,4 @@
+import { type ErrorContext } from "./ErrorContext";
 import {
   type Logger,
   createCompositeLogger,
@@ -8,6 +9,16 @@ import {
   setLogger,
 } from "./logger";
 
+const mockLogger = () =>
+  ({
+    debug: vi.fn<Logger["debug"]>(),
+    info: vi.fn<Logger["info"]>(),
+    warn: vi.fn<Logger["warn"]>(),
+    error: vi.fn<Logger["error"]>(),
+    trackEvent: vi.fn<NonNullable<Logger["trackEvent"]>>(),
+    trackView: vi.fn<NonNullable<Logger["trackView"]>>(),
+  }) satisfies Logger;
+
 describe("logger", () => {
   afterEach(() => {
     resetLogger();
@@ -16,14 +27,7 @@ describe("logger", () => {
   it("defaults to noopLogger and allows replacing and resetting the active sink", () => {
     expect(getLogger()).toBe(noopLogger);
 
-    const custom: Logger = {
-      debug: vi.fn(),
-      info: vi.fn(),
-      warn: vi.fn(),
-      error: vi.fn(),
-      trackEvent: vi.fn(),
-      trackView: vi.fn(),
-    };
+    const custom = mockLogger();
     setLogger(custom);
     expect(getLogger()).toBe(custom);
 
@@ -40,7 +44,7 @@ describe("logger", () => {
   });
 
   it("dispatches ErrorContext entries from createErrorContextLogger", () => {
-    const onError = vi.fn();
+    const onError = vi.fn<(context: ErrorContext) => void>();
     const logger = createErrorContextLogger(onError);
     const err = new Error("boom");
 
@@ -76,14 +80,7 @@ describe("logger", () => {
         throw new Error("sink failure");
       },
     };
-    const healthySink: Logger = {
-      debug: vi.fn(),
-      info: vi.fn(),
-      warn: vi.fn(),
-      error: vi.fn(),
-      trackEvent: vi.fn(),
-      trackView: vi.fn(),
-    };
+    const healthySink = mockLogger();
 
     const composite = createCompositeLogger([failingSink, healthySink]);
     composite.debug("d");

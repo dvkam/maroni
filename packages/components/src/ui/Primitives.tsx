@@ -18,9 +18,11 @@ import {
   type TextareaHTMLAttributes,
   type ThHTMLAttributes,
   createContext,
+  createElement,
   forwardRef,
   useContext,
   useId,
+  useMemo,
 } from "react";
 
 import { Icon, type IconProps } from "./Icons";
@@ -238,12 +240,14 @@ export const Grid = forwardRef<HTMLElement, GridProps>(function Grid(
 ) {
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
   const gridStyle = {
-    ...(templateColumns ? { gridTemplateColumns: resolveResponsive(templateColumns) } : {}),
-    ...(templateRows ? { gridTemplateRows: resolveResponsive(templateRows) } : {}),
-    ...(templateAreas ? { gridTemplateAreas: resolveResponsive(templateAreas) } : {}),
-    ...(autoFlow ? { gridAutoFlow: resolveResponsive(autoFlow) } : {}),
-    ...(autoColumns ? { gridAutoColumns: resolveResponsive(autoColumns) } : {}),
-    ...(autoRows ? { gridAutoRows: resolveResponsive(autoRows) } : {}),
+    ...(templateColumns !== undefined
+      ? { gridTemplateColumns: resolveResponsive(templateColumns) }
+      : {}),
+    ...(templateRows !== undefined ? { gridTemplateRows: resolveResponsive(templateRows) } : {}),
+    ...(templateAreas !== undefined ? { gridTemplateAreas: resolveResponsive(templateAreas) } : {}),
+    ...(autoFlow !== undefined ? { gridAutoFlow: resolveResponsive(autoFlow) } : {}),
+    ...(autoColumns !== undefined ? { gridAutoColumns: resolveResponsive(autoColumns) } : {}),
+    ...(autoRows !== undefined ? { gridAutoRows: resolveResponsive(autoRows) } : {}),
     ...style,
   };
   return (
@@ -304,11 +308,12 @@ export const SimpleGrid = forwardRef<HTMLElement, SimpleGridProps>(function Simp
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
   const cols = resolveResponsive(columns);
   const minW = resolveSpace(minChildWidth);
-  const gridTemplateColumns = minW
-    ? `repeat(auto-fit, minmax(${minW}, 1fr))`
-    : cols
-      ? `repeat(${cols}, minmax(0, 1fr))`
-      : undefined;
+  const gridTemplateColumns =
+    minW !== undefined && minW !== ""
+      ? `repeat(auto-fit, minmax(${minW}, 1fr))`
+      : cols !== undefined && cols !== 0
+        ? `repeat(${cols}, minmax(0, 1fr))`
+        : undefined;
 
   return (
     <Component
@@ -626,7 +631,7 @@ export const CloseButton = forwardRef<HTMLButtonElement, CloseButtonProps>(funct
       style={style}
       type="button"
       {...dataAttrs}
-      {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+      {...rest}
     >
       {children ?? (
         <svg
@@ -663,9 +668,13 @@ export const FormControl = forwardRef<HTMLDivElement, FormControlProps>(function
   const autoId = useId();
   const id = idProp ?? autoId;
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const contextValue = useMemo(
+    () => ({ id, isInvalid, isDisabled, isRequired, isReadOnly }),
+    [id, isInvalid, isDisabled, isRequired, isReadOnly]
+  );
 
   return (
-    <FormControlContext value={{ id, isInvalid, isDisabled, isRequired, isReadOnly }}>
+    <FormControlContext value={contextValue}>
       <div
         ref={ref}
         className={withStyledClass(styles["formControl"] ?? "", hasStyledClass, className)}
@@ -673,7 +682,7 @@ export const FormControl = forwardRef<HTMLDivElement, FormControlProps>(function
         role="group"
         style={style}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </div>
@@ -704,7 +713,7 @@ export const FormLabel = forwardRef<HTMLLabelElement, FormLabelProps>(function F
       htmlFor={htmlFor ?? ctx.id}
       style={style}
       {...dataAttrs}
-      {...(rest as LabelHTMLAttributes<HTMLLabelElement>)}
+      {...rest}
     >
       {children}
     </label>
@@ -727,7 +736,7 @@ export const FormErrorMessage = forwardRef<HTMLDivElement, FormErrorMessageProps
         className={withStyledClass(styles["formErrorMessage"] ?? "", hasStyledClass, className)}
         style={style}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </div>
@@ -774,7 +783,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <input
       ref={ref}
-      aria-invalid={invalid || undefined}
+      aria-invalid={invalid === true ? true : undefined}
       className={withStyledClass(
         cx(styles["input"], variant && styles[`inputVariant_${variant}`]),
         hasStyledClass,
@@ -786,7 +795,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
       required={isRequired ?? ctx.isRequired}
       style={style}
       {...dataAttrs}
-      {...(rest as InputHTMLAttributes<HTMLInputElement>)}
+      {...rest}
     />
   );
 });
@@ -804,7 +813,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
       className={withStyledClass(styles["inputGroup"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -822,7 +831,7 @@ export const InputRightElement = forwardRef<HTMLDivElement, BoxProps>(function I
       className={withStyledClass(styles["inputRightElement"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -840,7 +849,7 @@ export const InputLeftElement = forwardRef<HTMLDivElement, BoxProps>(function In
       className={withStyledClass(styles["inputLeftElement"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -880,7 +889,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   return (
     <textarea
       ref={ref}
-      aria-invalid={invalid || undefined}
+      aria-invalid={invalid === true ? true : undefined}
       className={withStyledClass(styles["textarea"] ?? "", hasStyledClass, className)}
       disabled={isDisabled ?? disabled ?? ctx.isDisabled}
       id={id ?? ctx.id}
@@ -888,7 +897,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       required={isRequired ?? required ?? ctx.isRequired}
       style={style}
       {...dataAttrs}
-      {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)}
+      {...rest}
     />
   );
 });
@@ -928,14 +937,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   return (
     <select
       ref={ref}
-      aria-invalid={invalid || undefined}
+      aria-invalid={invalid === true ? true : undefined}
       className={withStyledClass(styles["select"] ?? "", hasStyledClass, className)}
       disabled={isDisabled ?? disabled ?? ctx.isDisabled}
       id={id ?? ctx.id}
       required={isRequired ?? required ?? ctx.isRequired}
       style={style}
       {...dataAttrs}
-      {...(rest as SelectHTMLAttributes<HTMLSelectElement>)}
+      {...rest}
     >
       {placeholder && <option value="">{placeholder}</option>}
       {children}
@@ -967,7 +976,7 @@ export const Divider = forwardRef<HTMLDivElement, DividerProps>(function Divider
       orientation={orientation}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     />
   );
 });
@@ -985,7 +994,7 @@ export const Image = forwardRef<HTMLImageElement, ImageProps>(function Image(
   ref
 ) {
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps({
-    ...(fit ? { objectFit: fit } : {}),
+    ...(fit !== undefined ? { objectFit: fit } : {}),
     ...props,
   });
   return (
@@ -994,7 +1003,7 @@ export const Image = forwardRef<HTMLImageElement, ImageProps>(function Image(
       className={withStyledClass("", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as ImgHTMLAttributes<HTMLImageElement>)}
+      {...rest}
     />
   );
 });
@@ -1008,7 +1017,17 @@ export type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "color"> &
   };
 
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
-  { as: Component = "a", isExternal, variant, size: _size, className, children, ...props },
+  {
+    as: Component = "a",
+    isExternal,
+    rel,
+    target,
+    variant,
+    size: _size,
+    className,
+    children,
+    ...props
+  },
   ref
 ) {
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
@@ -1020,9 +1039,9 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
         hasStyledClass,
         className
       )}
-      rel={isExternal ? "noopener noreferrer" : (rest["rel"] as string | undefined)}
+      rel={isExternal ? "noopener noreferrer" : rel}
       style={style}
-      target={isExternal ? "_blank" : (rest["target"] as string | undefined)}
+      target={isExternal ? "_blank" : target}
       {...dataAttrs}
       {...rest}
     >
@@ -1044,7 +1063,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       className={withStyledClass(styles["card"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1062,7 +1081,7 @@ export const CardBody = forwardRef<HTMLDivElement, BoxProps>(function CardBody(
       className={withStyledClass(styles["cardBody"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1080,7 +1099,7 @@ export const CardHeader = forwardRef<HTMLDivElement, BoxProps>(function CardHead
       className={withStyledClass(styles["cardHeader"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1098,7 +1117,7 @@ export const CardFooter = forwardRef<HTMLDivElement, BoxProps>(function CardFoot
       className={withStyledClass(styles["cardFooter"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1114,7 +1133,7 @@ export type ListProps = Omit<HTMLAttributes<HTMLUListElement>, "color"> &
   ThemingProps & {
     spacing?: ResponsiveValue<string | number>;
     styleType?: string;
-    stylePosition?: string;
+    stylePosition?: React.CSSProperties["listStylePosition"];
   };
 
 export const List = forwardRef<HTMLUListElement, ListProps>(function List(
@@ -1136,13 +1155,11 @@ export const List = forwardRef<HTMLUListElement, ListProps>(function List(
           ? { display: "flex", flexDirection: "column", gap: resolveSpace(spacing) }
           : {}),
         ...(styleType ? { listStyleType: styleType } : {}),
-        ...(stylePosition
-          ? { listStylePosition: stylePosition as React.CSSProperties["listStylePosition"] }
-          : {}),
+        ...(stylePosition !== undefined ? { listStylePosition: stylePosition } : {}),
         ...style,
       }}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLUListElement>)}
+      {...rest}
     >
       {children}
     </ul>
@@ -1170,7 +1187,7 @@ export const UnorderedList = forwardRef<HTMLUListElement, ListProps>(function Un
         ...style,
       }}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLUListElement>)}
+      {...rest}
     >
       {children}
     </ul>
@@ -1203,7 +1220,7 @@ export const OrderedList = forwardRef<HTMLOListElement, OrderedListProps>(functi
         ...style,
       }}
       {...dataAttrs}
-      {...(rest as OlHTMLAttributes<HTMLOListElement>)}
+      {...rest}
     >
       {children}
     </ol>
@@ -1221,7 +1238,7 @@ export const ListItem = forwardRef<HTMLLIElement, BoxProps>(function ListItem(
       className={withStyledClass(styles["listItem"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLLIElement>)}
+      {...rest}
     >
       {children}
     </li>
@@ -1249,7 +1266,7 @@ export const TableContainer = forwardRef<HTMLDivElement, BoxProps>(function Tabl
       className={withStyledClass(styles["tableContainer"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1271,7 +1288,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
       className={withStyledClass(styles["table"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as TableHTMLAttributes<HTMLTableElement>)}
+      {...rest}
     >
       {children}
     </table>
@@ -1289,7 +1306,7 @@ export const Thead = forwardRef<HTMLTableSectionElement, BoxProps>(function Thea
       className={withStyledClass("", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLTableSectionElement>)}
+      {...rest}
     >
       {children}
     </thead>
@@ -1307,7 +1324,7 @@ export const Tbody = forwardRef<HTMLTableSectionElement, BoxProps>(function Tbod
       className={withStyledClass("", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLTableSectionElement>)}
+      {...rest}
     >
       {children}
     </tbody>
@@ -1325,7 +1342,7 @@ export const Tr = forwardRef<HTMLTableRowElement, BoxProps>(function Tr(
       className={withStyledClass("", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLTableRowElement>)}
+      {...rest}
     >
       {children}
     </tr>
@@ -1346,7 +1363,7 @@ export const Th = forwardRef<HTMLTableCellElement, ThProps>(function Th(
       className={withStyledClass(styles["th"] ?? "", hasStyledClass, className)}
       style={{ ...(isNumeric ? { textAlign: "right" } : {}), ...style }}
       {...dataAttrs}
-      {...(rest as ThHTMLAttributes<HTMLTableCellElement>)}
+      {...rest}
     >
       {children}
     </th>
@@ -1367,7 +1384,7 @@ export const Td = forwardRef<HTMLTableCellElement, TdProps>(function Td(
       className={withStyledClass(styles["td"] ?? "", hasStyledClass, className)}
       style={{ ...(isNumeric ? { textAlign: "right" } : {}), ...style }}
       {...dataAttrs}
-      {...(rest as TdHTMLAttributes<HTMLTableCellElement>)}
+      {...rest}
     >
       {children}
     </td>
@@ -1408,7 +1425,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       role={addRole ? "alert" : undefined}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1426,7 +1443,7 @@ export const AlertTitle = forwardRef<HTMLDivElement, BoxProps>(function AlertTit
       className={withStyledClass(styles["alertTitle"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1444,7 +1461,7 @@ export const AlertDescription = forwardRef<HTMLDivElement, BoxProps>(function Al
       className={withStyledClass(styles["alertDescription"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -1477,7 +1494,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
       className={withStyledClass(styles["avatar"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLSpanElement>)}
+      {...rest}
     >
       {src && <BaseAvatar.Image alt={name ?? ""} className={styles["avatarImage"]} src={src} />}
       <BaseAvatar.Fallback>{icon ?? initials ?? children}</BaseAvatar.Fallback>
@@ -1525,7 +1542,7 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
         ...style,
       }}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLSpanElement>)}
+      {...rest}
     />
   );
 });
@@ -1558,35 +1575,51 @@ export const SlideFade = forwardRef<HTMLDivElement, SlideFadeProps>(function Sli
         ...style,
       }}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
   );
 });
 
-type ChakraFactory = (<T extends ElementType>(
-  Component: T,
+type ChakraFactory = ((
+  Component: ElementType,
   options?: { baseStyle?: StyleProps }
 ) => ComponentType<BoxProps>) &
   Record<string, ComponentType<BoxProps>>;
 
-const chakraFn = <T extends ElementType>(
-  Component: T,
+const chakraFn = (
+  Component: ElementType,
   options?: { baseStyle?: StyleProps }
 ): ComponentType<BoxProps> => {
   const Wrapped = forwardRef<HTMLElement, BoxProps>(function ChakraWrapped(props, ref) {
-    const Merged = Component as ElementType;
-    return <Merged ref={ref} {...(options?.baseStyle ?? {})} {...props} />;
+    return <Box as={Component} ref={ref} {...(options?.baseStyle ?? {})} {...props} />;
   });
   Wrapped.displayName = `umami(${typeof Component === "string" ? Component : "Component"})`;
   return Wrapped;
 };
 
-export const chakra = new Proxy(chakraFn as ChakraFactory, {
+const emptyChakraTags: Record<string, ComponentType<BoxProps>> = {};
+const chakraTarget: ChakraFactory = Object.assign(chakraFn, emptyChakraTags);
+
+export const chakra: ChakraFactory = new Proxy(chakraTarget, {
   get(_target, prop: string) {
-    const StyledTag = forwardRef<HTMLElement, BoxProps>(function StyledTag(props, ref) {
-      return <Box ref={ref} as={prop as ElementType} {...props} />;
+    const StyledTag = forwardRef<HTMLElement, BoxProps>(function StyledTag(
+      { className, children, ...props },
+      ref
+    ) {
+      const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+      return createElement(
+        prop,
+        {
+          ref,
+          className: withStyledClass(styles["box"] ?? "", hasStyledClass, className),
+          style,
+          ...dataAttrs,
+          ...rest,
+        },
+        children
+      );
     });
     StyledTag.displayName = `umami.${prop}`;
     return StyledTag;

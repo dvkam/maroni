@@ -15,9 +15,9 @@ export const useStepHistory = <S,>(initialStep: S) => {
       setStep(initialStep);
       setHistory([initialStep]);
     },
-    goToStep: (step: S) => {
-      setStep(step);
-      setHistory([...history, step]);
+    goToStep: (nextStep: S) => {
+      setStep(nextStep);
+      setHistory([...history, nextStep]);
     },
     currentStep: step,
     goBack: () => {

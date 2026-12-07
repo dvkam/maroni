@@ -45,9 +45,8 @@ export const stripSensitiveData = (value: unknown): unknown => {
     return value.map(stripSensitiveData);
   }
 
-  const record = value as Record<string, unknown>;
   const sanitized: Record<string, unknown> = {};
-  for (const [key, entry] of Object.entries(record)) {
+  for (const [key, entry] of Object.entries(value)) {
     if (isSensitiveKey(key)) {
       continue;
     }
@@ -60,16 +59,17 @@ const isInfiniteOperationsData = (value: unknown): value is InfiniteData<unknown
   if (typeof value !== "object" || value === null) {
     return false;
   }
-  const candidate = value as Record<string, unknown>;
-  return Array.isArray(candidate["pages"]) && Array.isArray(candidate["pageParams"]);
+  return (
+    Array.isArray(Reflect.get(value, "pages")) && Array.isArray(Reflect.get(value, "pageParams"))
+  );
 };
 
 const isConfirmedOperation = (entry: unknown): boolean => {
   if (typeof entry !== "object" || entry === null) {
     return true;
   }
-  const record = entry as Record<string, unknown>;
-  if (typeof record["id"] === "number" && record["id"] < 0) {
+  const id: unknown = Reflect.get(entry, "id");
+  if (typeof id === "number" && id < 0) {
     return false;
   }
   return true;
@@ -79,12 +79,12 @@ const getNumericId = (entry: unknown): number | undefined => {
   if (typeof entry !== "object" || entry === null) {
     return undefined;
   }
-  const id = (entry as Record<string, unknown>)["id"];
+  const id: unknown = Reflect.get(entry, "id");
   return typeof id === "number" ? id : undefined;
 };
 
-const sortPageDescending = (page: unknown[]): unknown[] =>
-  [...page].sort((a, b) => {
+const sortPageDescending = (page: unknown[]): unknown[] => {
+  page.sort((a, b) => {
     const idA = getNumericId(a);
     const idB = getNumericId(b);
     if (idA === undefined || idB === undefined) {
@@ -92,6 +92,8 @@ const sortPageDescending = (page: unknown[]): unknown[] =>
     }
     return idB - idA;
   });
+  return page;
+};
 
 const sanitizeQueryData = (queryKey: readonly unknown[], data: unknown): unknown => {
   if (queryKey[0] === "operations" && isInfiniteOperationsData(data)) {
@@ -145,13 +147,13 @@ const isValidEnvelope = (value: unknown): value is PersistedQueryCacheEnvelope =
   if (typeof value !== "object" || value === null) {
     return false;
   }
-  const candidate = value as Record<string, unknown>;
+  const state: unknown = Reflect.get(value, "state");
   return (
-    typeof candidate["version"] === "number" &&
-    typeof candidate["timestamp"] === "number" &&
-    typeof candidate["state"] === "object" &&
-    candidate["state"] !== null &&
-    Array.isArray((candidate["state"] as Record<string, unknown>)["queries"])
+    typeof Reflect.get(value, "version") === "number" &&
+    typeof Reflect.get(value, "timestamp") === "number" &&
+    typeof state === "object" &&
+    state !== null &&
+    Array.isArray(Reflect.get(state, "queries"))
   );
 };
 
@@ -169,7 +171,7 @@ export const clearPersistedQueryCache = async (queryClient: QueryClient): Promis
 
 export const clearAllPersistedQueryCaches = async (): Promise<void> => {
   const resets = Array.from(activePersistedCacheResets);
-  await Promise.all(resets.map(reset => reset().catch(() => {})));
+  await Promise.all(resets.map(async reset => reset().catch(() => {})));
 };
 
 export type AttachQueryPersistenceOptions = {
@@ -291,7 +293,7 @@ export const attachQueryPersistence = (
           queryKey: dehydratedQuery.queryKey,
           exact: true,
         });
-        if (!existing || existing.state.data === undefined) {
+        if (existing?.state.data === undefined) {
           return true;
         }
         return existing.state.dataUpdatedAt < dehydratedQuery.state.dataUpdatedAt;
@@ -333,7 +335,8 @@ export const attachQueryPersistence = (
     if (lifecycle.disposed || isHydrating) {
       return;
     }
-    if (!isPersistableQueryKey(event.query.queryKey)) {
+    const queryKey: unknown = event.query.queryKey;
+    if (!Array.isArray(queryKey) || !isPersistableQueryKey(queryKey)) {
       return;
     }
     if (event.type === "updated" && event.query.state.status === "success") {

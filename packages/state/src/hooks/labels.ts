@@ -5,7 +5,7 @@ import { useAppSelector } from "./useAppSelector";
 export const PROHIBITED_CHARACTERS = "/\\\"'<>:{}$#|`\t\r\n".split("");
 
 /** Hook for validating name for account or contact. */
-export const useValidateName = (oldName?: string | undefined) => {
+export const useValidateName = (oldName?: string) => {
   const isUniqueLabel = useIsUniqueLabel();
 
   return (name: string) => {

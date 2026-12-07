@@ -8,6 +8,7 @@ import {
   forwardRef,
   useCallback,
   useContext,
+  useMemo,
   useState,
 } from "react";
 
@@ -65,8 +66,13 @@ export const Menu = ({
     setOpen(!open);
   }, [open, setOpen]);
 
+  const contextValue = useMemo(
+    () => ({ open, setOpen, toggle, closeOnSelect }),
+    [open, setOpen, toggle, closeOnSelect]
+  );
+
   return (
-    <MenuContext value={{ open, setOpen, toggle, closeOnSelect }}>
+    <MenuContext value={contextValue}>
       <BaseMenu.Root
         modal={false}
         onOpenChange={(next, details) => {
@@ -123,7 +129,7 @@ export const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(functio
       }}
       style={style}
       {...dataAttrs}
-      {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+      {...rest}
     >
       {leftIcon}
       {children}
@@ -151,7 +157,7 @@ export const MenuList = forwardRef<HTMLDivElement, MenuListProps>(function MenuL
           className={withStyledClass(styles["menuList"] ?? "", hasStyledClass, className)}
           style={style}
           {...dataAttrs}
-          {...(rest as HTMLAttributes<HTMLDivElement>)}
+          {...rest}
         >
           {children}
         </BaseMenu.Popup>
@@ -186,7 +192,7 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
       }}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {icon}
       {children}

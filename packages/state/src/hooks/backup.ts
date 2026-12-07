@@ -20,28 +20,32 @@ const isBackupValid = (backup: unknown): backup is Backup => {
   if (!hasRequiredKeys) {
     return false;
   }
-  const persistAccounts = (backup as Record<string, unknown>)["persist:accounts"];
+  const persistAccounts: unknown = Reflect.get(backup, "persist:accounts");
   if (typeof persistAccounts !== "string") {
     return false;
   }
-  const hasDefaultAccount = Boolean(
-    (JSON.parse(persistAccounts) as { defaultAccount?: unknown }).defaultAccount
-  );
+  const parsed: unknown = JSON.parse(persistAccounts);
+  const hasDefaultAccount =
+    typeof parsed === "object" &&
+    parsed !== null &&
+    "defaultAccount" in parsed &&
+    Boolean(parsed.defaultAccount);
 
   return hasDefaultAccount;
 };
 
-export const useRestoreBackup = () => (backup: Backup) => {
+export const useRestoreBackup = () => (backup: unknown) => {
   if (isBackupValid(backup)) {
-    return restoreBackupFile(backup);
+    restoreBackupFile(backup);
+    return;
   }
 
   throw new CustomError("Invalid backup file.");
 };
 
 export const restoreBackupFile = (backup: Backup) => {
-  for (const key in backup) {
-    localStorage.setItem(key, backup[key as keyof Backup]);
+  for (const [key, value] of Object.entries(backup)) {
+    localStorage.setItem(key, value);
   }
 };
 

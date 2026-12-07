@@ -32,6 +32,8 @@ export const curveToDerivationType = (curve: AccountCurve): DerivationType => {
       throw new CustomError("bls (tz4) is not supported on Ledger");
     case "mldsa44":
       throw new CustomError("mldsa44 (tz5) is not supported on Ledger");
+    default:
+      throw new CustomError("Unsupported curve");
   }
 };
 
@@ -43,9 +45,17 @@ export const makeSigner = async (config: SignerConfig) => {
       return new InMemorySigner(config.secretKey);
     case "ledger": {
       // Close existing connections to be able to re-initiate
-      const devices = await TransportWebUSB.list();
-      for (let i = 0; i < devices.length; i++) {
-        devices[i].close();
+      const devices: unknown[] = await TransportWebUSB.list();
+      for (const device of devices) {
+        if (
+          typeof device === "object" &&
+          device !== null &&
+          "close" in device &&
+          typeof device.close === "function"
+        ) {
+          const closed: unknown = Reflect.apply(device.close, device, []);
+          await Promise.resolve(closed);
+        }
       }
       const transport = await TransportWebUSB.create();
       const signer = new LedgerSigner(
@@ -59,6 +69,8 @@ export const makeSigner = async (config: SignerConfig) => {
     }
     case "fake":
       return new FakeSigner(config.signer.pk, config.signer.address.pkh, config.signer.proof);
+    default:
+      throw new CustomError("Unsupported signer config");
   }
 };
 
@@ -92,7 +104,7 @@ export const derivePublicKeyPair = async (
 ): Promise<PublicKeyPair> =>
   deriveSecretKey(mnemonic, derivationPath, curve).then(getPublicKeyPairFromSk);
 
-export const deriveSecretKey = (mnemonic: string, derivationPath: string, curve: Curves) =>
+export const deriveSecretKey = async (mnemonic: string, derivationPath: string, curve: Curves) =>
   InMemorySigner.fromMnemonic({
     mnemonic,
     derivationPath,
@@ -100,8 +112,11 @@ export const deriveSecretKey = (mnemonic: string, derivationPath: string, curve:
   }).secretKey();
 
 export const isValidMichelson = (object: unknown): boolean => {
+  if (typeof object !== "object" || object === null) {
+    return false;
+  }
   try {
-    new Parser().parseJSON(object as object);
+    new Parser().parseJSON(object);
 
     return true;
   } catch {

@@ -1,5 +1,4 @@
-import { type TorusAggregateLoginResponse, type TorusLoginResponse } from "@toruslabs/customauth";
-
+import { type Auth } from "./Auth";
 import { EmailAuth } from "./EmailAuth";
 import { FacebookAuth } from "./FacebookAuth";
 import { GoogleAuth } from "./GoogleAuth";
@@ -84,14 +83,12 @@ describe("Auth", () => {
       it.each([GoogleAuth, EmailAuth, RedditAuth])(
         "handles aggregated login for %p",
         async Provider => {
-          const provider = new Provider();
-          vi.spyOn(provider, "login").mockImplementation(() =>
-            Promise.resolve({
-              finalKeyData: { privKey: finalKey },
-              oAuthKeyData: { privKey: oAuthKey },
-              userInfo: [{ email, name, profileImage, verifierId }],
-            } as TorusAggregateLoginResponse)
-          );
+          const provider: Auth = new Provider();
+          vi.spyOn(provider, "login").mockResolvedValue({
+            finalKeyData: { privKey: finalKey },
+            oAuthKeyData: { privKey: oAuthKey },
+            userInfo: [{ email, name, profileImage, verifierId }],
+          });
 
           await expect(provider.getCredentials()).resolves.toEqual({
             secretKey: resultKey,
@@ -104,14 +101,12 @@ describe("Auth", () => {
       );
 
       it.each([FacebookAuth, TwitterAuth])("handles login for %p", async Provider => {
-        const provider = new Provider();
-        vi.spyOn(provider, "login").mockImplementation(() =>
-          Promise.resolve({
-            finalKeyData: { privKey: finalKey },
-            oAuthKeyData: { privKey: oAuthKey },
-            userInfo: { email, name, profileImage, verifierId },
-          } as TorusLoginResponse)
-        );
+        const provider: Auth = new Provider();
+        vi.spyOn(provider, "login").mockResolvedValue({
+          finalKeyData: { privKey: finalKey },
+          oAuthKeyData: { privKey: oAuthKey },
+          userInfo: { email, name, profileImage, verifierId },
+        });
 
         await expect(provider.getCredentials()).resolves.toEqual({
           secretKey: resultKey,

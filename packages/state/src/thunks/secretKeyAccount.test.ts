@@ -1,6 +1,6 @@
 import { PrefixV2, b58Encode } from "@taquito/utils";
 import { mockMnemonicAccount } from "@maroni/core";
-import { type EncryptedData, decrypt } from "@maroni/crypto";
+import { decrypt } from "@maroni/crypto";
 
 import { getCurve, isEncryptedSecretKeyPrefix, restoreFromSecretKey } from "./secretKeyAccount";
 import { type UmamiStore, makeStore } from "../store";
@@ -61,7 +61,7 @@ describe("secretKeyAccount", () => {
         },
       ]);
 
-      const encrypted = store.getState().accounts.secretKeys[pkh] as EncryptedData;
+      const encrypted = store.getState().accounts.secretKeys[pkh]!;
       const decrypted = await decrypt(encrypted, password);
       expect(decrypted).toEqual(secretKey);
     });
@@ -78,7 +78,7 @@ describe("secretKeyAccount", () => {
       const label = "Secret Key Acc";
       const password = "12345678";
 
-      await expect(() =>
+      await expect(async () =>
         store.dispatch(
           restoreFromSecretKey({
             secretKey,

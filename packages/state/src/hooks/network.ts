@@ -35,10 +35,10 @@ export const useSelectNetwork = () => {
   const dispatch = useDispatch();
 
   return (name: string) => {
-    const network = availableNetworks.find(network => network.name === name);
-    if (!network) {
+    const selected = availableNetworks.find(network => network.name === name);
+    if (!selected) {
       return;
     }
-    dispatch(networksActions.setCurrent(network));
+    dispatch(networksActions.setCurrent(selected));
   };
 };

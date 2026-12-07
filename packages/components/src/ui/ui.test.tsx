@@ -120,12 +120,91 @@ import {
 } from "./index";
 import { act, fireEvent, render, renderHook, screen } from "../testUtils";
 
+const ModeConsumer = () => {
+  const { colorMode, toggleColorMode, setColorMode } = useColorMode();
+  const val = useColorModeValue("light-val", "dark-val");
+  return (
+    <div>
+      <span data-testid="mode">{colorMode}</span>
+      <span data-testid="val">{val}</span>
+      <span data-testid="helper">{mode("l", "d")({ colorMode })}</span>
+      <button onClick={toggleColorMode} type="button">
+        Toggle
+      </button>
+      <button onClick={() => setColorMode("light")} type="button">
+        SetLight
+      </button>
+    </div>
+  );
+};
+
+const ToastTester = () => {
+  const toast = useToast();
+  return (
+    <div>
+      <button
+        onClick={() => {
+          toast({
+            id: "t1",
+            title: "Hello",
+            description: "Toast body",
+            status: "success",
+            isClosable: true,
+          });
+        }}
+        type="button"
+      >
+        Fire Toast
+      </button>
+      <button onClick={() => toast.closeAll()} type="button">
+        Close All
+      </button>
+    </div>
+  );
+};
+
+const OutsideComp = ({ onOut }: { onOut: () => void }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useOutsideClick({ ref, handler: onOut });
+  return <div ref={ref}>Inside</div>;
+};
+
+const ToastBranches = () => {
+  const toast = useToast();
+  return (
+    <div>
+      <Button
+        onClick={() => {
+          const id = toast({
+            id: "custom-toast",
+            render: () => <span>Custom Rendered Toast</span>,
+            status: "error",
+            duration: null,
+          });
+          toast.isActive(id);
+          toast.update(id, { title: "Updated", description: "Desc", status: "warning" });
+          toast.close(id);
+        }}
+      >
+        Run Toast Branches
+      </Button>
+    </div>
+  );
+};
+
+const WrappedItem = ({ title, content }: { title: string; content: string }) => (
+  <AccordionItem>
+    <AccordionButton>{title}</AccordionButton>
+    <AccordionPanel>{content}</AccordionPanel>
+  </AccordionItem>
+);
+
 describe("Base UI + CSS Modules UI primitives", () => {
   it("resolves style props, colors, spacing, and responsive values", () => {
     expect(resolveResponsive({ base: "sm", md: "md", lg: "lg" })).toBe("lg");
     expect(resolveResponsive(["a", "b"])).toBe("b");
     expect(resolveResponsive("plain")).toBe("plain");
-    expect(resolveResponsive(undefined)).toBeUndefined();
+    expect(resolveResponsive<string>(undefined)).toBeUndefined();
 
     expect(resolveColor("white")).toBe("var(--umami-color-white)");
     expect(resolveColor("gray.500")).toBe("var(--umami-color-gray-500)");
@@ -217,24 +296,6 @@ describe("Base UI + CSS Modules UI primitives", () => {
   });
 
   it("manages color mode context and helpers", () => {
-    const ModeConsumer = () => {
-      const { colorMode, toggleColorMode, setColorMode } = useColorMode();
-      const val = useColorModeValue("light-val", "dark-val");
-      return (
-        <div>
-          <span data-testid="mode">{colorMode}</span>
-          <span data-testid="val">{val}</span>
-          <span data-testid="helper">{mode("l", "d")({ colorMode })}</span>
-          <button onClick={toggleColorMode} type="button">
-            Toggle
-          </button>
-          <button onClick={() => setColorMode("light")} type="button">
-            SetLight
-          </button>
-        </div>
-      );
-    };
-
     render(
       <ColorModeProvider appTheme="desktop" initialColorMode="dark">
         <ColorModeScript initialColorMode="dark" />
@@ -368,13 +429,13 @@ describe("Base UI + CSS Modules UI primitives", () => {
   });
 
   it("supports Base UI Modal, Drawer, Tabs, Accordion, Popover, Tooltip, Menu, and FormControls", () => {
-    const onModalClose = vi.fn();
-    const onDrawerClose = vi.fn();
-    const onTabChange = vi.fn();
-    const onAccordionChange = vi.fn();
-    const onRadioChange = vi.fn();
-    const onCheckChange = vi.fn();
-    const onSwitchChange = vi.fn();
+    const onModalClose = vi.fn<() => void>();
+    const onDrawerClose = vi.fn<() => void>();
+    const onTabChange = vi.fn<(index: number) => void>();
+    const onAccordionChange = vi.fn<(index: number | number[]) => void>();
+    const onRadioChange = vi.fn<(value: string) => void>();
+    const onCheckChange = vi.fn<(event: React.ChangeEvent<HTMLInputElement>) => void>();
+    const onSwitchChange = vi.fn<(event: React.ChangeEvent<HTMLInputElement>) => void>();
 
     render(
       <UmamiUiProvider>
@@ -400,12 +461,12 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
         <Tabs onChange={onTabChange}>
           <TabList>
-            <Tab>Tab 1</Tab>
-            <Tab>Tab 2</Tab>
+            <Tab index={0}>Tab 1</Tab>
+            <Tab index={1}>Tab 2</Tab>
           </TabList>
           <TabPanels>
-            <TabPanel>Panel 1</TabPanel>
-            <TabPanel>Panel 2</TabPanel>
+            <TabPanel index={0}>Panel 1</TabPanel>
+            <TabPanel index={1}>Panel 2</TabPanel>
           </TabPanels>
         </Tabs>
 
@@ -478,31 +539,6 @@ describe("Base UI + CSS Modules UI primitives", () => {
   });
 
   it("supports Toast and Hooks (useDisclosure, useBreakpointValue, useMediaQuery, useOutsideClick, useCheckboxGroup)", () => {
-    const ToastTester = () => {
-      const toast = useToast();
-      return (
-        <div>
-          <button
-            onClick={() =>
-              toast({
-                id: "t1",
-                title: "Hello",
-                description: "Toast body",
-                status: "success",
-                isClosable: true,
-              })
-            }
-            type="button"
-          >
-            Fire Toast
-          </button>
-          <button onClick={() => toast.closeAll()} type="button">
-            Close All
-          </button>
-        </div>
-      );
-    };
-
     render(
       <UmamiUiProvider>
         <ToastTester />
@@ -534,12 +570,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     const props = cb.current.getCheckboxProps({ value: "b" });
     expect(props.isChecked).toBe(true);
 
-    const OutsideComp = ({ onOut }: { onOut: () => void }) => {
-      const ref = useRef<HTMLDivElement>(null);
-      useOutsideClick({ ref, handler: onOut });
-      return <div ref={ref}>Inside</div>;
-    };
-    const onOut = vi.fn();
+    const onOut = vi.fn<() => void>();
     render(<OutsideComp onOut={onOut} />);
     fireEvent.mouseDown(document.body);
     fireEvent.mouseUp(document.body);
@@ -743,7 +774,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(screen.getByTestId("standalone-overlay")).toBeInTheDocument();
     expect(screen.getByTestId("standalone-content")).toBeInTheDocument();
 
-    const onCloseModal = vi.fn();
+    const onCloseModal = vi.fn<() => void>();
     rerender(
       <UmamiUiProvider>
         <Modal isCentered isOpen onClose={onCloseModal} size="lg">
@@ -760,7 +791,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(screen.getByText("Modal Content")).toBeInTheDocument();
 
     // Drawer placements
-    const onCloseDrawer = vi.fn();
+    const onCloseDrawer = vi.fn<() => void>();
     render(
       <UmamiUiProvider>
         <Drawer isOpen onClose={onCloseDrawer} placement="left" size="md">
@@ -777,8 +808,8 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(screen.getByText("Left Drawer")).toBeInTheDocument();
 
     // Menu with closeOnSelect=false and controlled isOpen
-    const onItemClick = vi.fn();
-    const onMenuClose = vi.fn();
+    const onItemClick = vi.fn<() => void>();
+    const onMenuClose = vi.fn<() => void>();
     render(
       <UmamiUiProvider>
         <Menu closeOnSelect={false} onClose={onMenuClose}>
@@ -797,7 +828,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(onItemClick).toHaveBeenCalledTimes(1);
 
     // Popover with hover trigger and placement variants
-    const onPopClose = vi.fn();
+    const onPopClose = vi.fn<() => void>();
     render(
       <UmamiUiProvider>
         <Popover onClose={onPopClose} placement="top-start" trigger="hover">
@@ -815,8 +846,8 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(screen.getByText("Hover Pop")).toBeInTheDocument();
 
     // FormControls: Checkbox, Switch, Radio uncontrolled & controlled
-    const onSwitchChange = vi.fn();
-    const onCheckboxChange = vi.fn();
+    const onSwitchChange = vi.fn<(event: React.ChangeEvent<HTMLInputElement>) => void>();
+    const onCheckboxChange = vi.fn<(event: React.ChangeEvent<HTMLInputElement>) => void>();
     render(
       <UmamiUiProvider>
         <Checkbox defaultChecked onChange={onCheckboxChange}>
@@ -830,11 +861,23 @@ describe("Base UI + CSS Modules UI primitives", () => {
       </UmamiUiProvider>
     );
     fireEvent.click(screen.getByText("Uncontrolled CB"));
+    fireEvent.blur(screen.getByText("Uncontrolled CB"));
     expect(onCheckboxChange).toHaveBeenCalled();
 
+    const firstSwitches = screen.getAllByRole("switch");
+    if (firstSwitches[0]) {
+      fireEvent.click(firstSwitches[0]);
+      fireEvent.blur(firstSwitches[0]);
+    }
+    expect(onSwitchChange).toHaveBeenCalled();
+
+    const CustomHeader = chakra(ModalHeader, { baseStyle: { p: 2 } });
+    render(<CustomHeader>Wrapped Header</CustomHeader>);
+    expect(screen.getByText("Wrapped Header")).toBeInTheDocument();
+
     // Hooks branches: controlled useDisclosure, useCheckboxGroup setValue, useBreakpointValue array
-    const onOpenCb = vi.fn();
-    const onCloseCb = vi.fn();
+    const onOpenCb = vi.fn<() => void>();
+    const onCloseCb = vi.fn<() => void>();
     const { result: disc2 } = renderHook(() =>
       useDisclosure({ defaultIsOpen: true, onOpen: onOpenCb, onClose: onCloseCb })
     );
@@ -851,39 +894,25 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(cbCtrl.current.value).toEqual(["x"]);
     act(() => cbCtrl.current.setValue(["y"]));
 
-    // Tooltip disabled branch
+    // Tooltip disabled & empty label branches
     render(
       <UmamiUiProvider>
         <Tooltip isDisabled label="Hidden tip">
           <span>No tip</span>
         </Tooltip>
+        <Tooltip label="">
+          <span>Empty tip</span>
+        </Tooltip>
+        <Tooltip label={undefined}>
+          <span>Undef tip</span>
+        </Tooltip>
       </UmamiUiProvider>
     );
     expect(screen.getByText("No tip")).toBeInTheDocument();
+    expect(screen.getByText("Empty tip")).toBeInTheDocument();
+    expect(screen.getByText("Undef tip")).toBeInTheDocument();
 
     // Toast update/close/isActive/render branches
-    const ToastBranches = () => {
-      const toast = useToast();
-      return (
-        <div>
-          <Button
-            onClick={() => {
-              const id = toast({
-                id: "custom-toast",
-                render: () => <span>Custom Rendered Toast</span>,
-                status: "error",
-                duration: null,
-              });
-              toast.isActive(id);
-              toast.update(id, { title: "Updated", description: "Desc", status: "warning" });
-              toast.close(id);
-            }}
-          >
-            Run Toast Branches
-          </Button>
-        </div>
-      );
-    };
     render(
       <UmamiUiProvider>
         <ToastBranches />
@@ -922,12 +951,14 @@ describe("Base UI + CSS Modules UI primitives", () => {
         </Accordion>
         <Tabs defaultIndex={1} isLazy variant="onboarding">
           <TabList>
-            <Tab>T0</Tab>
-            <Tab isDisabled>T1</Tab>
+            <Tab index={0}>T0</Tab>
+            <Tab index={1} isDisabled>
+              T1
+            </Tab>
           </TabList>
           <TabPanels>
-            <TabPanel>P0</TabPanel>
-            <TabPanel>P1</TabPanel>
+            <TabPanel index={0}>P0</TabPanel>
+            <TabPanel index={1}>P1</TabPanel>
           </TabPanels>
         </Tabs>
         <Button isLoading loadingText="Saving" size="xs" variant="ghost">
@@ -1013,13 +1044,6 @@ describe("Base UI + CSS Modules UI primitives", () => {
   });
 
   it("toggles wrapped and direct AccordionItems independently", () => {
-    const WrappedItem = ({ title, content }: { title: string; content: string }) => (
-      <AccordionItem>
-        <AccordionButton>{title}</AccordionButton>
-        <AccordionPanel>{content}</AccordionPanel>
-      </AccordionItem>
-    );
-
     render(
       <Accordion allowMultiple>
         <WrappedItem content="Attr Body" title="Attributes" />

@@ -69,7 +69,7 @@ describe("renameAccount", () => {
     it("updates multisig account name in labelsMap", () => {
       const multisigAccount: MultisigAccount = {
         ...multisigsFixture[0]!,
-        label: `Multisig Account ${0}`,
+        label: `Multisig Account 0`,
         type: "multisig",
       };
 

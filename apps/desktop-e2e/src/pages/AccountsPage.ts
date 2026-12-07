@@ -49,8 +49,8 @@ export class AccountsPage {
   async checkAccountGroup(expectedGroup: AccountGroup): Promise<void> {
     const allGroups = await this.getAllGroups();
 
-    const group = allGroups.find(group =>
-      group.accounts.some(acc => acc.pkh === formatPkh(expectedGroup.accounts[0]!.pkh))
+    const group = allGroups.find(candidate =>
+      candidate.accounts.some(acc => acc.pkh === formatPkh(expectedGroup.accounts[0]!.pkh))
     )!;
 
     expect(group).not.toBeUndefined();
@@ -75,7 +75,7 @@ const buildGroup = async (groupElement: Locator): Promise<AccountGroup> => {
     accounts.push({ name, pkh });
   }
 
-  const groupType = /Secret Key/.test(label) ? "secret_key" : "mnemonic";
+  const groupType = label.includes("Secret Key") ? "secret_key" : "mnemonic";
 
   return {
     type: groupType,

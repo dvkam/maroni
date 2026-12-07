@@ -1,17 +1,13 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import {
   type ButtonHTMLAttributes,
-  Children,
   type ElementType,
   type HTMLAttributes,
-  cloneElement,
   createContext,
   forwardRef,
-  isValidElement,
   useCallback,
   useContext,
-  useId,
-  useRef,
+  useMemo,
   useState,
 } from "react";
 
@@ -81,30 +77,32 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
   );
 
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const contextValue = useMemo(
+    () => ({ selectedIndex, setSelectedIndex, variant, isFitted, isLazy }),
+    [selectedIndex, setSelectedIndex, variant, isFitted, isLazy]
+  );
 
   return (
-    <TabsContext value={{ selectedIndex, setSelectedIndex, variant, isFitted, isLazy }}>
+    <TabsContext value={contextValue}>
       <BaseTabs.Root
         ref={ref}
         className={withStyledClass(styles["tabsRoot"] ?? "", hasStyledClass, className)}
-        onValueChange={val => setSelectedIndex(Number(val))}
+        onValueChange={value => {
+          if (typeof value === "number") {
+            setSelectedIndex(value);
+          }
+        }}
         orientation={orientation}
         style={style}
         value={selectedIndex}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </BaseTabs.Root>
     </TabsContext>
   );
 });
-
-type TabListRegistry = {
-  getIndex: (id: string) => number;
-};
-
-const TabListRegistryContext = createContext<TabListRegistry | null>(null);
 
 export type TabListProps = Omit<HTMLAttributes<HTMLDivElement>, "color"> & StyleProps;
 
@@ -113,29 +111,17 @@ export const TabList = forwardRef<HTMLDivElement, TabListProps>(function TabList
   ref
 ) {
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const idsRef = useRef<string[]>([]);
-  idsRef.current = [];
-  const getIndex = useCallback((id: string) => {
-    const existing = idsRef.current.indexOf(id);
-    if (existing !== -1) {
-      return existing;
-    }
-    idsRef.current.push(id);
-    return idsRef.current.length - 1;
-  }, []);
 
   return (
-    <TabListRegistryContext value={{ getIndex }}>
-      <BaseTabs.List
-        ref={ref}
-        className={withStyledClass(styles["tabList"] ?? "", hasStyledClass, className)}
-        style={style}
-        {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
-      >
-        {children}
-      </BaseTabs.List>
-    </TabListRegistryContext>
+    <BaseTabs.List
+      ref={ref}
+      className={withStyledClass(styles["tabList"] ?? "", hasStyledClass, className)}
+      style={style}
+      {...dataAttrs}
+      {...rest}
+    >
+      {children}
+    </BaseTabs.List>
   );
 });
 
@@ -144,20 +130,17 @@ export type TabProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "color"> &
     as?: ElementType;
     to?: string;
     isDisabled?: boolean;
-    __tabIndex?: number;
+    index: number;
   };
 
 export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
-  { as: Component, isDisabled, disabled, __tabIndex, className, children, ...props },
+  { as: Component, isDisabled, disabled, index, className, children, ...props },
   ref
 ) {
   const { isFitted } = useTabsContext();
-  const registry = useContext(TabListRegistryContext);
-  const tabId = useId();
-  const resolvedIndex = __tabIndex ?? registry?.getIndex(tabId) ?? 0;
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
 
-  if (Component) {
+  if (Component !== undefined) {
     return (
       <Component
         ref={ref}
@@ -178,7 +161,7 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
       className={withStyledClass(styles["tab"] ?? "", hasStyledClass, className)}
       disabled={isDisabled ?? disabled}
       style={{ ...(isFitted ? { flex: 1 } : {}), ...style }}
-      value={resolvedIndex}
+      value={index}
       {...dataAttrs}
       {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
     >
@@ -194,37 +177,26 @@ export const TabPanels = forwardRef<HTMLDivElement, TabPanelsProps>(function Tab
   ref
 ) {
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  let panelIndex = 0;
-  const indexedChildren = Children.map(children, child => {
-    if (isValidElement(child)) {
-      const idx = panelIndex++;
-      return cloneElement(child as React.ReactElement<{ __panelIndex?: number }>, {
-        __panelIndex: idx,
-      });
-    }
-    return child;
-  });
-
   return (
     <div
       ref={ref}
       className={withStyledClass(cx(styles["box"]), hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
-      {indexedChildren}
+      {children}
     </div>
   );
 });
 
 export type TabPanelProps = Omit<HTMLAttributes<HTMLDivElement>, "color"> &
   StyleProps & {
-    __panelIndex?: number;
+    index: number;
   };
 
 export const TabPanel = forwardRef<HTMLDivElement, TabPanelProps>(function TabPanel(
-  { __panelIndex = 0, className, children, ...props },
+  { index, className, children, ...props },
   ref
 ) {
   const { isLazy } = useTabsContext();
@@ -235,7 +207,7 @@ export const TabPanel = forwardRef<HTMLDivElement, TabPanelProps>(function TabPa
       className={withStyledClass(styles["tabPanel"] ?? "", hasStyledClass, className)}
       keepMounted={!isLazy}
       style={style}
-      value={__panelIndex}
+      value={index}
       {...dataAttrs}
       {...(rest as HTMLAttributes<HTMLDivElement>)}
     >

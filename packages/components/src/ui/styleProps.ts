@@ -367,15 +367,62 @@ export const resolveResponsive = <T>(value: ResponsiveValue<T> | undefined): T |
       typeof window.innerWidth === "number" &&
       window.innerWidth >= 768;
     if (isDesktopViewport) {
-      return (value.xl ?? value.lg ?? value.md ?? value.sm ?? value.base) as T | undefined;
+      return value.xl ?? value.lg ?? value.md ?? value.sm ?? value.base;
     }
-    return (value.base ?? value.sm ?? value.md ?? value.lg ?? value.xl) as T | undefined;
+    return value.base ?? value.sm ?? value.md ?? value.lg ?? value.xl;
   }
   return value;
 };
 
+const unwrapResponsive = (value: unknown): unknown => {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (Array.isArray(value)) {
+    for (let i = value.length - 1; i >= 0; i--) {
+      const entry: unknown = value[i];
+      if (entry !== null && entry !== undefined) {
+        return entry;
+      }
+    }
+    return undefined;
+  }
+  if (isResponsiveObject(value)) {
+    const isDesktopViewport =
+      typeof window !== "undefined" &&
+      typeof window.innerWidth === "number" &&
+      window.innerWidth >= 768;
+    if (isDesktopViewport) {
+      return value.xl ?? value.lg ?? value.md ?? value.sm ?? value.base;
+    }
+    return value.base ?? value.sm ?? value.md ?? value.lg ?? value.xl;
+  }
+  return value;
+};
+
+const resolveString = (value: unknown): string | undefined => {
+  const raw = unwrapResponsive(value);
+  return typeof raw === "string" ? raw : undefined;
+};
+
+const resolveNumber = (value: unknown): number | undefined => {
+  const raw = unwrapResponsive(value);
+  return typeof raw === "number" ? raw : undefined;
+};
+
+const resolveStringOrNumber = (value: unknown): string | number | undefined => {
+  const raw = unwrapResponsive(value);
+  return typeof raw === "string" || typeof raw === "number" ? raw : undefined;
+};
+
+const isPseudoStyleObject = (value: unknown): value is PseudoStyleProps =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isCSSPropertiesObject = (value: unknown): value is CSSProperties =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 export const resolveColor = (value: unknown): string | undefined => {
-  const raw = resolveResponsive(value as ResponsiveValue<string>);
+  const raw = resolveStringOrNumber(value);
   if (raw === undefined) {
     return undefined;
   }
@@ -386,7 +433,7 @@ export const resolveColor = (value: unknown): string | undefined => {
 const NUMERIC_TOKEN_RE = /^-?\d+(\.\d+)?$/;
 
 export const resolveSpace = (value: unknown): string | number | undefined => {
-  const raw = resolveResponsive(value as ResponsiveValue<string | number>);
+  const raw = resolveStringOrNumber(value);
   if (raw === undefined) {
     return undefined;
   }
@@ -405,7 +452,7 @@ export const resolveSpace = (value: unknown): string | number | undefined => {
 };
 
 const resolveSize = (value: unknown): string | number | undefined => {
-  const raw = resolveResponsive(value as ResponsiveValue<string | number>);
+  const raw = resolveStringOrNumber(value);
   if (raw === undefined) {
     return undefined;
   }
@@ -424,7 +471,7 @@ const resolveSize = (value: unknown): string | number | undefined => {
 };
 
 const resolveRadius = (value: unknown): string | number | undefined => {
-  const raw = resolveResponsive(value as ResponsiveValue<string | number>);
+  const raw = resolveStringOrNumber(value);
   if (raw === undefined) {
     return undefined;
   }
@@ -435,7 +482,7 @@ const resolveRadius = (value: unknown): string | number | undefined => {
 };
 
 const resolveFontSize = (value: unknown): string | number | undefined => {
-  const raw = resolveResponsive(value as ResponsiveValue<string | number>);
+  const raw = resolveStringOrNumber(value);
   if (raw === undefined) {
     return undefined;
   }
@@ -664,8 +711,8 @@ export type SplitStyleResult<T extends Record<string, unknown>> = {
 
 type CSSVarStyle = CSSProperties & Record<string, string | number | undefined>;
 
-export const splitStyleProps = <T extends Record<string, unknown>>(
-  props: T,
+export const splitStyleProps = (
+  props: Record<string, unknown>,
   options?: { preserveSvgAttrs?: boolean }
 ): SplitStyleResult<Record<string, unknown>> => {
   const style: CSSVarStyle = {};
@@ -673,7 +720,7 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
   const rest: Record<string, unknown> = {};
   let hasStyledClass = false;
 
-  const incomingStyle = props["style"] as CSSProperties | undefined;
+  const incomingStyle = isCSSPropertiesObject(props["style"]) ? props["style"] : undefined;
 
   for (const [key, rawValue] of Object.entries(props)) {
     if (key === "style") {
@@ -723,9 +770,13 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         break;
       }
       case "display":
-      case "d":
-        style.display = resolveResponsive(rawValue as ResponsiveValue<CSSProperties["display"]>);
+      case "d": {
+        const display = resolveString(rawValue);
+        if (display !== undefined) {
+          Reflect.set(style, "display", display);
+        }
         break;
+      }
       case "margin":
       case "m":
         style.margin = resolveSpace(rawValue);
@@ -799,28 +850,38 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         break;
       }
       case "alignItems":
-      case "align":
-        style.alignItems = resolveResponsive(
-          rawValue as ResponsiveValue<CSSProperties["alignItems"]>
-        );
+      case "align": {
+        const alignItems = resolveString(rawValue);
+        if (alignItems !== undefined) {
+          Reflect.set(style, "alignItems", alignItems);
+        }
         break;
+      }
       case "justifyContent":
-      case "justify":
-        style.justifyContent = resolveResponsive(
-          rawValue as ResponsiveValue<CSSProperties["justifyContent"]>
-        );
+      case "justify": {
+        const justifyContent = resolveString(rawValue);
+        if (justifyContent !== undefined) {
+          Reflect.set(style, "justifyContent", justifyContent);
+        }
         break;
+      }
       case "flexDirection":
       case "flexDir":
-      case "direction":
-        style.flexDirection = resolveResponsive(
-          rawValue as ResponsiveValue<CSSProperties["flexDirection"]>
-        );
+      case "direction": {
+        const flexDirection = resolveString(rawValue);
+        if (flexDirection !== undefined) {
+          Reflect.set(style, "flexDirection", flexDirection);
+        }
         break;
+      }
       case "flexWrap":
-      case "wrap":
-        style.flexWrap = resolveResponsive(rawValue as ResponsiveValue<CSSProperties["flexWrap"]>);
+      case "wrap": {
+        const flexWrap = resolveString(rawValue);
+        if (flexWrap !== undefined) {
+          Reflect.set(style, "flexWrap", flexWrap);
+        }
         break;
+      }
       case "gap":
       case "gridGap":
         style.gap = resolveSpace(rawValue);
@@ -834,35 +895,39 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         style.columnGap = resolveSpace(rawValue);
         break;
       case "colSpan": {
-        const n = resolveResponsive(rawValue as ResponsiveValue<number>);
+        const n = resolveNumber(rawValue);
         if (n !== undefined) {
           style.gridColumn = `span ${n} / span ${n}`;
         }
         break;
       }
       case "rowSpan": {
-        const n = resolveResponsive(rawValue as ResponsiveValue<number>);
+        const n = resolveNumber(rawValue);
         if (n !== undefined) {
           style.gridRow = `span ${n} / span ${n}`;
         }
         break;
       }
       case "colStart":
-        style.gridColumnStart = resolveResponsive(rawValue as ResponsiveValue<number>);
+        style.gridColumnStart = resolveNumber(rawValue);
         break;
       case "colEnd":
-        style.gridColumnEnd = resolveResponsive(rawValue as ResponsiveValue<number>);
+        style.gridColumnEnd = resolveNumber(rawValue);
         break;
       case "rowStart":
-        style.gridRowStart = resolveResponsive(rawValue as ResponsiveValue<number>);
+        style.gridRowStart = resolveNumber(rawValue);
         break;
       case "rowEnd":
-        style.gridRowEnd = resolveResponsive(rawValue as ResponsiveValue<number>);
+        style.gridRowEnd = resolveNumber(rawValue);
         break;
       case "position":
-      case "pos":
-        style.position = resolveResponsive(rawValue as ResponsiveValue<CSSProperties["position"]>);
+      case "pos": {
+        const position = resolveString(rawValue);
+        if (position !== undefined) {
+          Reflect.set(style, "position", position);
+        }
         break;
+      }
       case "top":
         style.top = resolveSpace(rawValue);
         break;
@@ -906,19 +971,19 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         break;
       case "backgroundImage":
       case "bgImage":
-        style.backgroundImage = resolveResponsive(rawValue as ResponsiveValue<string>);
+        style.backgroundImage = resolveString(rawValue);
         break;
       case "backgroundSize":
       case "bgSize":
-        style.backgroundSize = resolveResponsive(rawValue as ResponsiveValue<string>);
+        style.backgroundSize = resolveString(rawValue);
         break;
       case "backgroundPosition":
       case "bgPosition":
-        style.backgroundPosition = resolveResponsive(rawValue as ResponsiveValue<string>);
+        style.backgroundPosition = resolveString(rawValue);
         break;
       case "backgroundRepeat":
       case "bgRepeat":
-        style.backgroundRepeat = resolveResponsive(rawValue as ResponsiveValue<string>);
+        style.backgroundRepeat = resolveString(rawValue);
         break;
       case "fill":
         style.fill = resolveColor(rawValue);
@@ -930,12 +995,12 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         style.fontSize = resolveFontSize(rawValue);
         break;
       case "noOfLines": {
-        const n = resolveResponsive(rawValue as ResponsiveValue<number>);
+        const n = resolveNumber(rawValue);
         if (n !== undefined) {
           style.overflow = "hidden";
           style.textOverflow = "ellipsis";
           style.display = "-webkit-box";
-          (style as Record<string, unknown>)["WebkitBoxOrient"] = "vertical";
+          Reflect.set(style, "WebkitBoxOrient", "vertical");
           style.WebkitLineClamp = n;
         }
         break;
@@ -963,13 +1028,13 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         style.borderLeftColor = resolveColor(rawValue);
         break;
       case "borderX": {
-        const v = resolveResponsive(rawValue as ResponsiveValue<string | number>);
+        const v = resolveStringOrNumber(rawValue);
         style.borderLeft = v;
         style.borderRight = v;
         break;
       }
       case "borderY": {
-        const v = resolveResponsive(rawValue as ResponsiveValue<string | number>);
+        const v = resolveStringOrNumber(rawValue);
         style.borderTop = v;
         style.borderBottom = v;
         break;
@@ -1016,24 +1081,27 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         break;
       case "boxShadow":
       case "shadow":
-        style.boxShadow = resolveResponsive(rawValue as ResponsiveValue<string>);
+        style.boxShadow = resolveString(rawValue);
         break;
       case "_hover": {
-        const h = rawValue as PseudoStyleProps;
+        if (!isPseudoStyleObject(rawValue)) {
+          break;
+        }
+        const h = rawValue;
         const hoverBg = resolveColor(h.bg ?? h.background ?? h.backgroundColor ?? h.bgColor);
-        if (hoverBg) {
+        if (hoverBg !== undefined) {
           style["--u-hover-bg"] = hoverBg;
           dataAttrs["data-has-hover-bg"] = "true";
           hasStyledClass = true;
         }
         const hoverColor = resolveColor(h.color);
-        if (hoverColor) {
+        if (hoverColor !== undefined) {
           style["--u-hover-color"] = hoverColor;
           dataAttrs["data-has-hover-color"] = "true";
           hasStyledClass = true;
         }
         const hoverBorder = resolveColor(h.borderColor);
-        if (hoverBorder) {
+        if (hoverBorder !== undefined) {
           style["--u-hover-border"] = hoverBorder;
           dataAttrs["data-has-hover-border"] = "true";
           hasStyledClass = true;
@@ -1049,7 +1117,7 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
           hasStyledClass = true;
         }
         const hoverStroke = resolveColor(h.stroke);
-        if (hoverStroke) {
+        if (hoverStroke !== undefined) {
           style["--u-hover-stroke"] = hoverStroke;
           dataAttrs["data-has-hover-stroke"] = "true";
           hasStyledClass = true;
@@ -1058,9 +1126,11 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
       }
       case "_focus":
       case "_focusVisible": {
-        const f = rawValue as PseudoStyleProps;
-        const focusBorder = resolveColor(f.borderColor);
-        if (focusBorder) {
+        if (!isPseudoStyleObject(rawValue)) {
+          break;
+        }
+        const focusBorder = resolveColor(rawValue.borderColor);
+        if (focusBorder !== undefined) {
           style["--u-focus-border"] = focusBorder;
           dataAttrs["data-has-focus-border"] = "true";
           hasStyledClass = true;
@@ -1068,9 +1138,13 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
         break;
       }
       case "_active": {
-        const a = rawValue as PseudoStyleProps;
-        const activeBg = resolveColor(a.bg ?? a.background ?? a.backgroundColor);
-        if (activeBg) {
+        if (!isPseudoStyleObject(rawValue)) {
+          break;
+        }
+        const activeBg = resolveColor(
+          rawValue.bg ?? rawValue.background ?? rawValue.backgroundColor
+        );
+        if (activeBg !== undefined) {
           style["--u-active-bg"] = activeBg;
           dataAttrs["data-has-active-bg"] = "true";
           hasStyledClass = true;
@@ -1092,11 +1166,15 @@ export const splitStyleProps = <T extends Record<string, unknown>>(
       case "colorScheme":
         // Handled via static CSS Module rules rather than runtime CSS-in-JS
         break;
-      case "z-index":
-        style.zIndex = resolveResponsive(rawValue) as CSSProperties["zIndex"];
+      case "z-index": {
+        const zIndex = resolveStringOrNumber(rawValue);
+        if (zIndex !== undefined) {
+          Reflect.set(style, "zIndex", zIndex);
+        }
         break;
+      }
       default: {
-        const resolved = resolveResponsive(rawValue as ResponsiveValue<string | number>);
+        const resolved = resolveStringOrNumber(rawValue);
         if (resolved !== undefined) {
           style[key] = resolved;
         }

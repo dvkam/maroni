@@ -26,9 +26,9 @@ const mockStorage = () => {
   let store: { [key: string]: string } = {};
 
   const methods = {
-    getItem: vi.fn((key: string) => store[key] || null),
+    getItem: vi.fn((key: string) => store[key] ?? null),
     setItem: vi.fn((key: string, value: string) => {
-      store[key] = value.toString();
+      store[key] = value;
     }),
     removeItem: vi.fn((key: string) => {
       delete store[key];
@@ -51,9 +51,10 @@ const mockStorage = () => {
   };
 
   return new Proxy(methods, {
-    get(target, prop, receiver) {
+    get(target, prop, receiver): unknown {
       if (prop in target) {
-        return Reflect.get(target, prop, receiver);
+        const value: unknown = Reflect.get(target, prop, receiver);
+        return value;
       }
       if (typeof prop === "string" && prop in store) {
         return store[prop];

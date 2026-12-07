@@ -30,11 +30,11 @@ const derivePasswordBasedKey = async (
   // PBKDF2 (Password Based Key Derivation Function 2) is typically used for deriving a cryptographic key from a password
   const derivedKey = crypto.pbkdf2Sync(
     password,
-    Buffer.from(salt as Uint8Array),
+    Buffer.from(salt.buffer, salt.byteOffset, salt.byteLength),
     iterations,
     KEY_SIZE,
     "sha256"
   );
 
-  return await crypto.subtle.importKey("raw", derivedKey, AES_MODE, false, ["encrypt", "decrypt"]);
+  return crypto.subtle.importKey("raw", derivedKey, AES_MODE, false, ["encrypt", "decrypt"]);
 };

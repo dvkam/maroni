@@ -24,22 +24,26 @@ export const changeMnemonicPassword = createAsyncThunk<
     throw new CustomError("No mnemonic accounts found");
   }
 
-  const newEncryptedMnemonics = await Promise.all(
-    Object.entries(seedPhrases).map(async ([fingerprint, currentEncryptedMnemonic]) => {
-      if (!currentEncryptedMnemonic) {
-        throw new CustomError("No encrypted mnemonic found");
-      }
-      try {
-        // Re-encrypt mnemonic with new password
-        const mnemonic = await decrypt(currentEncryptedMnemonic, currentPassword);
-        const newEncryptedMnemonic = await encrypt(mnemonic, newPassword);
+  const entries: [string, EncryptedData][] = await Promise.all(
+    Object.entries(seedPhrases).map(
+      async ([fingerprint, currentEncryptedMnemonic]): Promise<[string, EncryptedData]> => {
+        if (!currentEncryptedMnemonic) {
+          throw new CustomError("No encrypted mnemonic found");
+        }
+        try {
+          // Re-encrypt mnemonic with new password
+          const mnemonic = await decrypt(currentEncryptedMnemonic, currentPassword);
+          const newEncryptedMnemonic = await encrypt(mnemonic, newPassword);
 
-        return [fingerprint, newEncryptedMnemonic];
-      } catch (err: unknown) {
-        throw new CustomError(err instanceof Error ? err.message : String(err));
+          return [fingerprint, newEncryptedMnemonic];
+        } catch (err: unknown) {
+          throw new CustomError(err instanceof Error ? err.message : String(err));
+        }
       }
-    })
+    )
   );
 
-  return { newEncryptedMnemonics: Object.fromEntries(newEncryptedMnemonics) };
+  const newEncryptedMnemonics: Record<string, EncryptedData | undefined> =
+    Object.fromEntries(entries);
+  return { newEncryptedMnemonics };
 });

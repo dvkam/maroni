@@ -22,20 +22,14 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
   });
   const resolvedClassName = withStyledClass(styles["icon"] ?? "", hasStyledClass, className);
 
-  if (AsComponent) {
+  if (AsComponent !== undefined) {
     return (
       <AsComponent ref={ref} className={resolvedClassName} style={style} {...dataAttrs} {...rest} />
     );
   }
 
   return (
-    <svg
-      ref={ref}
-      className={resolvedClassName}
-      style={style}
-      {...dataAttrs}
-      {...(rest as SVGProps<SVGSVGElement>)}
-    >
+    <svg ref={ref} className={resolvedClassName} style={style} {...dataAttrs} {...rest}>
       {children}
     </svg>
   );

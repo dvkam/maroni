@@ -771,7 +771,9 @@ describe("decoding", () => {
       "bye",
     ];
 
-    expect(() => decode(input as MichelsonV1Expression[], multisig)).toThrow();
+    expect(() => parseRawMichelson(JSON.stringify(input), multisig)).toThrow(
+      "Unsupported multisig operation"
+    );
   });
 
   test("remove delegate", () => {

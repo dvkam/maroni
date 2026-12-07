@@ -41,5 +41,5 @@ const customRenderHook = <
 export const { waitFor } = testLib;
 export { customRenderHook as renderHook, act };
 
-export const fakeIsAccountRevealed = (revealedKeyPairs: { pkh: RawPkh }[]) => (pkh: RawPkh) =>
+export const fakeIsAccountRevealed = (revealedKeyPairs: { pkh: RawPkh }[]) => async (pkh: RawPkh) =>
   Promise.resolve(revealedKeyPairs.map(keyPair => keyPair.pkh).includes(pkh));

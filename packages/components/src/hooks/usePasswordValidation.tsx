@@ -1,5 +1,5 @@
 import { List, ListIcon, ListItem, Text } from "../ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 
@@ -110,12 +110,7 @@ export const usePasswordValidation = ({
 
   const passwordError = errors[inputName];
   const hasRequiredError = passwordError?.type === "required";
-
-  useEffect(() => {
-    if (hasRequiredError || !isDirty) {
-      setRequirements(DEFAULT_REQUIREMENTS);
-    }
-  }, [isDirty, hasRequiredError]);
+  const displayedRequirements = hasRequiredError || !isDirty ? DEFAULT_REQUIREMENTS : requirements;
 
   const validatePasswordStrength = (value: string) => {
     try {
@@ -140,6 +135,6 @@ export const usePasswordValidation = ({
 
   return {
     validatePasswordStrength,
-    PasswordStrengthBar: <PasswordStrengthBar requirements={requirements} />,
+    PasswordStrengthBar: <PasswordStrengthBar requirements={displayedRequirements} />,
   };
 };
