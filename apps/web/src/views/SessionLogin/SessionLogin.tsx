@@ -16,7 +16,7 @@ import {
   useLoginToWallet,
 } from "@maroni/state";
 import { useEffect, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useFormState } from "react-hook-form";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
@@ -63,6 +63,7 @@ export const SessionLogin = () => {
     },
     mode: "onChange",
   });
+  const { isValid } = useFormState({ control: form.control });
 
   const passwordValue = form.watch("password");
   useEffect(() => {
@@ -151,7 +152,7 @@ export const SessionLogin = () => {
               </Box>
               <Button
                 width="full"
-                isDisabled={!form.formState.isValid}
+                isDisabled={!isValid}
                 isLoading={isLoading}
                 size="lg"
                 type="submit"

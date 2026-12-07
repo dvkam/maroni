@@ -9,35 +9,13 @@ import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
 import { type AccountsState } from "../slices/accounts";
 
-const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes from login
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
 
 export const useHandleSession = () => {
   const isOnboarded = () => !!localStorage.getItem("user_requirements_nonce");
   const isSessionActive = useAppSelector(state => !!state.accounts.current);
 
-  const setupSessionTimeout = () => {
-    try {
-      const existingTimeoutId = sessionStorage.getItem("sessionTimeoutId");
-      if (existingTimeoutId) {
-        clearTimeout(Number(existingTimeoutId));
-      }
-
-      const timeoutId = setTimeout(() => {
-        sessionStorage.clear();
-        if (typeof window !== "undefined") {
-          window.location.replace("/");
-        }
-      }, SESSION_TIMEOUT);
-
-      // Store timeout ID in case we need to clear it
-      sessionStorage.setItem("sessionTimeoutId", timeoutId.toString());
-    } catch (error) {
-      console.error("Failed to setup session timeout:", error);
-    }
-  };
-
-  return { setupSessionTimeout, isSessionActive, isOnboarded };
+  return { isSessionActive, isOnboarded };
 };
 
 export const clearSessionKey = () => {

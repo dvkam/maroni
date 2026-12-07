@@ -11,7 +11,7 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { useDynamicModalContext, useMultiForm } from "@maroni/components";
-import { useHandleSession, useIsPasswordSet } from "@maroni/state";
+import { useIsPasswordSet } from "@maroni/state";
 import { defaultDerivationPathTemplate } from "@maroni/tezos";
 import { FormProvider } from "react-hook-form";
 
@@ -66,7 +66,6 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
   const color = useColor();
   const { onSubmit, isLoading } = useGetSetupPasswordSubmitHandler(mode);
   const isPasswordSet = useIsPasswordSet();
-  const { setupSessionTimeout } = useHandleSession();
   const { allFormValues } = useDynamicModalContext();
 
   const form = useMultiForm<FormFields>({
@@ -85,14 +84,6 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
   } = form;
 
   const { title, subtitle, buttonLabel, icon } = getModeConfig(mode);
-
-  const handleSubmit = async (values: FormFields) => {
-    await onSubmit(values);
-
-    if (mode === "new_mnemonic") {
-      setupSessionTimeout();
-    }
-  };
 
   const isAdvancedAccountSettingsVisible = mode === "mnemonic" || mode === "new_mnemonic";
 
@@ -114,7 +105,7 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
         </Center>
       </ModalHeader>
       <FormProvider {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
           <ModalBody>
             <Flex flexDirection="column" gap="24px">
               <PasswordInput
