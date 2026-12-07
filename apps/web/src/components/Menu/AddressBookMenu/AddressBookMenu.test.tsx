@@ -15,6 +15,7 @@ describe("<AddressBookMenu />", () => {
       {
         name: "randomName",
         pkh: "randomPkh",
+        network: undefined,
       },
     ]);
   });

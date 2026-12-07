@@ -1,5 +1,13 @@
-import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
+import {
+  mockContractContact,
+  mockLedgerAccount,
+  mockMnemonicAccount,
+  mockSocialAccount,
+} from "@maroni/core";
+import * as multisig from "@maroni/multisig";
+import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 import MockDate from "mockdate";
+import { persistStore } from "redux-persist";
 
 import {
   parseBackupFile,
@@ -8,8 +16,9 @@ import {
   reloadWithBackup,
   useDownloadBackupFile,
 } from "./backup";
+import { VERSION } from "../migrations";
 import { accountsActions } from "../slices";
-import { type UmamiStore, initializePersistence, makeStore } from "../store";
+import { type UmamiStore, initializePersistence, makePersistedStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 import { NONCE_NAME, createUserNonce } from "../utils/localEncryptionKey";
 
@@ -90,6 +99,60 @@ describe("<RestoreBackupFile />", () => {
         user_requirements_nonce: null,
       });
       expect(defaultAccount).toEqual({ type: "mnemonic", seedFingerPrint: "5fd091e1" });
+    });
+
+    it("restores older desktop backups when a saved contact indexer is unreachable", async () => {
+      const account = mockLedgerAccount(0);
+      const retired = { ...MAINNET, name: "retired", tzktApiUrl: "https://retired.invalid" };
+      const confirmed = mockContractContact(1, MAINNET.name);
+      const unresolved = { ...mockContractContact(2, retired.name), network: undefined };
+      const contacts = {
+        [confirmed.pkh]: { ...confirmed, network: undefined },
+        [unresolved.pkh]: unresolved,
+      };
+      const lookup = vi
+        .spyOn(multisig, "getNetworksForContracts")
+        .mockImplementation(async networks => {
+          if (networks.some(network => network.name === retired.name)) {
+            throw new Error("Indexer is offline");
+          }
+          return Promise.resolve(new Map([[confirmed.pkh, MAINNET.name]]));
+        });
+      const exported = {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([account]),
+          _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+        }),
+        "persist:root": JSON.stringify({
+          contacts: JSON.stringify(contacts),
+          assets: "{}",
+          networks: JSON.stringify({
+            current: MAINNET,
+            available: [MAINNET, retired, ...EtherlinkMichelsonNetworks],
+          }),
+          _persist: JSON.stringify({ version: 5, rehydrated: true }),
+        }),
+      };
+
+      try {
+        const staged = await prepareDesktopBackup(JSON.stringify(exported));
+        expect(lookup.mock.calls.map(([networks]) => networks)).toEqual([[MAINNET], [retired]]);
+        await reloadWithBackup(staged, null);
+        const nextStore = makePersistedStore();
+        const nextPersistor = persistStore(nextStore);
+        try {
+          await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+          expect(nextStore.getState().accounts.items).toEqual([account]);
+          expect(nextStore.getState().contacts).toEqual({
+            [confirmed.pkh]: confirmed,
+            [unresolved.pkh]: unresolved,
+          });
+        } finally {
+          nextPersistor.pause();
+        }
+      } finally {
+        lookup.mockRestore();
+      }
     });
 
     it("prepares an encrypted web export that rehydrates at the next startup", async () => {

@@ -1,5 +1,5 @@
 import { type Contact } from "@maroni/core";
-import { isAddressValid, isValidImplicitPkh } from "@maroni/tezos";
+import { isAddressValid, isValidContractPkh, isValidImplicitPkh } from "@maroni/tezos";
 
 import { useGetOwnedAccountSafe } from "./getAccountData";
 import { useSelectedNetwork } from "./network";
@@ -7,20 +7,22 @@ import { useAppSelector } from "./useAppSelector";
 
 export const useAllContacts = () => useAppSelector(s => s.contacts);
 
-export const useContactsForSelectedNetwork = () => {
+const useContactsForNetwork = (includeUnverified: boolean) => {
   const network = useSelectedNetwork();
   const allContacts = useAllContacts();
 
-  return Object.values(allContacts)
-    .filter(contact => isValidImplicitPkh(contact.pkh) || contact.network === network.name)
-    .map(contact => contact as Contact);
+  return Object.values(allContacts).filter(
+    contact =>
+      isValidImplicitPkh(contact.pkh) ||
+      contact.network === network.name ||
+      (includeUnverified && contact.network === undefined && isValidContractPkh(contact.pkh))
+  );
 };
 
-export const useSortedContacts = () => {
-  const sorted = [...useContactsForSelectedNetwork()];
-  sorted.sort((a, b) => a.name.localeCompare(b.name));
-  return sorted;
-};
+export const useContactsForSelectedNetwork = (): Contact[] => useContactsForNetwork(false);
+
+export const useSortedContacts = () =>
+  useContactsForNetwork(true).toSorted((a, b) => a.name.localeCompare(b.name));
 
 export const useAddressExistsInContacts = () => {
   const contacts = useAllContacts();

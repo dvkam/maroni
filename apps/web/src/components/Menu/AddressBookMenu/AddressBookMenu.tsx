@@ -11,8 +11,9 @@ import {
   useBreakpointValue,
 } from "@maroni/components/ui";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@maroni/components";
-import { type Contact } from "@maroni/core";
+import { type StoredContactInfo } from "@maroni/core";
 import { useSortedContacts } from "@maroni/state";
+import { isValidContractPkh } from "@maroni/tezos";
 
 import { DeleteContactModal } from "./DeleteContactModal";
 import { EditContactMenu } from "./EditContactMenu";
@@ -24,7 +25,7 @@ import { EmptyMessage } from "../../EmptyMessage";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
 type ContactItemProps = {
-  contact: Contact;
+  contact: StoredContactInfo;
 };
 
 const ContactItem = ({ contact }: ContactItemProps) => {
@@ -77,6 +78,11 @@ const ContactItem = ({ contact }: ContactItemProps) => {
             {contact.name}
           </Heading>
           <CopyAddressButton address={contact.pkh} isLong={isLongAddress} />
+          {contact.network === undefined && isValidContractPkh(contact.pkh) && (
+            <Text color={color("700")} size="xs">
+              Network unverified
+            </Text>
+          )}
         </Center>
       </Flex>
       <ActionsDropdown actions={actions}>
