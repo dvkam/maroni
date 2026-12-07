@@ -1,7 +1,7 @@
 import "@maroni/tzel/styles.css";
 import { formatMutezAsTez, parseTezToMutez } from "@maroni/tzel";
 import { TzelWatchView } from "@maroni/tzel/ui";
-import { type FormEvent, useEffect, useState } from "react";
+import { type SyntheticEvent, useEffect, useState } from "react";
 
 import {
   type TzelNativePaymentAddress,
@@ -91,7 +91,7 @@ const NativeWalletControls = ({
     }
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy || unresolvedSubmission || !canSubmit) {
       return;

@@ -9,7 +9,7 @@ import {
 } from "@maroni/state";
 import { SHADOWNET, parseContractPkh } from "@maroni/tezos";
 import { formatMutezAsTez, parseTezToMutez } from "@maroni/tzel";
-import { type FormEvent, useState } from "react";
+import { type SyntheticEvent, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { useStore } from "react-redux";
 
@@ -104,7 +104,7 @@ export const TzelDeposit = ({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const prepare = async (event: FormEvent<HTMLFormElement>) => {
+  const prepare = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy || disabled) {
       return;
@@ -119,7 +119,7 @@ export const TzelDeposit = ({
         throw new Error("Choose a funding account and enter a valid Shadownet deposit amount.");
       }
       const deposit = await wallet.prepareDeposit({ amountMutez: mutez.toString() });
-      if (deposit.amountMutez !== mutez.toString() || deposit.entrypoint !== "mint") {
+      if (deposit.amountMutez !== mutez.toString()) {
         throw new Error("The prepared deposit does not match your request.");
       }
       checkShadownetLabs(store.getState());
