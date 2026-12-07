@@ -19,7 +19,7 @@ import { sessionSlice } from "./slices/session";
 let TEST_STORAGE: Storage | undefined;
 
 const getTestStorage = () => {
-  if (!(process.env["NODE_ENV"] === "test" || process.env["CUCUMBER_WORKER_ID"])) {
+  if (!(process.env["NODE_ENV"] === "test" || process.env["TEST_PARALLEL_INDEX"] !== undefined)) {
     return;
   }
   if (!TEST_STORAGE) {
