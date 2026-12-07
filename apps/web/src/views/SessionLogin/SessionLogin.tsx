@@ -68,7 +68,11 @@ export const SessionLogin = () => {
     handleAsyncAction(async () => {
       setLoginError(null);
       if (!defaultAccount) {
-        return clearStorageWithReload();
+        setLoginError(
+          "Wallet metadata could not be read. Use Reset wallet below if you want to clear local data."
+        );
+        setConfirmingReset(true);
+        return;
       }
 
       try {
