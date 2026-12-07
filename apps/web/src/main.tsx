@@ -21,7 +21,6 @@ setLogger(
     store.dispatch(errorsActions.add(errorContext));
   })
 );
-
 const logError = (error: Error, info: { componentStack?: string | null }) => {
   getLogger().error(error.message, { error, stacktrace: String(info.componentStack) });
 };

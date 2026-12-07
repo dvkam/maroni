@@ -1,6 +1,6 @@
-import { Button, Center, Divider, Flex, Heading, Text } from "@maroni/components/ui";
+import { Button, Center, Divider, Flex, Heading, Spinner, Text } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
-import { type PropsWithChildren } from "react";
+import { type PropsWithChildren, Suspense, lazy } from "react";
 
 import { OnboardWithFacebookButton } from "./OnboardWithFacebookButton";
 import { OnboardWithGoogleButton } from "./OnboardWithGoogleButton";
@@ -8,11 +8,22 @@ import { OnboardWithRedditButton } from "./OnboardWithRedditButton";
 import { OnboardWithTwitterButton } from "./OnboardWithTwitterButton";
 import { useColor } from "../../../styles/useColor";
 import { trackAccountEvent, trackOnboardingEvent } from "../../../utils/analytics";
-import { AccountTileWrapper } from "../../AccountTile";
-import { NameAccountModal } from "../../NameAccountModal";
-import { ImportWallet } from "../ImportWallet";
-import { SetupPassword } from "../SetupPassword";
+import { AccountTileWrapper } from "../../AccountTile/AccountTileWrapper";
 import { useIsAccountVerified } from "../VerificationFlow";
+
+const ImportWallet = lazy(() => import("../ImportWallet").then(m => ({ default: m.ImportWallet })));
+const SetupPassword = lazy(() =>
+  import("../SetupPassword").then(m => ({ default: m.SetupPassword }))
+);
+const NameAccountModal = lazy(() =>
+  import("../../NameAccountModal").then(m => ({ default: m.NameAccountModal }))
+);
+
+const ModalSuspenseFallback = (
+  <Center padding="48px">
+    <Spinner />
+  </Center>
+);
 
 export const OnboardOptions = ({ children }: PropsWithChildren) => {
   const color = useColor();
@@ -24,20 +35,30 @@ export const OnboardOptions = ({ children }: PropsWithChildren) => {
       const handleNameAccount = () => {
         trackAccountEvent("set_account_name");
 
-        return openWith(<SetupPassword mode="add_account" />);
+        return openWith(
+          <Suspense fallback={ModalSuspenseFallback}>
+            <SetupPassword mode="add_account" />
+          </Suspense>
+        );
       };
 
       return openWith(
-        <NameAccountModal
-          buttonLabel="Continue"
-          onSubmit={handleNameAccount}
-          subtitle={"Name your account or edit your\n account name later."}
-          title="Create Account"
-          withAdvancedSettings
-        />
+        <Suspense fallback={ModalSuspenseFallback}>
+          <NameAccountModal
+            buttonLabel="Continue"
+            onSubmit={handleNameAccount}
+            subtitle={"Name your account or edit your\n account name later."}
+            title="Create Account"
+            withAdvancedSettings
+          />
+        </Suspense>
       );
     } else {
-      return openWith(<SetupPassword mode="new_mnemonic" />);
+      return openWith(
+        <Suspense fallback={ModalSuspenseFallback}>
+          <SetupPassword mode="new_mnemonic" />
+        </Suspense>
+      );
     }
   };
 
@@ -90,9 +111,14 @@ export const OnboardOptions = ({ children }: PropsWithChildren) => {
             width="full"
             onClick={() => {
               trackOnboardingEvent("use_existing_wallet");
-              return openWith(<ImportWallet />, {
-                size: "xl",
-              });
+              return openWith(
+                <Suspense fallback={ModalSuspenseFallback}>
+                  <ImportWallet />
+                </Suspense>,
+                {
+                  size: "xl",
+                }
+              );
             }}
             size="lg"
             variant="secondary"

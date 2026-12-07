@@ -1,4 +1,5 @@
 import { Buffer } from "buffer";
+import { StrictMode } from "react";
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { registerRootComponent } from "expo";
@@ -12,7 +13,11 @@ global.AsyncStorage = AsyncStorage;
 // Must be exported or Fast Refresh won't update the context
 export function App() {
   const ctx = require.context("./app");
-  return <ExpoRoot context={ctx} />;
+  return (
+    <StrictMode>
+      <ExpoRoot context={ctx} />
+    </StrictMode>
+  );
 }
 
 registerRootComponent(App);

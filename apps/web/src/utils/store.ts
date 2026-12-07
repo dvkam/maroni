@@ -6,6 +6,7 @@ import {
 } from "@maroni/state";
 
 import { persistor, setupPersistor } from "./persistor";
+import { startSessionExpiry } from "./sessionExpiry";
 
 // Start with in-memory store without persistence
 export const store = makeStore();
@@ -21,6 +22,7 @@ export const setupPersistence = (key: string) => {
       throw new Error("Failed to create nonce");
     }
     const { persistor } = initializePersistence(store, nonce);
+    startSessionExpiry();
     setupPersistor(persistor);
     store.dispatch(accountsActions.setDefaultAccount());
   } catch (error) {

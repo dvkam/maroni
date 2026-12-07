@@ -7,7 +7,7 @@ import {
 } from "@maroni/state";
 import { BLOCK_TIME } from "@maroni/tezos";
 import { getAccounts } from "@maroni/tzkt";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
 
@@ -17,13 +17,25 @@ export const usePollAccountStates = () => {
   const addresses = useAllAccounts().map(account => account.address.pkh);
   const addressesKey = addresses.join(",");
   const prevAddressesKeyRef = useRef(addressesKey);
+  const latestAddressesKeyRef = useRef(addressesKey);
+  useLayoutEffect(() => {
+    latestAddressesKeyRef.current = addressesKey;
+  }, [addressesKey]);
 
   const query = useQuery({
     queryKey: queryKeys.accountStates(network),
-    queryFn: async () => transformAccountStates((await getAccounts(addresses, network)).flat()),
+    queryFn: async () => {
+      const requestedKey = addressesKey;
+      const result = transformAccountStates((await getAccounts(addresses, network)).flat());
+      if (latestAddressesKeyRef.current !== requestedKey) {
+        throw new Error("Stale account states response discarded");
+      }
+      return result;
+    },
+    networkMode: "online",
     retry: false, // retries are handled by the underlying functions
     refetchInterval: BLOCK_TIME,
-    refetchIntervalInBackground: true,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     gcTime: Infinity,
   });

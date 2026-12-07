@@ -1,9 +1,8 @@
 import { type BeaconErrorType } from "@ecadlabs/beacon-types";
 import { type MichelsonV1ExpressionBase, type TezosGenericOperationError } from "@taquito/rpc";
-import { TezosOperationError, type TezosOperationErrorWithMessage } from "@taquito/taquito";
+import { type TezosOperationError, type TezosOperationErrorWithMessage } from "@taquito/taquito";
 import { type ErrorResponse } from "@walletconnect/jsonrpc-utils";
 import { type SessionTypes } from "@walletconnect/types";
-import sanitizeHtml from "sanitize-html";
 
 import { TezosRpcErrors } from "./TezosRpcErrors";
 
@@ -129,14 +128,30 @@ export const getHttpErrorMessage = (status: number): string => {
 };
 
 function stripHtmlTags(html: string): string {
-  return sanitizeHtml(html, {
-    allowedTags: [],
-    allowedAttributes: {},
-  })
-    .replace(/[\r\n]/g, " ") // replace new lines with spaces
-    .replace(/\s+/g, " ") // replace multiple spaces with single space
+  const withoutScripts = html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ");
+  return withoutScripts
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\r\n]/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
+
+const isTezosOperationError = (error: unknown): error is TezosOperationError => {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+  const candidate = error as { errors?: unknown; lastError?: unknown };
+  if (!Array.isArray(candidate.errors)) {
+    return false;
+  }
+  return (
+    typeof candidate.lastError === "object" &&
+    candidate.lastError !== null &&
+    typeof (candidate.lastError as { id?: unknown }).id === "string"
+  );
+};
 
 const isTezosOperationErrorWithMessage = (
   error: TezosGenericOperationError
@@ -175,7 +190,7 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
     technicalDetails = error.context;
   } else if (error instanceof CustomError) {
     description = errorMessage;
-  } else if (error instanceof TezosOperationError) {
+  } else if (isTezosOperationError(error)) {
     code = WcErrorCode.REJECTED_BY_CHAIN;
     const lastError = error.lastError;
     description =

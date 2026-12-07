@@ -1,8 +1,7 @@
 import { useDynamicModalContext } from "@maroni/components";
 import { withTimeout } from "@maroni/core";
-import * as Auth from "@maroni/social-auth";
+import { type IDP } from "@maroni/social-auth";
 import { useAsyncActionHandler, useRestoreSocial } from "@maroni/state";
-import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { minutesToMilliseconds } from "date-fns";
 import { useCallback } from "react";
@@ -22,7 +21,7 @@ const LOGIN_TIMEOUT = minutesToMilliseconds(1);
  * @param idp - the identity provider to use for authentication
  * @param onAuth - callback which will be called on a successful authentication
  */
-export const useOnboardWithSocial = (idp: Auth.IDP, onAuth?: () => void) => {
+export const useOnboardWithSocial = (idp: IDP, onAuth?: () => void) => {
   const toast = useCustomToast();
   const { onClose } = useDynamicModalContext();
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
@@ -33,8 +32,12 @@ export const useOnboardWithSocial = (idp: Auth.IDP, onAuth?: () => void) => {
       handleAsyncAction(
         async () => {
           trackSocialLoginButtonClick("onboarding", idp);
+          const [{ forIDP }, { getPublicKeyPairFromSk }] = await Promise.all([
+            import("@maroni/social-auth"),
+            import("@maroni/tezos"),
+          ]);
           const { secretKey, name, id, email } = await withTimeout(
-            () => Auth.forIDP(idp).getCredentials(),
+            () => forIDP(idp).getCredentials(),
             LOGIN_TIMEOUT
           );
           const { pk, pkh } = await getPublicKeyPairFromSk(secretKey);
@@ -62,7 +65,7 @@ export const useOnboardWithSocial = (idp: Auth.IDP, onAuth?: () => void) => {
  *
  * @param idp - the identity provider to use for authentication
  */
-export const useLoginWithSocial = (idp: Auth.IDP) => {
+export const useLoginWithSocial = (idp: IDP) => {
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
   const login = useCallback(
@@ -70,8 +73,9 @@ export const useLoginWithSocial = (idp: Auth.IDP) => {
       handleAsyncAction(
         async () => {
           trackSocialLoginButtonClick("onboarding", idp);
+          const { forIDP } = await import("@maroni/social-auth");
           const { secretKey } = await withTimeout(
-            () => Auth.forIDP(idp).getCredentials(),
+            () => forIDP(idp).getCredentials(),
             LOGIN_TIMEOUT
           );
           setupPersistence(secretKey);

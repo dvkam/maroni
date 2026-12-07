@@ -71,9 +71,16 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
             validate: handleValidate,
           })}
           {...rest}
+          data-umami-control={label}
+          data-umami-private
         />
         <InputRightElement>
-          <Button onClick={() => setShowPassword(val => !val)} tabIndex={-1} variant="unstyled">
+          <Button
+            aria-label={`${showPassword ? "Hide" : "Show"} ${label}`}
+            onClick={() => setShowPassword(val => !val)}
+            type="button"
+            variant="unstyled"
+          >
             {showPassword ? (
               <EyeSlashIcon data-testid="eye-slash-icon" />
             ) : (

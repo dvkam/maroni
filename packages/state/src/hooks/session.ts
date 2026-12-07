@@ -1,14 +1,12 @@
 import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
 import { type EncryptedData, decrypt } from "@maroni/crypto";
-import { type IDP, forIDP } from "@maroni/social-auth";
-import { getPublicKeyPairFromSk } from "@maroni/tezos";
+import { type IDP } from "@maroni/social-auth";
 import { CustomError } from "@maroni/utils";
 
 import { type BackupCredentials, type BackupLoginAccount } from "./backup";
 import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
 
-const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes from login
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
 
 const isEncryptedData = (value: unknown): value is EncryptedData =>
@@ -34,23 +32,10 @@ const parseEncryptedRecord = (raw: string): Record<string, EncryptedData> => {
 
 const isOnboarded = () => !!localStorage.getItem("user_requirements_nonce");
 
-const setupSessionTimeout = () => {
-  try {
-    const timeoutId = window.setTimeout(() => {
-      sessionStorage.clear();
-    }, SESSION_TIMEOUT);
-
-    // Store timeout ID in case we need to clear it
-    sessionStorage.setItem("sessionTimeoutId", String(timeoutId));
-  } catch (error) {
-    console.error("Failed to setup session timeout:", error);
-  }
-};
-
 export const useHandleSession = () => {
   const isSessionActive = useAppSelector(state => !!state.accounts.current);
 
-  return { setupSessionTimeout, isSessionActive, isOnboarded };
+  return { isSessionActive, isOnboarded };
 };
 
 export const clearSessionKey = () => {
@@ -98,6 +83,10 @@ const useLoginWithSocial = (
   const login = async (idp: IDP) =>
     handleAsyncAction(
       async () => {
+        const [{ forIDP }, { getPublicKeyPairFromSk }] = await Promise.all([
+          import("@maroni/social-auth"),
+          import("@maroni/tezos"),
+        ]);
         const { secretKey } = await withTimeout(
           async () => forIDP(idp).getCredentials(),
           LOGIN_TIMEOUT

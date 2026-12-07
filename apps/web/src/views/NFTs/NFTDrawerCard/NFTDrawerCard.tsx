@@ -1,8 +1,19 @@
-import { Button, Card, CardBody, Flex, Heading, Image, Square, Text } from "@maroni/components/ui";
+import {
+  Button,
+  Card,
+  CardBody,
+  Flex,
+  Heading,
+  Image,
+  Spinner,
+  Square,
+  Text,
+} from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { type NFTBalance, artifactUri, mimeType, tokenName } from "@maroni/core";
 import { getIPFSurl } from "@maroni/tezos";
-import ReactPlayer from "react-player";
+import { type ComponentType, Suspense, lazy } from "react";
+import { type ReactPlayerProps } from "react-player";
 
 import { AttributesAccordion } from "./AttributesAccordion";
 import { JSONAccordion } from "./JSONAccordion";
@@ -11,6 +22,23 @@ import { TagsSection } from "./TagsSection";
 import { FormPage as SendNFTForm } from "../../../components/SendFlow/NFT/FormPage";
 import { useColor } from "../../../styles/useColor";
 import { NFTBalancePill } from "../NFTBalancePill";
+
+const isVideoPlayer = (value: unknown): value is ComponentType<ReactPlayerProps> =>
+  typeof value === "function";
+
+const NFTVideoPlayer = lazy(async () => {
+  const { default: entry } = await import("react-player");
+  // The CommonJS build can expose the player under a second default.
+  const exported: unknown = entry;
+  const player =
+    typeof exported === "object" && exported !== null && "default" in exported
+      ? exported.default
+      : exported;
+  if (!isVideoPlayer(player)) {
+    throw new TypeError("Unable to load the NFT video player");
+  }
+  return { default: player };
+});
 
 export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
   const color = useColor();
@@ -37,14 +65,16 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
             size="full"
           >
             {isVideo ? (
-              <ReactPlayer
-                controls
-                data-testid="nft-video"
-                loop
-                playing
-                playsinline
-                {...(url !== undefined ? { url } : {})}
-              />
+              <Suspense fallback=<Spinner />>
+                <NFTVideoPlayer
+                  controls
+                  data-testid="nft-video"
+                  loop
+                  playing
+                  playsinline
+                  {...(url !== undefined ? { url } : {})}
+                />
+              </Suspense>
             ) : (
               <Image
                 maxHeight={{ base: "366px", md: "446px" }}

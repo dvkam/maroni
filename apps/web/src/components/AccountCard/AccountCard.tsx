@@ -21,6 +21,9 @@ export const AccountCard = () => {
         base: "16px",
         md: "20px",
       }}
+      width="100%"
+      maxWidth="100%"
+      minWidth={0}
       padding="8px 8px 20px 8px"
       borderRadius="40px"
     >

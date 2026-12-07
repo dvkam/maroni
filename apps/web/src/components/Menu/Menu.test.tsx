@@ -60,7 +60,7 @@ const onWalletConnect = vi.fn().mockResolvedValue(undefined);
 const ADD_ACCOUNT = "Add account";
 const ADDRESS_BOOK = "Address book";
 const APPS = "Apps";
-const LIGHT_MODE = "Light mode";
+const DARK_MODE = "Dark mode";
 const SIGN_OUT = "Sign Out";
 const PASSWORD = "Password";
 const ERROR_LOGS = "Error logs";
@@ -68,7 +68,7 @@ const SAVE_BACKUP = "Save backup";
 const NETWORK = "Network";
 const LOCK_UMAMI = "Lock Maroni";
 
-const unverifiedUserMenuItems = [ADD_ACCOUNT, LIGHT_MODE, SIGN_OUT, PASSWORD, ERROR_LOGS];
+const unverifiedUserMenuItems = [ADD_ACCOUNT, DARK_MODE, SIGN_OUT, PASSWORD, ERROR_LOGS];
 
 beforeEach(() => {
   store = makeStore();
@@ -102,7 +102,7 @@ describe("<Menu />", () => {
         APPS,
         NETWORK,
         ERROR_LOGS,
-        LIGHT_MODE,
+        DARK_MODE,
         LOCK_UMAMI,
         SIGN_OUT,
       ];
@@ -152,13 +152,18 @@ describe("<Menu />", () => {
       expect(mockDownloadBackupFile).toHaveBeenCalled();
     });
 
-    it("calls toggleColorMode function when Light mode is clicked", async () => {
+    it("calls toggleColorMode once when Dark mode row or switch is clicked and reflects checked state", async () => {
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
-      await user.click(getButtonByName(LIGHT_MODE));
+      const themeSwitch = screen.getByRole("switch", { name: DARK_MODE });
+      expect(themeSwitch).toHaveAttribute("aria-checked", "false");
 
-      expect(useColorMode().toggleColorMode).toHaveBeenCalled();
+      await user.click(themeSwitch);
+      expect(useColorMode().toggleColorMode).toHaveBeenCalledTimes(1);
+
+      await user.click(getButtonByName(DARK_MODE));
+      expect(useColorMode().toggleColorMode).toHaveBeenCalledTimes(2);
     });
 
     it("it clears the session and reload the window when 'Lock Maroni' is clicked", async () => {
@@ -244,7 +249,7 @@ describe("<Menu />", () => {
         expect(getButtonByName(ADD_ACCOUNT)).toBeVisible();
         expect(getButtonByName(SAVE_BACKUP)).toBeVisible();
         expect(getButtonByName(APPS)).toBeVisible();
-        expect(getButtonByName(LIGHT_MODE)).toBeVisible();
+        expect(getButtonByName(DARK_MODE)).toBeVisible();
         expect(getButtonByName(SIGN_OUT)).toBeVisible();
         expect(getButtonByName(PASSWORD)).toBeVisible();
         expect(getButtonByName(ERROR_LOGS)).toBeVisible();
@@ -295,13 +300,13 @@ describe("<Menu />", () => {
         expect(mockDownloadBackupFile).toHaveBeenCalled();
       });
 
-      it("calls toggleColorMode function when Light mode is clicked", async () => {
+      it("calls toggleColorMode function when Dark mode is clicked", async () => {
         const user = userEvent.setup();
         await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
-        await user.click(getButtonByName(LIGHT_MODE));
+        await user.click(getButtonByName(DARK_MODE));
 
-        expect(useColorMode().toggleColorMode).toHaveBeenCalled();
+        expect(useColorMode().toggleColorMode).toHaveBeenCalledTimes(1);
       });
 
       it("opens Add Account modal when Add Account button is clicked", async () => {
