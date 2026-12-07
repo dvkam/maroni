@@ -132,10 +132,7 @@ class ManagedWalletClient {
   ): Promise<void> {
     const client = await this.getClient();
     return request !== undefined
-      ? client.respond(
-          message as ResponseInputForRequest<BeaconRequestOutputMessage>,
-          request
-        )
+      ? client.respond(message as ResponseInputForRequest<BeaconRequestOutputMessage>, request)
       : client.respond(message);
   }
 
@@ -165,9 +162,8 @@ class ManagedWalletClient {
 export const WalletClient = new ManagedWalletClient();
 
 export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnvelopeV3) => {
-  const { BeaconErrorType, BeaconMessageType, getSenderId } = await import(
-    "@ecadlabs/beacon-wallet"
-  );
+  const { BeaconErrorType, BeaconMessageType, getSenderId } =
+    await import("@ecadlabs/beacon-wallet");
   const message = {
     type: BeaconMessageType.Error,
     errorType: BeaconErrorType.UNKNOWN_ERROR,

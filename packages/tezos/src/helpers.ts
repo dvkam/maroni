@@ -8,7 +8,10 @@ import { type AccountCurve, type PublicKeyPair, type SignerConfig } from "./type
 
 export const generateHash = (): string => {
   const bytes = new Uint8Array(4);
-  if (typeof globalThis.crypto !== "undefined" && typeof globalThis.crypto.getRandomValues === "function") {
+  if (
+    typeof globalThis.crypto !== "undefined" &&
+    typeof globalThis.crypto.getRandomValues === "function"
+  ) {
     globalThis.crypto.getRandomValues(bytes);
     return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
   }
@@ -100,11 +103,7 @@ export const derivePublicKeyPair = async (
 ): Promise<PublicKeyPair> =>
   deriveSecretKey(mnemonic, derivationPath, curve).then(getPublicKeyPairFromSk);
 
-export const deriveSecretKey = async (
-  mnemonic: string,
-  derivationPath: string,
-  curve: Curves
-) => {
+export const deriveSecretKey = async (mnemonic: string, derivationPath: string, curve: Curves) => {
   const { InMemorySigner } = await import("@taquito/signer");
   return InMemorySigner.fromMnemonic({
     mnemonic,

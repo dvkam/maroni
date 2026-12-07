@@ -199,6 +199,4 @@ const Logo = (props: FlexProps) => (
   </Center>
 );
 
-const Copyright = (props: TextProps) => (
-  <Text {...props}>© {new Date().getFullYear()} Maroni</Text>
-);
+const Copyright = (props: TextProps) => <Text {...props}>© {new Date().getFullYear()} Maroni</Text>;

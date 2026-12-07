@@ -11,9 +11,7 @@ import { trackAccountEvent, trackOnboardingEvent } from "../../../utils/analytic
 import { AccountTileWrapper } from "../../AccountTile/AccountTileWrapper";
 import { useIsAccountVerified } from "../VerificationFlow";
 
-const ImportWallet = lazy(() =>
-  import("../ImportWallet").then(m => ({ default: m.ImportWallet }))
-);
+const ImportWallet = lazy(() => import("../ImportWallet").then(m => ({ default: m.ImportWallet })));
 const SetupPassword = lazy(() =>
   import("../SetupPassword").then(m => ({ default: m.SetupPassword }))
 );
