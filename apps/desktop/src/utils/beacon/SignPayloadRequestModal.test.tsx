@@ -59,9 +59,12 @@ describe("<SignPayloadRequestModal />", () => {
     vi.spyOn(WalletClient, "respond");
     render(<SignPayloadRequestModal request={request} />, { store });
 
+    const confirmButton = screen.getByRole("button", { name: "Sign" });
+    expect(confirmButton).toBeDisabled();
+
     await act(() => user.click(screen.getByLabelText("Password")));
     await act(() => user.type(screen.getByLabelText("Password"), "123123123"));
-    const confirmButton = screen.getByRole("button", { name: "Sign" });
+    await act(() => user.tab());
     expect(confirmButton).toBeEnabled();
 
     await act(() => user.click(confirmButton));
