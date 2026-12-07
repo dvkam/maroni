@@ -1,7 +1,7 @@
 {
   "name": "@maroni/tzel",
-  "description": "Shadownet wallet support for the Tezos Encrypted Ledger",
   "version": "0.1.0",
+  "description": "Shadownet wallet support for the Tezos Encrypted Ledger",
   "type": "module",
   "sideEffects": [
     "*.css"
