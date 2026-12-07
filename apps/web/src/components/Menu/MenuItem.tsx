@@ -25,6 +25,9 @@ export const MenuItem = ({ label, icon, onClick, rightElement, hasArrow, ...prop
         data-umami-control={label}
         onClick={() => void onClick()}
         onKeyDown={e => {
+          if (e.target !== e.currentTarget) {
+            return;
+          }
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             void onClick();
