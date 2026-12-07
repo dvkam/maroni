@@ -138,7 +138,7 @@ export const TzelVaultCard = ({
         const encrypted = await encryptTzelSeed(fresh, passphraseInput);
         onEncryptedSeedChange?.(encrypted);
       }
-      await controller.initialize(seed);
+      await controller.initialize(seed, { restoredFromBackup: Boolean(encryptedSeed) });
       setPassphraseInput("");
     } catch (error) {
       setUnlockError(error instanceof Error ? error.message : String(error));

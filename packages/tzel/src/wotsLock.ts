@@ -272,6 +272,17 @@ export class WotsLeafLock {
     return existing;
   }
 
+  async hasRecord(address: string): Promise<boolean> {
+    return this.enqueue(address, async () => (await this.storage.get(address)) !== null);
+  }
+
+  async ensureInitialized(address: string): Promise<TzelWotsState> {
+    return this.mutate(address, record => ({
+      record,
+      result: toPublicState(record),
+    }));
+  }
+
   async getState(address: string): Promise<TzelWotsState> {
     return this.enqueue(address, async () => {
       const record = await this.readNormalized(address);

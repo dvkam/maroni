@@ -110,7 +110,10 @@ export class TzelVaultController {
     this.emit();
   }
 
-  async initialize(existingSeed?: Uint8Array): Promise<TzelVaultSnapshot> {
+  async initialize(
+    existingSeed?: Uint8Array,
+    options?: { restoredFromBackup?: boolean }
+  ): Promise<TzelVaultSnapshot> {
     assertShadownetOnly(this.network);
     if (!this.masterSeed) {
       this.masterSeed = existingSeed
@@ -123,7 +126,14 @@ export class TzelVaultController {
       this.activeAddressIndex = 0;
     }
     const active = this.diversifiedAddresses[this.activeAddressIndex]!;
-    this.wotsState = await this.wotsLock.getState(active.address);
+    if (options?.restoredFromBackup) {
+      const hasLocalWal = await this.wotsLock.hasRecord(active.address);
+      this.wotsState = hasLocalWal
+        ? await this.wotsLock.getState(active.address)
+        : await this.wotsLock.markBackupRestored(active.address);
+    } else {
+      this.wotsState = await this.wotsLock.ensureInitialized(active.address);
+    }
     this.emit();
     return this.snapshot;
   }

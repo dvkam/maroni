@@ -163,4 +163,43 @@ describe("TzelVaultController", () => {
     expect(controller.getSnapshot().proverProgress.stage).toBe("cancelled");
     controller.dispose();
   });
+
+  it("locks signing for rollup scan when unlocking an existing seed in a profile with no WOTS+ WAL", async () => {
+    const seed = new Uint8Array(32).fill(11);
+    const sameProfileWal = new MemoryWotsWalStorage();
+
+    // First creation writes initial WAL record; reload in same profile unlocks without restore lock
+    const initial = new TzelVaultController({
+      network: TZEL_ALLOWED_NETWORK,
+      wotsLock: new WotsLeafLock(sameProfileWal),
+      proverClient: new TzelProverClient({ allowSimulatedFallback: true }),
+    });
+    await initial.initialize(seed);
+    expect(initial.getSnapshot().wotsState?.requiresRollupScan).toBe(false);
+    initial.lock();
+
+    const reloaded = new TzelVaultController({
+      network: TZEL_ALLOWED_NETWORK,
+      wotsLock: new WotsLeafLock(sameProfileWal),
+      proverClient: new TzelProverClient({ allowSimulatedFallback: true }),
+    });
+    await reloaded.initialize(seed, { restoredFromBackup: true });
+    expect(reloaded.getSnapshot().wotsState?.requiresRollupScan).toBe(false);
+
+    // Restoring the same encrypted seed into a fresh browser profile (empty WAL) must lock signing
+    const restoredFreshProfile = new TzelVaultController({
+      network: TZEL_ALLOWED_NETWORK,
+      wotsLock: new WotsLeafLock(new MemoryWotsWalStorage()),
+      proverClient: new TzelProverClient({ allowSimulatedFallback: true }),
+    });
+    await restoredFreshProfile.initialize(seed, { restoredFromBackup: true });
+    expect(restoredFreshProfile.getSnapshot().wotsState?.requiresRollupScan).toBe(true);
+    await restoredFreshProfile.shield({ amountMutez: 2_000_000n });
+    await expect(
+      restoredFreshProfile.privateSend({
+        amountMutez: 500_000n,
+        recipient: "tzel1recipient0000000000000000000000000000",
+      })
+    ).rejects.toThrow(TzelWotsRestoreLockError);
+  });
 });
