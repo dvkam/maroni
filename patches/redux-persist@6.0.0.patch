@@ -2,12 +2,6 @@ diff --git a/types/persistReducer.d.ts b/types/persistReducer.d.ts
 index d56b212778c447fdbeb2872ad0cadfafc394728a..b689344770a8b4cdb8657bb9393ce7674c66d585 100644
 --- a/types/persistReducer.d.ts
 +++ b/types/persistReducer.d.ts
-@@ -12,7 +12,7 @@ declare module "redux-persist/es/persistReducer" {
-    * @param baseReducer reducer used to persist the state
-    */
-   // tslint:disable-next-line: strict-export-declare-modifiers
+@@ -15 +15 @@
 -  export default function persistReducer<S, A extends Action = Action>(config: PersistConfig<S>, baseReducer: Reducer<S, A>): Reducer<S & PersistPartial, A>;
 +  export default function persistReducer<S, A extends Action = Action, P = S>(config: PersistConfig<S>, baseReducer: Reducer<S, A, P>): Reducer<S & Partial<PersistPartial>, A, P>;
- }
- 
- declare module "redux-persist/lib/persistReducer" {

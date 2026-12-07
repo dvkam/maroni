@@ -13,7 +13,6 @@ import { type RawPkh, parseImplicitPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
-import hj from "../../../utils/hotjar";
 import { BakersAutocomplete, OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
 import {
   useAddToBatchFormAction,
@@ -29,8 +28,6 @@ export type FormValues = {
 
 export const FormPage = (props: FormPageProps<FormValues>) => {
   const baker = props.form?.baker;
-
-  hj.stateChange("send_flow/delegation_form_page");
 
   const openSignPage = useOpenSignPageFormAction({
     SignPage,

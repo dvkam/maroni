@@ -1,9 +1,13 @@
 import { DefaultNetworks } from "@maroni/tezos";
 
+export const BASE_URL = "http://127.0.0.1:3000";
+
+export const WORKER_ID = process.env["TEST_PARALLEL_INDEX"] ?? "0";
+
 export const TEST_NETWORK = {
   name: "Test net",
-  rpcUrl: "http://0.0.0.0:2000" + (process.env["CUCUMBER_WORKER_ID"] ?? "0"),
-  tzktApiUrl: "http://0.0.0.0:500" + (process.env["CUCUMBER_WORKER_ID"] ?? "0"),
+  rpcUrl: `http://0.0.0.0:2000${WORKER_ID}`,
+  tzktApiUrl: `http://0.0.0.0:500${WORKER_ID}`,
   tzktExplorerUrl: "http://unavailable",
   buyTezUrl: "",
 };

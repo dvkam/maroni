@@ -1,59 +1,26 @@
 import type * as Auth from "@maroni/social-auth";
-
-import { hasAnalyticsConsent } from "./analyticsConsent";
-import { IS_DEV } from "../env";
-
-type TrackingWindow = Window & {
-  dataLayer?: IArguments[];
-  gtag?: (...args: unknown[]) => void;
-};
-
-const trackingWindow: TrackingWindow = window;
-
-export const startGoogleAnalytics = () => {
-  if (!hasAnalyticsConsent() || trackingWindow.gtag) {
-    return;
-  }
-
-  const measurementId = IS_DEV ? "G-GYN15SE904" : "G-82XSMBDYTJ";
-  const dataLayer = (trackingWindow.dataLayer ??= []);
-  trackingWindow.gtag = function () {
-    // eslint-disable-next-line prefer-rest-params -- gtag queues an Arguments object.
-    dataLayer.push(arguments);
-  };
-  trackingWindow.gtag("js", new Date());
-  trackingWindow.gtag("config", measurementId);
-
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
-  document.head.append(script);
-};
+import { getLogger } from "@maroni/utils";
 
 interface EventProps {
-  eventName: GAEvent;
+  eventName: AnalyticsEvent;
   params: Record<string, string | number | undefined>;
 }
 
-enum GAEvent {
+enum AnalyticsEvent {
   BUTTON_CLICK = "button_click",
   CONNECT_SUCCESS = "connect_success",
 }
 
-const trackGAEvent = ({ eventName, params }: EventProps) => {
-  if (!hasAnalyticsConsent()) {
-    return;
-  }
-  startGoogleAnalytics();
-  trackingWindow.gtag?.("event", eventName, {
+const trackEvent = ({ eventName, params }: EventProps) => {
+  getLogger().trackEvent?.(eventName, {
     ...params,
     surface: "web",
   });
 };
 
 export const trackSocialLoginButtonClick = (section: string, idp: Auth.IDP) => {
-  trackGAEvent({
-    eventName: GAEvent.BUTTON_CLICK,
+  trackEvent({
+    eventName: AnalyticsEvent.BUTTON_CLICK,
     params: {
       section,
       action: "social_login",
@@ -63,8 +30,8 @@ export const trackSocialLoginButtonClick = (section: string, idp: Auth.IDP) => {
 };
 
 export const trackButtonClick = (section: string, action: string) => {
-  trackGAEvent({
-    eventName: GAEvent.BUTTON_CLICK,
+  trackEvent({
+    eventName: AnalyticsEvent.BUTTON_CLICK,
     params: {
       section,
       action,
@@ -73,8 +40,8 @@ export const trackButtonClick = (section: string, action: string) => {
 };
 
 export const trackSuccessfulConnection = (section: string, connectionType: string) => {
-  trackGAEvent({
-    eventName: GAEvent.CONNECT_SUCCESS,
+  trackEvent({
+    eventName: AnalyticsEvent.CONNECT_SUCCESS,
     params: {
       section,
       connectionType,
@@ -83,8 +50,8 @@ export const trackSuccessfulConnection = (section: string, connectionType: strin
 };
 
 export const trackSuccessfulSocialConnection = (section: string, idp: Auth.IDP) => {
-  trackGAEvent({
-    eventName: GAEvent.CONNECT_SUCCESS,
+  trackEvent({
+    eventName: AnalyticsEvent.CONNECT_SUCCESS,
     params: {
       section,
       connectionType: "social",

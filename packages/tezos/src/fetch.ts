@@ -8,6 +8,7 @@ export type ProtocolSettingsConstants = {
   denunciation_period?: number;
   slashing_delay?: number;
   unstake_finalization_delay?: number;
+  tz5_account_enable?: boolean;
 };
 
 export const getProtocolSettings = async (network: Network): Promise<ProtocolSettingsConstants> =>

@@ -1,6 +1,6 @@
 import { type Action, combineReducers } from "@reduxjs/toolkit";
 import { type Storage, persistReducer } from "redux-persist";
-import defaultStorage from "redux-persist/lib/storage";
+import createWebStorage from "redux-persist/lib/storage/createWebStorage";
 import { encryptTransform } from "redux-persist-transform-encrypt";
 
 import { createAsyncMigrate } from "./createAsyncMigrate";
@@ -16,12 +16,12 @@ import { multisigsSlice } from "./slices/multisigs";
 import { networksSlice } from "./slices/networks";
 import { sessionSlice } from "./slices/session";
 
-const getTestStorage = (): Storage | undefined => {
-  if (!(process.env["NODE_ENV"] === "test" || process.env["CUCUMBER_WORKER_ID"])) {
-    return undefined;
-  }
-  return defaultStorage;
-};
+let testStorage: Storage | undefined;
+
+const getTestStorage = (): Storage | undefined =>
+  process.env["NODE_ENV"] === "test" || process.env["TEST_PARALLEL_INDEX"] !== undefined
+    ? (testStorage ??= createWebStorage("local"))
+    : undefined;
 
 export const makeReducer = () => {
   const appReducer = combineReducers({
@@ -49,7 +49,7 @@ export const makeReducer = () => {
 // redux-persist output (no encryptTransform), so existing desktop localStorage
 // keeps rehydrating unchanged and no login step is needed.
 export const makePersistedReducer = (storage_?: Storage) => {
-  const storage = storage_ ?? getTestStorage() ?? defaultStorage;
+  const storage = storage_ ?? getTestStorage() ?? createWebStorage("local");
 
   const rootPersistConfig = {
     key: "root",
@@ -91,7 +91,7 @@ export const makePersistedReducer = (storage_?: Storage) => {
 };
 
 export const makePersistConfigs = (storage_: Storage | undefined, password?: string) => {
-  const storage = storage_ ?? getTestStorage() ?? defaultStorage;
+  const storage = storage_ ?? getTestStorage() ?? createWebStorage("local");
 
   if (!password) {
     return null;

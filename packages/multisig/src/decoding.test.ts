@@ -47,6 +47,50 @@ describe("decoding", () => {
     ]);
   });
 
+  test.each([
+    {
+      label: "tz4 (42-char key_hash bytes)",
+      bytes: "03" + "00".repeat(20),
+      expectedPkh: "tz491FasxEbqzR2SfjgTPnRyw9JY7og2HZUA",
+    },
+    {
+      label: "tz4 (44-char address bytes)",
+      bytes: "0003" + "00".repeat(20),
+      expectedPkh: "tz491FasxEbqzR2SfjgTPnRyw9JY7og2HZUA",
+    },
+    {
+      label: "tz5 (42-char key_hash bytes)",
+      bytes: "04" + "00".repeat(20),
+      expectedPkh: "tz5M24YCr6jPP3Uk5zkiPjtMkWC3tdok7YXg",
+    },
+    {
+      label: "tz5 (44-char address bytes)",
+      bytes: "0004" + "00".repeat(20),
+      expectedPkh: "tz5M24YCr6jPP3Uk5zkiPjtMkWC3tdok7YXg",
+    },
+  ])("simple tez to $label", ({ bytes, expectedPkh }) => {
+    const input = [
+      { prim: "DROP" },
+      { prim: "NIL", args: [{ prim: "operation" }] },
+      {
+        prim: "PUSH",
+        args: [{ prim: "key_hash" }, { bytes }],
+      },
+      { prim: "IMPLICIT_ACCOUNT" },
+      { prim: "PUSH", args: [{ prim: "mutez" }, { int: "500000" }] },
+      { prim: "UNIT" },
+      { prim: "TRANSFER_TOKENS" },
+      { prim: "CONS" },
+    ];
+    expect(decode(input, multisig)).toEqual([
+      {
+        amount: "500000",
+        recipient: parseImplicitPkh(expectedPkh),
+        type: "tez",
+      },
+    ]);
+  });
+
   test("tez to contract", () => {
     const input = [
       { prim: "DROP" },

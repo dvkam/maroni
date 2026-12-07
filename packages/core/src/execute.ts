@@ -11,5 +11,7 @@ export const executeOperations = async (
 ): Promise<BatchWalletOperation> => {
   const params = operationsToWalletParams(operations);
 
+  // For unrevealed tz4 (BLS) accounts, Taquito's PrepareProvider automatically
+  // prepends a reveal operation with Proof of Possession via signer.provePossession().
   return tezosToolkit.wallet.batch(params).send();
 };

@@ -2,7 +2,7 @@ import "@maroni/components/styles.css";
 import { RouterProvider } from "@tanstack/react-router";
 import { installUmamiUi } from "@maroni/components";
 import { errorsActions } from "@maroni/state";
-import { getErrorContext } from "@maroni/utils";
+import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";
@@ -14,12 +14,16 @@ import { UmamiTheme } from "./providers/UmamiTheme";
 import { router } from "./router";
 import { store } from "./utils/store";
 
-import "./utils/sentry";
 import "./index.scss";
 
+setLogger(
+  createErrorContextLogger(errorContext => {
+    store.dispatch(errorsActions.add(errorContext));
+  })
+);
+
 const logError = (error: Error, info: { componentStack?: string | null }) => {
-  const errorContext = { ...getErrorContext(error), stacktrace: String(info.componentStack) };
-  store.dispatch(errorsActions.add(errorContext));
+  getLogger().error(error.message, { error, stacktrace: String(info.componentStack) });
 };
 
 installUmamiUi(window);

@@ -18,7 +18,6 @@ import { SecretKeyTab } from "./SecretKeyTab";
 import { SeedPhraseTab } from "./SeedPhraseTab";
 import { LoginIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
-import hj from "../../../utils/hotjar";
 import { ModalBackButton } from "../../BackButton";
 import { ModalCloseButton } from "../../CloseButton";
 import { TabSwitch } from "../../TabSwitch/TabSwitch";
@@ -31,8 +30,6 @@ export const ImportWallet = () => {
   const { importWalletTab } = useSearch({ from: "__root__" });
   const navigate = useNavigate();
   const hasOnboarded = useImplicitAccounts().length > 0;
-
-  hj.stateChange("importWallet");
 
   const handleTabChange = (index: number) => {
     void navigate({

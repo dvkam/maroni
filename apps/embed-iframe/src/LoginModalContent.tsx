@@ -3,9 +3,8 @@ import { InMemorySigner } from "@taquito/signer";
 import { type TypeOfLogin } from "@trilitech-umami/umami-embed";
 import * as Auth from "@maroni/social-auth";
 
-import { useCallback, useEffect } from "react";
-
-import { track } from "@vercel/analytics";
+import { getLogger } from "@maroni/utils";
+import { useEffect, useEffectEvent } from "react";
 
 import { TezosLogoIcon, UmamiLogoIcon } from "./assets/icons";
 
@@ -26,50 +25,59 @@ export const LoginModalContent = () => {
 
   const color = useColor();
 
-  const onLoginClick = useCallback(
-    async (loginType: TypeOfLogin) => {
-      const eventDetails = `${getNetwork()}_${loginType}`;
-      setIsLoading(true);
-      track("login_button_click", { details: eventDetails, dAppOrigin: getDAppOrigin() });
-      try {
-        const { secretKey, id, name, email, imageUrl } = await withTimeout(
-          async () => Auth.forIDP(loginType).getCredentials(),
-          LOGIN_TIMEOUT
-        );
-        const signer = new InMemorySigner(secretKey);
-        const { pk, pkh } = { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
+  const onLoginClick = async (loginType: TypeOfLogin) => {
+    const eventDetails = `${getNetwork()}_${loginType}`;
+    setIsLoading(true);
+    getLogger().trackEvent?.("login_button_click", {
+      details: eventDetails,
+      dAppOrigin: getDAppOrigin(),
+    });
+    try {
+      const { secretKey, id, name, email, imageUrl } = await withTimeout(
+        async () => Auth.forIDP(loginType).getCredentials(),
+        LOGIN_TIMEOUT
+      );
+      const signer = new InMemorySigner(secretKey);
+      const { pk, pkh } = { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
 
-        const userData = {
-          pk,
-          pkh,
-          typeOfLogin: loginType,
-          id,
-          ...(name !== undefined ? { name } : {}),
-          ...(email !== undefined ? { emailAddress: email } : {}),
-          ...(imageUrl !== undefined ? { imageUrl } : {}),
-        };
-        setUserData(userData);
-        track("successful_login", { details: eventDetails, dAppOrigin: getDAppOrigin() });
-        sendResponse({
-          ...userData,
-          type: "login_response",
-        });
-      } catch (error) {
-        sendLoginErrorResponse(getErrorContext(error).description);
-      } finally {
-        setIsLoading(false);
-        onClose();
-      }
-    },
-    [getNetwork, setIsLoading, getDAppOrigin, setUserData, onClose]
-  );
-
-  useEffect(() => {
-    const loginOptions = getLoginOptions();
-    if (isOpen && !isLoading && loginOptions.length === 1 && loginOptions[0] !== undefined) {
-      void onLoginClick(loginOptions[0]);
+      const userData = {
+        pk,
+        pkh,
+        typeOfLogin: loginType,
+        id,
+        ...(name !== undefined ? { name } : {}),
+        ...(email !== undefined ? { emailAddress: email } : {}),
+        ...(imageUrl !== undefined ? { imageUrl } : {}),
+      };
+      setUserData(userData);
+      getLogger().trackEvent?.("successful_login", {
+        details: eventDetails,
+        dAppOrigin: getDAppOrigin(),
+      });
+      sendResponse({
+        ...userData,
+        type: "login_response",
+      });
+    } catch (error) {
+      sendLoginErrorResponse(getErrorContext(error).description);
+    } finally {
+      setIsLoading(false);
+      onClose();
     }
-  }, [isOpen, isLoading, getLoginOptions, onLoginClick]);
+  };
+
+  const launchSingleOption = useEffectEvent(() => {
+    const options = getLoginOptions();
+    const [onlyOption] = options;
+    if (!isLoading && options.length === 1 && onlyOption !== undefined) {
+      void onLoginClick(onlyOption);
+    }
+  });
+  useEffect(() => {
+    if (isOpen) {
+      launchSingleOption();
+    }
+  }, [isOpen]);
 
   return (
     <VStack spacing="0">

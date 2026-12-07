@@ -10,7 +10,6 @@ import { type RawPkh, parsePkh } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
-import hj from "../../../utils/hotjar";
 import { OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { FormPageHeader } from "../FormPageHeader";
@@ -52,8 +51,6 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues>) => {
   });
 
   const { handleSubmit } = form;
-
-  hj.stateChange("send_flow/undelegation_form_page");
 
   return (
     <FormProvider {...form}>

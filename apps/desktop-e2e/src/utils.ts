@@ -1,16 +1,17 @@
-import { type StdioOptions, execSync } from "child_process";
+import { type StdioOptions, execSync } from "node:child_process";
 
-import { type Page } from "@playwright/test";
-import { type RawPkh } from "@maroni/tezos";
+import { type Page, expect } from "@playwright/test";
+import { BLOCK_TIME, type RawPkh } from "@maroni/tezos";
 import { getAccounts } from "@maroni/tzkt";
 
-import { TEST_NETWORK } from "./constants";
+import { TEST_NETWORK, WORKER_ID } from "./constants";
 
 export const runDockerCommand = (command: string, stdio: StdioOptions = "ignore") =>
   execSync(`docker compose ${command}`, {
     stdio,
     env: {
-      COMPOSE_PROJECT_NAME: process.env["CUCUMBER_WORKER_ID"],
+      COMPOSE_PROJECT_NAME: `maroni-e2e-${WORKER_ID}`,
+      TEST_PARALLEL_INDEX: WORKER_ID,
       ...process.env,
     },
     encoding: "utf-8",
@@ -35,11 +36,8 @@ export const killNode = () => {
   }
 };
 
-// this should be called before each test that uses the blockchain/indexer
-// we need to make sure that each test has a clean state
-// such tests should be run sequentially to avoid conflicts/race conditions/etc.
-// this thing takes ~15 secs to run so it should be used only when necessary
-// if the test doesn't involve any blockchain/indexer interaction then do not call this function
+// Reset the local Tezos sandbox and TzKT indexer before tests that interact
+// with the chain so each test starts from clean state (~15s per reset).
 export const resetBlockchain = () => {
   killNode();
   startNode();
@@ -55,11 +53,15 @@ export const topUpAccount = async (account: RawPkh, tez: string) => {
   );
 
   // wait until the balance has updated
-  let currBalance = prevBalance;
-  while (prevBalance === currBalance) {
-    accountInfo = await getAccounts([account], TEST_NETWORK);
-    currBalance = accountInfo[0]?.balance;
-  }
+  await expect
+    .poll(
+      async () => {
+        accountInfo = await getAccounts([account], TEST_NETWORK);
+        return accountInfo[0]?.balance;
+      },
+      { timeout: BLOCK_TIME * 2, intervals: [500] }
+    )
+    .not.toBe(prevBalance);
 };
 
 export const waitUntilRefetch = async (page: Page) =>
@@ -90,18 +92,10 @@ const runAndWaitUntilRefetch = async (page: Page, action: () => Promise<void>) =
 
   await action();
 
-  // wait until the lastTimeUpdated has changed
-  return new Promise(resolve => {
-    const interval = setInterval(() => {
-      page
-        .evaluate(getLastTimeUpdated)
-        .then(currTimeUpdated => {
-          if (currTimeUpdated !== prevTimeUpdated) {
-            clearInterval(interval);
-            resolve(undefined);
-          }
-        })
-        .catch(() => {});
-    }, 100);
-  });
+  await expect
+    .poll(async () => page.evaluate(getLastTimeUpdated), {
+      timeout: BLOCK_TIME + 1000,
+      intervals: [100],
+    })
+    .not.toBe(prevTimeUpdated);
 };

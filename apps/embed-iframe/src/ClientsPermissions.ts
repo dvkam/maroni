@@ -10,7 +10,7 @@ interface Permissions {
 const clientPermissions: Record<string, Permissions> = mainnetClientPermissions;
 
 export const getPermissionsForOrigin = (origin: string): Permissions | null => {
-  for (const [, permissions] of Object.entries(clientPermissions)) {
+  for (const permissions of Object.values(clientPermissions)) {
     if (permissions.origins.includes(origin)) {
       return permissions;
     }

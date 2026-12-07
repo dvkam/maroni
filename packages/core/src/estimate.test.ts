@@ -4,7 +4,7 @@ import { type Estimate, TezosToolkit } from "@taquito/taquito";
 import { makeAccountOperations } from "./AccountOperations";
 import { estimate } from "./estimate";
 import { mockImplicitAccount, mockTezOperation } from "./testUtils";
-import { executeParams } from "../../test-utils/src/executeParams";
+import { executeParams } from "@maroni/test-utils";
 
 vi.mock("@maroni/tezos", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),

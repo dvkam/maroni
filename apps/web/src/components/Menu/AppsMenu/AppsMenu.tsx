@@ -2,7 +2,6 @@ import { Box, Button, Flex } from "@maroni/components/ui";
 import { useAddPeer } from "@maroni/state";
 
 import { GenericConnections } from "./GenericConnections";
-import hj from "../../../utils/hotjar";
 import { InfoMark } from "../../InfoMark";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
@@ -12,8 +11,6 @@ export const AppsMenu = ({
   onWalletConnect: (uri: string) => Promise<void>;
 }) => {
   const onBeaconConnect = useAddPeer();
-
-  hj.stateChange("menu/apps");
 
   return (
     <DrawerContentWrapper

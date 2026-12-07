@@ -42,7 +42,7 @@ const endpoint = value => {
   const { host, pathname, protocol } = new URL(value);
   if (!/^(https?|wss?):$/.test(protocol)) return undefined;
   return `${host}${pathname}`
-    .replace(/\b(?:tz[1-4]|KT1)[1-9A-HJ-NP-Za-km-z]{33}\b/g, ":address")
+    .replace(/\b(?:tz[1-5]|KT1)[1-9A-HJ-NP-Za-km-z]{33}\b/g, ":address")
     .replace(/\bB[1-9A-HJ-NP-Za-km-z]{50}\b/g, ":block");
 };
 

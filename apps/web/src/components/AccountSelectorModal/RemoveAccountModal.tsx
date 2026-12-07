@@ -2,7 +2,6 @@ import { useDynamicModalContext } from "@maroni/components";
 import { type LedgerAccount, type SecretKeyAccount, type SocialAccount } from "@maroni/core";
 import { logout, useAppSelector, useRemoveAccount } from "@maroni/state";
 
-import { ANALYTICS_CONSENT_KEY } from "../../utils/analyticsConsent";
 import { persistor } from "../../utils/persistor";
 import { ConfirmationModal } from "../ConfirmationModal";
 
@@ -11,7 +10,7 @@ type RemoveAccountModalProps = {
 };
 
 export const handleRemoveDefaultAccount = async () => {
-  persistor && (await logout(persistor, [ANALYTICS_CONSENT_KEY]));
+  persistor && (await logout(persistor));
 };
 
 export const getRemoveDefaultAccountDescription = (type: string): string => {

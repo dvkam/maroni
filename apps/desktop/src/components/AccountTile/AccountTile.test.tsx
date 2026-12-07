@@ -16,7 +16,7 @@ import {
   mergeTokensData,
   setTokenBalancesData,
 } from "@maroni/state";
-import { MAINNET } from "@maroni/tezos";
+import { MAINNET, parseImplicitPkh } from "@maroni/tezos";
 import { type RawTzktTokenBalance } from "@maroni/tzkt";
 
 import { AccountTile } from "./AccountTile";
@@ -221,5 +221,37 @@ describe("<AccountTile />", () => {
         ]);
       });
     });
+  });
+
+  it("renders scheme badges for tz4 and tz5 accounts", () => {
+    const tz4Account = {
+      type: "secret_key" as const,
+      label: "BLS Account",
+      curve: "bls" as const,
+      address: parseImplicitPkh("tz4UrZWfN5KBZizAG3xCbgerWUxryeJXFL6X"),
+      pk: "BLpk1vkTb4dBfMXByb54fM3WQiCfhDFHnmox1JigiqfugSGRJNpdwBrNugwek5wZKQtfC8j9hFGK",
+    };
+    const tz5Account = {
+      type: "secret_key" as const,
+      label: "PQ Account",
+      curve: "mldsa44" as const,
+      address: parseImplicitPkh("tz5M24YCr6jPP3Uk5zkiPjtMkWC3tdok7YXg"),
+      pk: "mdpk1test",
+    };
+    addTestAccount(store, tz4Account, queryClient);
+    addTestAccount(store, tz5Account, queryClient);
+
+    render(
+      <>
+        <AccountTile account={tz4Account} />
+        <AccountTile account={tz5Account} />
+      </>,
+      { store, queryClient }
+    );
+
+    expect(screen.getAllByTestId("address-scheme-badge").map(el => el.textContent)).toEqual([
+      "BLS",
+      "Post-Quantum, Testnet",
+    ]);
   });
 });

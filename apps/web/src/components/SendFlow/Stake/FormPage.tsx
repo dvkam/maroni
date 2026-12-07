@@ -18,7 +18,6 @@ import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@maroni/te
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
-import hj from "../../../utils/hotjar";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import {
   useAddToBatchFormAction,
@@ -64,8 +63,6 @@ export const FormPage = (props: FormPageProps<FormValues>) => {
     register,
     handleSubmit,
   } = form;
-
-  hj.stateChange("send_flow/stake_form_page");
 
   return (
     <FormProvider {...form}>

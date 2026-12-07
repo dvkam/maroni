@@ -3,31 +3,31 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import ts from "typescript";
+import { transformSync } from "esbuild";
 
-const { outputText } = ts.transpileModule(
+const { code: outputText } = transformSync(
   readFileSync(new URL("./EmbeddedComponent.tsx", import.meta.url), "utf8"),
   {
-    fileName: "EmbeddedComponent.tsx",
-    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+    loader: "tsx",
+    format: "cjs",
+    jsx: "automatic",
   }
 );
 
-/**
- * @param {Record<string, unknown> | null} userData
- */
+/** @param {Record<string, unknown> | null} userData */
 function requestSignature(userData) {
   /** @type {Array<() => void>} */
   const effects = [];
   /** @type {Array<{ type?: string; error?: string }>} */
   const responses = [];
-  /** @type {Array<unknown[]>} */
+  /** @type {unknown[][]} */
   const approvals = [];
   const origin = "https://signing-client.example";
   /** @type {((event: { origin: string; data: string }) => void) | undefined} */
   let onMessage;
   /** @type {{ EmbeddedComponent?: () => unknown }} */
   const exports = {};
+  const moduleObj = { exports };
   /** @type {Record<string, unknown>} */
   const modules = {
     "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
@@ -63,9 +63,9 @@ function requestSignature(userData) {
     "./env": { ENVIRONMENT: "mainnet" },
   };
   runInNewContext(outputText, {
-    exports,
-    /** @param {string} name */
-    require(name) {
+    module: moduleObj,
+    exports: moduleObj.exports,
+    require(/** @type {string} */ name) {
       assert.ok(Object.hasOwn(modules, name), `Unexpected module: ${name}`);
       return modules[name];
     },
@@ -81,12 +81,12 @@ function requestSignature(userData) {
       },
     },
   });
-  assert.equal(typeof exports.EmbeddedComponent, "function");
-  exports.EmbeddedComponent();
+  assert.ok(moduleObj.exports.EmbeddedComponent);
+  moduleObj.exports.EmbeddedComponent();
   for (const effect of effects) {
     effect();
   }
-  assert.equal(typeof onMessage, "function");
+  assert.ok(onMessage);
   responses.length = 0;
   onMessage({
     origin,
