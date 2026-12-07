@@ -1,11 +1,14 @@
-import { mockToast } from "@maroni/state";
+import { mockMnemonicAccount } from "@maroni/core";
+import { encrypt } from "@maroni/crypto";
+import { NONCE_NAME, createUserNonce, mockToast } from "@maroni/state";
 import { backup, fileUploadMock } from "@maroni/test-utils";
 
 import { ImportBackupTab } from "./ImportBackupTab";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../testUtils";
 
 vi.mock("../../../utils/persistor", () => ({
-  persistor: { pause: vi.fn(), resume: vi.fn() },
+  persistor: null,
+  setupPersistor: vi.fn(),
 }));
 
 vi.setConfig({ testTimeout: 15000 });
@@ -93,6 +96,47 @@ describe("<ImportBackupTab />", () => {
     expect(localStorage.getItem("persist:root")).toBe("existing settings");
     expect(localStorage.getItem("user_requirements_nonce")).toBe("existing nonce");
   });
+
+  it.each(["missing nonce", "unreadable accounts"])(
+    "keeps the existing wallet when the credential is correct but the backup has %s",
+    async failure => {
+      const user = userEvent.setup();
+      const password = "test backup password";
+      const key = "test persistence key";
+      const account = mockMnemonicAccount(0);
+      createUserNonce(key);
+      const encryptedNonce = localStorage.getItem(NONCE_NAME);
+      const file = fileUploadMock({
+        "persist:accounts": JSON.stringify({
+          defaultAccount: JSON.stringify(account),
+          seedPhrases: JSON.stringify({ [account.seedFingerPrint]: await encrypt(key, password) }),
+          items: JSON.stringify("unreadable ciphertext"),
+        }),
+        user_requirements_nonce: failure === "missing nonce" ? null : encryptedNonce,
+      });
+      localStorage.setItem("persist:accounts", "existing accounts");
+      localStorage.setItem("persist:root", "existing settings");
+      localStorage.setItem(NONCE_NAME, "existing nonce");
+      sessionStorage.setItem(NONCE_NAME, "current session");
+      render(<ImportBackupTab />);
+
+      await act(() => user.upload(screen.getByTestId("file-input"), file));
+      await act(() => user.click(screen.getByRole("button", { name: "Next" })));
+      fireEvent.change(await screen.findByLabelText("Password"), { target: { value: password } });
+      await act(() => user.click(screen.getByText("Submit")));
+
+      await waitFor(() =>
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({ description: "Invalid backup file." })
+        )
+      );
+      expect(screen.getByText("Confirm password")).toBeInTheDocument();
+      expect(localStorage.getItem("persist:accounts")).toBe("existing accounts");
+      expect(localStorage.getItem("persist:root")).toBe("existing settings");
+      expect(localStorage.getItem(NONCE_NAME)).toBe("existing nonce");
+      expect(sessionStorage.getItem(NONCE_NAME)).toBe("current session");
+    }
+  );
 
   it("keeps the most recently selected backup when an earlier read finishes later", async () => {
     const user = userEvent.setup();

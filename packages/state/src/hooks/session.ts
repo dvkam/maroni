@@ -60,7 +60,7 @@ export const clearSessionKey = () => {
 
 const useLoginWithPassword = (
   defaultAccount: BackupLoginAccount | null,
-  setupPersistence: (key: string) => void
+  setupPersistence: (key: string) => void | Promise<void>
 ) => {
   const { isLoading, handleAsyncActionUnsafe } = useAsyncActionHandler();
 
@@ -74,7 +74,7 @@ const useLoginWithPassword = (
         }
 
         const result = await decrypt(mnemonic, data.password);
-        setupPersistence(result);
+        await setupPersistence(result);
       } else if (defaultAccount?.type === "secret_key") {
         const secretKey = parseEncryptedRecord(accounts.secretKeys)[defaultAccount.address.pkh];
         if (!secretKey) {
@@ -82,7 +82,7 @@ const useLoginWithPassword = (
         }
 
         const result = await decrypt(secretKey, data.password);
-        setupPersistence(result);
+        await setupPersistence(result);
       }
     });
 
@@ -91,7 +91,7 @@ const useLoginWithPassword = (
 
 const useLoginWithSocial = (
   defaultAccount: Extract<BackupLoginAccount, { type: "social" }> | null,
-  setupPersistence: (key: string) => void
+  setupPersistence: (key: string) => void | Promise<void>
 ) => {
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
@@ -110,7 +110,7 @@ const useLoginWithSocial = (
           );
         }
 
-        setupPersistence(secretKey);
+        await setupPersistence(secretKey);
       },
       { title: "Social login failed" }
     );
@@ -125,7 +125,7 @@ type LoginFn<T> = T extends SocialAccount ? SocialLoginFn : PasswordLoginFn;
 
 export const useLoginToWallet = (
   defaultAccount: BackupLoginAccount | null,
-  setupPersistence: (key: string) => void
+  setupPersistence: (key: string) => void | Promise<void>
 ) => {
   const { isLoading: isLoadingWithPassword, login: loginWithPassword } = useLoginWithPassword(
     defaultAccount,

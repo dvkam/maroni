@@ -11,9 +11,9 @@ import {
 import { useDynamicModalContext, useMultiForm } from "@maroni/components";
 import { type SocialAccount } from "@maroni/core";
 import {
-  NONCE_NAME,
   parseBackupFile,
-  restoreBackupFile,
+  prepareWebBackup,
+  reloadWithBackup,
   useAsyncActionHandler,
   useLoginToWallet,
 } from "@maroni/state";
@@ -23,7 +23,7 @@ import { Controller, FormProvider, useWatch } from "react-hook-form";
 import { CheckmarkIcon, CloseIcon, FileUploadIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
 import { trackOnboardingEvent, trackSuccessfulConnection } from "../../../utils/analytics";
-import { setupPersistence } from "../../../utils/store";
+import { persistor } from "../../../utils/persistor";
 import { MasterPasswordModal } from "../../MasterPasswordModal";
 
 type BackupRead = { file: File; parsed: ReturnType<typeof parseBackupFile> | null };
@@ -32,7 +32,7 @@ export const ImportBackupTab = () => {
   const color = useColor();
   const [backupRead, setBackupRead] = useState<BackupRead | null>(null);
 
-  const { openWith, onClose } = useDynamicModalContext();
+  const { openWith } = useDynamicModalContext();
   const { handleAsyncAction } = useAsyncActionHandler();
 
   const form = useMultiForm<{
@@ -52,27 +52,12 @@ export const ImportBackupTab = () => {
   const fileError = errors.file?.message ?? uploadError;
   const defaultAccount = parsedBackup?.defaultAccount ?? null;
 
-  const restoreAuthenticatedBackup = (key: string) => {
+  const restoreAuthenticatedBackup = async (key: string) => {
     if (parsedBackup === null) {
       return;
     }
-    restoreBackupFile(parsedBackup.backup, () => {
-      const previousNonce = sessionStorage.getItem(NONCE_NAME);
-      try {
-        sessionStorage.removeItem(NONCE_NAME);
-        if (!setupPersistence(key)) {
-          throw new Error("Could not initialize the restored wallet.");
-        }
-      } catch (error) {
-        if (previousNonce === null) {
-          sessionStorage.removeItem(NONCE_NAME);
-        } else {
-          sessionStorage.setItem(NONCE_NAME, previousNonce);
-        }
-        throw error;
-      }
-    });
-    onClose();
+    const { backup, nonce } = await prepareWebBackup(parsedBackup.backup, key);
+    await reloadWithBackup(backup, persistor, nonce);
     trackSuccessfulConnection("onboarding", "restore_from_backup");
   };
   const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, restoreAuthenticatedBackup);

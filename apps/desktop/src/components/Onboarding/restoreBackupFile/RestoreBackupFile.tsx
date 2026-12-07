@@ -7,10 +7,11 @@ import {
   Input,
   ModalBody,
 } from "@maroni/components/ui";
-import { useAsyncActionHandler, useRestoreBackup } from "@maroni/state";
+import { prepareDesktopBackup, reloadWithBackup, useAsyncActionHandler } from "@maroni/state";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { RotateIcon } from "../../../assets/icons";
+import { persistor } from "../../../utils/persistor";
 import { PasswordInput } from "../../PasswordInput";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 
@@ -28,8 +29,7 @@ export const RestoreBackupFile = () => {
     register,
     formState: { errors, isValid },
   } = form;
-  const { handleAsyncAction } = useAsyncActionHandler();
-  const restoreBackup = useRestoreBackup();
+  const { handleAsyncAction, isLoading } = useAsyncActionHandler();
 
   const onSubmit = ({ file }: FormFields) =>
     handleAsyncAction(async () => {
@@ -37,7 +37,8 @@ export const RestoreBackupFile = () => {
       if (!backupFile) {
         return;
       }
-      restoreBackup(await backupFile.text());
+      const backup = await prepareDesktopBackup(await backupFile.text());
+      await reloadWithBackup(backup, persistor);
     });
 
   return (
@@ -73,7 +74,14 @@ export const RestoreBackupFile = () => {
                 required={false}
               />
             </FormControl>
-            <Button width="100%" marginTop="32px" isDisabled={!isValid} size="lg" type="submit">
+            <Button
+              width="100%"
+              marginTop="32px"
+              isDisabled={!isValid || isLoading}
+              isLoading={isLoading}
+              size="lg"
+              type="submit"
+            >
               Import Wallet
             </Button>
           </ModalBody>

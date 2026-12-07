@@ -1,7 +1,10 @@
 import { type IDP } from "@maroni/social-auth";
 import { CustomError } from "@maroni/utils";
+import { type Persistor, type WebStorage, persistStore } from "redux-persist";
 
 import { type AccountsState } from "../slices";
+import { initializePersistence, makePersistedStore, makeStore } from "../store";
+import { NONCE_NAME, decryptBackupNonce } from "../utils/localEncryptionKey";
 
 export type Backup = {
   "persist:accounts": string;
@@ -23,6 +26,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const invalidBackup = () => new CustomError("Invalid backup file.");
+
+const throwRestoreError = () => {
+  throw invalidBackup();
+};
 
 const parseBackupJson = (text: string): unknown => {
   try {
@@ -110,18 +117,143 @@ export const parseBackupFile = (text: string) => {
   };
 };
 
-export const useRestoreBackup = () => (value: unknown) => {
-  const { backup, parsedAccounts } = parseBackup(
-    typeof value === "string" ? parseBackupJson(value) : value
-  );
-  const { defaultAccount, items } = parsedAccounts;
+const isSignerCurve = (value: unknown) =>
+  value === "ed25519" || value === "secp256k1" || value === "p256" || value === "bip25519";
+
+const isRestorableAccount = (value: unknown): boolean => {
+  if (!isRecord(value)) {
+    return false;
+  }
+  const { address, type, label, pk, curve, derivationPath, seedFingerPrint, idp } = value;
   if (
-    !(typeof defaultAccount === "string" && isRecord(parseBackupJson(defaultAccount))) &&
-    !(typeof items === "string" && Array.isArray(parseBackupJson(items)))
+    !isRecord(address) ||
+    address["type"] !== "implicit" ||
+    typeof address["pkh"] !== "string" ||
+    address["pkh"] === "" ||
+    typeof label !== "string" ||
+    typeof pk !== "string"
   ) {
+    return false;
+  }
+
+  switch (type) {
+    case "mnemonic":
+      return (
+        isSignerCurve(curve) &&
+        typeof derivationPath === "string" &&
+        typeof seedFingerPrint === "string"
+      );
+    case "ledger":
+      return isSignerCurve(curve) && typeof derivationPath === "string";
+    case "social":
+      return isIdp(idp);
+    case "secret_key":
+      return isSignerCurve(curve) || curve === "bls" || curve === "mldsa44";
+    default:
+      return false;
+  }
+};
+
+const waitForRehydration = async (persistor: Persistor): Promise<void> => {
+  if (persistor.getState().bootstrapped) {
+    return;
+  }
+  return new Promise(resolve => {
+    const unsubscribe = persistor.subscribe(() => {
+      if (persistor.getState().bootstrapped) {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+};
+
+const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
+  const values = new Map<string, string>([["persist:accounts", backup["persist:accounts"]]]);
+  if (backup["persist:root"] !== null) {
+    const root = parseBackupJson(backup["persist:root"]);
+    if (!isRecord(root)) {
+      throw invalidBackup();
+    }
+    if (Object.keys(root).length > 0) {
+      values.set("persist:root", backup["persist:root"]);
+    }
+  }
+  const storage: WebStorage = {
+    getItem: async key => Promise.resolve(values.get(key) ?? null),
+    setItem: async (key, value) => {
+      values.set(key, value);
+      return Promise.resolve();
+    },
+    removeItem: async key => {
+      values.delete(key);
+      return Promise.resolve();
+    },
+  };
+  const rehydration = { failed: false };
+  const recordRestoreError = () => {
+    rehydration.failed = true;
+  };
+
+  const { store, persistor } = (() => {
+    if (nonce === undefined) {
+      const desktopStore = makePersistedStore(storage, recordRestoreError);
+      return { store: desktopStore, persistor: persistStore(desktopStore) };
+    }
+    const webStore = makeStore(recordRestoreError);
+    return {
+      store: webStore,
+      ...initializePersistence(webStore, nonce, storage, throwRestoreError),
+    };
+  })();
+
+  try {
+    await waitForRehydration(persistor);
+    if (rehydration.failed) {
+      throw invalidBackup();
+    }
+    const accounts: unknown = store.getState().accounts;
+    if (!isRecord(accounts)) {
+      throw invalidBackup();
+    }
+    const { defaultAccount, items } = accounts;
+    const hasDefaultAccount = defaultAccount !== null && defaultAccount !== undefined;
+    if (
+      !Array.isArray(items) ||
+      items.length === 0 ||
+      !items.every(isRestorableAccount) ||
+      (hasDefaultAccount && !isRestorableAccount(defaultAccount)) ||
+      (nonce !== undefined && !hasDefaultAccount)
+    ) {
+      throw invalidBackup();
+    }
+
+    // Serialize the already migrated state so startup reads the validated version.
+    await persistor.flush();
+    const stagedAccounts = values.get("persist:accounts");
+    if (stagedAccounts === undefined) {
+      throw invalidBackup();
+    }
+    return {
+      "persist:accounts": stagedAccounts,
+      "persist:root": values.get("persist:root") ?? null,
+      user_requirements_nonce: backup.user_requirements_nonce,
+    };
+  } finally {
+    persistor.pause();
+  }
+};
+
+export const prepareDesktopBackup = async (text: string): Promise<Backup> =>
+  stageBackup(parseBackup(parseBackupJson(text)).backup);
+
+export const prepareWebBackup = async (backup: Backup, key: string) => {
+  const encryptedNonce = backup.user_requirements_nonce;
+  const nonce = encryptedNonce === null ? null : decryptBackupNonce(encryptedNonce, key);
+  if (nonce === null) {
     throw invalidBackup();
   }
-  restoreBackupFile(backup);
+  return { backup: await stageBackup(backup, nonce), nonce };
 };
 
 const writeBackupEntry = ([key, value]: readonly [string, string | null]) => {
@@ -153,6 +285,38 @@ export const restoreBackupFile = (backup: Backup, afterRestore?: () => void) => 
       localStorage.removeItem(key);
     }
     previous.filter(([key]) => writtenKeys.has(key)).forEach(writeBackupEntry);
+    throw error;
+  }
+};
+
+export const reloadWithBackup = async (
+  backup: Backup,
+  persistor: Pick<Persistor, "pause" | "flush" | "persist"> | null,
+  nonce?: string
+) => {
+  persistor?.pause();
+  try {
+    await persistor?.flush();
+    restoreBackupFile(backup, () => {
+      if (nonce === undefined) {
+        window.location.reload();
+        return;
+      }
+      const previousNonce = sessionStorage.getItem(NONCE_NAME);
+      try {
+        sessionStorage.setItem(NONCE_NAME, nonce);
+        window.location.reload();
+      } catch (error) {
+        if (previousNonce === null) {
+          sessionStorage.removeItem(NONCE_NAME);
+        } else {
+          sessionStorage.setItem(NONCE_NAME, previousNonce);
+        }
+        throw error;
+      }
+    });
+  } catch (error) {
+    persistor?.persist();
     throw error;
   }
 };
