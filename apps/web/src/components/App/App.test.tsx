@@ -1,9 +1,15 @@
 import { DynamicDisclosureProvider } from "@maroni/components";
 import { mockImplicitAccount } from "@maroni/core";
-import { addTestAccount, createWalletKit, makeStore, walletKit } from "@maroni/state";
+import {
+  accountsActions,
+  addTestAccount,
+  createWalletKit,
+  makeStore,
+  walletKit,
+} from "@maroni/state";
 
 import { App } from "./App";
-import { render, screen, userEvent, waitFor } from "../../testUtils";
+import { act, render, screen, userEvent, waitFor } from "../../testUtils";
 
 vi.mock("@maroni/components/ui", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
@@ -34,6 +40,10 @@ vi.mock("@maroni/state", async () => {
 });
 
 describe("<App />", () => {
+  beforeAll(async () => {
+    await import("./AuthenticatedApp");
+  });
+
   afterEach(() => vi.restoreAllMocks());
 
   it("renders welcome screen for a new user", () => {
@@ -43,13 +53,15 @@ describe("<App />", () => {
     expect(screen.queryByTestId("signed-in-layout")).not.toBeInTheDocument();
   });
 
-  it("renders signed-in layout for an existing user", () => {
+  it("renders signed-in layout for an existing user", async () => {
     const store = makeStore();
     addTestAccount(store, mockImplicitAccount(0));
 
-    render(<App />, { store });
+    await act(async () => {
+      render(<App />, { store });
+    });
 
-    expect(screen.getByTestId("signed-in-layout")).toBeVisible();
+    expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
     expect(screen.queryByTestId("welcome-view")).not.toBeInTheDocument();
   });
 
@@ -57,6 +69,8 @@ describe("<App />", () => {
     const user = userEvent.setup();
     const store = makeStore();
     addTestAccount(store, mockImplicitAccount(0));
+    store.dispatch(accountsActions.setAlerts({ key: "isExtensionsWarningShown", value: true }));
+    store.dispatch(accountsActions.setAlerts({ key: "isSocialLoginWarningShown", value: true }));
     const originalIndexedDb = globalThis.indexedDB;
     const databases = vi.fn().mockResolvedValue([]);
     Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: { databases } });
@@ -64,17 +78,20 @@ describe("<App />", () => {
     vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
 
     try {
-      render(
-        <DynamicDisclosureProvider>
-          <App />
-        </DynamicDisclosureProvider>,
-        { store }
-      );
+      await act(async () => {
+        render(
+          <DynamicDisclosureProvider>
+            <App />
+          </DynamicDisclosureProvider>,
+          { store }
+        );
+      });
 
+      expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
       await waitFor(() => expect(databases).toHaveBeenCalled());
       expect(createWalletKit).not.toHaveBeenCalled();
       await user.click(screen.getByRole("button", { name: "Open menu" }));
-      await user.click(screen.getByRole("button", { name: "Apps" }));
+      await user.click(await screen.findByRole("button", { name: "Apps" }));
       await user.click(screen.getByText("Connect", { selector: "button" }));
 
       expect(createWalletKit).toHaveBeenCalledTimes(1);

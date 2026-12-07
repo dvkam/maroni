@@ -15,7 +15,7 @@ describe("<NFTDrawerCard />", () => {
       expect(screen.queryByTestId("nft-video")).not.toBeInTheDocument();
     });
 
-    it("renders a video", () => {
+    it("renders a video", async () => {
       const nft = mockNFTBalance(0);
       nft.metadata.formats = [
         {
@@ -26,7 +26,7 @@ describe("<NFTDrawerCard />", () => {
 
       render(<NFTDrawerCard nft={nft} />);
 
-      expect(screen.getByTestId("nft-video")).toBeVisible();
+      expect(await screen.findByTestId("nft-video")).toBeVisible();
       expect(screen.queryByTestId("nft-image")).not.toBeInTheDocument();
     });
   });

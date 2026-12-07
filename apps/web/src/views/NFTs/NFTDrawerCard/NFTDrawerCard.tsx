@@ -14,7 +14,7 @@ import { type NFTBalance, artifactUri, mimeType, tokenName } from "@maroni/core"
 import { getIPFSurl } from "@maroni/tezos";
 import { Suspense, lazy } from "react";
 
-const ReactPlayer = lazy(() => import("react-player"));
+const ReactPlayer = lazy(() => import("react-player/file.js"));
 
 import { AttributesAccordion } from "./AttributesAccordion";
 import { JSONAccordion } from "./JSONAccordion";
