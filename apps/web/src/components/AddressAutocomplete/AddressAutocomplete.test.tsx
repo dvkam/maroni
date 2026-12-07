@@ -44,15 +44,17 @@ const TestComponent = ({
 };
 
 describe("<AddressAutocomplete />", () => {
-  it("should set the real input when a valid pkh is entered by the user", () => {
+  it("shows a selected address when the user types a valid pkh", () => {
     render(<TestComponent />, { store });
 
+    const address = mockImplicitAddress(7).pkh;
     const rawInput = screen.getByLabelText("destination");
     const realInput = screen.getByTestId("real-address-input-destination");
-    fireEvent.change(rawInput, { target: { value: mockImplicitAddress(7).pkh } });
+    fireEvent.change(rawInput, { target: { value: address } });
 
-    expect(rawInput).toHaveValue(mockImplicitAddress(7).pkh);
-    expect(realInput).toHaveValue(mockImplicitAddress(7).pkh);
+    expect(screen.getByTestId(`selected-address-tile-${address}`)).toBeVisible();
+    expect(rawInput).not.toBeInTheDocument();
+    expect(realInput).toHaveValue(address);
   });
 
   test("the input is never shown when keepValid is set to true, but suggestions are available", () => {
