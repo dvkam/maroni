@@ -12,7 +12,8 @@ import {
 import { useDynamicModalContext } from "@maroni/components";
 import { type NFTBalance, artifactUri, mimeType, tokenName } from "@maroni/core";
 import { getIPFSurl } from "@maroni/tezos";
-import { Suspense, lazy } from "react";
+import { type ComponentType, Suspense, lazy } from "react";
+import { type ReactPlayerProps } from "react-player";
 
 import { AttributesAccordion } from "./AttributesAccordion";
 import { JSONAccordion } from "./JSONAccordion";
@@ -22,7 +23,22 @@ import { FormPage as SendNFTForm } from "../../../components/SendFlow/NFT/FormPa
 import { useColor } from "../../../styles/useColor";
 import { NFTBalancePill } from "../NFTBalancePill";
 
-const ReactPlayer = lazy(() => import("react-player"));
+const isVideoPlayer = (value: unknown): value is ComponentType<ReactPlayerProps> =>
+  typeof value === "function";
+
+const NFTVideoPlayer = lazy(async () => {
+  const { default: entry } = await import("react-player");
+  // The CommonJS build can expose the player under a second default.
+  const exported: unknown = entry;
+  const player =
+    typeof exported === "object" && exported !== null && "default" in exported
+      ? exported.default
+      : exported;
+  if (!isVideoPlayer(player)) {
+    throw new TypeError("Unable to load the NFT video player");
+  }
+  return { default: player };
+});
 
 export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
   const color = useColor();
@@ -62,7 +78,7 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
               />
             ) : isVideo ? (
               <Suspense fallback=<Spinner />>
-                <ReactPlayer
+                <NFTVideoPlayer
                   controls
                   data-testid="nft-video"
                   loop
