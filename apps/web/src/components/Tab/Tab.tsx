@@ -35,6 +35,8 @@ export const Tab = ({ to, label }: TabProps) => {
       as={Link}
       width="full"
       borderRadius="full"
+      aria-current={isActive ? "page" : undefined}
+      aria-selected={isActive}
       data-label={label}
       onFocus={handlePrefetch}
       onMouseEnter={handlePrefetch}
