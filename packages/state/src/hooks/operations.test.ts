@@ -1,9 +1,9 @@
 import { mockLedgerAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 import { mockImplicitAddress } from "@maroni/tezos";
 
 import { useGetOperationDestination } from "./operations";
-import { renderHook } from "../testUtils";
+import { type UmamiStore, makeStore } from "../store";
+import { addTestAccount, renderHook } from "../testUtils";
 
 let store: UmamiStore;
 

@@ -52,7 +52,9 @@ describe("useValidateWcRequest for proposals", () => {
       .mockReturnValue([{ id: 123, topic: "test", params: {}, verifyContext: {} }]);
 
     const { result } = renderHook(() => useValidateWcRequest());
-    expect(result.current("session proposal", 123, WcScenarioType.APPROVE, vi.fn())).toBe(true);
+    expect(
+      result.current("session proposal", 123, WcScenarioType.APPROVE, vi.fn<() => void>())
+    ).toBe(true);
   });
 
   it("should return false and call goBack if the proposal does not exist (REJECT)", () => {
@@ -60,7 +62,9 @@ describe("useValidateWcRequest for proposals", () => {
       .fn()
       .mockReturnValue([{ id: 123, topic: "test", params: {}, verifyContext: {} }]);
     const { result } = renderHook(() => useValidateWcRequest());
-    expect(result.current("session proposal", 999, WcScenarioType.REJECT, vi.fn())).toBe(false);
+    expect(
+      result.current("session proposal", 999, WcScenarioType.REJECT, vi.fn<() => void>())
+    ).toBe(false);
   });
 
   it("should throw an error if the proposal does not exist (APPROVE)", () => {
@@ -68,9 +72,9 @@ describe("useValidateWcRequest for proposals", () => {
       .fn()
       .mockReturnValue([{ id: 123, topic: "test", params: {}, verifyContext: {} }]);
     const { result } = renderHook(() => useValidateWcRequest());
-    expect(() => result.current("session proposal", 999, WcScenarioType.APPROVE, vi.fn())).toThrow(
-      CustomError
-    );
+    expect(() =>
+      result.current("session proposal", 999, WcScenarioType.APPROVE, vi.fn<() => void>())
+    ).toThrow(CustomError);
   });
 });
 
@@ -81,22 +85,22 @@ describe("useValidateWcRequest for requests", () => {
       .mockReturnValue([{ id: 456, topic: "test", params: {}, verifyContext: {} }]);
 
     const { result } = renderHook(() => useValidateWcRequest());
-    expect(result.current("request", 456, WcScenarioType.APPROVE, vi.fn())).toBe(true);
+    expect(result.current("request", 456, WcScenarioType.APPROVE, vi.fn<() => void>())).toBe(true);
   });
 
   it("should return false and call goBack if the request does not exist (REJECT)", () => {
     walletKit.getPendingSessionRequests = vi.fn().mockReturnValue([]);
 
     const { result } = renderHook(() => useValidateWcRequest());
-    expect(result.current("request", 999, WcScenarioType.REJECT, vi.fn())).toBe(false);
+    expect(result.current("request", 999, WcScenarioType.REJECT, vi.fn<() => void>())).toBe(false);
   });
 
   it("should throw an error if the request does not exist (APPROVE)", () => {
     walletKit.getPendingSessionRequests = vi.fn().mockReturnValue([]);
 
     const { result } = renderHook(() => useValidateWcRequest());
-    expect(() => result.current("request", 999, WcScenarioType.APPROVE, vi.fn())).toThrow(
-      CustomError
-    );
+    expect(() =>
+      result.current("request", 999, WcScenarioType.APPROVE, vi.fn<() => void>())
+    ).toThrow(CustomError);
   });
 });

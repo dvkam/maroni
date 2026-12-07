@@ -80,7 +80,7 @@ const batchesReducer = (state: State = batchesInitialState, action: UnknownActio
     const pkhs = action.payload;
     return Object.fromEntries(
       Object.entries(state).map(([networkName, batches]) => {
-        const newBatches = (batches || []).filter(
+        const newBatches = (batches ?? []).filter(
           batch => !pkhs.includes(batch.sender.address.pkh)
         );
         return [networkName, newBatches];

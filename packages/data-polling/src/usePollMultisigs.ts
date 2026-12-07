@@ -15,7 +15,7 @@ export const usePollMultisigs = () => {
 
   const query = useQuery({
     queryKey: queryKeys.multisigs(network),
-    queryFn: () => getRelevantMultisigContracts(new Set(addresses), network),
+    queryFn: async () => getRelevantMultisigContracts(new Set(addresses), network),
     retry: false, // retries are handled by the underlying functions
     refetchInterval: q => (q.state.data?.length === 0 ? 3 * BLOCK_TIME : BLOCK_TIME),
     refetchIntervalInBackground: true,

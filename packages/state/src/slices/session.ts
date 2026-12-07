@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { type PayloadAction, createSlice } from "@reduxjs/toolkit";
 
 export const sessionSlice = createSlice({
   name: "session",
@@ -6,7 +6,7 @@ export const sessionSlice = createSlice({
     hasSession: false,
   },
   reducers: {
-    setHasSession: (state, action) => {
+    setHasSession: (state, action: PayloadAction<boolean>) => {
       state.hasSession = action.payload;
     },
   },

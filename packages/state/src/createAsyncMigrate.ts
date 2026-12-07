@@ -13,7 +13,7 @@ export function createAsyncMigrate(
   migrations: MigrationManifest,
   config?: { debug: boolean }
 ): (state: PersistedState, currentVersion: number) => Promise<PersistedState> {
-  const { debug } = config || {};
+  const { debug } = config ?? {};
 
   return async (state: PersistedState, currentVersion: number): Promise<PersistedState> => {
     if (!state) {
@@ -23,11 +23,7 @@ export function createAsyncMigrate(
       return undefined;
     }
 
-    const inboundVersion: number =
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      state._persist && state._persist.version !== undefined
-        ? state._persist.version
-        : DEFAULT_VERSION;
+    const inboundVersion = state._persist?.version ?? DEFAULT_VERSION;
     if (inboundVersion === currentVersion) {
       if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: versions match, noop migration");
@@ -44,8 +40,8 @@ export function createAsyncMigrate(
 
     const migrationKeys = Object.keys(migrations)
       .map(ver => parseInt(ver))
-      .filter(key => currentVersion >= key && key > inboundVersion)
-      .sort((a, b) => a - b);
+      .filter(key => currentVersion >= key && key > inboundVersion);
+    migrationKeys.sort((a, b) => a - b);
 
     if (process.env["NODE_ENV"] !== "production" && debug) {
       console.log("redux-persist: migrationKeys", migrationKeys);
@@ -61,6 +57,6 @@ export function createAsyncMigrate(
         migratedState = await migration(migratedState);
       }
     }
-    return migratedState as PersistedState;
+    return migratedState;
   };
 }

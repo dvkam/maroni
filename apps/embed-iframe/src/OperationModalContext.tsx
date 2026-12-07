@@ -1,6 +1,6 @@
 import { useDisclosure } from "@maroni/components/ui";
 import { type EstimatedAccountOperations } from "@maroni/core";
-import { type PropsWithChildren, createContext, useContext, useState } from "react";
+import { type PropsWithChildren, createContext, useContext, useMemo, useState } from "react";
 
 interface OperationModalContextState {
   isOpen: boolean;
@@ -20,22 +20,20 @@ export const OperationModalProvider = ({ children }: PropsWithChildren) => {
   const [estimatedOperations, setEstimatedOperations] = useState<EstimatedAccountOperations | null>(
     null
   );
-
-  return (
-    <OperationModalContext
-      value={{
-        isOpen,
-        onOpen,
-        onClose,
-        isLoading,
-        setIsLoading,
-        estimatedOperations,
-        setEstimatedOperations,
-      }}
-    >
-      {children}
-    </OperationModalContext>
+  const contextValue = useMemo(
+    () => ({
+      isOpen,
+      onOpen,
+      onClose,
+      isLoading,
+      setIsLoading,
+      estimatedOperations,
+      setEstimatedOperations,
+    }),
+    [isOpen, onOpen, onClose, isLoading, estimatedOperations]
   );
+
+  return <OperationModalContext value={contextValue}>{children}</OperationModalContext>;
 };
 
 export const useOperationModalContext = (): OperationModalContextState => {

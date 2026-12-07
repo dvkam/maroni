@@ -16,12 +16,12 @@ const DB_VERSION = 1;
 export const createMemoryQueryStorage = (): AsyncQueryStorage => {
   const map = new Map<string, string>();
   return {
-    getItem: key => Promise.resolve(map.get(key) ?? null),
-    setItem: (key, value) => {
+    getItem: async key => Promise.resolve(map.get(key) ?? null),
+    setItem: async (key, value) => {
       map.set(key, value);
       return Promise.resolve();
     },
-    removeItem: key => {
+    removeItem: async key => {
       map.delete(key);
       return Promise.resolve();
     },
@@ -33,7 +33,7 @@ export const createIndexedDBStorage = (options?: IndexedDBStorageOptions): Async
   const storeName = options?.storeName ?? DEFAULT_STORE_NAME;
   let dbPromise: Promise<IDBDatabase | null> | null = null;
 
-  const openDb = (): Promise<IDBDatabase | null> => {
+  const openDb = async (): Promise<IDBDatabase | null> => {
     if (typeof indexedDB === "undefined") {
       return Promise.resolve(null);
     }
@@ -58,10 +58,10 @@ export const createIndexedDBStorage = (options?: IndexedDBStorageOptions): Async
           };
           resolve(db);
         };
-        request.onerror = () => {
+        request.addEventListener("error", () => {
           dbPromise = null;
           resolve(null);
-        };
+        });
         request.onblocked = () => {
           dbPromise = null;
           resolve(null);
@@ -89,7 +89,7 @@ export const createIndexedDBStorage = (options?: IndexedDBStorageOptions): Async
           req.onsuccess = () => {
             resolve(typeof req.result === "string" ? req.result : null);
           };
-          req.onerror = () => resolve(null);
+          req.addEventListener("error", () => resolve(null));
         } catch {
           resolve(null);
         }
@@ -107,7 +107,7 @@ export const createIndexedDBStorage = (options?: IndexedDBStorageOptions): Async
           const store = tx.objectStore(storeName);
           const req = store.put(value, key);
           req.onsuccess = () => resolve();
-          req.onerror = () => resolve();
+          req.addEventListener("error", () => resolve());
         } catch {
           resolve();
         }
@@ -125,7 +125,7 @@ export const createIndexedDBStorage = (options?: IndexedDBStorageOptions): Async
           const store = tx.objectStore(storeName);
           const req = store.delete(key);
           req.onsuccess = () => resolve();
-          req.onerror = () => resolve();
+          req.addEventListener("error", () => resolve());
         } catch {
           resolve();
         }

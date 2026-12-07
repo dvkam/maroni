@@ -23,15 +23,14 @@ export const parsePkh = (pkh: string): Address => {
 
 export const isAddressValid = (pkh: string) => validateAddress(pkh) === ValidationResult.VALID;
 
-export const isValidContractPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^KT1\w+/);
+export const isValidContractPkh = (pkh: string) => isAddressValid(pkh) && /^KT1\w+/.test(pkh);
 
 export type AddressSchemeBadge = {
   label: string;
   kind: "bls" | "post_quantum";
 };
 
-export const isValidImplicitPkh = (pkh: string) =>
-  isAddressValid(pkh) && !!pkh.match(/^tz[1-5]\w+/);
+export const isValidImplicitPkh = (pkh: string) => isAddressValid(pkh) && /^tz[1-5]\w+/.test(pkh);
 
 export const isTz4Address = (pkh: string): boolean =>
   isValidImplicitPkh(pkh) && pkh.startsWith("tz4");
@@ -49,7 +48,7 @@ export const getAddressSchemeBadge = (pkh: string): AddressSchemeBadge | null =>
   return null;
 };
 
-export const isValidSmartRollupPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^sr1\w+/);
+export const isValidSmartRollupPkh = (pkh: string) => isAddressValid(pkh) && /^sr1\w+/.test(pkh);
 
 export const parseContractPkh = (pkh: string): ContractAddress => {
   if (isValidContractPkh(pkh)) {

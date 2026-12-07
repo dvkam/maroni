@@ -1,33 +1,54 @@
 import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
 import { type EncryptedData, decrypt } from "@maroni/crypto";
 import { type IDP, forIDP } from "@maroni/social-auth";
-import { type RawPkh, getPublicKeyPairFromSk } from "@maroni/tezos";
+import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { type AccountsBackup } from "./backup";
 import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
-import { type AccountsState } from "../slices/accounts";
 
 const SESSION_TIMEOUT = 30 * 60 * 1000; // 30 minutes from login
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
 
-export const useHandleSession = () => {
-  const isOnboarded = () => !!localStorage.getItem("user_requirements_nonce");
-  const isSessionActive = useAppSelector(state => !!state.accounts.current);
+const isEncryptedData = (value: unknown): value is EncryptedData =>
+  typeof value === "object" &&
+  value !== null &&
+  "iv" in value &&
+  "salt" in value &&
+  "data" in value;
 
-  const setupSessionTimeout = () => {
-    try {
-      const timeoutId = setTimeout(() => {
-        sessionStorage.clear();
-      }, SESSION_TIMEOUT);
-
-      // Store timeout ID in case we need to clear it
-      sessionStorage.setItem("sessionTimeoutId", timeoutId.toString());
-    } catch (error) {
-      console.error("Failed to setup session timeout:", error);
+const parseEncryptedRecord = (raw: string): Record<string, EncryptedData> => {
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null) {
+    return {};
+  }
+  const result: Record<string, EncryptedData> = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    if (isEncryptedData(value)) {
+      result[key] = value;
     }
-  };
+  }
+  return result;
+};
+
+const isOnboarded = () => !!localStorage.getItem("user_requirements_nonce");
+
+const setupSessionTimeout = () => {
+  try {
+    const timeoutId = window.setTimeout(() => {
+      sessionStorage.clear();
+    }, SESSION_TIMEOUT);
+
+    // Store timeout ID in case we need to clear it
+    sessionStorage.setItem("sessionTimeoutId", String(timeoutId));
+  } catch (error) {
+    console.error("Failed to setup session timeout:", error);
+  }
+};
+
+export const useHandleSession = () => {
+  const isSessionActive = useAppSelector(state => !!state.accounts.current);
 
   return { setupSessionTimeout, isSessionActive, isOnboarded };
 };
@@ -44,12 +65,10 @@ const useLoginWithPassword = (
   const { isLoading, handleAsyncActionUnsafe } = useAsyncActionHandler();
 
   // login function throws an error so the caller needs to handle it or wrap it in handleAsyncAction
-  const login = (accounts: AccountsState, data: { password: string }) =>
+  const login = async (accounts: AccountsBackup, data: { password: string }) =>
     handleAsyncActionUnsafe(async () => {
       if (defaultAccount?.type === "mnemonic") {
-        const mnemonic = (
-          JSON.parse(accounts.seedPhrases as unknown as string) as Record<string, EncryptedData>
-        )[defaultAccount.seedFingerPrint];
+        const mnemonic = parseEncryptedRecord(accounts.seedPhrases)[defaultAccount.seedFingerPrint];
         if (!mnemonic) {
           throw new Error("Missing encrypted mnemonic for default account");
         }
@@ -57,9 +76,7 @@ const useLoginWithPassword = (
         const result = await decrypt(mnemonic, data.password);
         setupPersistence(result);
       } else if (defaultAccount?.type === "secret_key") {
-        const secretKey = (
-          JSON.parse(accounts.secretKeys as unknown as string) as Record<RawPkh, EncryptedData>
-        )[defaultAccount.address.pkh];
+        const secretKey = parseEncryptedRecord(accounts.secretKeys)[defaultAccount.address.pkh];
         if (!secretKey) {
           throw new Error("Missing encrypted secret key for default account");
         }
@@ -78,10 +95,13 @@ const useLoginWithSocial = (
 ) => {
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
-  const login = (idp: IDP) =>
+  const login = async (idp: IDP) =>
     handleAsyncAction(
       async () => {
-        const { secretKey } = await withTimeout(() => forIDP(idp).getCredentials(), LOGIN_TIMEOUT);
+        const { secretKey } = await withTimeout(
+          async () => forIDP(idp).getCredentials(),
+          LOGIN_TIMEOUT
+        );
         const publicKey = await getPublicKeyPairFromSk(secretKey);
 
         if (publicKey.pkh !== defaultAccount?.address.pkh) {
@@ -98,9 +118,10 @@ const useLoginWithSocial = (
   return { isLoading, login };
 };
 
-type LoginFn<T> = T extends SocialAccount
-  ? () => Promise<void>
-  : (accounts: AccountsBackup, data: { password: string }) => Promise<void>;
+type PasswordLoginFn = (accounts: AccountsBackup, data: { password: string }) => Promise<void>;
+type SocialLoginFn = () => Promise<void>;
+
+type LoginFn<T> = T extends SocialAccount ? SocialLoginFn : PasswordLoginFn;
 
 export const useLoginToWallet = (
   defaultAccount: ImplicitAccount | null,
@@ -117,13 +138,14 @@ export const useLoginToWallet = (
 
   const isSocialAccount = defaultAccount?.type === "social";
 
+  function handleLogin<T extends ImplicitAccount>(): LoginFn<T>;
+  function handleLogin(): SocialLoginFn | PasswordLoginFn {
+    return isSocialAccount ? async () => loginWithSocial(defaultAccount.idp) : loginWithPassword;
+  }
+
   return {
     isLoading: isSocialAccount ? isLoadingWithSocial : isLoadingWithPassword,
-    handleLogin: () =>
-      isSocialAccount ? () => loginWithSocial(defaultAccount.idp) : loginWithPassword,
-  } as {
-    isLoading: boolean;
-    handleLogin<T extends ImplicitAccount>(): LoginFn<T>;
+    handleLogin,
   };
 };
 

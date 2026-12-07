@@ -1,12 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { fromRawToken } from "@maroni/core";
 import { hedgehoge } from "@maroni/test-utils";
-import {
-  DefaultNetworks,
-  type Network,
-  mockContractAddress,
-  mockImplicitAddress,
-} from "@maroni/tezos";
+import { DefaultNetworks, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { useGetToken, useGetTokenType } from "./tokens";
 import { makeQueryClient, mergeTokensData } from "../queries";
@@ -40,7 +35,7 @@ describe("useGetToken", () => {
     });
 
     it("can't find a token even if it exists on another network", () => {
-      const anotherNetwork = DefaultNetworks.find(another => another !== network) as Network;
+      const anotherNetwork = DefaultNetworks.find(another => another !== network)!;
       const tokenBalance = hedgehoge(mockImplicitAddress(0));
       mergeTokensData(queryClient, anotherNetwork, [tokenBalance.token]);
 
@@ -71,7 +66,7 @@ describe("useGetTokenType", () => {
     });
 
     it("can't find the token type if it exists on another network", () => {
-      const anotherNetwork = DefaultNetworks.find(another => another !== network) as Network;
+      const anotherNetwork = DefaultNetworks.find(another => another !== network)!;
       const tokenBalance = hedgehoge(mockImplicitAddress(0));
       mergeTokensData(queryClient, anotherNetwork, [tokenBalance.token]);
       const { result: getTokenRef } = renderHook(() => useGetTokenType(network), {

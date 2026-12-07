@@ -35,23 +35,27 @@ import {
 
 export const makeQueryClient = () => new QueryClient();
 
-export const useQueryCacheData = <T>(queryKey: readonly unknown[]): T | undefined => {
+export const useQueryCacheData = <T>(queryKey: readonly unknown[], fallback?: T): T | undefined => {
   const queryClient = useQueryClient();
   const queryHash = hashKey(queryKey);
 
-  return useSyncExternalStore(
-    useCallback(
-      onStoreChange =>
-        queryClient.getQueryCache().subscribe(event => {
-          if (event.query.queryHash === queryHash) {
-            onStoreChange();
-          }
-        }),
-      [queryClient, queryHash]
-    ),
+  const subscribe = useCallback(
+    (onStoreChange: () => void) =>
+      queryClient.getQueryCache().subscribe(event => {
+        if (event.query.queryHash === queryHash) {
+          onStoreChange();
+        }
+      }),
+    [queryClient, queryHash]
+  );
+
+  const data = useSyncExternalStore(
+    subscribe,
     () => queryClient.getQueryData<T>(queryKey),
     () => queryClient.getQueryData<T>(queryKey)
   );
+
+  return data ?? fallback;
 };
 
 export const setAccountStatesData = (

@@ -49,43 +49,62 @@ export type UmamiUi = {
 
 const getRole = (element: Element): string => {
   const role = element.getAttribute("role");
-  if (role) {
+  if (role !== null && role !== "") {
     return role;
   }
 
   if (element.localName === "input") {
-    return (element as HTMLInputElement).type;
+    const inputType = element.getAttribute("type");
+    return inputType !== null && inputType !== "" ? inputType : "text";
   }
 
   return element.localName;
 };
 
+const getElementLabelTexts = (element: Element): string[] => {
+  const labels: unknown = Reflect.get(element, "labels");
+  if (labels === null || typeof labels !== "object") {
+    return [];
+  }
+  const length: unknown = Reflect.get(labels, "length");
+  if (typeof length !== "number") {
+    return [];
+  }
+  const texts: string[] = [];
+  for (let i = 0; i < length; i++) {
+    const item: unknown = Reflect.get(labels, i);
+    if (typeof item === "object" && item !== null) {
+      const text: unknown = Reflect.get(item, "textContent");
+      if (typeof text === "string") {
+        texts.push(text.trim());
+      }
+    }
+  }
+  return texts;
+};
+
 const getLabel = (element: Element): string => {
   const labelledBy = element.getAttribute("aria-labelledby");
-  if (labelledBy) {
+  if (labelledBy !== null && labelledBy !== "") {
     const label = labelledBy
       .split(/\s+/)
-      .map(id => (element.ownerDocument.getElementById(id)?.textContent || "").trim())
+      .map(id => (element.ownerDocument.getElementById(id)?.textContent ?? "").trim())
       .filter(Boolean)
       .join(" ");
-    if (label) {
+    if (label !== "") {
       return label;
     }
   }
 
   const explicitLabel =
-    element.getAttribute("data-umami-control") || element.getAttribute("aria-label");
-  if (explicitLabel) {
+    element.getAttribute("data-umami-control") ?? element.getAttribute("aria-label");
+  if (explicitLabel !== null && explicitLabel !== "") {
     return explicitLabel;
   }
 
-  if ("labels" in element) {
-    const label = [...((element as HTMLInputElement).labels ?? [])]
-      .map(item => (item.textContent || "").trim())
-      .join(" ");
-    if (label) {
-      return label;
-    }
+  const label = getElementLabelTexts(element).join(" ");
+  if (label !== "") {
+    return label;
   }
 
   const role = element.getAttribute("role");
@@ -93,10 +112,10 @@ const getLabel = (element: Element): string => {
     element.matches("a,button,summary,[data-umami-control]") ||
     (role !== null && ["button", "link", "menuitem", "option", "tab"].includes(role));
   return (
-    element.getAttribute("title") ||
-    element.getAttribute("placeholder") ||
-    element.getAttribute("name") ||
-    (hasTextLabel ? (element.textContent || "").trim() : "")
+    element.getAttribute("title") ??
+    element.getAttribute("placeholder") ??
+    element.getAttribute("name") ??
+    (hasTextLabel && element.textContent ? element.textContent.trim() : "")
   );
 };
 

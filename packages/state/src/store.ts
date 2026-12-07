@@ -52,21 +52,21 @@ export const initializePersistence = (
   const rootReducer = makeReducer();
 
   // Create persisted reducers
-  const persistedRootReducer = persistReducer(rootPersistConfig, rootReducer);
-  const persistedAccountsReducer = persistReducer(accountsPersistConfig, accountsSlice.reducer);
+  const persistedRootReducer = persistReducer<ReturnType<typeof rootReducer>>(
+    rootPersistConfig,
+    rootReducer
+  );
+  const persistedAccountsReducer = persistReducer<ReturnType<typeof accountsSlice.reducer>>(
+    accountsPersistConfig,
+    accountsSlice.reducer
+  );
 
   // Combine persisted reducers
-  const finalReducer = (
-    state: Parameters<typeof persistedRootReducer>[0],
-    action: Parameters<typeof persistedRootReducer>[1]
-  ) => {
+  const finalReducer: Parameters<typeof store.replaceReducer>[0] = (state, action) => {
     const rootState = persistedRootReducer(state, action);
 
     if (state?.accounts) {
-      const accountsState = persistedAccountsReducer(
-        state.accounts as Parameters<typeof persistedAccountsReducer>[0],
-        action
-      );
+      const accountsState = persistedAccountsReducer(state.accounts, action);
       return { ...rootState, accounts: accountsState };
     }
 
@@ -74,7 +74,7 @@ export const initializePersistence = (
   };
 
   // Update store's reducer
-  store.replaceReducer(finalReducer as Parameters<typeof store.replaceReducer>[0]);
+  store.replaceReducer(finalReducer);
 
   const persistor = persistStore(store);
 

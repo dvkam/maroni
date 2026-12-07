@@ -45,9 +45,9 @@ describe("<TabSwitch />", () => {
         <Tabs index={2}>
           <TabSwitch options={["option 1", "option 2", "option 3"]} />
           <TabPanels>
-            <TabPanel>panel 1</TabPanel>
-            <TabPanel>panel 2</TabPanel>
-            <TabPanel>panel 3</TabPanel>
+            <TabPanel index={0}>panel 1</TabPanel>
+            <TabPanel index={1}>panel 2</TabPanel>
+            <TabPanel index={2}>panel 3</TabPanel>
           </TabPanels>
         </Tabs>
       );
@@ -64,9 +64,9 @@ describe("<TabSwitch />", () => {
         <Tabs index={2}>
           <TabSwitch options={["option 1", "option 2", "option 3"]} />
           <TabPanels>
-            <TabPanel>panel 1</TabPanel>
-            <TabPanel>panel 2</TabPanel>
-            <TabPanel>panel 3</TabPanel>
+            <TabPanel index={0}>panel 1</TabPanel>
+            <TabPanel index={1}>panel 2</TabPanel>
+            <TabPanel index={2}>panel 3</TabPanel>
           </TabPanels>
         </Tabs>
       );

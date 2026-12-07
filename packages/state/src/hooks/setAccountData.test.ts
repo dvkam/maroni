@@ -4,6 +4,7 @@ import {
   type MnemonicAccount,
   mockImplicitAccount,
   mockLedgerAccount,
+  mockMnemonicAccount,
   mockSecretKeyAccount,
   mockSocialAccount,
 } from "@maroni/core";
@@ -52,11 +53,12 @@ vi.mock("@maroni/tezos", async () => ({
 }));
 
 const mockedUseRemoveDependenciesAndMultisigs = vi.mocked(useRemoveDependenciesAndMultisigs);
-const mockedRemoveAccountsDependencies = vi.fn();
+const mockedRemoveAccountsDependencies =
+  vi.fn<ReturnType<typeof useRemoveDependenciesAndMultisigs>>();
 
-beforeEach(() =>
-  mockedUseRemoveDependenciesAndMultisigs.mockReturnValue(mockedRemoveAccountsDependencies)
-);
+beforeEach(() => {
+  mockedUseRemoveDependenciesAndMultisigs.mockReturnValue(mockedRemoveAccountsDependencies);
+});
 
 describe.each(["ed25519", "secp256k1", "p256"] as const)(
   "setAccountDataHooks with %s curve",
@@ -67,20 +69,20 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
       const DERIVATION_PATH_TEMPLATE = AVAILABLE_DERIVATION_PATH_TEMPLATES[2]!.value;
 
       const MOCK_FINGERPRINT = "mockFingerPrint";
-      const MOCK_ENCRYPTED = { mock: "encrypted" } as unknown as EncryptedData;
+      const MOCK_ENCRYPTED: EncryptedData = { iv: "iv", salt: "salt", data: "encrypted" };
 
       const mnemonicAccount = async (
         index: number,
         label: string,
-        curve: Curves
+        accountCurve: Curves
       ): Promise<MnemonicAccount> => {
         const pubKeyPair = await derivePublicKeyPair(
           mnemonic1,
           makeDerivationPath(DERIVATION_PATH_TEMPLATE, index),
-          curve
+          accountCurve
         );
         return {
-          curve,
+          curve: accountCurve,
           derivationPath: makeDerivationPath(DERIVATION_PATH_TEMPLATE, index),
           type: "mnemonic",
           pk: pubKeyPair.pk,
@@ -104,7 +106,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           const {
             result: { current: restoreFromMnemonic },
           } = renderHook(() => useRestoreFromMnemonic(), { store });
-          await act(() =>
+          await act(async () =>
             restoreFromMnemonic({
               mnemonic: mnemonic1,
               password: PASSWORD,
@@ -143,7 +145,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           const {
             result: { current: restoreFromMnemonic },
           } = renderHook(() => useRestoreFromMnemonic(), { store });
-          await act(() =>
+          await act(async () =>
             restoreFromMnemonic({
               mnemonic: mnemonic1,
               password: PASSWORD,
@@ -184,7 +186,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           const {
             result: { current: restoreFromMnemonic },
           } = renderHook(() => useRestoreFromMnemonic(), { store });
-          await act(() =>
+          await act(async () =>
             restoreFromMnemonic({
               mnemonic: mnemonic1,
               password: PASSWORD,
@@ -217,7 +219,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           const {
             result: { current: deriveMnemonicAccount },
           } = renderHook(() => useDeriveMnemonicAccount(), { store });
-          await expect(() =>
+          await expect(async () =>
             deriveMnemonicAccount({
               fingerPrint: UNKNOWN_FINGERPRINT,
               password: PASSWORD,
@@ -233,8 +235,8 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
 
         it("derives and adds an account after the last index", async () => {
           const existingAccounts = [
-            (await mnemonicAccount(0, `${LABEL_BASE}`, curve)) as MnemonicAccount,
-            (await mnemonicAccount(1, `${LABEL_BASE} 1`, curve)) as MnemonicAccount,
+            await mnemonicAccount(0, LABEL_BASE, curve),
+            await mnemonicAccount(1, `${LABEL_BASE} 1`, curve),
           ];
           const expected = await mnemonicAccount(2, `${LABEL_BASE} 2`, curve);
           store.dispatch(
@@ -248,7 +250,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           const {
             result: { current: deriveMnemonicAccount },
           } = renderHook(() => useDeriveMnemonicAccount(), { store });
-          await act(() =>
+          await act(async () =>
             deriveMnemonicAccount({
               fingerPrint: MOCK_FINGERPRINT,
               password: PASSWORD,
@@ -265,8 +267,8 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
 
         it("uses decrypt with encrypted mnemonic stored for the group", async () => {
           const existingAccounts = [
-            (await mnemonicAccount(0, `${LABEL_BASE}`, curve)) as MnemonicAccount,
-            (await mnemonicAccount(1, `${LABEL_BASE} 1`, curve)) as MnemonicAccount,
+            await mnemonicAccount(0, LABEL_BASE, curve),
+            await mnemonicAccount(1, `${LABEL_BASE} 1`, curve),
           ];
           store.dispatch(
             accountsActions.addMnemonicAccounts({
@@ -279,7 +281,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           const {
             result: { current: deriveMnemonicAccount },
           } = renderHook(() => useDeriveMnemonicAccount(), { store });
-          await act(() =>
+          await act(async () =>
             deriveMnemonicAccount({
               fingerPrint: MOCK_FINGERPRINT,
               password: PASSWORD,
@@ -315,7 +317,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
           const {
             result: { current: deriveMnemonicAccount },
           } = renderHook(() => useDeriveMnemonicAccount(), { store });
-          await act(() =>
+          await act(async () =>
             deriveMnemonicAccount({
               fingerPrint: MOCK_FINGERPRINT,
               password: PASSWORD,
@@ -339,21 +341,22 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)(
 
 describe("useRemoveMnemonic", () => {
   beforeEach(() => {
+    const mockEnc: EncryptedData = { iv: "iv", salt: "salt", data: "data" };
     store.dispatch(
       accountsActions.addMnemonicAccounts({
         seedFingerprint: "mockPrint1",
         accounts: [
-          mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
-          mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
+          mockMnemonicAccount(1, { seedFingerPrint: "mockPrint1" }),
+          mockMnemonicAccount(3, { seedFingerPrint: "mockPrint1" }),
         ],
-        encryptedMnemonic: {} as unknown as EncryptedData,
+        encryptedMnemonic: mockEnc,
       })
     );
     store.dispatch(
       accountsActions.addMnemonicAccounts({
         seedFingerprint: "mockPrint2",
-        accounts: [mockImplicitAccount(2, undefined, "mockPrint2") as MnemonicAccount],
-        encryptedMnemonic: {} as unknown as EncryptedData,
+        accounts: [mockMnemonicAccount(2, { seedFingerPrint: "mockPrint2" })],
+        encryptedMnemonic: mockEnc,
       })
     );
   });
@@ -433,7 +436,7 @@ describe("useRemoveAccount", () => {
     store.dispatch(
       accountsActions.addSecretKey({
         pkh: account.address.pkh,
-        encryptedSecretKey: "encryptedSecretKey" as unknown as EncryptedData,
+        encryptedSecretKey: { iv: "iv", salt: "salt", data: "encryptedSecretKey" },
       })
     );
 

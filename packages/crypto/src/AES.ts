@@ -78,5 +78,5 @@ export const decrypt = async (
   }
 };
 
-const getAttemptsCount = () => Number(localStorage.getItem("passwordAttempts") || 0);
+const getAttemptsCount = () => Number(localStorage.getItem("passwordAttempts") ?? 0);
 const setAttemptsCount = (count: number) => localStorage.setItem("passwordAttempts", String(count));

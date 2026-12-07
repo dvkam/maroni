@@ -1,5 +1,5 @@
-import { type MnemonicAccount, mockImplicitAccount } from "@maroni/core";
-import { type EncryptedData, decrypt, encrypt } from "@maroni/crypto";
+import { mockMnemonicAccount } from "@maroni/core";
+import { decrypt, encrypt } from "@maroni/crypto";
 import { mnemonic1, mnemonic2 } from "@maroni/test-utils";
 import { generateHash } from "@maroni/tezos";
 
@@ -21,7 +21,9 @@ let fingerPrint2: string;
 
 beforeAll(async () => {
   fingerPrint1 = generateHash();
-  await new Promise(resolve => setTimeout(resolve, 1000)); // make sure the fingerprints are different
+  await new Promise<void>(resolve => {
+    setTimeout(resolve, 1000);
+  }); // make sure the fingerprints are different
   fingerPrint2 = generateHash();
 });
 
@@ -30,9 +32,9 @@ beforeEach(async () => {
     accountsActions.addMnemonicAccounts({
       seedFingerprint: fingerPrint1,
       accounts: [
-        mockImplicitAccount(0, undefined, fingerPrint1, "Mnemonic 1.1"),
-        mockImplicitAccount(1, undefined, fingerPrint1, "Mnemonic 1.2"),
-      ] as MnemonicAccount[],
+        mockMnemonicAccount(0, { seedFingerPrint: fingerPrint1, label: "Mnemonic 1.1" }),
+        mockMnemonicAccount(1, { seedFingerPrint: fingerPrint1, label: "Mnemonic 1.2" }),
+      ],
       encryptedMnemonic: await encrypt(mnemonic1, currentPassword),
     })
   );
@@ -40,9 +42,7 @@ beforeEach(async () => {
   store.dispatch(
     accountsActions.addMnemonicAccounts({
       seedFingerprint: fingerPrint2,
-      accounts: [
-        mockImplicitAccount(4, undefined, fingerPrint2, "Mnemonic 2"),
-      ] as MnemonicAccount[],
+      accounts: [mockMnemonicAccount(4, { seedFingerPrint: fingerPrint2, label: "Mnemonic 2" })],
       encryptedMnemonic: await encrypt(mnemonic2, currentPassword),
     })
   );
@@ -52,17 +52,18 @@ describe("changeMnemonicPassword", () => {
   it("should update password", async () => {
     const action = await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
     expect(action.type).toEqual("accounts/changeMnemonicPassword/fulfilled");
+    if (!changeMnemonicPassword.fulfilled.match(action)) {
+      throw new Error("Expected fulfilled action");
+    }
 
-    const { newEncryptedMnemonics } = action.payload as {
-      newEncryptedMnemonics: Record<string, EncryptedData | undefined>;
-    };
+    const { newEncryptedMnemonics } = action.payload;
 
     // For mnemonic1
-    const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1] as EncryptedData;
+    const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1]!;
     const decryptedMnemonic1 = await decrypt(encryptedMnemonic1, newPassword);
     expect(decryptedMnemonic1).toEqual(mnemonic1);
     // For mnemonic2
-    const encryptedMnemonic2 = newEncryptedMnemonics[fingerPrint2] as EncryptedData;
+    const encryptedMnemonic2 = newEncryptedMnemonics[fingerPrint2]!;
     const decryptedMnemonic2 = await decrypt(encryptedMnemonic2, newPassword);
     expect(decryptedMnemonic2).toEqual(mnemonic2);
   });
@@ -71,17 +72,18 @@ describe("changeMnemonicPassword", () => {
     const action = await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
 
     expect(action.type).toEqual("accounts/changeMnemonicPassword/fulfilled");
-    const { newEncryptedMnemonics } = action.payload as {
-      newEncryptedMnemonics: Record<string, EncryptedData | undefined>;
-    };
+    if (!changeMnemonicPassword.fulfilled.match(action)) {
+      throw new Error("Expected fulfilled action");
+    }
+    const { newEncryptedMnemonics } = action.payload;
 
     // For mnemonic1
-    const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1] as EncryptedData;
+    const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1]!;
     await expect(decrypt(encryptedMnemonic1, currentPassword)).rejects.toThrow(
       "Error decrypting data"
     );
     // For mnemonic2
-    const encryptedMnemonic2 = newEncryptedMnemonics[fingerPrint2] as EncryptedData;
+    const encryptedMnemonic2 = newEncryptedMnemonics[fingerPrint2]!;
     await expect(decrypt(encryptedMnemonic2, currentPassword)).rejects.toThrow(
       "Error decrypting data"
     );

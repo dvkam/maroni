@@ -1,6 +1,5 @@
 import {
   type MnemonicAccount,
-  mockImplicitAccount,
   mockLedgerAccount,
   mockMnemonicAccount,
   mockSecretKeyAccount,
@@ -34,32 +33,30 @@ describe("accountsSlice", () => {
 
   describe("removeMnemonicAndAccounts", () => {
     it("deletes seedphrases and all derived accounts", () => {
+      const mockEnc1: EncryptedData = { iv: "iv1", salt: "salt1", data: "data1" };
+      const mockEnc2: EncryptedData = { iv: "iv2", salt: "salt2", data: "data2" };
+      const account1 = mockMnemonicAccount(1, { seedFingerPrint: "mockPrint1" });
+      const account3 = mockMnemonicAccount(3, { seedFingerPrint: "mockPrint1" });
+      const account2 = mockMnemonicAccount(2, { seedFingerPrint: "mockPrint2" });
       store.dispatch(
         accountsActions.addMnemonicAccounts({
           seedFingerprint: "mockPrint1",
-          accounts: [
-            mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
-            mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
-          ],
-          encryptedMnemonic: {} as unknown as EncryptedData,
+          accounts: [account1, account3],
+          encryptedMnemonic: mockEnc1,
         })
       );
 
       store.dispatch(
         accountsActions.addMnemonicAccounts({
           seedFingerprint: "mockPrint2",
-          accounts: [mockImplicitAccount(2, undefined, "mockPrint2") as MnemonicAccount],
-          encryptedMnemonic: {} as unknown as EncryptedData,
+          accounts: [account2],
+          encryptedMnemonic: mockEnc2,
         })
       );
 
       expect(store.getState().accounts).toEqual({
-        items: [
-          mockImplicitAccount(1, undefined, "mockPrint1"),
-          mockImplicitAccount(3, undefined, "mockPrint1"),
-          mockImplicitAccount(2, undefined, "mockPrint2"),
-        ],
-        seedPhrases: { mockPrint1: {}, mockPrint2: {} },
+        items: [account1, account3, account2],
+        seedPhrases: { mockPrint1: mockEnc1, mockPrint2: mockEnc2 },
         secretKeys: {},
         password: "",
         alerts: {
@@ -71,8 +68,8 @@ describe("accountsSlice", () => {
       store.dispatch(accountsActions.removeMnemonicAndAccounts({ fingerPrint: "mockPrint1" }));
 
       expect(store.getState().accounts).toEqual({
-        items: [mockImplicitAccount(2, undefined, "mockPrint2")],
-        seedPhrases: { mockPrint2: {} },
+        items: [account2],
+        seedPhrases: { mockPrint2: mockEnc2 },
         secretKeys: {},
         password: "",
         alerts: {
@@ -101,13 +98,13 @@ describe("accountsSlice", () => {
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKey1.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey1" as unknown as EncryptedData,
+          encryptedSecretKey: { iv: "iv1", salt: "salt1", data: "encryptedSecretKey1" },
         })
       );
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKey2.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey2" as unknown as EncryptedData,
+          encryptedSecretKey: { iv: "iv2", salt: "salt2", data: "encryptedSecretKey2" },
         })
       );
     });
@@ -185,16 +182,22 @@ describe("accountsSlice", () => {
 
     it("removes secret key on removing secret key account", () => {
       const secretKeyAccount2 = mockSecretKeyAccount(5);
+      const encryptedKey1: EncryptedData = { iv: "iv1", salt: "salt1", data: "encryptedSecretKey" };
+      const encryptedKey2: EncryptedData = {
+        iv: "iv2",
+        salt: "salt2",
+        data: "encryptedSecretKey2",
+      };
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKey.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey" as unknown as EncryptedData,
+          encryptedSecretKey: encryptedKey1,
         })
       );
       store.dispatch(
         accountsActions.addSecretKey({
           pkh: secretKeyAccount2.address.pkh,
-          encryptedSecretKey: "encryptedSecretKey2" as unknown as EncryptedData,
+          encryptedSecretKey: encryptedKey2,
         })
       );
 
@@ -202,7 +205,7 @@ describe("accountsSlice", () => {
 
       expect(store.getState().accounts.items).toEqual([mnemonic, social1, social2, ledger]);
       expect(store.getState().accounts.secretKeys).toEqual({
-        [secretKeyAccount2.address.pkh]: "encryptedSecretKey2",
+        [secretKeyAccount2.address.pkh]: encryptedKey2,
       });
     });
   });
@@ -210,17 +213,17 @@ describe("accountsSlice", () => {
   describe("addMnemonicAccounts", () => {
     it("adds mnemonic accounts & encrypted seedphrase to storage", () => {
       const seedFingerprint = "mockPrint1";
-      const mockEncrypted = { mock: "encrypted" };
+      const mockEncrypted: EncryptedData = { iv: "iv", salt: "salt", data: "encrypted" };
       const restoredAccounts: MnemonicAccount[] = [
-        mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
-        mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
+        mockMnemonicAccount(1, { seedFingerPrint: "mockPrint1" }),
+        mockMnemonicAccount(3, { seedFingerPrint: "mockPrint1" }),
       ];
 
       store.dispatch(
         accountsActions.addMnemonicAccounts({
           seedFingerprint,
           accounts: restoredAccounts,
-          encryptedMnemonic: mockEncrypted as unknown as EncryptedData,
+          encryptedMnemonic: mockEncrypted,
         })
       );
 

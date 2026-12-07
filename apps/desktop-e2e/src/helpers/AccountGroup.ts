@@ -22,7 +22,7 @@ export type Account = {
  * Builder is not intended to be reused for building multiple groups.
  */
 export class AccountGroupBuilder {
-  private accountGroup: AccountGroup;
+  private readonly accountGroup: AccountGroup;
 
   private derivationPathTemplate = "";
   private seedPhrase: string[] = [];
@@ -68,7 +68,7 @@ export class AccountGroupBuilder {
   }
 
   setAllAccountNames(accountPrefix?: string): void {
-    const prefix = accountPrefix || "Account";
+    const prefix = accountPrefix !== undefined && accountPrefix !== "" ? accountPrefix : "Account";
     for (let i = 0; i < this.accountGroup.accounts.length; i++) {
       this.accountGroup.accounts[i]!.name = i === 0 ? prefix : `${prefix} ${i + 1}`;
     }

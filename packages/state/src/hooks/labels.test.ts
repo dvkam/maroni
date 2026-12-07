@@ -152,9 +152,9 @@ describe("labelsHooks", () => {
       },
     ];
 
-    describe.each(existingAccounts)("among $type accounts", existingAccounts => {
+    describe.each(existingAccounts)("among $type accounts", group => {
       it("returns unique labels", () => {
-        addTestAccounts(store, existingAccounts.accounts);
+        addTestAccounts(store, group.accounts);
 
         const {
           result: { current: getNextAvailableLabels },

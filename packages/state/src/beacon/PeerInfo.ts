@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const parsePeerInfo = z.object({
+const peerInfoSchema = z.object({
   id: z.string(),
   type: z.string(),
   name: z.string(),
@@ -8,4 +8,6 @@ export const parsePeerInfo = z.object({
   version: z.string(),
   icon: z.string().optional(),
   relayServer: z.string().optional(),
-}).parse;
+});
+
+export const parsePeerInfo = (value: unknown) => peerInfoSchema.parse(value);

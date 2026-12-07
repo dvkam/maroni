@@ -5,13 +5,74 @@ import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import {
   type ChangeEvent,
+  type FocusEvent,
   type InputHTMLAttributes,
   type ReactNode,
   createContext,
   forwardRef,
+  useCallback,
   useContext,
+  useMemo,
   useState,
 } from "react";
+
+const createCheckboxTarget = (
+  checked: boolean,
+  name?: string,
+  value?: string
+): HTMLInputElement => {
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.checked = checked;
+  input.name = name ?? "";
+  if (value !== undefined) {
+    input.value = value;
+  }
+  return input;
+};
+
+const createInputChangeEvent = (
+  target: HTMLInputElement,
+  nativeEvent: Event
+): ChangeEvent<HTMLInputElement> => ({
+  nativeEvent,
+  currentTarget: target,
+  target,
+  bubbles: nativeEvent.bubbles,
+  cancelable: nativeEvent.cancelable,
+  defaultPrevented: nativeEvent.defaultPrevented,
+  eventPhase: nativeEvent.eventPhase,
+  isTrusted: nativeEvent.isTrusted,
+  timeStamp: nativeEvent.timeStamp,
+  type: "change",
+  preventDefault: () => nativeEvent.preventDefault(),
+  isDefaultPrevented: () => nativeEvent.defaultPrevented,
+  stopPropagation: () => nativeEvent.stopPropagation(),
+  isPropagationStopped: () => false,
+  persist: () => {},
+});
+
+const createInputFocusEvent = (
+  target: HTMLInputElement,
+  event: FocusEvent<HTMLElement>
+): FocusEvent<HTMLInputElement> => ({
+  nativeEvent: event.nativeEvent,
+  currentTarget: target,
+  target,
+  relatedTarget: event.relatedTarget,
+  bubbles: event.bubbles,
+  cancelable: event.cancelable,
+  defaultPrevented: event.defaultPrevented,
+  eventPhase: event.eventPhase,
+  isTrusted: event.isTrusted,
+  timeStamp: event.timeStamp,
+  type: event.type,
+  preventDefault: () => event.preventDefault(),
+  isDefaultPrevented: () => event.isDefaultPrevented(),
+  stopPropagation: () => event.stopPropagation(),
+  isPropagationStopped: () => event.isPropagationStopped(),
+  persist: () => event.persist(),
+});
 
 import styles from "./styles/ui.module.css";
 import {
@@ -85,7 +146,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
       className={withStyledClass(styles["checkLabel"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as React.LabelHTMLAttributes<HTMLLabelElement>)}
+      {...rest}
     >
       <BaseCheckbox.Root
         checked={currentChecked}
@@ -97,7 +158,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         name={name}
         onBlur={
           onBlur
-            ? event => onBlur(event as unknown as React.FocusEvent<HTMLInputElement>)
+            ? event => {
+                const target = createCheckboxTarget(
+                  currentChecked,
+                  name,
+                  value !== undefined ? String(value) : ""
+                );
+                onBlur(createInputFocusEvent(target, event));
+              }
             : undefined
         }
         onCheckedChange={(nextChecked, details) => {
@@ -105,22 +173,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
             setInternalChecked(nextChecked);
           }
           if (onChange) {
-            const syntheticEvent = {
-              ...details.event,
-              target: {
-                checked: nextChecked,
-                name: name ?? "",
-                value: value !== undefined ? String(value) : "",
-                type: "checkbox",
-              },
-              currentTarget: {
-                checked: nextChecked,
-                name: name ?? "",
-                value: value !== undefined ? String(value) : "",
-                type: "checkbox",
-              },
-            } as unknown as ChangeEvent<HTMLInputElement>;
-            onChange(syntheticEvent);
+            const target = createCheckboxTarget(
+              nextChecked,
+              name,
+              value !== undefined ? String(value) : ""
+            );
+            onChange(createInputChangeEvent(target, details.event));
           }
         }}
         required={isRequired ?? required}
@@ -208,27 +266,34 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
   const isControlled = controlledValue !== undefined;
   const currentValue = isControlled ? controlledValue : internalValue;
 
-  const handleChange = (next: string) => {
-    if (!isControlled) {
-      setInternalValue(next);
-    }
-    onChange?.(next);
-  };
+  const handleChange = useCallback(
+    (next: string) => {
+      if (!isControlled) {
+        setInternalValue(next);
+      }
+      onChange?.(next);
+    },
+    [isControlled, onChange]
+  );
 
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const contextValue = useMemo(
+    () => ({ value: currentValue, onChange: handleChange, name, isDisabled }),
+    [currentValue, handleChange, name, isDisabled]
+  );
 
   return (
-    <RadioGroupContext value={{ value: currentValue, onChange: handleChange, name, isDisabled }}>
+    <RadioGroupContext value={contextValue}>
       <BaseRadioGroup
         ref={ref}
         className={withStyledClass("", hasStyledClass, className)}
         disabled={isDisabled}
         name={name}
-        onValueChange={val => handleChange(String(val))}
+        onValueChange={val => handleChange(val)}
         style={style}
         value={currentValue}
         {...dataAttrs}
-        {...(rest as React.HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </BaseRadioGroup>
@@ -285,7 +350,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
       className={withStyledClass(styles["checkLabel"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as React.LabelHTMLAttributes<HTMLLabelElement>)}
+      {...rest}
     >
       <BaseRadio.Root
         className={styles["radioControl"]}
@@ -365,7 +430,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
       className={withStyledClass(styles["checkLabel"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as React.LabelHTMLAttributes<HTMLLabelElement>)}
+      {...rest}
     >
       <BaseSwitch.Root
         checked={currentChecked}
@@ -376,7 +441,10 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
         name={name}
         onBlur={
           onBlur
-            ? event => onBlur(event as unknown as React.FocusEvent<HTMLInputElement>)
+            ? event => {
+                const target = createCheckboxTarget(currentChecked, name);
+                onBlur(createInputFocusEvent(target, event));
+              }
             : undefined
         }
         onCheckedChange={(nextChecked, details) => {
@@ -384,20 +452,8 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
             setInternalChecked(nextChecked);
           }
           if (onChange) {
-            const syntheticEvent = {
-              ...details.event,
-              target: {
-                checked: nextChecked,
-                name: name ?? "",
-                type: "checkbox",
-              },
-              currentTarget: {
-                checked: nextChecked,
-                name: name ?? "",
-                type: "checkbox",
-              },
-            } as unknown as ChangeEvent<HTMLInputElement>;
-            onChange(syntheticEvent);
+            const target = createCheckboxTarget(nextChecked, name);
+            onChange(createInputChangeEvent(target, details.event));
           }
         }}
       >

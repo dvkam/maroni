@@ -23,7 +23,7 @@ export const useMultisigAccounts = (): MultisigAccount[] => {
     () =>
       multisigs.map((multisig, i) => ({
         ...multisig,
-        label: labelsMap[multisig.address.pkh] || `Multisig Account ${i}`,
+        label: labelsMap[multisig.address.pkh] ?? `Multisig Account ${i}`,
         type: "multisig" as const,
       })),
     [multisigs, labelsMap]
@@ -37,6 +37,8 @@ export const useGetPendingMultisigOperations = (): ((account: Multisig) => Multi
 
   return (account: Multisig) => {
     const pendings = pendingOperations[account.pendingOperationsBigmapId] ?? [];
-    return [...pendings].sort((a, b) => Number(b.id) - Number(a.id));
+    const sorted = [...pendings];
+    sorted.sort((a, b) => Number(b.id) - Number(a.id));
+    return sorted;
   };
 };

@@ -14,7 +14,7 @@ export const usePollBakers = () => {
 
   const query = useQuery({
     queryKey: queryKeys.bakers(network),
-    queryFn: () => getBakers(network),
+    queryFn: async () => getBakers(network),
     retry: false, // retries are handled by the underlying functions
     refetchInterval: BAKERS_REFRESH_RATE,
     refetchIntervalInBackground: true,

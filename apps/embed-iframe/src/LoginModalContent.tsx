@@ -4,7 +4,7 @@ import { type TypeOfLogin } from "@trilitech-umami/umami-embed";
 import * as Auth from "@maroni/social-auth";
 
 import { getLogger } from "@maroni/utils";
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import { TezosLogoIcon, UmamiLogoIcon } from "./assets/icons";
 
@@ -24,14 +24,6 @@ export const LoginModalContent = () => {
   const { setUserData, getNetwork, getLoginOptions, getDAppOrigin } = useEmbedApp();
 
   const color = useColor();
-
-  useEffect(() => {
-    const loginOptions = getLoginOptions();
-    if (isOpen && !isLoading && loginOptions.length === 1 && loginOptions[0] !== undefined) {
-      void onLoginClick(loginOptions[0]);
-    }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
 
   const onLoginClick = async (loginType: TypeOfLogin) => {
     const eventDetails = `${getNetwork()}_${loginType}`;
@@ -74,6 +66,19 @@ export const LoginModalContent = () => {
     }
   };
 
+  const launchSingleOption = useEffectEvent(() => {
+    const options = getLoginOptions();
+    const [onlyOption] = options;
+    if (!isLoading && options.length === 1 && onlyOption !== undefined) {
+      void onLoginClick(onlyOption);
+    }
+  });
+  useEffect(() => {
+    if (isOpen) {
+      launchSingleOption();
+    }
+  }, [isOpen]);
+
   return (
     <VStack spacing="0">
       <Box marginBottom="10px">
@@ -88,7 +93,9 @@ export const LoginModalContent = () => {
             <LoginButtonComponent
               key={loginType}
               loginType={loginType}
-              onClick={() => onLoginClick(loginType)}
+              onClick={() => {
+                void onLoginClick(loginType);
+              }}
             />
           ))}
         </VStack>

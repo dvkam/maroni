@@ -140,7 +140,7 @@ const parse = (
     return parse(michelson.slice(schema.items.length), account, [...acc, ...[parsed].flat()]);
   }
 
-  throw new UnrecognizedMichelsonError(`${JSON.stringify(michelson[0])}`);
+  throw new UnrecognizedMichelsonError(JSON.stringify(michelson[0]));
 };
 
 const assertHead = (michelson: MichelsonV1Expression[]) => {
@@ -153,7 +153,20 @@ export const decode = (michelson: MichelsonV1Expression[], account: MultisigAcco
   return parse(michelson.slice(2), account);
 };
 
+const isMichelsonV1Expression = (value: unknown): value is MichelsonV1Expression =>
+  typeof value === "object" && value !== null;
+
 export const parseRawMichelson = (rawMichelson: string, account: MultisigAccount): Operation[] => {
-  const michelson: MichelsonV1Expression[] = JSON.parse(rawMichelson);
-  return decode(michelson, account);
+  const parsed: unknown = JSON.parse(rawMichelson);
+  if (!Array.isArray(parsed)) {
+    throw new Error("Invalid Michelson expression: expected array");
+  }
+  const expressions: MichelsonV1Expression[] = [];
+  for (const item of parsed) {
+    if (!isMichelsonV1Expression(item)) {
+      throw new Error("Unsupported multisig operation");
+    }
+    expressions.push(item);
+  }
+  return decode(expressions, account);
 };

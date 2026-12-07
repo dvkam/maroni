@@ -71,7 +71,7 @@ export const SignPayloadModalContent = () => {
 
       <Flex justifyContent="center" marginBottom="16px">
         <Text color={color("900")} size="sm" lineHeight="14px" textAlign="center">
-          <Text as="span">{dAppName ? dAppName : getDAppOrigin()}</Text>
+          <Text as="span">{dAppName ?? getDAppOrigin()}</Text>
           <Text as="span" color={color("500")} marginLeft="5px">
             is requesting permission to sign this payload
           </Text>
@@ -108,7 +108,9 @@ export const SignPayloadModalContent = () => {
       <LoginButtonComponent
         loginType={getUserData()!.typeOfLogin}
         prefix="Sign with"
-        onClick={onClick}
+        onClick={() => {
+          void onClick();
+        }}
       />
     </VStack>
   );

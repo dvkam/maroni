@@ -57,9 +57,9 @@ const buildPersistedStorage = (predefinedAccounts?: AccountsState) => {
 };
 
 const getLastAppliedBlock = (): string => {
-  const logs = runDockerCommand("logs sync", "pipe").toString().split("\n").reverse();
+  const logs = runDockerCommand("logs sync", "pipe").split("\n").toReversed();
   for (const log of logs) {
-    const matches = log.match(/Applied (\d+) of \d+/);
+    const matches = /Applied (\d+) of \d+/.exec(log);
     if (matches?.[1]) {
       return matches[1];
     }
@@ -221,14 +221,15 @@ type WorkerFixtures = {
   _sandbox: void;
 };
 
+const cleanup = () => {
+  killNode();
+};
+
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   useBlockchain: [true, { option: true }],
 
   _sandbox: [
     async ({ browserName: _browserName }, provide) => {
-      const cleanup = () => {
-        killNode();
-      };
       process.on("SIGINT", cleanup);
       try {
         await provide();

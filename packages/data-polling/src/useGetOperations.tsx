@@ -76,6 +76,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
   const validAccounts = accounts.filter(acc => Object.hasOwn(acc, "address"));
   const addresses = validAccounts.map(acc => acc.address.pkh);
 
+  const initialPageParam: QueryParams = {};
   const {
     isFetching,
     data: operations,
@@ -85,10 +86,10 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     fetchPreviousPage,
     error,
   } = useInfiniteQuery({
-    queryFn: ({ pageParam }: { pageParam: QueryParams }) =>
+    queryFn: async ({ pageParam }: { pageParam: QueryParams }) =>
       fetchOperationsAndUpdateTokensInfo(queryClient, network, validAccounts, pageParam),
     queryKey: queryKeys.operations(network, addresses),
-    initialPageParam: {} as QueryParams,
+    initialPageParam,
     enabled: isEnabled && addresses.length > 0,
     retry: 3,
     retryDelay: retryCount => retryCount * 2000,
@@ -135,7 +136,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
 
       // if lastId is not defined it means that there are no operations yet for the accounts
       // but we still need to keep updating the operations list to get ones once they appear
-      return lastId ? { lastId, sort: "asc" as const } : {};
+      return lastId !== undefined && lastId !== 0 ? { lastId, sort: "asc" as const } : {};
     },
     select: ({ pages }) =>
       filterDuplicatedTokenTransfers(reconcileOptimisticOperations(pages.flat())),
@@ -145,12 +146,15 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     handleError(error);
   }, [handleError, error]);
 
+  const addressesKey = addresses.join(",");
   useEffect(() => {
     if (!isEnabled) {
-      return;
+      return undefined;
     }
 
-    const queryState = queryClient.getQueryState(queryKeys.operations(network, addresses));
+    const queryState = queryClient.getQueryState(
+      queryKeys.operations(network, addressesKey ? addressesKey.split(",") : [])
+    );
     if (queryState?.data !== undefined && Date.now() - queryState.dataUpdatedAt >= BLOCK_TIME) {
       void fetchPreviousPage();
     }
@@ -160,8 +164,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
     }, BLOCK_TIME);
 
     return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchPreviousPage, isEnabled, network.name, addresses.join(",")]);
+  }, [fetchPreviousPage, isEnabled, network, addressesKey, queryClient]);
 
   useEffect(() => {
     if (prevRefetchTriggerRef.current === refetchTrigger) {
@@ -178,7 +181,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
 
   useEffect(() => {
     if (!isEnabled || !triggerRef.current) {
-      return;
+      return undefined;
     }
 
     const observer = new IntersectionObserver(
@@ -201,7 +204,7 @@ export const useGetOperations = (accounts: Account[], isEnabled = true): UseGetO
 
   return {
     hasMore: hasNextPage,
-    operations: operations || [],
+    operations: operations ?? [],
     isFirstLoad: isLoading,
     isLoading: isFetching,
     loadMore: fetchNextPage,
@@ -266,12 +269,13 @@ export const prefetchOperations = async (
   }
 
   const addresses = validAccounts.map(acc => acc.address.pkh);
+  const initialPageParam: QueryParams = {};
   await queryClient
     .infiniteQuery({
       queryKey: queryKeys.operations(network, addresses),
-      queryFn: ({ pageParam }: { pageParam: QueryParams }) =>
+      queryFn: async ({ pageParam }: { pageParam: QueryParams }) =>
         fetchOperationsAndUpdateTokensInfo(queryClient, network, validAccounts, pageParam),
-      initialPageParam: {} as QueryParams,
+      initialPageParam,
       getNextPageParam: (lastPage: TzktCombinedOperation[]): QueryParams | null => {
         const confirmedOps = lastPage.filter(op => !isOptimisticOperation(op));
         const lastOp = confirmedOps[confirmedOps.length - 1];

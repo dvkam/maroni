@@ -8,7 +8,7 @@ import { batchesActions } from "../slices";
 export const useBatches = () => {
   const network = useSelectedNetwork();
   const batches = useAppSelector(s => s.batches[network.name]);
-  return batches || [];
+  return batches ?? [];
 };
 
 export const useClearBatch = () => {

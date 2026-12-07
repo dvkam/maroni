@@ -110,8 +110,10 @@ describe("useRemoveDependenciesAndMultisigs", () => {
       ];
 
       beforeEach(() => {
-        connections.forEach(connection => store.dispatch(beaconActions.addConnection(connection)));
-        vi.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData as ExtendedPeerInfo[]);
+        connections.forEach(connection => {
+          store.dispatch(beaconActions.addConnection(connection));
+        });
+        vi.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData);
         vi.spyOn(WalletClient, "removePeer");
       });
 

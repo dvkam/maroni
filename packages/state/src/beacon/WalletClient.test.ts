@@ -27,13 +27,13 @@ const makeMockSdkClient = (): MockSdkClient => {
   const instance: MockSdkClient = {
     destroyed: false,
     init: vi.fn().mockResolvedValue(TransportType.P2P),
-    connect: vi.fn().mockImplementation(() => {
+    connect: vi.fn().mockImplementation(async () => {
       if (instance.destroyed) {
         return Promise.resolve();
       }
       return Promise.resolve();
     }),
-    destroy: vi.fn().mockImplementation(() => {
+    destroy: vi.fn().mockImplementation(async () => {
       instance.destroyed = true;
       return Promise.resolve();
     }),
@@ -70,9 +70,8 @@ describe("WalletClient relay configuration", () => {
     await ManagedWalletClient.init();
 
     expect(SdkWalletClient).toHaveBeenCalledTimes(1);
-    expect(SdkWalletClient).not.toHaveBeenCalledWith(
-      expect.objectContaining({ matrixNodes: expect.anything() })
-    );
+    const firstCallConfig = vi.mocked(SdkWalletClient).mock.calls[0]?.[0];
+    expect(firstCallConfig?.matrixNodes).toBeUndefined();
     const servers = Object.values(REGIONS_AND_SERVERS).flat();
     expect(servers).not.toHaveLength(0);
     expect(servers.every(server => server.endsWith(".octez.io"))).toBe(true);
@@ -149,7 +148,7 @@ describe("WalletClient lifecycle after destroy and logout", () => {
     await WalletClient.init();
     const firstInstance = createdInstances[0]!;
     firstInstance.destroy.mockImplementationOnce(
-      () =>
+      async () =>
         new Promise<void>(resolve => {
           resolveDestroy = () => {
             firstInstance.destroyed = true;
@@ -187,8 +186,16 @@ describe("WalletClient lifecycle after destroy and logout", () => {
 
   it("recreates WalletClient cleanly after logout()", async () => {
     mockWindowLocation();
-    window.location.replace = vi.fn();
-    const persistor = { pause: vi.fn() } as unknown as Persistor;
+    window.location.replace = vi.fn<typeof window.location.replace>();
+    const persistor: Persistor = {
+      pause: vi.fn<() => void>(),
+      persist: vi.fn<() => void>(),
+      purge: vi.fn(),
+      flush: vi.fn(),
+      dispatch: vi.fn(),
+      getState: vi.fn(),
+      subscribe: vi.fn(),
+    };
 
     try {
       const { WalletClient, logout } = await loadWalletClientModule();
