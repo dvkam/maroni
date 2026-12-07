@@ -15,10 +15,12 @@ import {
   useValidateWcRequest,
   walletKit,
 } from "@maroni/state";
+import { isEtherlinkMichelson } from "@maroni/tezos";
 import { WalletConnectError, WcErrorCode, useCustomToast } from "@maroni/utils";
 import { formatJsonRpcError, formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
 import { type SessionTypes, type SignClientTypes, type Verify } from "@walletconnect/types";
 
+import { store } from "../../utils/store";
 import { SignPayloadRequestModal } from "../common/SignPayloadRequestModal";
 import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
 import {
@@ -215,6 +217,13 @@ export const useHandleWcRequest = () => {
             );
           }
           const estimatedOperations = await estimate(operation, network);
+          if (isEtherlinkMichelson(store.getState().networks.current)) {
+            throw new WalletConnectError(
+              "dApp connections are unavailable on Etherlink Michelson.",
+              WcErrorCode.UNSUPPORTED_CHAINS,
+              session
+            );
+          }
           const headerProps: SignHeaderProps = {
             network,
             appName: session.peer.metadata.name,

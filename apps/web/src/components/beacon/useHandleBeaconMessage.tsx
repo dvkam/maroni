@@ -15,7 +15,7 @@ import {
   useGetOwnedAccountSafe,
   useRemoveBeaconPeerBySenderId,
 } from "@maroni/state";
-import { type Network } from "@maroni/tezos";
+import { type Network, isEtherlinkMichelson } from "@maroni/tezos";
 import { BeaconError, CustomError, getErrorContext } from "@maroni/utils";
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
@@ -26,6 +26,8 @@ import {
   type SignHeaderProps,
   type SignPayloadProps,
 } from "../SendFlow/utils";
+
+import { store } from "../../utils/store";
 
 /**
  * @returns a function that handles a beacon message and opens a modal with the appropriate content
@@ -86,6 +88,13 @@ export const useHandleBeaconMessage = () => {
   return (message: WalletRequestOutputMessage) => {
     if ("message" in message) {
       return rejectUnsupportedBeaconV3Request(message);
+    }
+    if (isEtherlinkMichelson(store.getState().networks.current)) {
+      return WalletClient.respond({
+        id: message.id,
+        type: BeaconMessageType.Error,
+        errorType: BeaconErrorType.NETWORK_NOT_SUPPORTED,
+      });
     }
 
     void handleAsyncAction(
@@ -167,6 +176,9 @@ export const useHandleBeaconMessage = () => {
           }
         }
 
+        if (isEtherlinkMichelson(store.getState().networks.current)) {
+          return respondWithError(message.id, BeaconErrorType.NETWORK_NOT_SUPPORTED);
+        }
         return openWith(modal, { onClose });
       },
       error => {

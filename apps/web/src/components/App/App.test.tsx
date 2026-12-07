@@ -5,15 +5,24 @@ import {
   addTestAccount,
   createWalletKit,
   makeStore,
+  networksActions,
   walletKit,
 } from "@maroni/state";
+import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
+import { WcErrorCode } from "@maroni/utils";
+import { type WalletKitTypes } from "@reown/walletkit";
 
 import { App } from "./App";
 import { act, render, screen, userEvent, waitFor } from "../../testUtils";
+import { store as appStore } from "../../utils/store";
 
 vi.mock("@maroni/components/ui", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
   useBreakpointValue: vi.fn(map => map["lg"]),
+}));
+
+vi.mock("../WalletConnect/SessionProposalModal", () => ({
+  SessionProposalModal: () => <div>WalletConnect proposal</div>,
 }));
 
 vi.mock("@maroni/state", async () => {
@@ -34,6 +43,8 @@ vi.mock("@maroni/state", async () => {
       off: vi.fn(),
       getActiveSessions: vi.fn(),
       pair: vi.fn(),
+      rejectSession: vi.fn(),
+      respondSessionRequest: vi.fn(),
     },
     createWalletKit: vi.fn(),
   };
@@ -103,6 +114,71 @@ describe("<App />", () => {
         configurable: true,
         value: originalIndexedDb,
       });
+    }
+  });
+
+  it("keeps WalletConnect subscriptions across the layer switch and rejects read-only requests", async () => {
+    addTestAccount(appStore, mockImplicitAccount(0));
+    appStore.dispatch(accountsActions.setAlerts({ key: "isExtensionsWarningShown", value: true }));
+    const storageKey = "wc@2:client:0.3//session";
+    localStorage.setItem(storageKey, JSON.stringify([{ expiry: Date.now() / 1000 + 60 }]));
+    vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
+    await import("./AuthenticatedApp");
+    const { unmount } = render(
+      <DynamicDisclosureProvider>
+        <App />
+      </DynamicDisclosureProvider>,
+      { store: appStore }
+    );
+    try {
+      await waitFor(() => expect(walletKit.on).toHaveBeenCalledTimes(3));
+      const callbacks = vi.mocked(walletKit.on).mock.calls;
+      const receiveProposal = callbacks.find(([event]) => event === "session_proposal")?.[1] as
+        | ((proposal: WalletKitTypes.SessionProposal) => void)
+        | undefined;
+      const receiveRequest = callbacks.find(([event]) => event === "session_request")?.[1] as
+        | ((request: WalletKitTypes.SessionRequest) => void)
+        | undefined;
+      expect(receiveProposal).toBeDefined();
+      expect(receiveRequest).toBeDefined();
+      act(() =>
+        receiveProposal?.({
+          id: 41,
+          params: { requiredNamespaces: { "tezos:mainnet": {} }, optionalNamespaces: {} },
+        } as unknown as WalletKitTypes.SessionProposal)
+      );
+      await screen.findByText("WalletConnect proposal");
+      act(() => {
+        appStore.dispatch(networksActions.setCurrent(EtherlinkMichelsonNetworks[0]!));
+      });
+      await screen.findByRole("heading", { name: "Etherlink Michelson Mainnet" });
+      const unsupported = {
+        code: WcErrorCode.UNSUPPORTED_CHAINS,
+        message: "dApp connections are unavailable on Etherlink Michelson.",
+      };
+      expect(walletKit.rejectSession).toHaveBeenCalledWith({ id: 41, reason: unsupported });
+      act(() => receiveRequest?.({ id: 42, topic: "test-topic" } as WalletKitTypes.SessionRequest));
+      await waitFor(() =>
+        expect(walletKit.respondSessionRequest).toHaveBeenCalledWith({
+          topic: "test-topic",
+          response: {
+            id: 42,
+            jsonrpc: "2.0",
+            error: unsupported,
+          },
+        })
+      );
+      act(() => {
+        appStore.dispatch(networksActions.setCurrent(MAINNET));
+      });
+      await screen.findByTestId("signed-in-layout");
+      expect(createWalletKit).toHaveBeenCalledTimes(1);
+      expect(walletKit.on).toHaveBeenCalledTimes(3);
+      expect(walletKit.off).not.toHaveBeenCalled();
+    } finally {
+      unmount();
+      appStore.dispatch({ type: "RESET_ALL" });
+      localStorage.removeItem(storageKey);
     }
   });
 });

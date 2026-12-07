@@ -13,11 +13,11 @@ import { useDynamicDrawerContext } from "@maroni/components";
 import {
   networksActions,
   useAppDispatch,
-  useAvailableNetworks,
   useSelectNetwork,
+  useSelectableNetworks,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, isDefault } from "@maroni/tezos";
+import { type Network, isDefault, networkLabel, networkSelectionId } from "@maroni/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";
@@ -65,10 +65,10 @@ const NetworkMenuItem = ({ network, isDefault }: NetworkMenuItemProps) => {
 
   return (
     <Flex justifyContent="space-between" width="full" data-testid={`network-${network.name}`}>
-      <Radio width="full" spacing="20px" value={network.name}>
+      <Radio width="full" spacing="20px" value={networkSelectionId(network)}>
         <Box>
           <Text color={color("900")} fontWeight="600" size="lg">
-            {network.name}
+            {networkLabel(network)}
           </Text>
           <Text size="sm">{network.rpcUrl}</Text>
         </Box>
@@ -93,7 +93,7 @@ export const NetworkMenu = () => {
   const selectNetwork = useSelectNetwork();
   const currentNetwork = useSelectedNetwork();
   const { openWith } = useDynamicDrawerContext();
-  const availableNetworks = useAvailableNetworks();
+  const availableNetworks = useSelectableNetworks();
 
   return (
     <DrawerContentWrapper
@@ -110,10 +110,14 @@ export const NetworkMenu = () => {
       }
       title="Network"
     >
-      <RadioGroup onChange={selectNetwork} value={currentNetwork.name}>
+      <RadioGroup onChange={selectNetwork} value={networkSelectionId(currentNetwork)}>
         <VStack alignItems="flex-start" gap="24px" marginTop="24px" divider=<Divider /> spacing="0">
           {availableNetworks.map(network => (
-            <NetworkMenuItem key={network.name} isDefault={isDefault(network)} network={network} />
+            <NetworkMenuItem
+              key={networkSelectionId(network)}
+              isDefault={isDefault(network)}
+              network={network}
+            />
           ))}
         </VStack>
       </RadioGroup>

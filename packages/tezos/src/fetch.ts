@@ -1,3 +1,4 @@
+import { requireTzktApiUrl } from "./Network";
 import { type Network } from "./types";
 
 export type ProtocolSettingsConstants = {
@@ -15,7 +16,7 @@ export const getProtocolSettings = async (network: Network): Promise<ProtocolSet
 };
 
 export const isAccountRevealed = async (pkh: string, network: Network): Promise<boolean> => {
-  const url = `${network.tzktApiUrl}/v1/accounts/${pkh}?select.fields=type,revealed`;
+  const url = `${requireTzktApiUrl(network)}/v1/accounts/${pkh}?select.fields=type,revealed`;
   const response = await fetch(url);
   const data: unknown = await response.json();
   if (typeof data !== "object" || data === null) {
