@@ -1,4 +1,5 @@
 import { mockNFTBalance } from "@maroni/core";
+import { getIPFSurl } from "@maroni/tezos";
 
 import { NFTDrawerCard } from "./NFTDrawerCard";
 import { FormPage } from "../../../components/SendFlow/NFT/FormPage";
@@ -15,7 +16,7 @@ describe("<NFTDrawerCard />", () => {
       expect(screen.queryByTestId("nft-video")).not.toBeInTheDocument();
     });
 
-    it("renders a video", async () => {
+    it("renders native controls and a source for an IPFS video with a bare CID", () => {
       const nft = mockNFTBalance(0);
       nft.metadata.formats = [
         {
@@ -26,7 +27,11 @@ describe("<NFTDrawerCard />", () => {
 
       render(<NFTDrawerCard nft={nft} />);
 
-      expect(await screen.findByTestId("nft-video")).toBeVisible();
+      const video = screen.getByTestId("nft-video");
+      expect(video.tagName).toBe("VIDEO");
+      expect(video).toBeVisible();
+      expect(video).toHaveAttribute("controls");
+      expect(video).toHaveAttribute("src", getIPFSurl(nft.displayUri));
       expect(screen.queryByTestId("nft-image")).not.toBeInTheDocument();
     });
   });

@@ -14,8 +14,6 @@ import { type NFTBalance, artifactUri, mimeType, tokenName } from "@maroni/core"
 import { getIPFSurl } from "@maroni/tezos";
 import { Suspense, lazy } from "react";
 
-const ReactPlayer = lazy(() => import("react-player/file.js"));
-
 import { AttributesAccordion } from "./AttributesAccordion";
 import { JSONAccordion } from "./JSONAccordion";
 import { PropertiesAccordion } from "./PropertiesAccordion";
@@ -24,10 +22,13 @@ import { FormPage as SendNFTForm } from "../../../components/SendFlow/NFT/FormPa
 import { useColor } from "../../../styles/useColor";
 import { NFTBalancePill } from "../NFTBalancePill";
 
+const ReactPlayer = lazy(() => import("react-player"));
+
 export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
   const color = useColor();
   const { openWith } = useDynamicModalContext();
-  const url = getIPFSurl(artifactUri(nft));
+  const artifact = artifactUri(nft);
+  const url = getIPFSurl(artifact);
   const fallbackUrl = getIPFSurl(nft.displayUri);
   const isVideo = mimeType(nft)?.startsWith("video/");
   const name = tokenName(nft);
@@ -48,7 +49,18 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
             borderRadius="6px"
             size="full"
           >
-            {isVideo ? (
+            {isVideo && artifact.startsWith("ipfs://") ? (
+              <video
+                aria-label={name}
+                autoPlay
+                controls
+                data-testid="nft-video"
+                loop
+                playsInline
+                src={url}
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            ) : isVideo ? (
               <Suspense fallback=<Spinner />>
                 <ReactPlayer
                   controls
