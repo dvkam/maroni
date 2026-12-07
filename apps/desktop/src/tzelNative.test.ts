@@ -145,6 +145,43 @@ describe("TzEL native wallet boundary", () => {
     }
   });
 
+  it("reopens on the original device and stays view-only when original signing state is unavailable", async () => {
+    const { userData, native, confirm, launch } = await fixture();
+    try {
+      await native.initialize(confirm);
+      const getDocker = vi
+        .fn(() => Promise.resolve(launch))
+        .mockRejectedValueOnce(new Error("Docker temporarily unavailable"));
+      const reopened = createTzelNative({ userData, safeStorage: keychain, getDocker });
+      expect(await reopened.status()).toEqual({
+        state: "unavailable",
+        message: "The native TzEL wallet or its data is unavailable.",
+      });
+      expect(await reopened.status()).toMatchObject({ state: "ready", submissionAvailable: false });
+      expect(getDocker).toHaveBeenCalledTimes(2);
+
+      const restored = createTzelNative({
+        userData,
+        safeStorage: {
+          ...keychain,
+          decryptString: () => {
+            throw new Error("Different device keychain");
+          },
+        },
+        getDocker: () => Promise.resolve(launch),
+      });
+      expect(await restored.status()).toMatchObject({ state: "view-only" });
+      await expect(restored.receive(confirm)).rejects.toThrow("original TzEL signing device");
+      expect(confirm).toHaveBeenCalledTimes(1);
+
+      await rm(join(userData, "tzel-native", "wallet", "wallet.json"));
+      expect(await reopened.status()).toMatchObject({ state: "view-only" });
+      await expect(reopened.initialize(confirm)).rejects.toThrow("original TzEL signing device");
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
   it("serializes native mutations while the user is deciding in the confirmation dialog", async () => {
     const { userData, native, confirm } = await fixture();
     try {
@@ -184,10 +221,17 @@ describe("TzEL native wallet boundary", () => {
     }
   });
 
-  it("preserves large u64 note values and u128 totals in an exported status", async () => {
+  it("preserves large u64 note values and u128 totals in native balances and exports", async () => {
     const { userData, native, confirm, launch } = await fixture();
     try {
       await native.initialize(confirm);
+      launch.mockResolvedValueOnce({
+        stdout: `{"schema_version":1,"command":"addresses","result":{"addresses":[{"index":0,"address":${JSON.stringify(address)},"balance":36893488147419103230,"available":1,"notes":2}]}}`,
+      });
+      expect(await native.status()).toMatchObject({
+        state: "ready",
+        addresses: [{ index: 0, balance: "36893488147419103230", available: "1", notes: 2 }],
+      });
       const commitment = "12".repeat(32);
       launch.mockResolvedValueOnce({
         stdout: `{"mode":"view","scanned":2,"tracked":2,"incoming_total":36893488147419103230,"outgoing_total":0,"spend_status":"unavailable_without_spend_key","notes":[{"index":0,"addr_index":0,"cm":"${commitment}","value":18446744073709551615},{"index":1,"addr_index":0,"cm":"${commitment}","value":18446744073709551615}]}`,
@@ -223,5 +267,50 @@ describe("TzEL native wallet boundary", () => {
     await expect(
       handler?.({ sender: contents, senderFrame: { url: "app://assets/index.html#/tokens" } })
     ).rejects.toThrow("desktop window");
+  });
+
+  it("requires native approval from the trusted desktop page before opening the recovery save dialog", async () => {
+    const { userData, native, confirm } = await fixture();
+    try {
+      await native.initialize(confirm);
+      const handlers = new Map<string, (event: object) => Promise<unknown>>();
+      const frame = { url: "app://assets/index.html#/tokens" };
+      const contents = { mainFrame: frame };
+      const dialog = {
+        showMessageBox: vi.fn(() => Promise.resolve({ response: 1 })),
+        showSaveDialog: vi.fn(() => Promise.resolve({ canceled: true })),
+      };
+      registerTzelNative({
+        app: { getPath: () => userData },
+        ipcMain: {
+          handle: (name: string, handler: (event: object) => Promise<unknown>) =>
+            handlers.set(name, handler),
+        },
+        dialog,
+        safeStorage: keychain,
+        getWindow: () => ({ webContents: contents }),
+        appURL: "app://assets/index.html",
+      });
+      const exportViewMaterial = handlers.get("tzel-native:exportViewMaterial");
+      const event = { sender: contents, senderFrame: frame };
+      expect(exportViewMaterial).toBeDefined();
+
+      dialog.showMessageBox.mockResolvedValueOnce({ response: 0 });
+      await expect(exportViewMaterial?.(event)).rejects.toThrow("action canceled");
+      expect(dialog.showSaveDialog).not.toHaveBeenCalled();
+
+      dialog.showMessageBox.mockImplementationOnce(() => {
+        frame.url = "https://other.invalid/";
+        return Promise.resolve({ response: 1 });
+      });
+      await expect(exportViewMaterial?.(event)).rejects.toThrow("action canceled");
+      expect(dialog.showSaveDialog).not.toHaveBeenCalled();
+
+      frame.url = "app://assets/index.html#/tokens";
+      await expect(exportViewMaterial?.(event)).resolves.toBeUndefined();
+      expect(dialog.showSaveDialog).toHaveBeenCalledTimes(1);
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
   });
 });
