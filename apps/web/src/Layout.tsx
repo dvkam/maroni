@@ -1,4 +1,4 @@
-import { Grid, GridItem } from "@maroni/components/ui";
+import { Box, Grid, GridItem } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { useDataPolling, usePrefetchOperations } from "@maroni/data-polling";
 import {
@@ -101,77 +101,81 @@ export const Layout = () => {
   }, [currentUser]);
 
   return (
-    <Grid
-      justifyContent="center"
-      gridGap={{ md: "20px", base: "12px" }}
-      gridTemplateRows={{ base: "auto auto 1fr auto", md: "auto auto 1fr auto" }}
-      gridTemplateColumns={{ base: "minmax(0, 1fr)", md: "340px minmax(0, 1060px)" }}
-      gridTemplateAreas={{
-        base: '"header" "sidebar" "main" "footer" "nav"',
-        md: '"header header" "sidebar nav" "sidebar main" "footer main"',
-      }}
-      width="100%"
-      maxWidth="100%"
-      height={{ md: "100vh" }}
-      minHeight={{ base: "100dvh" }}
-      padding={{ md: "20px 46px 0", base: "54px 0 0" }}
-      data-testid="signed-in-layout"
-    >
-      <GridItem
-        position={{ base: "fixed", md: "static" }}
-        zIndex={{ base: 2 }}
-        top={{ base: 0 }}
-        left={{ base: 0 }}
-        gridArea="header"
-        width={{ base: "100%" }}
-        maxWidth="100%"
-        minWidth={0}
-        borderRadius={{ base: 0 }}
-      >
-        <Header />
+    <Box width="100%" maxWidth="100%">
+      <Box paddingTop={{ base: "54px", md: 0 }}>
         <OfflineBanner />
-      </GridItem>
-      <GridItem
-        position={{ base: "sticky" }}
-        zIndex={{ base: 2 }}
-        bottom={{ base: 0 }}
-        gridArea="nav"
-        maxWidth="100%"
-        minWidth={0}
-      >
-        <Navbar />
-      </GridItem>
-      <GridItem
-        gridArea="main"
-        maxWidth="100%"
-        minWidth={0}
-        paddingX={{
-          base: "12px",
-          md: "0",
+      </Box>
+      <Grid
+        justifyContent="center"
+        gridGap={{ md: "20px", base: "12px" }}
+        gridTemplateRows={{ base: "auto auto 1fr auto", md: "auto auto 1fr auto" }}
+        gridTemplateColumns={{ base: "minmax(0, 1fr)", md: "340px minmax(0, 1060px)" }}
+        gridTemplateAreas={{
+          base: '"header" "sidebar" "main" "footer" "nav"',
+          md: '"header header" "sidebar nav" "sidebar main" "footer main"',
         }}
-      >
-        <Main />
-      </GridItem>
-      <GridItem
-        gridArea="sidebar"
+        width="100%"
         maxWidth="100%"
-        minWidth={0}
-        paddingX={{
-          base: "12px",
-          md: "0",
-        }}
+        height={{ md: "100vh" }}
+        minHeight={{ base: "100dvh" }}
+        padding={{ md: "20px 46px 0", base: "0" }}
+        data-testid="signed-in-layout"
       >
-        <Sidebar />
-      </GridItem>
-      <GridItem
-        gridArea="footer"
-        maxWidth="100%"
-        minWidth={0}
-        marginTop={{ base: "20px" }}
-        marginBottom={{ base: "20px", md: "46px" }}
-      >
-        <Footer />
-      </GridItem>
-    </Grid>
+        <GridItem
+          position={{ base: "fixed", md: "static" }}
+          zIndex={{ base: 2 }}
+          top={{ base: 0 }}
+          left={{ base: 0 }}
+          gridArea="header"
+          width={{ base: "100%" }}
+          maxWidth="100%"
+          minWidth={0}
+          borderRadius={{ base: 0 }}
+        >
+          <Header />
+        </GridItem>
+        <GridItem
+          position={{ base: "sticky" }}
+          zIndex={{ base: 2 }}
+          bottom={{ base: 0 }}
+          gridArea="nav"
+          maxWidth="100%"
+          minWidth={0}
+        >
+          <Navbar />
+        </GridItem>
+        <GridItem
+          gridArea="main"
+          maxWidth="100%"
+          minWidth={0}
+          paddingX={{
+            base: "12px",
+            md: "0",
+          }}
+        >
+          <Main />
+        </GridItem>
+        <GridItem
+          gridArea="sidebar"
+          maxWidth="100%"
+          minWidth={0}
+          paddingX={{
+            base: "12px",
+            md: "0",
+          }}
+        >
+          <Sidebar />
+        </GridItem>
+        <GridItem
+          gridArea="footer"
+          maxWidth="100%"
+          minWidth={0}
+          marginTop={{ base: "20px" }}
+          marginBottom={{ base: "20px", md: "46px" }}
+        >
+          <Footer />
+        </GridItem>
+      </Grid>
+    </Box>
   );
 };
