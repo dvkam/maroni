@@ -33,6 +33,7 @@ export type TzelVaultCardProps = {
   allowSimulatedFallback?: boolean;
   encryptedSeed?: TzelEncryptedSeed | null;
   onEncryptedSeedChange?: (seed: TzelEncryptedSeed) => void;
+  readPersistedEncryptedSeed?: () => TzelEncryptedSeed | null;
 };
 
 const MUTEZ_PER_TEZ = 1_000_000n;
@@ -64,6 +65,7 @@ export const TzelVaultCard = ({
   allowSimulatedFallback = false,
   encryptedSeed = null,
   onEncryptedSeedChange,
+  readPersistedEncryptedSeed,
 }: TzelVaultCardProps) => {
   const idPrefix = useId();
   const [activeTab, setActiveTab] = useState<TzelOperationKind>("shield");
@@ -123,8 +125,19 @@ export const TzelVaultCard = ({
     setUnlocking(true);
     try {
       let seed: Uint8Array;
-      if (encryptedSeed) {
-        seed = await decryptTzelSeed(encryptedSeed, passphraseInput);
+      let activeEncryptedSeed = encryptedSeed;
+      if (!activeEncryptedSeed && readPersistedEncryptedSeed) {
+        const synced = readPersistedEncryptedSeed();
+        if (synced) {
+          onEncryptedSeedChange?.(synced);
+          setUnlockError(
+            "A vault was already created in another tab. Enter its passphrase to unlock."
+          );
+          return;
+        }
+      }
+      if (activeEncryptedSeed) {
+        seed = await decryptTzelSeed(activeEncryptedSeed, passphraseInput);
       } else {
         if (passphraseInput.length < TZEL_MIN_PASSPHRASE_LENGTH) {
           setUnlockError(
@@ -132,13 +145,34 @@ export const TzelVaultCard = ({
           );
           return;
         }
-        const fresh = new Uint8Array(32);
-        globalThis.crypto.getRandomValues(fresh);
-        seed = fresh;
-        const encrypted = await encryptTzelSeed(fresh, passphraseInput);
-        onEncryptedSeedChange?.(encrypted);
+        const createSeed = async (): Promise<Uint8Array | null> => {
+          const raced = readPersistedEncryptedSeed?.() ?? null;
+          if (raced) {
+            onEncryptedSeedChange?.(raced);
+            setUnlockError(
+              "A vault was already created in another tab. Enter its passphrase to unlock."
+            );
+            return null;
+          }
+          const fresh = new Uint8Array(32);
+          globalThis.crypto.getRandomValues(fresh);
+          const encrypted = await encryptTzelSeed(fresh, passphraseInput);
+          onEncryptedSeedChange?.(encrypted);
+          return fresh;
+        };
+        const webLocks =
+          typeof navigator !== "undefined" && "locks" in navigator ? navigator.locks : undefined;
+        const created =
+          webLocks && typeof webLocks.request === "function"
+            ? await webLocks.request("maroni-tzel-seed-create", createSeed)
+            : await createSeed();
+        if (!created) {
+          return;
+        }
+        seed = created;
+        activeEncryptedSeed = null;
       }
-      await controller.initialize(seed, { restoredFromBackup: Boolean(encryptedSeed) });
+      await controller.initialize(seed, { restoredFromBackup: Boolean(activeEncryptedSeed) });
       setPassphraseInput("");
     } catch (error) {
       setUnlockError(error instanceof Error ? error.message : String(error));

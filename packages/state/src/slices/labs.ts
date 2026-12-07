@@ -45,6 +45,9 @@ export const labsSlice = createSlice({
       }
     },
     setTzelEncryptedSeed: (state, action: PayloadAction<PersistedTzelEncryptedSeed | null>) => {
+      if (state.tzelEncryptedSeed !== null && action.payload !== null) {
+        return;
+      }
       state.tzelEncryptedSeed = action.payload;
     },
   },

@@ -141,4 +141,34 @@ describe("TzelVaultCard", () => {
     fireEvent.click(screen.getByTestId("tzel-vault-lock"));
     expect(screen.getByTestId("tzel-vault-passphrase")).toBeTruthy();
   });
+
+  it("refuses to overwrite a vault seed already created in another tab", async () => {
+    const existingSeed = {
+      version: 1 as const,
+      kdf: "pbkdf2-sha256" as const,
+      iterations: 10_000,
+      saltHex: "00".repeat(16),
+      ivHex: "11".repeat(12),
+      ciphertextHex: "22".repeat(48),
+    };
+    const onSeedChange = vi.fn();
+
+    render(
+      <TzelVaultCard
+        encryptedSeed={null}
+        networkName="shadownet"
+        onEncryptedSeedChange={onSeedChange}
+        readPersistedEncryptedSeed={() => existingSeed}
+      />
+    );
+
+    fireEvent.change(screen.getByTestId("tzel-vault-passphrase"), {
+      target: { value: "second-tab-pass" },
+    });
+    fireEvent.click(screen.getByTestId("tzel-vault-unlock"));
+
+    expect(await screen.findByText(/already created in another tab/i)).toBeTruthy();
+    expect(onSeedChange).toHaveBeenCalledTimes(1);
+    expect(onSeedChange).toHaveBeenCalledWith(existingSeed);
+  });
 });
