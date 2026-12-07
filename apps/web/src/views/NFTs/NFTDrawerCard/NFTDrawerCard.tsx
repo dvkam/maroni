@@ -43,8 +43,7 @@ const NFTVideoPlayer = lazy(async () => {
 export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
   const color = useColor();
   const { openWith } = useDynamicModalContext();
-  const artifact = artifactUri(nft);
-  const url = getIPFSurl(artifact);
+  const url = getIPFSurl(artifactUri(nft));
   const fallbackUrl = getIPFSurl(nft.displayUri);
   const isVideo = mimeType(nft)?.startsWith("video/");
   const name = tokenName(nft);
@@ -65,18 +64,7 @@ export const NFTDrawerCard = ({ nft }: { nft: NFTBalance }) => {
             borderRadius="6px"
             size="full"
           >
-            {isVideo && artifact.startsWith("ipfs://") ? (
-              <video
-                aria-label={name}
-                autoPlay
-                controls
-                data-testid="nft-video"
-                loop
-                playsInline
-                src={url}
-                style={{ width: "100%", height: "100%", objectFit: "contain" }}
-              />
-            ) : isVideo ? (
+            {isVideo ? (
               <Suspense fallback=<Spinner />>
                 <NFTVideoPlayer
                   controls
