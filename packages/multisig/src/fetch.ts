@@ -1,6 +1,6 @@
 import { contractsGet } from "@tzkt/sdk-api";
 import { type Network, type RawPkh } from "@maroni/tezos";
-import { withRateLimit } from "@maroni/tzkt";
+import { fetchTzktArray, withRateLimit } from "@maroni/tzkt";
 
 import { type RawTzktMultisigBigMap, type RawTzktMultisigContract } from "./types";
 
@@ -100,10 +100,6 @@ export const getPendingOperationsForMultisigs = async (
     const url = `${network.tzktApiUrl}/v1/bigmaps/keys?active=true&bigmap.in=${bigMaps.join(
       ","
     )}&limit=10000`;
-    const response = await fetch(url);
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) {
-      return [];
-    }
+    const data = await fetchTzktArray(url);
     return data.filter(isRawTzktMultisigBigMap);
   });

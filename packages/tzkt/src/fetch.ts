@@ -35,6 +35,22 @@ import { withRateLimit } from "./withRateLimit";
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+export const fetchTzktArray = async (url: string): Promise<unknown[]> => {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw Object.assign(new Error(`TzKT request failed with status ${response.status}`), {
+      status: response.status,
+      data: await response.text(),
+    });
+  }
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) {
+    throw new Error("Expected a list in the TzKT response");
+  }
+  const rows: unknown[] = data;
+  return rows;
+};
+
 const hasNumericId = (value: unknown): value is { id: number } =>
   isRecord(value) && typeof value["id"] === "number";
 
@@ -85,17 +101,13 @@ const isRawUnstakeRequestItem = (value: unknown): value is RawUnstakeRequestItem
 
 export const getAccounts = async (pkhs: string[], network: Network): Promise<RawTzktAccount[]> =>
   withRateLimit(async () => {
-    const response = await fetch(
+    const data = await fetchTzktArray(
       `${network.tzktApiUrl}/v1/accounts?${new URLSearchParams({
         ["address.in"]: pkhs.join(","),
         ["select.fields"]:
           "address,balance,delegate,stakedBalance,unstakedBalance,rollupBonds,smartRollupBonds",
       })}`
     );
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) {
-      return [];
-    }
     return data.filter(isRawTzktAccount);
   });
 
@@ -199,11 +211,7 @@ export const getStakingOperations = async (
         .filter((entry): entry is [string, string | number] => Boolean(entry[1]))
         .map(([key, value]) => [key, String(value)])
     );
-    const response = await fetch(`${network.tzktApiUrl}/v1/operations/staking?${params}`);
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) {
-      return [];
-    }
+    const data = await fetchTzktArray(`${network.tzktApiUrl}/v1/operations/staking?${params}`);
     return data.filter(isRawStakingItem).map(toStakingOperation);
   });
 
@@ -351,7 +359,7 @@ export const getPendingUnstakeRequests = async (
   addresses: RawPkh[]
 ): Promise<RawTzktUnstakeRequest[]> =>
   withRateLimit(async () => {
-    const response = await fetch(
+    const data = await fetchTzktArray(
       `${network.tzktApiUrl}/v1/staking/unstake_requests?${new URLSearchParams({
         limit: "10000",
         "staker.in": addresses.join(","),
@@ -360,10 +368,6 @@ export const getPendingUnstakeRequests = async (
         "select.fields": "cycle,actualAmount,staker,status",
       })}`
     );
-    const data: unknown = await response.json();
-    if (!Array.isArray(data)) {
-      return [];
-    }
     return data.filter(isRawUnstakeRequestItem).map(request => ({
       cycle: request.cycle,
       amount: request.actualAmount,

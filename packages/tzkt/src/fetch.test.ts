@@ -129,6 +129,25 @@ describe("tezos utils fetch", () => {
       );
     });
 
+    test("rejects an indexer outage while fetching account balances", async () => {
+      const request = vi
+        .spyOn(global, "fetch")
+        .mockImplementation(async () =>
+          Promise.resolve(Response.json({ message: "Temporary outage" }, { status: 503 }))
+        );
+
+      await expect(getAccounts([mockImplicitAddress(0).pkh], network)).rejects.toThrow("503");
+      expect(request).toHaveBeenCalledTimes(4);
+    });
+
+    test("rejects an unexpected account response instead of reporting an empty result", async () => {
+      vi.spyOn(global, "fetch").mockImplementation(async () => Promise.resolve(Response.json({})));
+
+      await expect(getAccounts([mockImplicitAddress(0).pkh], network)).rejects.toThrow(
+        "Expected a list in the TzKT response"
+      );
+    });
+
     test("getStakingOperations", async () => {
       vi.spyOn(global, "fetch").mockResolvedValue(
         new Response(
