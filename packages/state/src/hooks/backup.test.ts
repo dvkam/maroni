@@ -6,7 +6,6 @@ import {
   prepareDesktopBackup,
   prepareWebBackup,
   reloadWithBackup,
-  restoreBackupFile,
   useDownloadBackupFile,
 } from "./backup";
 import { accountsActions } from "../slices";
@@ -112,8 +111,15 @@ describe("<RestoreBackupFile />", () => {
         user_requirements_nonce: localStorage.getItem(NONCE_NAME),
       };
 
+      await expect(
+        prepareWebBackup(
+          { ...exported, "persist:root": JSON.stringify({ contacts: '"unreadable ciphertext"' }) },
+          key
+        )
+      ).rejects.toThrow("Invalid backup file.");
+
       const staged = await prepareWebBackup(exported, key);
-      await reloadWithBackup(staged.backup, persistor, staged.nonce);
+      await reloadWithBackup(staged.backup, persistor);
       const nextStore = makeStore();
       const { persistor: nextPersistor } = initializePersistence(nextStore, staged.nonce);
       try {
@@ -125,17 +131,19 @@ describe("<RestoreBackupFile />", () => {
       }
     });
 
-    it("returns the original persisted wallet when setup fails", () => {
+    it("restores the original wallet and resumes persistence when reload fails", async () => {
       localStorage.setItem("persist:accounts", "original accounts");
       localStorage.setItem("persist:root", "original settings");
       localStorage.setItem("user_requirements_nonce", "original nonce");
+      const persistor = { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() };
 
-      expect(() =>
-        restoreBackupFile(backup, () => {
-          throw new Error("Setup failed");
+      await expect(
+        reloadWithBackup(backup, persistor, () => {
+          throw new Error("Reload failed");
         })
-      ).toThrow("Setup failed");
+      ).rejects.toThrow("Reload failed");
 
+      expect(persistor.persist).toHaveBeenCalledTimes(1);
       expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
       expect(localStorage.getItem("persist:root")).toBe("original settings");
       expect(localStorage.getItem("user_requirements_nonce")).toBe("original nonce");

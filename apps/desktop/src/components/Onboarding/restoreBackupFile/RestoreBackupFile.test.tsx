@@ -1,5 +1,5 @@
 import { mockLedgerAccount } from "@maroni/core";
-import { makePersistedStore } from "@maroni/state";
+import { VERSION, makePersistedStore } from "@maroni/state";
 import { fileUploadMock } from "@maroni/test-utils";
 import { persistStore } from "redux-persist";
 
@@ -24,7 +24,10 @@ afterAll(() => {
 const uploadAndImport = async (items: unknown[]) => {
   const user = userEvent.setup();
   const file = fileUploadMock({
-    "persist:accounts": JSON.stringify({ items: JSON.stringify(items) }),
+    "persist:accounts": JSON.stringify({
+      items: JSON.stringify(items),
+      _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+    }),
     "persist:root": null,
     user_requirements_nonce: null,
   });
@@ -50,7 +53,7 @@ describe("<RestoreBackupFile />", () => {
     await uploadAndImport([account]);
 
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    expect(persistor.pause).toHaveBeenCalledBefore(persistor.flush);
+    expect(persistor.pause).toHaveBeenCalledBefore(vi.mocked(persistor.flush));
     expect(persistor.flush).toHaveBeenCalledBefore(reload);
     const nextStore = makePersistedStore();
     const nextPersistor = persistStore(nextStore);

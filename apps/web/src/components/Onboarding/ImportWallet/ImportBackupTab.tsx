@@ -24,6 +24,7 @@ import { CheckmarkIcon, CloseIcon, FileUploadIcon } from "../../../assets/icons"
 import { useColor } from "../../../styles/useColor";
 import { trackOnboardingEvent, trackSuccessfulConnection } from "../../../utils/analytics";
 import { persistor } from "../../../utils/persistor";
+import { reloadWithSession } from "../../../utils/sessionExpiry";
 import { MasterPasswordModal } from "../../MasterPasswordModal";
 
 type BackupRead = { file: File; parsed: ReturnType<typeof parseBackupFile> | null };
@@ -57,7 +58,7 @@ export const ImportBackupTab = () => {
       return;
     }
     const { backup, nonce } = await prepareWebBackup(parsedBackup.backup, key);
-    await reloadWithBackup(backup, persistor, nonce);
+    await reloadWithBackup(backup, persistor, () => reloadWithSession(nonce));
     trackSuccessfulConnection("onboarding", "restore_from_backup");
   };
   const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, restoreAuthenticatedBackup);

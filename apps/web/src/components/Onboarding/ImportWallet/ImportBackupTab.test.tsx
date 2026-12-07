@@ -118,6 +118,7 @@ describe("<ImportBackupTab />", () => {
       localStorage.setItem("persist:root", "existing settings");
       localStorage.setItem(NONCE_NAME, "existing nonce");
       sessionStorage.setItem(NONCE_NAME, "current session");
+      sessionStorage.setItem("sessionExpiresAt", "current deadline");
       render(<ImportBackupTab />);
 
       await act(() => user.upload(screen.getByTestId("file-input"), file));
@@ -125,16 +126,17 @@ describe("<ImportBackupTab />", () => {
       fireEvent.change(await screen.findByLabelText("Password"), { target: { value: password } });
       await act(() => user.click(screen.getByText("Submit")));
 
-      await waitFor(() =>
+      await waitFor(() => {
+        expect(localStorage.getItem("persist:accounts")).toBe("existing accounts");
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({ description: "Invalid backup file." })
-        )
-      );
+        );
+      });
       expect(screen.getByText("Confirm password")).toBeInTheDocument();
-      expect(localStorage.getItem("persist:accounts")).toBe("existing accounts");
       expect(localStorage.getItem("persist:root")).toBe("existing settings");
       expect(localStorage.getItem(NONCE_NAME)).toBe("existing nonce");
       expect(sessionStorage.getItem(NONCE_NAME)).toBe("current session");
+      expect(sessionStorage.getItem("sessionExpiresAt")).toBe("current deadline");
     }
   );
 

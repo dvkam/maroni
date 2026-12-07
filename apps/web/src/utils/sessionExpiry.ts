@@ -39,9 +39,33 @@ const scheduleExpiry = () => {
   document.addEventListener("visibilitychange", checkExpiry);
 };
 
-export const startSessionExpiry = () => {
+const recordSessionExpiry = () => {
   sessionStorage.setItem(SESSION_EXPIRY, String(Date.now() + SESSION_DURATION));
+};
+
+export const startSessionExpiry = () => {
+  recordSessionExpiry();
   scheduleExpiry();
+};
+
+export const reloadWithSession = (nonce: string) => {
+  const previous = [NONCE_NAME, SESSION_EXPIRY].map(
+    key => [key, sessionStorage.getItem(key)] as const
+  );
+  try {
+    sessionStorage.setItem(NONCE_NAME, nonce);
+    recordSessionExpiry();
+    window.location.reload();
+  } catch (error) {
+    for (const [key, value] of previous) {
+      if (value === null) {
+        sessionStorage.removeItem(key);
+      } else {
+        sessionStorage.setItem(key, value);
+      }
+    }
+    throw error;
+  }
 };
 
 export const restoreSessionExpiry = () => {

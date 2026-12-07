@@ -1,10 +1,11 @@
 import { type IDP } from "@maroni/social-auth";
 import { CustomError } from "@maroni/utils";
-import { type Persistor, type WebStorage, persistStore } from "redux-persist";
+import { type Persistor, persistStore } from "redux-persist";
 
+import { createMemoryQueryStorage } from "../queries/storage";
 import { type AccountsState } from "../slices";
 import { initializePersistence, makePersistedStore, makeStore } from "../store";
-import { NONCE_NAME, decryptBackupNonce } from "../utils/localEncryptionKey";
+import { decryptBackupNonce } from "../utils/localEncryptionKey";
 
 export type Backup = {
   "persist:accounts": string;
@@ -169,27 +170,17 @@ const waitForRehydration = async (persistor: Persistor): Promise<void> => {
 };
 
 const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
-  const values = new Map<string, string>([["persist:accounts", backup["persist:accounts"]]]);
+  const storage = createMemoryQueryStorage();
+  await storage.setItem("persist:accounts", backup["persist:accounts"]);
   if (backup["persist:root"] !== null) {
     const root = parseBackupJson(backup["persist:root"]);
     if (!isRecord(root)) {
       throw invalidBackup();
     }
     if (Object.keys(root).length > 0) {
-      values.set("persist:root", backup["persist:root"]);
+      await storage.setItem("persist:root", backup["persist:root"]);
     }
   }
-  const storage: WebStorage = {
-    getItem: async key => Promise.resolve(values.get(key) ?? null),
-    setItem: async (key, value) => {
-      values.set(key, value);
-      return Promise.resolve();
-    },
-    removeItem: async key => {
-      values.delete(key);
-      return Promise.resolve();
-    },
-  };
   const rehydration = { failed: false };
   const recordRestoreError = () => {
     rehydration.failed = true;
@@ -230,13 +221,13 @@ const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
 
     // Serialize the already migrated state so startup reads the validated version.
     await persistor.flush();
-    const stagedAccounts = values.get("persist:accounts");
-    if (stagedAccounts === undefined) {
+    const stagedAccounts = await storage.getItem("persist:accounts");
+    if (stagedAccounts === null) {
       throw invalidBackup();
     }
     return {
       "persist:accounts": stagedAccounts,
-      "persist:root": values.get("persist:root") ?? null,
+      "persist:root": await storage.getItem("persist:root"),
       user_requirements_nonce: backup.user_requirements_nonce,
     };
   } finally {
@@ -264,7 +255,7 @@ const writeBackupEntry = ([key, value]: readonly [string, string | null]) => {
   }
 };
 
-export const restoreBackupFile = (backup: Backup, afterRestore?: () => void) => {
+const restoreBackupFile = (backup: Backup, reload: () => void) => {
   const entries = [
     ["persist:accounts", backup["persist:accounts"]],
     ["persist:root", backup["persist:root"]],
@@ -278,7 +269,7 @@ export const restoreBackupFile = (backup: Backup, afterRestore?: () => void) => 
       writeBackupEntry(entry);
       writtenKeys.add(entry[0]);
     }
-    afterRestore?.();
+    reload();
   } catch (error) {
     // Free space before restoring the old values in case the new backup exceeded the quota.
     for (const key of writtenKeys) {
@@ -292,29 +283,12 @@ export const restoreBackupFile = (backup: Backup, afterRestore?: () => void) => 
 export const reloadWithBackup = async (
   backup: Backup,
   persistor: Pick<Persistor, "pause" | "flush" | "persist"> | null,
-  nonce?: string
+  reload: () => void = () => window.location.reload()
 ) => {
   persistor?.pause();
   try {
     await persistor?.flush();
-    restoreBackupFile(backup, () => {
-      if (nonce === undefined) {
-        window.location.reload();
-        return;
-      }
-      const previousNonce = sessionStorage.getItem(NONCE_NAME);
-      try {
-        sessionStorage.setItem(NONCE_NAME, nonce);
-        window.location.reload();
-      } catch (error) {
-        if (previousNonce === null) {
-          sessionStorage.removeItem(NONCE_NAME);
-        } else {
-          sessionStorage.setItem(NONCE_NAME, previousNonce);
-        }
-        throw error;
-      }
-    });
+    restoreBackupFile(backup, reload);
   } catch (error) {
     persistor?.persist();
     throw error;
