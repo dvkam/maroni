@@ -190,7 +190,7 @@ overrides:
   '@types/react-dom': ^19.3.0
 
 patchedDependencies:
-  redux-persist@6.0.0: 49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80
+  redux-persist@6.0.0: 9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022
 
 importers:
 
@@ -439,7 +439,7 @@ importers:
         version: 5.0.1
       redux-persist:
         specifier: ^6.0.0
-        version: 6.0.0(patch_hash=49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80)(react@19.3.1)(redux@5.0.1)
+        version: 6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1)
       typedoc:
         specifier: ^0.27.6
         version: 0.27.6(typescript@7.1.1-rc)
@@ -1010,7 +1010,7 @@ importers:
         version: 5.0.1
       redux-persist:
         specifier: ^6.0.0
-        version: 6.0.0(patch_hash=49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80)(react@19.3.1)(redux@5.0.1)
+        version: 6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1)
       sanitize-html:
         specifier: ^2.14.0
         version: 2.14.0
@@ -1552,10 +1552,10 @@ importers:
         version: 5.0.1
       redux-persist:
         specifier: ^6.0.0
-        version: 6.0.0(patch_hash=49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80)(react@19.3.1)(redux@5.0.1)
+        version: 6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1)
       redux-persist-transform-encrypt:
         specifier: ^5.1.1
-        version: 5.1.1(redux-persist@6.0.0(patch_hash=49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80)(react@19.3.1)(redux@5.0.1))(redux@5.0.1)
+        version: 5.1.1(redux-persist@6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1))(redux@5.0.1)
       zod:
         specifier: ^3.24.1
         version: 3.24.1
@@ -20574,14 +20574,14 @@ snapshots:
       indent-string: 4.0.0
       strip-indent: 3.0.0
 
-  redux-persist-transform-encrypt@5.1.1(redux-persist@6.0.0(patch_hash=49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80)(react@19.3.1)(redux@5.0.1))(redux@5.0.1):
+  redux-persist-transform-encrypt@5.1.1(redux-persist@6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1))(redux@5.0.1):
     dependencies:
       crypto-js: 4.2.0
       json-stringify-safe: 5.0.1
       redux: 5.0.1
-      redux-persist: 6.0.0(patch_hash=49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80)(react@19.3.1)(redux@5.0.1)
+      redux-persist: 6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1)
 
-  redux-persist@6.0.0(patch_hash=49053a43bfc5ea7f4958b4c125ec3640010e40a816dd5164e50979c741f25f80)(react@19.3.1)(redux@5.0.1):
+  redux-persist@6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1):
     dependencies:
       redux: 5.0.1
     optionalDependencies:

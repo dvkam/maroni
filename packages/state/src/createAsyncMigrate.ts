@@ -1,18 +1,11 @@
 /* istanbul ignore file */
-import { type PersistedState } from "redux-persist";
+import { DEFAULT_VERSION, type PersistedState } from "redux-persist";
 
 export type MigrationState = PersistedState | Record<string, unknown>;
 
 export type MigrationManifest = {
   [key: string]: (state: MigrationState) => MigrationState | Promise<MigrationState>;
 };
-const isPersistedState = (value: unknown): value is NonNullable<PersistedState> =>
-  typeof value === "object" &&
-  value !== null &&
-  "_persist" in value &&
-  typeof value._persist === "object" &&
-  value._persist !== null;
-
 /**
  * Custom redux-persist createMigrate function that allows async migrations.
  */
@@ -30,7 +23,7 @@ export function createAsyncMigrate(
       return undefined;
     }
 
-    const inboundVersion: number = state._persist.version;
+    const inboundVersion = state._persist?.version ?? DEFAULT_VERSION;
     if (inboundVersion === currentVersion) {
       if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: versions match, noop migration");
@@ -64,6 +57,6 @@ export function createAsyncMigrate(
         migratedState = await migration(migratedState);
       }
     }
-    return isPersistedState(migratedState) ? migratedState : undefined;
+    return migratedState;
   };
 }

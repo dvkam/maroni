@@ -5,3 +5,11 @@ index d56b212778c447fdbeb2872ad0cadfafc394728a..b689344770a8b4cdb8657bb9393ce767
 @@ -15 +15 @@
 -  export default function persistReducer<S, A extends Action = Action>(config: PersistConfig<S>, baseReducer: Reducer<S, A>): Reducer<S & PersistPartial, A>;
 +  export default function persistReducer<S, A extends Action = Action, P = S>(config: PersistConfig<S>, baseReducer: Reducer<S, A, P>): Reducer<S & Partial<PersistPartial>, A, P>;
+diff --git a/types/types.d.ts b/types/types.d.ts
+--- a/types/types.d.ts
++++ b/types/types.d.ts
+@@ -9,3 +9,3 @@ declare module "redux-persist/es/types" {
+   type PersistedState = {
+-    _persist: PersistState;
++    _persist?: Partial<PersistState>;
+   } | undefined;
