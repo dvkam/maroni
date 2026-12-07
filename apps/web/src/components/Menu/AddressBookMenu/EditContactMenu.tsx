@@ -44,6 +44,12 @@ export const EditContactMenu: FC<{
 
   const onSubmitContact = async (newContact: Contact) => {
     await handleAsyncAction(async () => {
+      if (isEdit) {
+        dispatch(contactsActions.rename({ name: newContact.name, pkh: contact.pkh }));
+        goBack();
+        return;
+      }
+
       let network: string | undefined;
 
       if (isValidContractPkh(newContact.pkh)) {

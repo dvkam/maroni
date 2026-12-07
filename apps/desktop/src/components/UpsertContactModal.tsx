@@ -47,7 +47,9 @@ export const UpsertContactModal: FC<{
   const isEdit = !!(contact?.pkh && contact.name);
 
   const onSubmitContact = async (newContact: Contact) => {
-    if (isValidContractPkh(newContact.pkh)) {
+    if (isEdit) {
+      dispatch(contactsActions.rename({ name: newContact.name, pkh: contact.pkh }));
+    } else if (isValidContractPkh(newContact.pkh)) {
       await handleAsyncAction(async () => {
         const contractsWithNetworks = await getNetworksForContracts(availableNetworks, [
           newContact.pkh,

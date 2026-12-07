@@ -342,10 +342,17 @@ describe("<UpsertContactModal />", () => {
       );
     });
 
-    it("updates contact in address book", async () => {
+    it.each([
+      { kind: "implicit", contact: contact1 },
+      {
+        kind: "unverified contract",
+        contact: { ...contact1, pkh: mockContractAddress(1).pkh, network: undefined },
+      },
+    ])("renames a $kind contact without changing its network", async ({ contact }) => {
       const user = userEvent.setup();
       store.dispatch(contactsActions.upsert(contact2));
-      render(<UpsertContactModal contact={contact1} />, { store });
+      store.dispatch(contactsActions.upsert(contact));
+      render(<UpsertContactModal contact={contact} />, { store });
 
       // Update name
       const nameInput = screen.getByLabelText("Name");
@@ -355,14 +362,10 @@ describe("<UpsertContactModal />", () => {
       await act(() => user.click(screen.getByTestId("confirmation-button")));
 
       await waitFor(() =>
-        expect(store.getState().contacts).toEqual({
-          [contact2.pkh]: contact2,
-          [contact1.pkh]: {
-            name: "Updated Name",
-            pkh: contact1.pkh,
-          },
-        })
+        expect(store.getState().contacts[contact.pkh]).toEqual({ ...contact, name: "Updated Name" })
       );
+      expect(store.getState().contacts[contact2.pkh]).toEqual(contact2);
+      expect(getNetworksForContracts).not.toHaveBeenCalled();
     });
   });
 });
