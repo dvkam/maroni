@@ -37,9 +37,7 @@ export const RestoreBackupFile = () => {
       if (!backupFile) {
         return;
       }
-      const fileContent = await backupFile.text();
-      const backup = JSON.parse(fileContent);
-      restoreBackup(backup);
+      restoreBackup(await backupFile.text());
     });
 
   return (

@@ -1,7 +1,12 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import MockDate from "mockdate";
 
-import { useDownloadBackupFile, useRestoreBackup } from "./backup";
+import {
+  parseBackupFile,
+  restoreBackupFile,
+  useDownloadBackupFile,
+  useRestoreBackup,
+} from "./backup";
 import { type UmamiStore, makeStore } from "../store";
 import { act, addTestAccounts, renderHook } from "../testUtils";
 
@@ -71,6 +76,50 @@ describe("<RestoreBackupFile />", () => {
         "user_requirements_nonce",
         backup.user_requirements_nonce
       );
+    });
+
+    it("keeps the historical account JSON when root settings and the nonce are absent", () => {
+      const { backup: parsed, defaultAccount } = parseBackupFile(
+        JSON.stringify({ "persist:accounts": backup["persist:accounts"] })
+      );
+
+      expect(parsed).toEqual({
+        "persist:accounts": backup["persist:accounts"],
+        "persist:root": null,
+        user_requirements_nonce: null,
+      });
+      expect(defaultAccount).toEqual({ type: "mnemonic", seedFingerPrint: "5fd091e1" });
+    });
+
+    it("restores a desktop backup with account items and no default login account", () => {
+      const desktopAccounts = JSON.stringify({ items: JSON.stringify([mockLedgerAccount(0)]) });
+      const file = JSON.stringify({
+        "persist:accounts": desktopAccounts,
+        "persist:root": null,
+        user_requirements_nonce: null,
+      });
+      const { result } = renderHook(() => useRestoreBackup(), { store });
+
+      result.current(file);
+
+      expect(localStorage.getItem("persist:accounts")).toBe(desktopAccounts);
+      expect(localStorage.getItem("user_requirements_nonce")).toBeNull();
+    });
+
+    it("returns the original persisted wallet when setup fails", () => {
+      localStorage.setItem("persist:accounts", "original accounts");
+      localStorage.setItem("persist:root", "original settings");
+      localStorage.setItem("user_requirements_nonce", "original nonce");
+
+      expect(() =>
+        restoreBackupFile(backup, () => {
+          throw new Error("Setup failed");
+        })
+      ).toThrow("Setup failed");
+
+      expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
+      expect(localStorage.getItem("persist:root")).toBe("original settings");
+      expect(localStorage.getItem("user_requirements_nonce")).toBe("original nonce");
     });
   });
 });

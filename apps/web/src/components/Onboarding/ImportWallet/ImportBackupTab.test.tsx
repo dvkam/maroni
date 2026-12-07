@@ -67,6 +67,9 @@ describe("<ImportBackupTab />", () => {
     const user = userEvent.setup();
     const file = fileUploadMock(backup);
 
+    localStorage.setItem("persist:accounts", "existing accounts");
+    localStorage.setItem("persist:root", "existing settings");
+    localStorage.setItem("user_requirements_nonce", "existing nonce");
     render(<ImportBackupTab />);
 
     await act(() => user.upload(screen.getByTestId("file-input"), file));
@@ -86,6 +89,30 @@ describe("<ImportBackupTab />", () => {
         description: "Error decrypting data: Invalid password",
       })
     );
+    expect(localStorage.getItem("persist:accounts")).toBe("existing accounts");
+    expect(localStorage.getItem("persist:root")).toBe("existing settings");
+    expect(localStorage.getItem("user_requirements_nonce")).toBe("existing nonce");
+  });
+
+  it("keeps the most recently selected backup when an earlier read finishes later", async () => {
+    const user = userEvent.setup();
+    const slowFile = new File([], "slow.json", { type: "application/json" });
+    const { promise, resolve } = Promise.withResolvers<string>();
+    Object.defineProperty(slowFile, "text", { value: () => promise });
+    render(<ImportBackupTab />);
+
+    await act(() => user.upload(screen.getByTestId("file-input"), slowFile));
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+
+    await act(() => user.upload(screen.getByTestId("file-input"), fileUploadMock(null)));
+    await screen.findByText("Invalid backup file.");
+    await act(async () => {
+      resolve(JSON.stringify(backup));
+      await promise;
+    });
+
+    expect(screen.getByText("Invalid backup file.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
   // TODO: add test for restoring the backup

@@ -322,5 +322,24 @@ export default defineConfig({
         "unicorn/require-post-message-target-origin": "off",
       },
     },
+    {
+      files: [
+        "apps/desktop/src/components/Onboarding/restoreBackupFile/RestoreBackupFile.tsx",
+        "apps/web/src/components/Onboarding/ImportWallet/ImportBackupTab.tsx",
+        "apps/web/src/components/MasterPasswordModal/MasterPasswordModal.tsx",
+      ],
+      rules: {
+        "react/exhaustive-effect-dependencies": "error",
+        "react/set-state-in-effect": "error",
+        "typescript/no-unsafe-argument": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-class-instance-assignment": "error",
+        "typescript/no-unsafe-enum-assignment": "error",
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-return": "error",
+        "typescript/no-unsafe-type-assertion": "error",
+      },
+    },
   ],
 });

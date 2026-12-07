@@ -13,7 +13,7 @@ export const store = makeStore();
 // Function to enable persistence after authentication
 export const setupPersistence = (key: string) => {
   if (persistor) {
-    return;
+    return false;
   }
   try {
     const nonce = getOrCreateUserNonce(key);
@@ -23,8 +23,9 @@ export const setupPersistence = (key: string) => {
     const { persistor } = initializePersistence(store, nonce);
     setupPersistor(persistor);
     store.dispatch(accountsActions.setDefaultAccount());
+    return true;
   } catch (error) {
     console.error("Failed to initialize persistence:", error);
-    return;
+    return false;
   }
 };

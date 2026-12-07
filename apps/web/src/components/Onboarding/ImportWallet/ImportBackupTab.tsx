@@ -9,17 +9,16 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { useDynamicModalContext, useMultiForm } from "@maroni/components";
-import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
+import { type SocialAccount } from "@maroni/core";
 import {
-  type AccountsBackup,
-  type Backup,
-  clearStorage,
+  NONCE_NAME,
+  parseBackupFile,
+  restoreBackupFile,
   useAsyncActionHandler,
   useLoginToWallet,
-  useRestoreBackup,
 } from "@maroni/state";
 import { useEffect, useState } from "react";
-import { Controller, FormProvider } from "react-hook-form";
+import { Controller, FormProvider, useWatch } from "react-hook-form";
 
 import { CheckmarkIcon, CloseIcon, FileUploadIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
@@ -27,15 +26,14 @@ import { trackOnboardingEvent, trackSuccessfulConnection } from "../../../utils/
 import { setupPersistence } from "../../../utils/store";
 import { MasterPasswordModal } from "../../MasterPasswordModal";
 
+type BackupRead = { file: File; parsed: ReturnType<typeof parseBackupFile> | null };
+
 export const ImportBackupTab = () => {
   const color = useColor();
+  const [backupRead, setBackupRead] = useState<BackupRead | null>(null);
 
-  const [backup, setBackup] = useState<Backup | null>(null);
-  const [defaultAccount, setDefaultAccount] = useState<ImplicitAccount | null>(null);
-
-  const restoreBackup = useRestoreBackup();
   const { openWith, onClose } = useDynamicModalContext();
-  const { handleAsyncActionUnsafe } = useAsyncActionHandler();
+  const { handleAsyncAction } = useAsyncActionHandler();
 
   const form = useMultiForm<{
     file?: FileList;
@@ -47,94 +45,123 @@ export const ImportBackupTab = () => {
     handleSubmit,
   } = form;
 
-  const fileData = form.watch("file");
+  const file = useWatch({ control: form.control, name: "file" })?.[0];
+  const selectedRead = backupRead?.file === file ? backupRead : null;
+  const parsedBackup = selectedRead?.parsed ?? null;
+  const uploadError = selectedRead?.parsed === null ? "Invalid backup file." : undefined;
+  const fileError = errors.file?.message ?? uploadError;
+  const defaultAccount = parsedBackup?.defaultAccount ?? null;
 
-  const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, setupPersistence);
+  const restoreAuthenticatedBackup = (key: string) => {
+    if (parsedBackup === null) {
+      return;
+    }
+    restoreBackupFile(parsedBackup.backup, () => {
+      const previousNonce = sessionStorage.getItem(NONCE_NAME);
+      try {
+        sessionStorage.removeItem(NONCE_NAME);
+        if (!setupPersistence(key)) {
+          throw new Error("Could not initialize the restored wallet.");
+        }
+      } catch (error) {
+        if (previousNonce === null) {
+          sessionStorage.removeItem(NONCE_NAME);
+        } else {
+          sessionStorage.setItem(NONCE_NAME, previousNonce);
+        }
+        throw error;
+      }
+    });
+    onClose();
+    trackSuccessfulConnection("onboarding", "restore_from_backup");
+  };
+  const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, restoreAuthenticatedBackup);
 
   useEffect(() => {
-    const parseBackup = async () => {
-      const rawBackup = await fileData?.[0]?.text();
-
-      if (rawBackup) {
-        const backup = JSON.parse(rawBackup);
-        const accounts = JSON.parse(backup["persist:accounts"]);
-        setBackup(backup);
-
-        if (accounts.defaultAccount) {
-          const defaultAccount = JSON.parse(accounts.defaultAccount);
-          setDefaultAccount(defaultAccount);
-        }
+    if (file === undefined) {
+      return undefined;
+    }
+    let active = true;
+    const readBackup = async () => {
+      let parsed: BackupRead["parsed"] = null;
+      try {
+        parsed = parseBackupFile(await file.text());
+      } catch {
+        // The user can retry with a different file from the same form.
+      }
+      if (active) {
+        setBackupRead({ file, parsed });
       }
     };
+    void readBackup();
+    return () => {
+      active = false;
+    };
+  }, [file]);
 
-    if (!backup && fileData?.[0]) {
-      void parseBackup();
-    } else if (!fileData) {
-      setDefaultAccount(null);
-      setBackup(null);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fileData]);
-
-  const onSubmit = (password?: string) =>
-    handleAsyncActionUnsafe(async () => {
-      if (!fileData || !backup) {
+  const onSubmit = async (password?: string) =>
+    handleAsyncAction(async () => {
+      if (parsedBackup === null) {
         return;
       }
 
       trackOnboardingEvent("proceed_with_backup");
 
-      restoreBackup(backup);
-
-      if (password) {
-        const accounts = JSON.parse(backup["persist:accounts"]) as AccountsBackup;
-        await handleLogin()(accounts, { password });
-      } else {
+      if (parsedBackup.defaultAccount.type === "social") {
         await handleLogin<SocialAccount>()();
+      } else if (parsedBackup.defaultAccount.type === "ledger") {
+        throw new Error("This Ledger backup could not be unlocked in the web wallet.");
+      } else {
+        await handleLogin()(parsedBackup.credentials, { password: password ?? "" });
       }
-
-      onClose();
-      trackSuccessfulConnection("onboarding", "restore_from_backup");
-    }).catch(clearStorage);
+    });
 
   return (
     <FormProvider {...form}>
       <form
-        onSubmit={handleSubmit(() =>
-          openWith(
+        onSubmit={handleSubmit(async () => {
+          if (parsedBackup === null) {
+            return;
+          }
+          await openWith(
             <MasterPasswordModal
               defaultAccount={defaultAccount}
               isLoading={isLoading}
               onSubmit={onSubmit}
             />
-          )
-        )}
+          );
+        })}
       >
         <Flex flexDirection="column" gap="24px">
           <FormControl
             borderY="1px solid"
             borderTopColor={color("100")}
             borderBottomColor={color("100")}
-            isInvalid={!!errors.file}
+            isInvalid={fileError !== undefined}
           >
-            {fileData?.length ? (
+            {file !== undefined ? (
               <>
-                <Center gap="10px" height="72px">
-                  <Text color={color("black")} fontWeight="600" size="xl">
-                    Upload complete
-                  </Text>
-                  <Icon as={CheckmarkIcon} color={color("green")} />
-                </Center>
+                {uploadError === undefined && (
+                  <Center gap="10px" height="72px">
+                    <Text color={color("black")} fontWeight="600" size="xl">
+                      {parsedBackup ? "Upload complete" : "Reading backup"}
+                    </Text>
+                    {parsedBackup && <Icon as={CheckmarkIcon} color={color("green")} />}
+                  </Center>
+                )}
                 <Button
                   width="full"
                   fontSize="14px"
                   fontWeight="400"
                   border="none"
                   borderRadius="0"
-                  onClick={() => form.setValue("file", undefined)}
+                  onClick={() => {
+                    setBackupRead(null);
+                    form.setValue("file", undefined);
+                  }}
                   rightIcon=<Icon as={CloseIcon} color={color("400")} />
                 >
-                  {fileData[0]?.name}
+                  {file.name}
                 </Button>
               </>
             ) : (
@@ -171,9 +198,9 @@ export const ImportBackupTab = () => {
                 />
               )}
             />
-            {errors.file && <FormErrorMessage>{errors.file.message}</FormErrorMessage>}
+            {fileError !== undefined && <FormErrorMessage>{fileError}</FormErrorMessage>}
           </FormControl>
-          <Button width="full" isDisabled={!fileData} type="submit" variant="primary">
+          <Button width="full" isDisabled={parsedBackup === null} type="submit" variant="primary">
             Next
           </Button>
         </Flex>
