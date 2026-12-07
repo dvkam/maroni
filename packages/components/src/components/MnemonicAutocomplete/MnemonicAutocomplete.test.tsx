@@ -21,6 +21,13 @@ const Fixture = ({ validate }: { validate?: (val: string) => string | undefined 
   );
 };
 
+const validateMinLength = (word: string) => {
+  if (word.length < 5) {
+    return "Too short";
+  }
+  return undefined;
+};
+
 describe("<MnemonicAutocomplete />", () => {
   describe("validations", () => {
     it("validates the presence of the input", async () => {
@@ -32,13 +39,7 @@ describe("<MnemonicAutocomplete />", () => {
     });
 
     it("runs the custom validation if it's provided", async () => {
-      const validate = (word: string) => {
-        if (word.length < 5) {
-          return "Too short";
-        }
-        return undefined;
-      };
-      render(<Fixture validate={validate} />);
+      render(<Fixture validate={validateMinLength} />);
 
       const input = screen.getByTestId("mnemonic-input");
 

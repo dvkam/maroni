@@ -2,8 +2,8 @@ import { DefaultNetworks } from "@maroni/tezos";
 
 export const TEST_NETWORK = {
   name: "Test net",
-  rpcUrl: "http://0.0.0.0:2000" + (process.env["CUCUMBER_WORKER_ID"] || "0"),
-  tzktApiUrl: "http://0.0.0.0:500" + (process.env["CUCUMBER_WORKER_ID"] || "0"),
+  rpcUrl: "http://0.0.0.0:2000" + (process.env["CUCUMBER_WORKER_ID"] ?? "0"),
+  tzktApiUrl: "http://0.0.0.0:500" + (process.env["CUCUMBER_WORKER_ID"] ?? "0"),
   tzktExplorerUrl: "http://unavailable",
   buyTezUrl: "",
 };

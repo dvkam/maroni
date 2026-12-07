@@ -73,7 +73,7 @@ export const OperationModalContent = () => {
 
       <Flex justifyContent="center" marginBottom="16px">
         <Text color={color("900")} size="sm" lineHeight="14px" textAlign="center">
-          <Text as="span">{dAppName ? dAppName : getDAppOrigin()}</Text>
+          <Text as="span">{dAppName ?? getDAppOrigin()}</Text>
           <Text as="span" color={color("500")} marginLeft="5px">
             is requesting permission to sign this operation
           </Text>
@@ -133,7 +133,9 @@ export const OperationModalContent = () => {
       <LoginButtonComponent
         loginType={getUserData()!.typeOfLogin}
         prefix="Confirm with"
-        onClick={onClick}
+        onClick={() => {
+          void onClick();
+        }}
       />
     </VStack>
   );

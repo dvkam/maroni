@@ -27,10 +27,10 @@ const formatErrorData = (data: unknown): string => {
   }
 };
 
-export const withRateLimit = <T>(fn: () => Promise<T>) =>
+export const withRateLimit = async <T>(fn: () => Promise<T>) =>
   tzktRateLimiter
     .acquire()
-    .then(() =>
+    .then(async () =>
       promiseRetry(
         async retry => {
           try {

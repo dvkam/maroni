@@ -54,10 +54,12 @@ const LogoIcon = ({ loginType }: { loginType: TypeOfLogin }) => {
       return <TwitterLogoIcon />;
     case "reddit":
       return <RedditLogoIcon />;
+    default:
+      return null;
   }
 };
 
-const socialLabel = (loginType: TypeOfLogin) => {
+const socialLabel = (loginType: TypeOfLogin): string => {
   switch (loginType) {
     case "facebook":
       return "Facebook";
@@ -67,5 +69,7 @@ const socialLabel = (loginType: TypeOfLogin) => {
       return "X";
     case "reddit":
       return "Reddit";
+    default:
+      return "";
   }
 };

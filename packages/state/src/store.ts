@@ -1,8 +1,21 @@
 import { configureStore } from "@reduxjs/toolkit";
+import { type PersistPartial } from "redux-persist/es/persistReducer";
 import { type Storage, persistReducer, persistStore } from "redux-persist";
 
 import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
+
+const isPersisted = <T extends object>(value: T): value is T & PersistPartial =>
+  "_persist" in value;
+
+const ensurePersisted = <T extends object>(
+  value: T | undefined
+): (T & PersistPartial) | undefined => {
+  if (value === undefined) {
+    return undefined;
+  }
+  return isPersisted(value) ? value : { ...value, _persist: { version: -1, rehydrated: false } };
+};
 
 const middleware = {
   serializableCheck: {
@@ -52,21 +65,18 @@ export const initializePersistence = (
   const rootReducer = makeReducer();
 
   // Create persisted reducers
-  const persistedRootReducer = persistReducer(rootPersistConfig, rootReducer);
+  const persistedRootReducer = persistReducer<ReturnType<typeof rootReducer>>(
+    rootPersistConfig,
+    rootReducer
+  );
   const persistedAccountsReducer = persistReducer(accountsPersistConfig, accountsSlice.reducer);
 
   // Combine persisted reducers
-  const finalReducer = (
-    state: Parameters<typeof persistedRootReducer>[0],
-    action: Parameters<typeof persistedRootReducer>[1]
-  ) => {
-    const rootState = persistedRootReducer(state, action);
+  const finalReducer: Parameters<typeof store.replaceReducer>[0] = (state, action) => {
+    const rootState = persistedRootReducer(ensurePersisted(state), action);
 
     if (state?.accounts) {
-      const accountsState = persistedAccountsReducer(
-        state.accounts as Parameters<typeof persistedAccountsReducer>[0],
-        action
-      );
+      const accountsState = persistedAccountsReducer(ensurePersisted(state.accounts), action);
       return { ...rootState, accounts: accountsState };
     }
 
@@ -74,7 +84,7 @@ export const initializePersistence = (
   };
 
   // Update store's reducer
-  store.replaceReducer(finalReducer as Parameters<typeof store.replaceReducer>[0]);
+  store.replaceReducer(finalReducer);
 
   const persistor = persistStore(store);
 

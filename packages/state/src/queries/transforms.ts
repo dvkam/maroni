@@ -144,7 +144,7 @@ export const transformUnstakeRequests = (
   for (const [pkh, unstakeRequests] of Object.entries(groupedByPkh)) {
     result[pkh] = unstakeRequests
       .map(({ staker: _, ...rest }) => rest)
-      .sort((a, b) => a.cycle - b.cycle);
+      .toSorted((a, b) => a.cycle - b.cycle);
   }
 
   return result;

@@ -50,11 +50,12 @@ export const useAsyncActionHandler = () => {
             processedError.processed = true;
           }
 
+          const errorObj = error instanceof Error ? error : new Error(errorContext.description);
           toast({
             description: errorContext.description,
             status: "error",
             isClosable: true,
-            ...(typeof toastOptions === "function" ? toastOptions(error as Error) : toastOptions),
+            ...(typeof toastOptions === "function" ? toastOptions(errorObj) : toastOptions),
           });
 
           dispatch(errorsActions.add(errorContext));

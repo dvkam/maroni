@@ -21,15 +21,25 @@ type GreyScale =
 type Color = keyof Omit<ColorScheme, "grey">;
 type ColorKey = Color | GreyScale | Exclude<CSSProperties["color"], undefined | null>;
 
+const resolveFromPalette = (palette: ColorScheme, key: ColorKey): string => {
+  const greyValue: unknown = Reflect.get(palette.grey, key);
+  if (typeof greyValue === "string") {
+    return greyValue;
+  }
+  const colorValue: unknown = Reflect.get(palette, key);
+  if (typeof colorValue === "string") {
+    return colorValue;
+  }
+  return key;
+};
+
 export const useColor = () => {
   const colorMode = useColorMode();
 
   return useCallback(
     (_light: ColorKey, _dark?: ColorKey): string => {
-      const lightValue = light.grey[_light as GreyScale] || light[_light as Color] || _light;
-      const darkValue = _dark
-        ? dark.grey[_dark as GreyScale] || dark[_dark as Color] || _dark
-        : dark.grey[_light as GreyScale] || dark[_light as Color] || _light;
+      const lightValue = resolveFromPalette(light, _light);
+      const darkValue = resolveFromPalette(dark, _dark ?? _light);
 
       return mode(lightValue, darkValue)(colorMode);
     },

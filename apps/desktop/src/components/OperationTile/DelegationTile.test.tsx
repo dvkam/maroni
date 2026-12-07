@@ -31,7 +31,7 @@ describe("<DelegationTile />", () => {
       });
 
       it("displays ended", () => {
-        render(fixture(contextValue, delegationFixture({ newDelegate: undefined })), { store });
+        render(fixture(contextValue, delegationFixture({ newDelegate: null })), { store });
         expect(screen.getByTestId("title")).toHaveTextContent("Delegation Ended");
       });
     });
@@ -108,7 +108,7 @@ describe("<DelegationTile />", () => {
       });
 
       test("displays 'delegation ended' if not delegating", () => {
-        render(fixture(contextValue, delegationFixture({ newDelegate: undefined })), { store });
+        render(fixture(contextValue, delegationFixture({ newDelegate: null })), { store });
         expect(screen.getByTestId("operation-type")).toHaveTextContent("Delegation Ended");
       });
     });

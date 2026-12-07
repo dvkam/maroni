@@ -1,7 +1,7 @@
 import { type RawPkh } from "@maroni/tezos";
 import { type RawTzktTokenBalance } from "@maroni/tzkt";
 
-import { type FA12Token, type FA2Token, type NFT, fromRawToken as fromRawToken } from "./Token";
+import { type FA12Token, type FA2Token, type NFT, fromRawToken } from "./Token";
 
 type Balance = { balance: string; lastLevel?: number | undefined };
 export type FA12TokenBalance = FA12Token & Balance;
@@ -50,7 +50,7 @@ const compareStringsAsc = (a: string | undefined, b: string | undefined): number
 };
 
 export const sortedByLastUpdate = <T extends NFTBalance>(nfts: T[]): T[] =>
-  [...nfts].sort(
+  nfts.toSorted(
     (a, b) =>
       compareNumbersDesc(a.lastLevel, b.lastLevel) ||
       a.id - b.id ||

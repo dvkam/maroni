@@ -7,7 +7,7 @@ export const useGetAccountStakedBalance = (pkh: string) =>
   useGetAccountState()(pkh)?.stakedBalance ?? 0;
 
 export const useGetAccountUnstakeRequests = (pkh: string) =>
-  useGetAccountState()(pkh)?.unstakeRequests || [];
+  useGetAccountState()(pkh)?.unstakeRequests ?? [];
 
 export const useGetFirstFinalizableCycle = () => {
   const { unstakeFinalizationDelay } = useGetProtocolSettings();
@@ -16,7 +16,7 @@ export const useGetFirstFinalizableCycle = () => {
 };
 
 export const useGetAccountBalanceDetails = (pkh: string) => {
-  const spendableBalance = BigNumber(useGetAccountBalance()(pkh) ?? 0);
+  const spendableBalance = new BigNumber(useGetAccountBalance()(pkh) ?? 0);
   const stakedBalance = useGetAccountStakedBalance(pkh);
   const totalFinalizableAmount = useAccountTotalFinalizableUnstakeAmount(pkh);
   const totalPendingAmount = useAccountTotalPendingUnstakeAmount(pkh);
@@ -41,7 +41,7 @@ export const useAccountTotalPendingUnstakeAmount = (pkh: string) => {
 
   return unstakeRequests
     .filter(req => req.status === "pending")
-    .reduce((acc, req) => acc.plus(req.amount), BigNumber(0));
+    .reduce((acc, req) => acc.plus(req.amount), new BigNumber(0));
 };
 
 export const useAccountTotalFinalizableUnstakeAmount = (pkh: string) => {
@@ -49,5 +49,5 @@ export const useAccountTotalFinalizableUnstakeAmount = (pkh: string) => {
 
   return unstakeRequests
     .filter(req => req.status === "finalizable")
-    .reduce((acc, req) => acc.plus(req.amount), BigNumber(0));
+    .reduce((acc, req) => acc.plus(req.amount), new BigNumber(0));
 };

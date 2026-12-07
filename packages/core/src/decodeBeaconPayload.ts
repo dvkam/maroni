@@ -1,5 +1,5 @@
 import { SigningType } from "@ecadlabs/beacon-wallet";
-import { CODEC, type ProtocolsHash, Uint8ArrayConsumer, getCodec } from "@taquito/local-forging";
+import { CODEC, ProtocolsHash, Uint8ArrayConsumer, getCodec } from "@taquito/local-forging";
 import { DefaultProtocol, type MichelsonData, unpackData } from "@taquito/michel-codec";
 import { bytesToString, hex2buf } from "@taquito/utils";
 
@@ -58,7 +58,7 @@ export const decodeBeaconPayload = (
         break;
       }
       default: {
-        throw new CustomError(`Unsupported signing type: ${signingType}`);
+        throw new CustomError(`Unsupported signing type: ${String(signingType)}`);
       }
     }
 
@@ -75,8 +75,16 @@ export const decodeBeaconPayload = (
 
 const isValidASCII = (str: string) => str.split("").every(char => char.charCodeAt(0) < 128);
 
-const parseOperationMicheline = (payload: string) =>
-  getCodec(CODEC.MANAGER, DefaultProtocol as string as ProtocolsHash).decoder(payload);
+const defaultProtocolHash = Object.values(ProtocolsHash).find(
+  proto => (proto as string) === (DefaultProtocol as string)
+);
+
+const parseOperationMicheline = (payload: string): unknown => {
+  if (defaultProtocolHash === undefined) {
+    throw new CustomError("Unsupported default Tezos protocol");
+  }
+  return getCodec(CODEC.MANAGER, defaultProtocolHash).decoder(payload);
+};
 
 export const getSigningTypeFromPayload = (payload: string): SigningType =>
   payload.startsWith("05")

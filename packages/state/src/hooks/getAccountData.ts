@@ -143,6 +143,10 @@ export const useGetOwnedSignersForAccount = () => {
         return [account];
       case "multisig":
         return getMultisigSigners(account);
+      default: {
+        const exhaustive: never = account;
+        throw new CustomError(`Unsupported account type: ${String(exhaustive)}`);
+      }
     }
   };
 };
@@ -165,8 +169,8 @@ export const useGetMostFundedImplicitAccount = () => {
       if (!best) {
         return signer;
       }
-      const bestBalance = Number(getAccountBalance(best.address.pkh) || "0");
-      const signerBalance = Number(getAccountBalance(signer.address.pkh) || "0");
+      const bestBalance = getAccountBalance(best.address.pkh) ?? 0;
+      const signerBalance = getAccountBalance(signer.address.pkh) ?? 0;
       return signerBalance > bestBalance ? signer : best;
     }, undefined)!;
 };
@@ -203,7 +207,7 @@ export const useCurrentAccount = (): ImplicitAccount | undefined => {
     if (!currentAccount) {
       dispatch(accountsActions.setCurrent(accounts[0]?.address.pkh));
     }
-  }, [currentAccount, currentAccountAddress, dispatch, accounts]);
+  }, [currentAccount, dispatch, accounts]);
 
   return currentAccount;
 };

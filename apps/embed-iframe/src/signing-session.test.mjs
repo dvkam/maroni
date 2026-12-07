@@ -13,27 +13,45 @@ const { outputText } = ts.transpileModule(
   }
 );
 
+/**
+ * @param {Record<string, unknown> | null} userData
+ */
 function requestSignature(userData) {
+  /** @type {Array<() => void>} */
   const effects = [];
+  /** @type {Array<{ type?: string; error?: string }>} */
   const responses = [];
+  /** @type {Array<unknown[]>} */
   const approvals = [];
   const origin = "https://signing-client.example";
+  /** @type {((event: { origin: string; data: string }) => void) | undefined} */
   let onMessage;
+  /** @type {{ EmbeddedComponent?: () => unknown }} */
   const exports = {};
+  /** @type {Record<string, unknown>} */
   const modules = {
     "react/jsx-runtime": { jsx: () => null, jsxs: () => null },
-    react: { useEffect: effect => effects.push(effect) },
+    react: {
+      useEffect: (/** @type {() => void} */ effect) => effects.push(effect),
+      useCallback: (/** @type {unknown} */ fn) => fn,
+    },
     "@maroni/components/ui": { useColorMode: () => ({}) },
     "@trilitech-umami/umami-embed": { toMatchingResponseType: () => "sign_response" },
     "./ClientsPermissions": {
-      getPermissionsForOrigin: candidate => (candidate === origin ? { signPayload: true } : null),
+      getPermissionsForOrigin: (/** @type {string} */ candidate) =>
+        candidate === origin ? { signPayload: true } : null,
     },
     "./loginModalHooks": { useLoginModal: () => ({}) },
     "./operationModalHooks": { useOperationModal: () => ({}) },
     "./signPayloadModalHooks": {
-      useSignPayloadModal: () => ({ onOpen: (...args) => approvals.push(args) }),
+      useSignPayloadModal: () => ({
+        onOpen: (/** @type {unknown[]} */ ...args) => approvals.push(args),
+      }),
     },
-    "./utils": { sendResponse: response => responses.push(response) },
+    "./utils": {
+      sendResponse: (/** @type {{ type?: string; error?: string }} */ response) =>
+        responses.push(response),
+    },
     "./EmbeddedComponent.scss": {},
     "./EmbedAppContext": {
       useEmbedApp: () => ({
@@ -46,11 +64,16 @@ function requestSignature(userData) {
   };
   runInNewContext(outputText, {
     exports,
+    /** @param {string} name */
     require(name) {
       assert.ok(Object.hasOwn(modules, name), `Unexpected module: ${name}`);
       return modules[name];
     },
     window: {
+      /**
+       * @param {string} type
+       * @param {(event: { origin: string; data: string }) => void} handler
+       */
       addEventListener(type, handler) {
         if (type === "message") {
           onMessage = handler;
@@ -58,8 +81,11 @@ function requestSignature(userData) {
       },
     },
   });
+  assert.equal(typeof exports.EmbeddedComponent, "function");
   exports.EmbeddedComponent();
-  effects.forEach(effect => effect());
+  for (const effect of effects) {
+    effect();
+  }
   assert.equal(typeof onMessage, "function");
   responses.length = 0;
   onMessage({

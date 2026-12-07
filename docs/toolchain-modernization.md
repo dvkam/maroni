@@ -2,14 +2,14 @@
 
 ## Current tools
 
-| Area | Tools and entry points |
-| --- | --- |
-| Workspace | The root `package.json` pins pnpm 9.9.0 and requires Node 20. Turbo 2.3.3 reads `turbo.json`, and `.npmrc` selects the hoisted linker. |
-| Browser | Vite 6.0.6 builds the desktop renderer, web app, and two iframe apps. The web app uses Storybook 8 with Vite. The OAuth app is a static redirect. |
-| Desktop | Electron 33.2.1 loads the main process and preload copied from `apps/desktop/public/`. electron-builder 25.1.8 packages the app using `apps/desktop/electron-builder.yml`. |
-| Mobile | Expo 52 and React Native 0.76 use Metro. The app defines its resolver in `apps/mobile/metro.config.js`. |
-| Shared packages | tsup 8 builds CommonJS and ESM outputs. `packages/typescript-config/tsconfig.json` uses TypeScript's `Bundler` resolution and checks source without emitting JavaScript. |
-| Tests and lint | Jest 29 and Babel run unit tests. Mobile uses Jest Expo. Cucumber and Playwright run desktop end-to-end tests. ESLint 8 uses legacy config files, and Prettier 3 checks formatting. |
+| Area            | Tools and entry points                                                                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workspace       | The root `package.json` pins pnpm 9.9.0 and requires Node 20. Turbo 2.3.3 reads `turbo.json`, and `.npmrc` selects the hoisted linker.                                              |
+| Browser         | Vite 6.0.6 builds the desktop renderer, web app, and two iframe apps. The web app uses Storybook 8 with Vite. The OAuth app is a static redirect.                                   |
+| Desktop         | Electron 33.2.1 loads the main process and preload copied from `apps/desktop/public/`. electron-builder 25.1.8 packages the app using `apps/desktop/electron-builder.yml`.          |
+| Mobile          | Expo 52 and React Native 0.76 use Metro. The app defines its resolver in `apps/mobile/metro.config.js`.                                                                             |
+| Shared packages | tsup 8 builds CommonJS and ESM outputs. `packages/typescript-config/tsconfig.json` uses TypeScript's `Bundler` resolution and checks source without emitting JavaScript.            |
+| Tests and lint  | Jest 29 and Babel run unit tests. Mobile uses Jest Expo. Cucumber and Playwright run desktop end-to-end tests. ESLint 8 uses legacy config files, and Prettier 3 checks formatting. |
 
 ## Where ESM fits
 

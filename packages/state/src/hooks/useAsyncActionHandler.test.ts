@@ -15,8 +15,8 @@ describe("useAsyncActionHandler", () => {
     it("changes to true during computation and back to false when done", async () => {
       const view = fixture();
 
-      await act(() =>
-        view.result.current.handleAsyncAction(() => {
+      await act(async () =>
+        view.result.current.handleAsyncAction(async () => {
           expect(view.result.current.isLoading).toBe(true);
           return Promise.resolve();
         })
@@ -28,8 +28,8 @@ describe("useAsyncActionHandler", () => {
     it("changes to true during computation and back to false when the computation fails", async () => {
       const view = fixture();
 
-      await act(() =>
-        view.result.current.handleAsyncAction(() => {
+      await act(async () =>
+        view.result.current.handleAsyncAction(async () => {
           expect(view.result.current.isLoading).toBe(true);
           return Promise.reject(new Error("test"));
         })
@@ -53,7 +53,7 @@ describe("useAsyncActionHandler", () => {
         });
       });
 
-      await act(() =>
+      await act(async () =>
         view.result.current.handleAsyncAction(async () => {
           sharedVariable.data = 2;
           return Promise.resolve();
@@ -61,7 +61,9 @@ describe("useAsyncActionHandler", () => {
       );
 
       await waitFor(() => expect(sharedVariable.data).toBe(1));
-      await new Promise(resolve => setTimeout(resolve, 20));
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 20);
+      });
       // 2nd async function not have been ever called
       expect(sharedVariable.data).toBe(1);
     });
@@ -89,8 +91,8 @@ describe("useAsyncActionHandler", () => {
     it("returns the result of the computation", async () => {
       const view = fixture();
 
-      const result = await act(() =>
-        view.result.current.handleAsyncAction(() => Promise.resolve(42))
+      const result = await act(async () =>
+        view.result.current.handleAsyncAction(async () => Promise.resolve(42))
       );
 
       expect(result).toBe(42);
@@ -99,8 +101,11 @@ describe("useAsyncActionHandler", () => {
     it("returns undefined when the computation fails", async () => {
       const view = fixture();
 
-      const result = await act(() =>
-        view.result.current.handleAsyncAction(() => Promise.reject(new Error("test")))
+      const result = await act(async () =>
+        view.result.current.handleAsyncAction(async (): Promise<number> => {
+          await Promise.resolve();
+          throw new Error("test");
+        })
       );
 
       expect(result).toBe(undefined);
@@ -110,7 +115,7 @@ describe("useAsyncActionHandler", () => {
       const view = fixture();
 
       await act(async () =>
-        view.result.current.handleAsyncAction(() => Promise.reject(new Error("test")), {
+        view.result.current.handleAsyncAction(async () => Promise.reject(new Error("test")), {
           title: "testTitle",
           description: "testDescription",
         })
@@ -127,9 +132,9 @@ describe("useAsyncActionHandler", () => {
     it("passes in the right arguments in toast with a function", async () => {
       const view = fixture();
 
-      await act(() =>
+      await act(async () =>
         view.result.current.handleAsyncAction(
-          () => Promise.reject(new Error("test")),
+          async () => Promise.reject(new Error("test")),
           err => ({ title: "testTitle", description: err.message })
         )
       );
@@ -146,8 +151,8 @@ describe("useAsyncActionHandler", () => {
   describe("handleAsyncActionUnsafe", () => {
     it("returns the result of the computation", async () => {
       const view = fixture();
-      const result = await act(() =>
-        view.result.current.handleAsyncActionUnsafe(() => Promise.resolve(42))
+      const result = await act(async () =>
+        view.result.current.handleAsyncActionUnsafe(async () => Promise.resolve(42))
       );
 
       expect(result).toBe(42);
@@ -158,8 +163,10 @@ describe("useAsyncActionHandler", () => {
       const view = fixture();
 
       await expect(
-        act(() =>
-          view.result.current.handleAsyncActionUnsafe(() => Promise.reject(new Error("test error")))
+        act(async () =>
+          view.result.current.handleAsyncActionUnsafe(async () =>
+            Promise.reject(new Error("test error"))
+          )
         )
       ).rejects.toThrow("test error");
       expect(mockToast).toHaveBeenCalledTimes(1);
@@ -174,7 +181,9 @@ describe("useAsyncActionHandler", () => {
         "test nested error handling"
       );
       await expect(
-        act(() => view.result.current.handleAsyncActionUnsafe(() => Promise.reject(error)))
+        act(async () =>
+          view.result.current.handleAsyncActionUnsafe(async () => Promise.reject(error))
+        )
       ).rejects.toThrow("test nested error handling");
       // check that error.processed is set to true
       expect(error.processed).toBe(true);
@@ -196,7 +205,9 @@ describe("useAsyncActionHandler", () => {
       );
       error.processed = true;
       await expect(
-        act(() => view.result.current.handleAsyncActionUnsafe(() => Promise.reject(error)))
+        act(async () =>
+          view.result.current.handleAsyncActionUnsafe(async () => Promise.reject(error))
+        )
       ).rejects.toThrow("test nested error handling");
       // check that error.processed is still true
       expect(error.processed).toBe(true);

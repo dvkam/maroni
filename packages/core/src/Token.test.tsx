@@ -17,7 +17,7 @@ import {
   tokenNameSafe,
   tokenSymbolSafe,
 } from "./Token";
-import { fa1Token, fa2Token, hedgehoge, nft, tzBtsc, uUSD } from "@maroni/test-utils";
+import { fa1Token, fa2Token, hedgehoge, nft as nftFixture, tzBtsc, uUSD } from "@maroni/test-utils";
 import { GHOSTNET, MAINNET, mockImplicitAddress } from "@maroni/tezos";
 import { mockNFTBalance } from ".";
 
@@ -52,15 +52,16 @@ describe("fromRaw", () => {
     });
 
     test("invalid fa2 token (missing tokenId)", () => {
-      const { tokenId: _tokenId, ...tokenWithoutId } = fa2Token.token;
-      const result = fromRawToken(tokenWithoutId as Parameters<typeof fromRawToken>[0]);
+      const tokenWithoutId = { ...fa2Token.token };
+      Reflect.deleteProperty(tokenWithoutId, "tokenId");
+      const result = fromRawToken(tokenWithoutId);
       expect(result).toEqual(null);
     });
   });
 
   describe("NFT", () => {
     it("returns FA2 token if decimals field is present", () => {
-      const result = fromRawToken({ ...nft.token, metadata: { decimals: "5" } });
+      const result = fromRawToken({ ...nftFixture.token, metadata: { decimals: "5" } });
       expect(result).toEqual({
         type: "fa2",
         contract: "KT1GVhG7dQNjPAt4FNBNmc9P9zpiQex4Mxob",
@@ -71,24 +72,25 @@ describe("fromRaw", () => {
     });
 
     it("parses valid NFT", () => {
+      const { token } = nftFixture;
+      const metadata: RawTzktTokenMetadata = { ...token.metadata };
+      const tokenWithMetadata = { ...token, metadata };
       const expected = {
         type: "nft",
         contract: "KT1GVhG7dQNjPAt4FNBNmc9P9zpiQex4Mxob",
         tokenId: "3",
         displayUri: "ipfs://zdj7Wk92xWxpzGqT6sE4cx7umUyWaX2Ck8MrSEmPAR31sNWGz",
         id: 10899466223617,
-        metadata: nft.token.metadata as RawTzktTokenMetadata,
+        metadata,
         totalSupply: "1",
       };
 
-      const { token } = nft;
-      const metadata = token.metadata as RawTzktTokenMetadata;
       metadata.decimals = "0";
-      expect(fromRawToken(token)).toEqual(expected);
+      expect(fromRawToken(tokenWithMetadata)).toEqual(expected);
       Object.assign(metadata, { decimals: undefined });
-      expect(fromRawToken(token)).toEqual(expected);
+      expect(fromRawToken(tokenWithMetadata)).toEqual(expected);
       delete metadata.decimals;
-      expect(fromRawToken(token)).toEqual(expected);
+      expect(fromRawToken(tokenWithMetadata)).toEqual(expected);
     });
   });
 

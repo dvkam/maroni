@@ -1,11 +1,18 @@
 /* istanbul ignore file */
-import { DEFAULT_VERSION, type PersistedState } from "redux-persist";
+import { type PersistedState } from "redux-persist";
 
 export type MigrationState = PersistedState | Record<string, unknown>;
 
 export type MigrationManifest = {
   [key: string]: (state: MigrationState) => MigrationState | Promise<MigrationState>;
 };
+const isPersistedState = (value: unknown): value is NonNullable<PersistedState> =>
+  typeof value === "object" &&
+  value !== null &&
+  "_persist" in value &&
+  typeof value._persist === "object" &&
+  value._persist !== null;
+
 /**
  * Custom redux-persist createMigrate function that allows async migrations.
  */
@@ -13,7 +20,7 @@ export function createAsyncMigrate(
   migrations: MigrationManifest,
   config?: { debug: boolean }
 ): (state: PersistedState, currentVersion: number) => Promise<PersistedState> {
-  const { debug } = config || {};
+  const { debug } = config ?? {};
 
   return async (state: PersistedState, currentVersion: number): Promise<PersistedState> => {
     if (!state) {
@@ -23,11 +30,7 @@ export function createAsyncMigrate(
       return undefined;
     }
 
-    const inboundVersion: number =
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      state._persist && state._persist.version !== undefined
-        ? state._persist.version
-        : DEFAULT_VERSION;
+    const inboundVersion: number = state._persist.version;
     if (inboundVersion === currentVersion) {
       if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: versions match, noop migration");
@@ -45,7 +48,7 @@ export function createAsyncMigrate(
     const migrationKeys = Object.keys(migrations)
       .map(ver => parseInt(ver))
       .filter(key => currentVersion >= key && key > inboundVersion)
-      .sort((a, b) => a - b);
+      .toSorted((a, b) => a - b);
 
     if (process.env["NODE_ENV"] !== "production" && debug) {
       console.log("redux-persist: migrationKeys", migrationKeys);
@@ -61,6 +64,6 @@ export function createAsyncMigrate(
         migratedState = await migration(migratedState);
       }
     }
-    return migratedState as PersistedState;
+    return isPersistedState(migratedState) ? migratedState : undefined;
   };
 }

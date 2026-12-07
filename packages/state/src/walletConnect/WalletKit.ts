@@ -11,8 +11,14 @@ export const createWalletKit = async () => {
     projectId: "27cab1157f006c2d45f5c10fc2c7c4d4",
   });
 
+  const isWalletKitCore = (value: unknown): value is Parameters<typeof WalletKit.init>[0]["core"] =>
+    value instanceof Core;
+  if (!isWalletKitCore(core)) {
+    throw new Error("Invalid WalletConnect core instance");
+  }
+
   walletKit = await WalletKit.init({
-    core: core as unknown as Parameters<typeof WalletKit.init>[0]["core"],
+    core,
     metadata: {
       name: "Maroni Wallet",
       description: "Maroni Wallet with WalletConnect",

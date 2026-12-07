@@ -14,6 +14,20 @@ import { AccountsPage } from "../pages/AccountsPage";
 import { SignPage } from "../pages/SignPage";
 import { refetch, runDockerCommand, topUpAccount, waitUntilRefetch } from "../utils";
 
+const getLastAppliedBlock = () => {
+  const logs = runDockerCommand("logs sync", "pipe").split("\n").toReversed();
+  for (const log of logs) {
+    const matches = /Applied (\d+) of \d+/.exec(log);
+    if (matches) {
+      return matches[1];
+    }
+  }
+  throw new CustomError("TZKT sync last applied block not found");
+};
+
+const isAccountsState = (value: unknown): value is AccountsState =>
+  typeof value === "object" && value !== null && "items" in value && Array.isArray(value.items);
+
 Given(/I have accounts?/, async function (this: CustomWorld, table: DataTable) {
   const accounts: AccountsState = {
     items: [],
@@ -27,9 +41,11 @@ Given(/I have accounts?/, async function (this: CustomWorld, table: DataTable) {
 
   for (const data of table.hashes()) {
     if (data["type"] === "secret_key") {
-      const { account, encryptedSecretKey } = await makeSecretKeyAccount(
-        data as unknown as Parameters<typeof makeSecretKeyAccount>[0]
-      );
+      const { account, encryptedSecretKey } = await makeSecretKeyAccount({
+        secretKey: data["secretKey"] ?? "",
+        label: data["label"] ?? "",
+        password: data["password"] ?? "",
+      });
 
       accounts.items.push(account);
       accounts.secretKeys[account.address.pkh] = encryptedSecretKey;
@@ -43,39 +59,45 @@ Given(/I have accounts?/, async function (this: CustomWorld, table: DataTable) {
   await this.page.goto(`${BASE_URL}/`);
 });
 
-When("I click {string} button", async function (this: CustomWorld, buttonName) {
+When("I click {string} button", async function (this: CustomWorld, buttonName: string) {
   await this.page.getByRole("button", { name: buttonName }).click();
 });
 
-When("I fill {string} with {string}", async function (this: CustomWorld, inputLabel, inputValue) {
-  await this.page.getByLabel(inputLabel, { exact: true }).fill(inputValue);
-});
+When(
+  "I fill {string} with {string}",
+  async function (this: CustomWorld, inputLabel: string, inputValue: string) {
+    await this.page.getByLabel(inputLabel, { exact: true }).fill(inputValue);
+  }
+);
 
 When(
   "I fill {string} address field with {string}",
-  async function (this: CustomWorld, inputLabel, inputValue) {
+  async function (this: CustomWorld, inputLabel: string, inputValue: string) {
     await this.page.getByText(inputLabel, { exact: true }).fill(inputValue);
   }
 );
 
-Then("I see {string} modal", async function (this: CustomWorld, modalTitle) {
+Then("I see {string} modal", async function (this: CustomWorld, modalTitle: string) {
   await expect(this.modal.getByRole("heading", { name: modalTitle, exact: false })).toBeVisible();
 
   if (modalTitle === "Operation Submitted") {
     const lastOperationHash = await this.modal
       .getByRole("link", { name: "View in TzKT" })
       .getAttribute("href");
-    this.lastOperationHash = lastOperationHash!.split("/").reverse()[0] ?? null;
+    this.lastOperationHash = lastOperationHash!.split("/").toReversed()[0] ?? null;
   }
 });
 
-When("I check {string} checkbox", async function (this: CustomWorld, checkboxName) {
+When("I check {string} checkbox", async function (this: CustomWorld, checkboxName: string) {
   await this.page.getByText(checkboxName).click();
 });
 
-When("I sign transaction with password {string}", async function (this: CustomWorld, password) {
-  await new SignPage(this.page, password).sign();
-});
+When(
+  "I sign transaction with password {string}",
+  async function (this: CustomWorld, password: string) {
+    await new SignPage(this.page, password).sign();
+  }
+);
 
 When("I close modal", async function (this: CustomWorld) {
   await this.modal.getByRole("button", { name: "Close", exact: true }).click();
@@ -94,7 +116,6 @@ When(
     if (this.lastOperationHash) {
       let operations: Awaited<ReturnType<typeof getOperationsByHash>> = [];
       do {
-        // eslint-disable-next-line playwright/no-wait-for-timeout
         await this.page.waitForTimeout(1000);
         operations = await getOperationsByHash(this.lastOperationHash, TEST_NETWORK);
       } while (
@@ -106,22 +127,10 @@ When(
     }
 
     // Wait for 2 blocks to be applied
-    const getLastAppliedBlock = () => {
-      const logs = runDockerCommand("logs sync", "pipe").toString().split("\n").reverse();
-      for (const log of logs) {
-        const matches = log.match(/Applied (\d+) of \d+/);
-        if (matches) {
-          return matches[1];
-        }
-      }
-      throw new CustomError("TZKT sync last applied block not found");
-    };
-
     for (let i = 0; i < 2; i++) {
       const previous = getLastAppliedBlock();
 
       while (getLastAppliedBlock() === previous) {
-        // eslint-disable-next-line playwright/no-wait-for-timeout
         await this.page.waitForTimeout(100);
       }
     }
@@ -137,23 +146,24 @@ When(
 
 When(
   "{string} is topped-up with {string}",
-  async function (this: CustomWorld, accountLabel, amount) {
-    const pkh = ((await this.getReduxState()) as { accounts: AccountsState }).accounts.items.find(
-      (acc: Account) => acc.label === accountLabel
-    )?.address.pkh;
+  async function (this: CustomWorld, accountLabel: string, amount: string) {
+    const reduxState = await this.getReduxState();
+    const accountsState = isAccountsState(reduxState["accounts"]) ? reduxState["accounts"] : null;
+    const pkh = accountsState?.items.find((acc: Account) => acc.label === accountLabel)?.address
+      .pkh;
     await topUpAccount(pkh!, amount);
   }
 );
 
 Then(
   "{string} balance should be {string}",
-  async function (this: CustomWorld, accountLabel, amount) {
+  async function (this: CustomWorld, accountLabel: string, amount: string) {
     const { balance } = await new AccountsPage(this.page).getAccountInfo(accountLabel);
     expect(balance).toEqual(amount);
   }
 );
 
-Then("Total balance should be {string}", async function (this: CustomWorld, amount) {
+Then("Total balance should be {string}", async function (this: CustomWorld, amount: string) {
   const totalBalance = await new AccountsPage(this.page).getTotalBalance();
   expect(totalBalance).toEqual(amount);
 });

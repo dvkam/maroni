@@ -10,7 +10,7 @@ describe("DynamicDisclosure", () => {
 
     it("opens a modal with the provided content", async () => {
       const view = renderHook(() => useDynamicModal());
-      await act(() => view.result.current.openWith(<div>test data</div>));
+      await act(async () => view.result.current.openWith(<div>test data</div>));
       expect(view.result.current.isOpen).toBe(true);
       render(view.result.current.content);
       expect(screen.getByText("test data")).toBeInTheDocument();
@@ -18,8 +18,8 @@ describe("DynamicDisclosure", () => {
 
     it("replaces the current content with the new one", async () => {
       const view = renderHook(() => useDynamicModal());
-      await act(() => view.result.current.openWith(<div>test data</div>));
-      await act(() => view.result.current.openWith(<div>test2 data</div>));
+      await act(async () => view.result.current.openWith(<div>test data</div>));
+      await act(async () => view.result.current.openWith(<div>test2 data</div>));
       expect(view.result.current.isOpen).toBe(true);
       render(view.result.current.content);
       expect(screen.queryByText("test data")).not.toBeInTheDocument();
@@ -28,8 +28,10 @@ describe("DynamicDisclosure", () => {
 
     it("closes the modal", async () => {
       const view = renderHook(() => useDynamicModal());
-      await act(() => view.result.current.openWith(<div>test data</div>));
-      await act(() => view.result.current.onClose());
+      await act(async () => view.result.current.openWith(<div>test data</div>));
+      act(() => {
+        view.result.current.onClose();
+      });
       expect(view.result.current.isOpen).toBe(false);
       render(view.result.current.content);
       expect(screen.queryByText("test data")).not.toBeInTheDocument();
@@ -38,8 +40,10 @@ describe("DynamicDisclosure", () => {
     it("calls the onClose callback when the modal is closed", async () => {
       const onClose = vi.fn();
       const view = renderHook(() => useDynamicModal());
-      await act(() => view.result.current.openWith(<div>test data</div>, { onClose }));
-      await act(() => view.result.current.onClose());
+      await act(async () => view.result.current.openWith(<div>test data</div>, { onClose }));
+      act(() => {
+        view.result.current.onClose();
+      });
       expect(onClose).toHaveBeenCalled();
     });
   });
@@ -52,7 +56,7 @@ describe("DynamicDisclosure", () => {
 
     it("opens a modal with the provided content", async () => {
       const view = renderHook(() => useDynamicDrawer());
-      await act(() => view.result.current.openWith(<div>test data</div>));
+      await act(async () => view.result.current.openWith(<div>test data</div>));
       expect(view.result.current.isOpen).toBe(true);
       render(view.result.current.content);
       expect(screen.getByText("test data")).toBeVisible();
@@ -60,8 +64,8 @@ describe("DynamicDisclosure", () => {
 
     it("replaces the current content with the new one", async () => {
       const view = renderHook(() => useDynamicDrawer());
-      await act(() => view.result.current.openWith(<div>test data</div>));
-      await act(() => view.result.current.openWith(<div>test2 data</div>));
+      await act(async () => view.result.current.openWith(<div>test data</div>));
+      await act(async () => view.result.current.openWith(<div>test2 data</div>));
       expect(view.result.current.isOpen).toBe(true);
       render(view.result.current.content);
       expect(screen.queryByText("test data")).not.toBeInTheDocument();
@@ -70,8 +74,10 @@ describe("DynamicDisclosure", () => {
 
     it("closes the modal", async () => {
       const view = renderHook(() => useDynamicDrawer());
-      await act(() => view.result.current.openWith(<div>test data</div>));
-      await act(() => view.result.current.onClose());
+      await act(async () => view.result.current.openWith(<div>test data</div>));
+      act(() => {
+        view.result.current.onClose();
+      });
       expect(view.result.current.isOpen).toBe(false);
       render(view.result.current.content);
       expect(screen.queryByText("test data")).not.toBeInTheDocument();
@@ -80,8 +86,10 @@ describe("DynamicDisclosure", () => {
     it("calls the onClose callback when the modal is closed", async () => {
       const onClose = vi.fn();
       const view = renderHook(() => useDynamicDrawer());
-      await act(() => view.result.current.openWith(<div>test data</div>, { onClose }));
-      await act(() => view.result.current.onClose());
+      await act(async () => view.result.current.openWith(<div>test data</div>, { onClose }));
+      act(() => {
+        view.result.current.onClose();
+      });
       expect(onClose).toHaveBeenCalled();
     });
   });

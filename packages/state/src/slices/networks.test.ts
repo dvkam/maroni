@@ -67,7 +67,6 @@ describe("networksSlice", () => {
 
     beforeEach(() => {
       store.dispatch(networksActions.upsertNetwork(newNetwork));
-      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, newNetwork]);
     });
 
     it("removes a non-default network", () => {

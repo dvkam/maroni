@@ -47,7 +47,6 @@ export const partialOperationToOperation = (
   partialOperation: PartialTezosOperation,
   signer: ImplicitAccount
 ): Operation => {
-  // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (partialOperation.kind) {
     case TezosOperationType.TRANSACTION: {
       const { destination, amount, parameters } = partialOperation;
@@ -93,16 +92,22 @@ export const partialOperationToOperation = (
     }
     case TezosOperationType.ORIGINATION: {
       const { script } = partialOperation;
-      const { code, storage } = script as unknown as {
-        code: ContractOrigination["code"];
-        storage: ContractOrigination["storage"];
-      };
+      if (!script) {
+        throw new WalletConnectError(
+          "Missing origination script",
+          WcErrorCode.INVALID_PARAMS,
+          null
+        );
+      }
+      const code: ContractOrigination["code"] = Array.isArray(script.code)
+        ? script.code
+        : [script.code];
 
       return {
         type: "contract_origination",
         sender: signer.address,
         code,
-        storage,
+        storage: script.storage,
       };
     }
     default:

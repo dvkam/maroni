@@ -12,5 +12,9 @@ export const getAccountGroupLabel = (account: Account) => {
       return "Secret key accounts";
     case "multisig":
       return "Multisig accounts";
+    default: {
+      const exhaustive: never = account;
+      throw new Error(`Unsupported account type: ${String(exhaustive)}`);
+    }
   }
 };

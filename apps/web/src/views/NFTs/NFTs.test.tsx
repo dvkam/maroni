@@ -75,10 +75,10 @@ describe("<NFTs />", () => {
   describe("filtering", () => {
     const nft1 = mockNFTRaw(0, account.address.pkh, { balance: 1 });
     nft1.token.contract.address = mockContractAddress(0).pkh;
-    nft1.token.metadata.name = "NFT 1";
+    nft1.token.metadata = { ...nft1.token.metadata, name: "NFT 1" };
     const nft2 = mockNFTRaw(1, account.address.pkh, { balance: 5 });
     nft2.token.contract.address = mockContractAddress(1).pkh;
-    nft1.token.metadata.name = "NFT 2";
+    nft1.token.metadata = { ...nft1.token.metadata, name: "NFT 2" };
 
     const nftBalances = [nft1, nft2];
 

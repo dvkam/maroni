@@ -26,6 +26,23 @@ BeforeAll({ timeout: secondsToMilliseconds(20) }, async function () {
   Object.defineProperty(global, "crypto", crypto);
 });
 
+const omitKeys = (obj: Record<string, unknown>, keys: string[]): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(obj).filter(([key]) => !keys.includes(key)));
+
+const prepareObjForRedux = (obj: Record<string, unknown>): void => {
+  // without this redux considers the object to be malformed
+  // and overrides it with the default state
+  obj["_persist"] = { version: stateVersion, rehydrated: true };
+
+  // each value should be a valid JSON string
+  Object.keys(obj).forEach(key => {
+    obj[key] = JSON.stringify(obj[key]);
+  });
+};
+
+const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
 /**
  * This hook runs before each scenario.
  *
@@ -46,27 +63,17 @@ Before(async function (this: CustomWorld) {
   void (async () => {
     const predefinedState = await this.getReduxState();
     const initialState = makeStore().getState();
+    const predefinedAccounts = isPlainRecord(predefinedState["accounts"])
+      ? predefinedState["accounts"]
+      : {};
     const accounts: Record<string, unknown> = {
       ...initialState.accounts,
-      ...(predefinedState["accounts"] as Partial<typeof initialState.accounts>),
+      ...predefinedAccounts,
     };
-    const omitKeys = (obj: Record<string, unknown>, keys: string[]): Record<string, unknown> =>
-      Object.fromEntries(Object.entries(obj).filter(([key]) => !keys.includes(key)));
     const state: Record<string, unknown> = {
-      ...omitKeys(initialState as Record<string, unknown>, ["accounts", "_persist"]),
+      ...omitKeys(initialState, ["accounts", "_persist"]),
       networks: TEST_NETWORKS_STATE,
-      ...omitKeys(predefinedState as Record<string, unknown>, ["accounts"]),
-    };
-
-    const prepareObjForRedux = (obj: Record<string, unknown>): void => {
-      // without this redux considers the object to be malformed
-      // and overrides it with the default state
-      obj["_persist"] = { version: stateVersion, rehydrated: true };
-
-      // each value should be a valid JSON string
-      Object.keys(obj).forEach(key => {
-        obj[key] = JSON.stringify(obj[key]);
-      });
+      ...omitKeys(predefinedState, ["accounts"]),
     };
 
     prepareObjForRedux(state);
@@ -104,14 +111,12 @@ Before(async function (this: CustomWorld) {
 After(async function (this: CustomWorld) {
   // helps with debugging failing tests
   // the screenshot is in the cucumber report
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  if (this.page) {
+  if (this.hasPage()) {
     this.attach(await this.page.screenshot(), "image/png");
 
     await this.page.close();
   }
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  await this.context?.close();
+  await this.context.close();
 });
 
 AfterAll(resourceCleanup);

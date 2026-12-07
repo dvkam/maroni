@@ -11,8 +11,9 @@ import {
   type ReactElement,
   type RefObject,
   createContext,
+  useCallback,
   useContext,
-  useRef,
+  useMemo,
   useState,
 } from "react";
 import { RemoveScroll } from "react-remove-scroll";
@@ -25,17 +26,20 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   return proto === Object.prototype || proto === null;
 };
 
-const deepClone = <T,>(value: T): T => {
+const deepCloneValue = (value: unknown): unknown => {
   if (Array.isArray(value)) {
-    return value.map(deepClone) as T;
+    return value.map(deepCloneValue);
   }
   if (isPlainObject(value)) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, deepClone(item)])
-    ) as T;
+      Object.entries(value).map(([key, item]) => [key, deepCloneValue(item)])
+    );
   }
   return value;
 };
+
+const deepCloneRecord = (record: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(record).map(([key, item]) => [key, deepCloneValue(item)]));
 
 export const deepMerge = (
   target: Record<string, unknown>,
@@ -106,13 +110,15 @@ export const useDynamicDrawerContext = () => useContext(DynamicDrawerContext);
 type DisclosureStackItem = {
   content: ReactElement;
   props: ThemingProps & {
-    onClose: () => void | Promise<void>;
+    onClose: () => void;
     closeOnEsc?: boolean;
     closeOnOverlayClick?: boolean;
     canBeOverridden?: boolean; // protects WalletConnect and Beacon modals from being overriden
   };
   formValues: Record<string, unknown>;
 };
+
+const noop = () => {};
 
 /**
  * It's easier to have just one global place where you can put a modal
@@ -127,72 +133,68 @@ type DisclosureStackItem = {
  *
  */
 export const useDynamicDisclosure = () => {
-  const stackRef = useRef<DisclosureStackItem[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(-1);
+  const [stack, setStack] = useState<DisclosureStackItem[]>([]);
 
-  const openWith = async (
-    content: ReactElement,
-    props: ThemingProps & {
-      onClose?: () => void | Promise<void>;
-      closeOnEsc?: boolean;
-      closeOnOverlayClick?: boolean;
-      canBeOverridden?: boolean;
-    } = {}
-  ) => {
-    const onClose = () => {
-      setCurrentIndex(-1);
-      stackRef.current = [];
-      return props.onClose?.();
-    };
+  const openWith = useCallback(
+    async (
+      content: ReactElement,
+      props: ThemingProps & {
+        onClose?: () => void | Promise<void>;
+        closeOnEsc?: boolean;
+        closeOnOverlayClick?: boolean;
+        canBeOverridden?: boolean;
+      } = {}
+    ) => {
+      const onClose = () => {
+        setStack([]);
+        void props.onClose?.();
+      };
 
-    stackRef.current.push({
-      content,
-      props: { ...props, onClose },
-      formValues: {},
-    });
-    setCurrentIndex(current => current + 1);
+      setStack(prev => [
+        ...prev,
+        {
+          content,
+          props: { ...props, onClose },
+          formValues: {},
+        },
+      ]);
 
-    return Promise.resolve();
-  };
+      return Promise.resolve();
+    },
+    []
+  );
 
-  const goBack = () => {
-    setCurrentIndex(current => current - 1);
-    stackRef.current.pop();
-  };
+  const goBack = useCallback(() => {
+    setStack(prev => prev.slice(0, -1));
+  }, []);
 
-  const goToIndex = (index = -1) => {
-    if (index >= 0 && index < stackRef.current.length) {
-      // Go to specific index
-      const itemsToRemove = stackRef.current.length - index - 1;
-      stackRef.current.splice(index + 1, itemsToRemove);
-      setCurrentIndex(index);
-    } else {
-      // Default behavior: go back one step
-      setCurrentIndex(current => current - 1);
-      stackRef.current.pop();
-    }
-  };
+  const goToIndex = useCallback((index = -1) => {
+    setStack(prev =>
+      index >= 0 && index < prev.length ? prev.slice(0, index + 1) : prev.slice(0, -1)
+    );
+  }, []);
 
-  const currentItem = stackRef.current.at(currentIndex) || null;
+  const currentItem = stack.at(-1) ?? null;
 
   // Note: be careful not to use the same form input names
   // otherwise, the values will be overwritten with the ones from the latest form
-  const allFormValues = useRef({});
-
-  allFormValues.current = stackRef.current
-    .map(item => item.formValues)
-    .reduce((acc, curr) => deepMerge(acc, deepClone(curr)), {});
+  const allFormValues = useMemo<RefObject<Record<string, unknown>>>(() => {
+    const merged = stack
+      .map(item => item.formValues)
+      .reduce<Record<string, unknown>>((acc, curr) => deepMerge(acc, deepCloneRecord(curr)), {});
+    return { current: merged };
+  }, [stack]);
 
   return {
     isOpen: !!currentItem,
-    onClose: currentItem?.props.onClose || (() => {}),
+    onClose: currentItem?.props.onClose ?? noop,
     openWith,
     goBack,
     goToIndex,
     content: currentItem?.content,
-    props: currentItem?.props || {},
-    formValues: currentItem?.formValues || {},
-    hasPrevious: stackRef.current.length > 1,
+    props: currentItem?.props ?? {},
+    formValues: currentItem?.formValues ?? {},
+    hasPrevious: stack.length > 1,
     allFormValues,
     canBeOverridden: !!currentItem?.props.canBeOverridden,
     closeOnOverlayClick: !!currentItem?.props.closeOnOverlayClick,

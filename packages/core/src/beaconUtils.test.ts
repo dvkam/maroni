@@ -38,19 +38,25 @@ describe("toAccountOperations", () => {
 });
 
 describe("partialOperationToOperation", () => {
-  describe.each(
-    Object.values(TezosOperationType).filter(
-      kind =>
-        kind !== TezosOperationType.TRANSACTION &&
-        kind !== TezosOperationType.DELEGATION &&
-        kind !== TezosOperationType.ORIGINATION
-    )
-  )("for %s", kind => {
-    it("throws an error", () => {
-      const operation: PartialTezosOperation = { kind } as PartialTezosOperation;
+  const unsupportedOperations: PartialTezosOperation[] = [
+    { kind: TezosOperationType.ACTIVATE_ACCOUNT, pkh: account.address.pkh, secret: "00" },
+    {
+      kind: TezosOperationType.BALLOT,
+      proposal: "P",
+      ballot: "yay",
+      period: 1,
+      source: account.address.pkh,
+    },
+    { kind: TezosOperationType.PROPOSALS, period: "1", proposals: [], source: account.address.pkh },
+    { kind: TezosOperationType.REVEAL, public_key: account.pk },
+    { kind: TezosOperationType.ENDORSEMENT, level: "1" },
+    { kind: TezosOperationType.SEED_NONCE_REVELATION, level: 1, nonce: "00" },
+  ];
 
+  describe.each(unsupportedOperations)("for $kind", operation => {
+    it("throws an error", () => {
       expect(() => partialOperationToOperation(operation, account)).toThrow(
-        `Unsupported operation kind: ${kind}`
+        `Unsupported operation kind: ${operation.kind}`
       );
     });
   });

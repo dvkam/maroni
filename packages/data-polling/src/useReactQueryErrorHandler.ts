@@ -11,7 +11,7 @@ export const useReactQueryErrorHandler = () => {
 
   return useCallback(
     (error: unknown) => {
-      if (!error) {
+      if (error === null || error === undefined) {
         lastHandledErrorRef.current = null;
         return;
       }

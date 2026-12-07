@@ -68,9 +68,9 @@ describe("multisig helpers", () => {
       });
 
       it("fetches pending operations for multisigs", async () => {
-        vi.spyOn(global, "fetch").mockResolvedValueOnce({
-          json: () =>
-            Promise.resolve([
+        vi.spyOn(global, "fetch").mockResolvedValueOnce(
+          new Response(
+            JSON.stringify([
               {
                 bigmap: 0,
                 active: true,
@@ -83,8 +83,9 @@ describe("multisig helpers", () => {
                 key: "2",
                 value: { actions: "action2", approvals: [mockImplicitAddress(2).pkh] },
               },
-            ]),
-        } as Response);
+            ])
+          )
+        );
 
         const result = await getPendingOperations(
           tzktGetSameMultisigsResponse.map(parseMultisig),
@@ -124,9 +125,10 @@ describe("multisig helpers", () => {
 
   describe("getNetworksForContracts", () => {
     it("calls contractsGet with correct arguments", async () => {
-      mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as unknown as Parameters<
-        typeof mockedContractsGet.mockResolvedValue
-      >[0]);
+      mockedContractsGet.mockResolvedValue([
+        { type: "contract", address: "pkh1" },
+        { type: "contract", address: "pkh3" },
+      ]);
 
       await getNetworksForContracts([MAINNET, GHOSTNET], ["pkh1", "pkh2", "pkh3"]);
 
@@ -154,17 +156,12 @@ describe("multisig helpers", () => {
     });
 
     it("transforms api responses into map with data", async () => {
-      mockedContractsGet.mockImplementation((...args) => {
-        if (args[1]!.baseUrl === MAINNET.tzktApiUrl) {
-          return Promise.resolve(["pkh1", "pkh3"] as unknown as Awaited<
-            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
-          >);
-        } else {
-          return Promise.resolve(["pkh2"] as unknown as Awaited<
-            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
-          >);
-        }
-      });
+      mockedContractsGet
+        .mockResolvedValueOnce([
+          { type: "contract", address: "pkh1" },
+          { type: "contract", address: "pkh3" },
+        ])
+        .mockResolvedValueOnce([{ type: "contract", address: "pkh2" }]);
 
       const result = await getNetworksForContracts([MAINNET, GHOSTNET], ["pkh1", "pkh2", "pkh3"]);
 
@@ -178,17 +175,16 @@ describe("multisig helpers", () => {
     });
 
     it("returns empty map for empty contracts list", async () => {
-      mockedContractsGet.mockImplementation((...args) => {
-        if (args[1]!.baseUrl === MAINNET.tzktApiUrl) {
-          return Promise.resolve(["pkh1", "pkh3", "pkh4"] as unknown as Awaited<
-            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
-          >);
-        } else {
-          return Promise.resolve(["pkh2", "pkh5"] as unknown as Awaited<
-            Parameters<typeof mockedContractsGet.mockResolvedValue>[0]
-          >);
-        }
-      });
+      mockedContractsGet
+        .mockResolvedValueOnce([
+          { type: "contract", address: "pkh1" },
+          { type: "contract", address: "pkh3" },
+          { type: "contract", address: "pkh4" },
+        ])
+        .mockResolvedValueOnce([
+          { type: "contract", address: "pkh2" },
+          { type: "contract", address: "pkh5" },
+        ]);
 
       const result = await getNetworksForContracts([MAINNET, GHOSTNET], []);
 

@@ -13,7 +13,7 @@ export class CustomWorld extends World {
   constructor(options: IWorldOptions & { context: BrowserContext; page: Page }) {
     super(options);
     this.context = options.context;
-    this._page = options.page;
+    this.pageInstance = options.page;
 
     this.reduxStatePromise = new Promise<Record<string, unknown>>(resolve => {
       this.reduxStateResolve = resolve;
@@ -24,14 +24,14 @@ export class CustomWorld extends World {
     });
   }
   context: BrowserContext;
-  private _page: Page;
+  private pageInstance: Page | undefined;
 
   /**
    * App's initial state.
    *
    * The promise resolves once the redux state has been set up.
    */
-  private reduxStatePromise: Promise<Record<string, unknown>>;
+  private readonly reduxStatePromise: Promise<Record<string, unknown>>;
   private reduxStateResolve: undefined | ((val: Record<string, unknown>) => void);
 
   /**
@@ -44,8 +44,12 @@ export class CustomWorld extends World {
   private pageReadyResolve: undefined | ((val: boolean) => void);
   lastOperationHash: string | null = null;
 
+  hasPage(): boolean {
+    return this.pageInstance !== undefined;
+  }
+
   get page(): Page {
-    return this._page;
+    return this.pageInstance!;
   }
 
   get modal(): Locator {
@@ -60,12 +64,12 @@ export class CustomWorld extends World {
    * Sets the page and resolves {@link pageReady} promise.
    */
   set page(page: Page) {
-    this._page = page;
+    this.pageInstance = page;
     this.pageReadyResolve!(true);
   }
 
   /** Returns promise that resolves once the redux state has been set up. */
-  getReduxState(): Promise<Record<string, unknown>> {
+  async getReduxState(): Promise<Record<string, unknown>> {
     return this.reduxStatePromise;
   }
 

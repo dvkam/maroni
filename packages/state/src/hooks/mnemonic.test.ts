@@ -172,12 +172,11 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
         isVerified: true,
       });
 
-      const expected: ImplicitAccount[] = [
+      expect(result).toEqual([
         expect.objectContaining({
           label: CUSTOM_LABEL,
         }),
-      ];
-      expect(result).toEqual(expected);
+      ]);
     });
 
     it("sets unique labels for restored accounts", async () => {
@@ -206,7 +205,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
         isVerified: true,
       });
 
-      const expected: ImplicitAccount[] = [
+      expect(result).toEqual([
         expect.objectContaining({
           label: `${CUSTOM_LABEL} 2`,
         }),
@@ -216,8 +215,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
         expect.objectContaining({
           label: `${CUSTOM_LABEL} 7`,
         }),
-      ];
-      expect(result).toEqual(expected);
+      ]);
     });
 
     it("restores existing accounts with a custom derivation path", async () => {
@@ -237,7 +235,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
         isVerified: true,
       });
 
-      const expected: ImplicitAccount[] = [
+      expect(result).toEqual([
         expect.objectContaining({
           label: "Account",
           derivationPath: "44'/1729'/0'/0'",
@@ -246,8 +244,7 @@ describe.each(["ed25519", "secp256k1", "p256"] as const)("with %s curve", curve 
           label: "Account 2",
           derivationPath: "44'/1729'/1'/0'",
         }),
-      ];
-      expect(result).toEqual(expected);
+      ]);
     });
   });
 });

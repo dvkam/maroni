@@ -23,7 +23,7 @@ Given("I am on the welcome page", async function (this: CustomWorld) {
   await this.page.goto(`${BASE_URL}/`);
 });
 
-Then("I am on {string} onboarding page", async function (this: CustomWorld, modalTitle) {
+Then("I am on {string} onboarding page", async function (this: CustomWorld, modalTitle: string) {
   const title = this.page.getByRole("heading", { name: modalTitle });
   await expect(title).toBeVisible();
 });
@@ -57,7 +57,7 @@ When("I enter existing seedphrase", async function (this: CustomWorld) {
 
 When(
   "I select {string} as derivation path template",
-  async function (this: CustomWorld, derivationPathTemplate) {
+  async function (this: CustomWorld, derivationPathTemplate: string) {
     if (derivationPathTemplate === "Default") {
       accountGroupBuilder.setDerivationPathTemplate(DEFAULT_DERIVATION_PATH_TEMPLATE.value);
       return;
@@ -68,18 +68,18 @@ When(
   }
 );
 
-When("I fill secret key with {string}", async function (this: CustomWorld, secretKey) {
+When("I fill secret key with {string}", async function (this: CustomWorld, secretKey: string) {
   await this.page.getByLabel("Secret Key", { exact: true }).fill(secretKey);
 
   await accountGroupBuilder.setSecretKey(secretKey);
 });
 
-When("I fill account name with {string}", async function (this: CustomWorld, accountName) {
+When("I fill account name with {string}", async function (this: CustomWorld, accountName: string) {
   await this.page.getByLabel("Account name", { exact: true }).fill(accountName);
   accountGroupBuilder.setAllAccountNames(accountName);
 });
 
-When("I upload {string} backup file", async function (this: CustomWorld, backupFileName) {
+When("I upload {string} backup file", async function (this: CustomWorld, backupFileName: string) {
   const fileChooserPromise = this.page.waitForEvent("filechooser");
   await this.page.getByTestId("file-input").click();
   const fileChooser = await fileChooserPromise;
@@ -91,8 +91,8 @@ When("I upload {string} backup file", async function (this: CustomWorld, backupF
   );
 });
 
-Then(/I am on an? (\w+) page/, async function (this: CustomWorld, pageName) {
-  let route: string = `${BASE_URL}`;
+Then(/I am on an? (\w+) page/, async function (this: CustomWorld, pageName: string) {
+  let route: string = BASE_URL;
   if (pageName === "Accounts") {
     route += "/#/home";
   }
@@ -104,20 +104,25 @@ Then(/I am on an? (\w+) page/, async function (this: CustomWorld, pageName) {
 
 When(
   "I onboard with {string} {string} account group of size {int}",
-  function (this: CustomWorld, groupName, groupType, accountsAmount) {
+  function (
+    this: CustomWorld,
+    groupName: string,
+    groupType: "mnemonic" | "secret_key",
+    accountsAmount: number
+  ) {
     accountGroupBuilder = new AccountGroupBuilder(groupType, accountsAmount);
     newGroups[groupName] = accountGroupBuilder;
   }
 );
 
-Then("I have {string} account group", async function (this: CustomWorld, groupName) {
+Then("I have {string} account group", async function (this: CustomWorld, groupName: string) {
   const expectedGroup = await newGroups[groupName]!.build();
   await new AccountsPage(this.page).checkAccountGroup(expectedGroup);
 });
 
 Then(
   "I have groups matching {string} backup file",
-  async function (this: CustomWorld, backupFileName) {
+  async function (this: CustomWorld, backupFileName: string) {
     let expectedGroups: AccountGroup[] = [];
     if (backupFileName === "V2Backup.json") {
       expectedGroups = await v2BackedupAccountGroups();
@@ -132,7 +137,7 @@ Then(
   }
 );
 
-Then("I see a toast {string}", async function (this: CustomWorld, toastMessage) {
+Then("I see a toast {string}", async function (this: CustomWorld, toastMessage: string) {
   const toast = this.page.getByRole("status").getByText(toastMessage);
   await expect(toast).toBeVisible();
 });

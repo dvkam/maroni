@@ -62,22 +62,30 @@ export const topUpAccount = async (account: RawPkh, tez: string) => {
   }
 };
 
-export const waitUntilRefetch = (page: Page) =>
-  runAndWaitUntilRefetch(page, () => Promise.resolve());
+export const waitUntilRefetch = async (page: Page) =>
+  runAndWaitUntilRefetch(page, async () => Promise.resolve());
 
-export const refetch = (page: Page, force = false) =>
-  runAndWaitUntilRefetch(page, () => page.getByTestId("refetch-button").click({ force }));
+export const refetch = async (page: Page, force = false) =>
+  runAndWaitUntilRefetch(page, async () => page.getByTestId("refetch-button").click({ force }));
+
+const getLastTimeUpdated = (): string | null => {
+  const queryClient: unknown = Reflect.get(window, "queryClient");
+  if (typeof queryClient !== "object" || queryClient === null) {
+    return null;
+  }
+  const getQueryData: unknown = Reflect.get(queryClient, "getQueryData");
+  if (typeof getQueryData !== "function") {
+    return null;
+  }
+  const pollingStatus: unknown = Reflect.apply(getQueryData, queryClient, [["pollingStatus"]]);
+  if (typeof pollingStatus !== "object" || pollingStatus === null) {
+    return null;
+  }
+  const lastTimeUpdated: unknown = Reflect.get(pollingStatus, "lastTimeUpdated");
+  return typeof lastTimeUpdated === "string" ? lastTimeUpdated : null;
+};
 
 const runAndWaitUntilRefetch = async (page: Page, action: () => Promise<void>) => {
-  const getLastTimeUpdated = () =>
-    (
-      window as unknown as {
-        queryClient: {
-          getQueryData: (key: readonly string[]) => { lastTimeUpdated: string | null } | undefined;
-        };
-      }
-    ).queryClient.getQueryData(["pollingStatus"])?.lastTimeUpdated ?? null;
-
   const prevTimeUpdated = await page.evaluate(getLastTimeUpdated);
 
   await action();

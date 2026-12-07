@@ -13,19 +13,19 @@ export class FakeSigner implements Signer {
     this.pkh = pkh;
   }
 
-  publicKey() {
+  async publicKey() {
     return Promise.resolve(this.pk);
   }
 
-  publicKeyHash() {
+  async publicKeyHash() {
     return Promise.resolve(this.pkh);
   }
 
-  sign() {
+  async sign() {
     return Promise.reject(new Error("`sign` method not available"));
   }
 
-  secretKey() {
+  async secretKey() {
     return Promise.reject(new Error("empty secret key"));
   }
 }

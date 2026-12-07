@@ -58,9 +58,10 @@ When(
       "exec -it tezos_node octez-client rpc get " +
       `chains/main/blocks/head/context/delegates/${bakerAddress}/pending_staking_parameters`;
 
-    while (JSON.parse(runDockerCommand(command, "pipe")).length) {
-      // eslint-disable-next-line playwright/no-wait-for-timeout
+    let pending: unknown = JSON.parse(runDockerCommand(command, "pipe"));
+    while (Array.isArray(pending) && pending.length > 0) {
       await this.page.waitForTimeout(5000);
+      pending = JSON.parse(runDockerCommand(command, "pipe"));
     }
   }
 );

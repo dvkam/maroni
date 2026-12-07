@@ -1,7 +1,7 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import MockDate from "mockdate";
 
-import { type Backup, useDownloadBackupFile, useRestoreBackup } from "./backup";
+import { useDownloadBackupFile, useRestoreBackup } from "./backup";
 import { type UmamiStore, makeStore } from "../store";
 import { act, addTestAccounts, renderHook } from "../testUtils";
 
@@ -43,14 +43,14 @@ describe("<RestoreBackupFile />", () => {
       result: { current: restoreBackup },
     } = renderHook(() => useRestoreBackup(), { store });
 
-    expect(() => restoreBackup(invalidBackup as unknown as Backup)).toThrow("Invalid backup file.");
-    expect(() => restoreBackup(null as unknown as Backup)).toThrow("Invalid backup file.");
+    expect(() => restoreBackup(invalidBackup)).toThrow("Invalid backup file.");
+    expect(() => restoreBackup(null)).toThrow("Invalid backup file.");
     expect(() =>
       restoreBackup({
         "persist:accounts": 123,
         "persist:root": "{}",
         user_requirements_nonce: "1",
-      } as unknown as Backup)
+      })
     ).toThrow("Invalid backup file.");
   });
 
@@ -69,7 +69,7 @@ describe("<RestoreBackupFile />", () => {
       expect(localStorage.setItem).toHaveBeenCalledWith("persist:root", backup["persist:root"]);
       expect(localStorage.setItem).toHaveBeenCalledWith(
         "user_requirements_nonce",
-        backup["user_requirements_nonce"]
+        backup.user_requirements_nonce
       );
     });
   });
@@ -85,18 +85,18 @@ describe("useDownloadBackupFile", () => {
     mockLedgerAccount(4),
   ];
 
-  let store: UmamiStore;
   beforeEach(() => {
     store = makeStore();
     addTestAccounts(store, mockAccounts);
   });
 
   it("fetches an encrypted state backup", () => {
-    const linkMock = { click: vi.fn(), download: "", href: "" };
+    const linkMock = document.createElement("a");
+    vi.spyOn(linkMock, "click").mockImplementation(() => {});
 
     localStorage.setItem("persist:accounts", backup["persist:accounts"]);
     localStorage.setItem("persist:root", backup["persist:root"]);
-    localStorage.setItem("user_requirements_nonce", backup["user_requirements_nonce"]);
+    localStorage.setItem("user_requirements_nonce", backup.user_requirements_nonce);
 
     const {
       result: { current: downloadBackupFile },
@@ -104,9 +104,7 @@ describe("useDownloadBackupFile", () => {
       store,
     });
 
-    vi.spyOn(document, "createElement").mockReturnValueOnce(
-      linkMock as unknown as HTMLAnchorElement
-    );
+    vi.spyOn(document, "createElement").mockReturnValueOnce(linkMock);
 
     downloadBackupFile();
 
@@ -115,7 +113,9 @@ describe("useDownloadBackupFile", () => {
 
     const href: string = linkMock.href;
     expect(href.startsWith("data:text/json;charset=utf-8,")).toBe(true);
-    const data = JSON.parse(decodeURIComponent(href.replace("data:text/json;charset=utf-8,", "")));
+    const data: unknown = JSON.parse(
+      decodeURIComponent(href.replace("data:text/json;charset=utf-8,", ""))
+    );
 
     expect(data).toEqual(backup);
   });

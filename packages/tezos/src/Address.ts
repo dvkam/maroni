@@ -23,12 +23,12 @@ export const parsePkh = (pkh: string): Address => {
 
 export const isAddressValid = (pkh: string) => validateAddress(pkh) === ValidationResult.VALID;
 
-export const isValidContractPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^KT1\w+/);
+export const isValidContractPkh = (pkh: string) => isAddressValid(pkh) && !!/^KT1\w+/.exec(pkh);
 
 export const isValidImplicitPkh = (pkh: string) =>
-  isAddressValid(pkh) && !!pkh.match(/^tz[1234]\w+/);
+  isAddressValid(pkh) && !!/^tz[1234]\w+/.exec(pkh);
 
-export const isValidSmartRollupPkh = (pkh: string) => isAddressValid(pkh) && !!pkh.match(/^sr1\w+/);
+export const isValidSmartRollupPkh = (pkh: string) => isAddressValid(pkh) && !!/^sr1\w+/.exec(pkh);
 
 export const parseContractPkh = (pkh: string): ContractAddress => {
   if (isValidContractPkh(pkh)) {

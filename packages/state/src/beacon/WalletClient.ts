@@ -39,12 +39,10 @@ class ManagedWalletClient {
 
   private getClient(): WalletClientClass {
     if (!hasBrowserStorage()) {
-      return {} as unknown as WalletClientClass;
+      throw new Error("Beacon WalletClient requires browser localStorage");
     }
 
-    if (!this.instance) {
-      this.instance = createWalletClient();
-    }
+    this.instance ??= createWalletClient();
 
     return this.instance;
   }
@@ -119,15 +117,12 @@ class ManagedWalletClient {
     request?: T
   ): Promise<void>;
   respond(message: WalletResponseInputMessage): Promise<void>;
-  respond(
-    message: WalletResponseInputMessage,
-    request?: BeaconRequestOutputMessage
+  async respond<T extends BeaconRequestOutputMessage>(
+    message: ResponseInputForRequest<T> & WalletResponseInputMessage,
+    request?: T
   ): Promise<void> {
     return request !== undefined
-      ? this.getClient().respond(
-          message as ResponseInputForRequest<BeaconRequestOutputMessage>,
-          request
-        )
+      ? this.getClient().respond(message, request)
       : this.getClient().respond(message);
   }
 

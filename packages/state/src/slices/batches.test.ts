@@ -1,5 +1,4 @@
 import {
-  type ImplicitOperations,
   type Operation,
   makeAccountOperations,
   mockDelegationOperation,
@@ -7,7 +6,7 @@ import {
   mockNftOperation,
   mockTezOperation,
 } from "@maroni/core";
-import { DefaultNetworks, type Network } from "@maroni/tezos";
+import { DefaultNetworks } from "@maroni/tezos";
 
 import { batchesActions } from "./batches";
 import { type UmamiStore, makeStore } from "../store";
@@ -21,7 +20,7 @@ beforeEach(() => {
 
 describe("batchesSlice", () => {
   describe.each(DefaultNetworks)("on $name", network => {
-    const anotherNetwork = DefaultNetworks.find(n => n.name !== network.name) as Network;
+    const anotherNetwork = DefaultNetworks.find(n => n.name !== network.name)!;
 
     describe("add", () => {
       it("can add operations to a non-existing batch", () => {
@@ -62,7 +61,10 @@ describe("batchesSlice", () => {
           mockImplicitAccount(1),
           mockImplicitAccount(1),
           [mockTezOperation(0)]
-        ) as ImplicitOperations;
+        );
+        if (accountOperations.type !== "implicit") {
+          throw new Error("Expected implicit operations");
+        }
         store.dispatch(add({ operations: accountOperations, network }));
         const anotherAccountFormOperations = {
           ...accountOperations,

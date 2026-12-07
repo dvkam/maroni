@@ -9,6 +9,7 @@ import {
   useCallback,
   useContext,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -102,9 +103,13 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
   }, []);
 
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const contextValue = useMemo(
+    () => ({ openIndices, variant, getItemIndex }),
+    [openIndices, variant, getItemIndex]
+  );
 
   return (
-    <AccordionContext value={{ openIndices, variant, getItemIndex }}>
+    <AccordionContext value={contextValue}>
       <BaseAccordion.Root
         ref={ref}
         className={withStyledClass(
@@ -117,7 +122,7 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
         style={style}
         value={openIndices}
         {...dataAttrs}
-        {...(rest as Omit<HTMLAttributes<HTMLDivElement>, "defaultValue">)}
+        {...rest}
       >
         {children}
       </BaseAccordion.Root>
@@ -150,7 +155,7 @@ export const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>(func
       style={style}
       value={resolvedIndex}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {typeof children === "function" ? children({ isExpanded, isDisabled }) : children}
     </BaseAccordion.Item>
@@ -172,7 +177,7 @@ export const AccordionButton = forwardRef<HTMLButtonElement, AccordionButtonProp
           className={withStyledClass(styles["accordionTrigger"] ?? "", hasStyledClass, className)}
           style={style}
           {...dataAttrs}
-          {...(rest as ButtonHTMLAttributes<HTMLButtonElement>)}
+          {...rest}
         >
           {children}
         </BaseAccordion.Trigger>
@@ -193,7 +198,7 @@ export const AccordionPanel = forwardRef<HTMLDivElement, AccordionPanelProps>(
         keepMounted
         style={style}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </BaseAccordion.Panel>

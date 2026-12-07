@@ -96,7 +96,9 @@ describe("<TokenTransferTile />", () => {
       const tokenTransfer = tokenTransferFixture({
         from: { address: mockLedgerAccount(1).address.pkh },
       });
-      delete tokenTransfer.token.metadata.decimals;
+      if (tokenTransfer.token.metadata) {
+        delete tokenTransfer.token.metadata.decimals;
+      }
 
       render(fixture(tokenTransfer), { store });
 
@@ -108,7 +110,7 @@ describe("<TokenTransferTile />", () => {
       const tokenTransfer = tokenTransferFixture({
         from: { address: mockLedgerAccount(1).address.pkh },
       });
-      tokenTransfer.token.metadata.decimals = 2;
+      tokenTransfer.token.metadata = { ...tokenTransfer.token.metadata, decimals: "2" };
 
       render(fixture(tokenTransfer), { store });
 
@@ -120,10 +122,10 @@ describe("<TokenTransferTile />", () => {
     describe("NFT", () => {
       it("shows the token name", () => {
         const tokenTransfer = tokenTransferFixture();
+        const { decimals: _decimals, ...restMetadata } = tokenTransfer.token.metadata ?? {};
         tokenTransfer.token.metadata = {
-          ...tokenTransfer.token.metadata,
+          ...restMetadata,
           name: "some-name",
-          decimals: undefined,
           displayUri: "some-uri",
         };
         render(fixture(tokenTransfer), { store });
@@ -133,10 +135,13 @@ describe("<TokenTransferTile />", () => {
 
       it("shows the default token name if the token name is empty", () => {
         const tokenTransfer = tokenTransferFixture();
+        const {
+          name: _name,
+          decimals: _decimals,
+          ...restMetadata
+        } = tokenTransfer.token.metadata ?? {};
         tokenTransfer.token.metadata = {
-          ...tokenTransfer.token.metadata,
-          name: undefined,
-          decimals: undefined,
+          ...restMetadata,
           displayUri: "some-uri",
         };
 
@@ -152,7 +157,7 @@ describe("<TokenTransferTile />", () => {
     ])("$standard", ({ standard, defaultSymbol }) => {
       const tokenTransfer = tokenTransferFixture();
       tokenTransfer.token.standard = standard;
-      tokenTransfer.token.metadata.name = "some-name";
+      tokenTransfer.token.metadata = { ...tokenTransfer.token.metadata, name: "some-name" };
 
       it("shows the token symbol", () => {
         render(fixture(tokenTransfer), { store });
@@ -161,8 +166,12 @@ describe("<TokenTransferTile />", () => {
       });
 
       it("shows the default token symbol if the token symbol is empty and name is present", () => {
-        tokenTransfer.token.metadata.symbol = undefined;
-        tokenTransfer.token.metadata.name = undefined;
+        const {
+          symbol: _symbol,
+          name: _name,
+          ...restMetadata
+        } = tokenTransfer.token.metadata ?? {};
+        tokenTransfer.token.metadata = restMetadata;
         render(fixture(tokenTransfer), { store });
 
         expect(screen.getByTestId("title")).toHaveTextContent(defaultSymbol);

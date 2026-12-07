@@ -15,7 +15,7 @@ vi.mock("./beacon/WalletClient", () => ({
 }));
 
 vi.mock("@walletconnect/core", () => ({
-  Core: vi.fn().mockImplementation(config => ({
+  Core: vi.fn().mockImplementation((config: { projectId?: string }) => ({
     projectId: config.projectId,
   })),
 }));

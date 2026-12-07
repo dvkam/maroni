@@ -16,7 +16,7 @@ export const AddressPillText = ({
 } & TextProps) => {
   const getContactName = useGetContactName();
   const formattedPkh = formatPkh(pkh);
-  const nameOrLabel = getContactName(pkh) || label || alias;
+  const nameOrLabel = getContactName(pkh) ?? label ?? alias;
 
   if (showPkh) {
     return <Text {...props}>{formattedPkh}</Text>;

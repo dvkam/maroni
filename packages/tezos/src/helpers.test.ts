@@ -1,4 +1,3 @@
-import TransportWebUSB from "@ledgerhq/hw-transport-webusb";
 import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
 import { InMemorySigner } from "@taquito/signer";
 import { mnemonic1 } from "@maroni/test-utils";
@@ -20,6 +19,13 @@ import {
 import { MAINNET } from "./Network";
 import { mockImplicitAddress } from "./testUtils";
 
+vi.mock("@ledgerhq/hw-transport-webusb", () => ({
+  default: {
+    list: vi.fn().mockResolvedValue([]),
+    create: vi.fn().mockResolvedValue({ setScrambleKey: vi.fn() }),
+  },
+}));
+
 const secretKey = "edsk3QoqBuvdamxouPhin7swCvkQNgq4jP5KZPbwWNnwdZpSpJiEbq";
 
 describe("helpers", () => {
@@ -36,9 +42,7 @@ describe("helpers", () => {
         type: "user",
         revealed: true,
       };
-      vi.spyOn(global, "fetch").mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      } as Response);
+      vi.spyOn(global, "fetch").mockResolvedValue(new Response(JSON.stringify(mockResponse)));
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
       expect(fetch).toHaveBeenCalledWith(
         `${MAINNET.tzktApiUrl}/v1/accounts/${mockImplicitAddress(0).pkh}?select.fields=type,revealed`
@@ -51,9 +55,7 @@ describe("helpers", () => {
         type: "user",
         revealed: false,
       };
-      vi.spyOn(global, "fetch").mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      } as Response);
+      vi.spyOn(global, "fetch").mockResolvedValue(new Response(JSON.stringify(mockResponse)));
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
       expect(fetch).toHaveBeenCalledWith(
         `${MAINNET.tzktApiUrl}/v1/accounts/${mockImplicitAddress(0).pkh}?select.fields=type,revealed`
@@ -63,9 +65,7 @@ describe("helpers", () => {
 
     it("returns false for empty response", async () => {
       const mockResponse = { type: "empty" };
-      vi.spyOn(global, "fetch").mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      } as Response);
+      vi.spyOn(global, "fetch").mockResolvedValue(new Response(JSON.stringify(mockResponse)));
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
       expect(fetch).toHaveBeenCalledWith(
         `${MAINNET.tzktApiUrl}/v1/accounts/${mockImplicitAddress(0).pkh}?select.fields=type,revealed`
@@ -127,11 +127,6 @@ describe("helpers", () => {
     });
 
     it("returns a LedgerSigner for ledger config", async () => {
-      vi.spyOn(TransportWebUSB, "list").mockResolvedValue([]);
-      vi.spyOn(TransportWebUSB, "create").mockResolvedValue({
-        setScrambleKey: vi.fn(),
-      } as unknown as Awaited<ReturnType<typeof TransportWebUSB.create>>);
-
       const signer = await makeSigner({
         type: "ledger",
         network: MAINNET,
