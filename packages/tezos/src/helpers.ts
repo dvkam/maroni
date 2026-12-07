@@ -1,9 +1,10 @@
 import type { DerivationType } from "@taquito/ledger-signer";
 import { type Curves } from "@taquito/signer";
+import { PrefixV2 } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 
 import { FakeSigner } from "./fakeSigner";
-import { type PublicKeyPair, type SignerConfig } from "./types";
+import { type AccountCurve, type PublicKeyPair, type SignerConfig } from "./types";
 
 export const generateHash = (): string => {
   const bytes = new Uint8Array(4);
@@ -16,7 +17,7 @@ export const generateHash = (): string => {
 
 // Values match @taquito/ledger-signer's DerivationType enum (0x00, 0x01, 0x02)
 // without eagerly bundling @taquito/ledger-signer into the cold-load shell.
-export const curveToDerivationType = (curve: Curves): DerivationType => {
+export const curveToDerivationType = (curve: AccountCurve): DerivationType => {
   switch (curve) {
     case "ed25519":
       return 0 as DerivationType;
@@ -26,6 +27,10 @@ export const curveToDerivationType = (curve: Curves): DerivationType => {
       return 2 as DerivationType;
     case "bip25519":
       throw new CustomError("bip25519 is not supported in Tezos");
+    case "bls":
+      throw new CustomError("bls (tz4) is not supported on Ledger");
+    case "mldsa44":
+      throw new CustomError("mldsa44 (tz5) is not supported on Ledger");
   }
 };
 
@@ -58,7 +63,7 @@ export const makeSigner = async (config: SignerConfig) => {
       return signer;
     }
     case "fake":
-      return new FakeSigner(config.signer.pk, config.signer.address.pkh);
+      return new FakeSigner(config.signer.pk, config.signer.address.pkh, config.signer.proof);
   }
 };
 
@@ -76,6 +81,16 @@ export const getPublicKeyPairFromSk = async (sk: string): Promise<PublicKeyPair>
   const signer = new InMemorySigner(sk);
 
   return { pk: await signer.publicKey(), pkh: await signer.publicKeyHash() };
+};
+
+export const getProofOfPossessionFromSk = async (sk: string): Promise<string | undefined> => {
+  if (!sk.startsWith(PrefixV2.BLS12_381SecretKey)) {
+    return undefined;
+  }
+  const { InMemorySigner } = await import("@taquito/signer");
+  const signer = new InMemorySigner(sk);
+  const { prefixSig } = await signer.provePossession();
+  return prefixSig;
 };
 
 export const derivePublicKeyPair = async (

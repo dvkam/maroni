@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -186,11 +186,25 @@ function checkToolVersions() {
           return value?.trim().replace(/^["']|["']$/g, "");
         };
         const versionFile = input("node-version-file");
-        const selector =
+        const rawSelector =
           input("node-version") || (versionFile && nodeSelectorFromFile(versionFile));
-        const matches = selector
-          ?.split("||")
-          .every(part => containsRange(nodeRange, versionRange(part.trim())));
+        let selectors = rawSelector ? rawSelector.split("||").map(part => part.trim()) : [];
+        const matrixMatch = rawSelector?.match(/^\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}$/);
+        if (matrixMatch) {
+          const matrixKey = matrixMatch[1];
+          const arrayMatch = workflow.match(
+            new RegExp(`^[ \\t]*${matrixKey}:[ \\t]*\\[([^\\]]+)\\]`, "m")
+          );
+          selectors = arrayMatch
+            ? arrayMatch[1]
+                .split(",")
+                .map(part => part.trim().replace(/^["']|["']$/g, ""))
+                .filter(Boolean)
+            : [];
+        }
+        const matches =
+          selectors.length > 0 &&
+          selectors.every(part => containsRange(nodeRange, versionRange(part)));
         assert(matches, `${file}: setup-node must select a version supported by engines.node`);
       }
       if (/pnpm\/action-setup@/.test(step)) {
@@ -554,11 +568,35 @@ function checkDesktopAutoUpdater() {
   );
 }
 
+function checkWorkspaceDescriptions() {
+  for (const dir of ["apps", "packages"]) {
+    const dirPath = resolve(root, dir);
+    if (!existsSync(dirPath)) {
+      continue;
+    }
+    for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      const rel = `${dir}/${entry.name}/package.json`;
+      if (!existsSync(resolve(root, rel))) {
+        continue;
+      }
+      const pkg = json(rel);
+      assert(
+        typeof pkg.description === "string" && pkg.description.trim().length > 0,
+        `${rel}: must have a non-empty description`
+      );
+    }
+  }
+}
+
 for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
   ["Desktop DevTools default", checkDesktopWindow],
   ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],
+  ["Workspace package descriptions", checkWorkspaceDescriptions],
   ["New TODO/FIXME task references", checkTodoReferences],
 ]) {
   try {

@@ -1,13 +1,25 @@
-import { type Curves } from "@taquito/signer";
 import { PrefixV2 } from "@taquito/utils";
 import { encrypt } from "@maroni/crypto";
-import { getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
+import {
+  type AccountCurve,
+  getProofOfPossessionFromSk,
+  getPublicKeyPairFromSk,
+  parseImplicitPkh,
+} from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { accountsActions } from "../slices/accounts";
 import { type AppDispatch } from "../store";
 
-export const getCurve = (secretKey: string): Curves => {
+const ENCRYPTED_SECRET_KEY_PREFIXES = [
+  PrefixV2.Ed25519EncryptedSeed,
+  PrefixV2.Secp256k1EncryptedSecretKey,
+  PrefixV2.P256EncryptedSecretKey,
+  PrefixV2.BLS12_381EncryptedSecretKey,
+  PrefixV2.MLDSA44EncryptedSecretKey,
+] as const;
+
+export const getCurve = (secretKey: string): AccountCurve => {
   // Support both old and new prefix formats for backward compatibility
   if (
     secretKey.startsWith(PrefixV2.Ed25519EncryptedSeed) ||
@@ -27,11 +39,23 @@ export const getCurve = (secretKey: string): Curves => {
   ) {
     return "p256";
   }
+  if (
+    secretKey.startsWith(PrefixV2.BLS12_381EncryptedSecretKey) ||
+    secretKey.startsWith(PrefixV2.BLS12_381SecretKey)
+  ) {
+    return "bls";
+  }
+  if (
+    secretKey.startsWith(PrefixV2.MLDSA44EncryptedSecretKey) ||
+    secretKey.startsWith(PrefixV2.MLDSA44SecretKey)
+  ) {
+    return "mldsa44";
+  }
   throw new CustomError("Invalid secret key");
 };
 
 export const isEncryptedSecretKeyPrefix = (secretKeyPrefix: string) =>
-  secretKeyPrefix.substring(2, 3) === "e";
+  ENCRYPTED_SECRET_KEY_PREFIXES.some(prefix => secretKeyPrefix.startsWith(prefix));
 
 export const makeSecretKeyAccount = async ({
   secretKey,
@@ -43,6 +67,7 @@ export const makeSecretKeyAccount = async ({
   password: string;
 }) => {
   const { pk, pkh } = await getPublicKeyPairFromSk(secretKey);
+  const proof = await getProofOfPossessionFromSk(secretKey);
   const encryptedSecretKey = await encrypt(secretKey, password);
   const account = {
     type: "secret_key" as const,
@@ -50,6 +75,7 @@ export const makeSecretKeyAccount = async ({
     label,
     curve: getCurve(secretKey),
     address: parseImplicitPkh(pkh),
+    ...(proof ? { proof } : {}),
   };
 
   return {

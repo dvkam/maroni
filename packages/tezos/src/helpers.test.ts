@@ -4,6 +4,7 @@ import { InMemorySigner } from "@taquito/signer";
 import { mnemonic1 } from "@maroni/test-utils";
 
 import { defaultDerivationPathTemplate, getDefaultDerivationPath } from "./derivationPathUtils";
+import { FakeSigner } from "./fakeSigner";
 import { isAccountRevealed } from "./fetch";
 import {
   curveToDerivationType,
@@ -12,6 +13,7 @@ import {
   deriveSecretKey,
   generateHash,
   getIPFSurl,
+  getProofOfPossessionFromSk,
   getPublicKeyPairFromSk,
   makeSigner,
 } from "./helpers";
@@ -20,6 +22,7 @@ import { MAINNET } from "./Network";
 import { mockImplicitAddress } from "./testUtils";
 
 const secretKey = "edsk3QoqBuvdamxouPhin7swCvkQNgq4jP5KZPbwWNnwdZpSpJiEbq";
+const blsSecretKey = "BLsk1WMUygAiAwd5FSm5AuBdLzDd3b52JTd5jAVUZN6kzkrYCcjCdW";
 
 describe("helpers", () => {
   it("getPublicKeyPairFromSk", async () => {
@@ -27,6 +30,21 @@ describe("helpers", () => {
 
     expect(pkh).toEqual("tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb");
     expect(pk).toEqual("edpkvGfYw3LyB1UcCahKQk4rF2tvbMUk8GFiTuMjL75uGXrpvKXhjn");
+  });
+
+  it("getPublicKeyPairFromSk supports tz4 (BLsk)", async () => {
+    const { pkh, pk } = await getPublicKeyPairFromSk(blsSecretKey);
+
+    expect(pkh).toEqual("tz4UrZWfN5KBZizAG3xCbgerWUxryeJXFL6X");
+    expect(pk).toEqual(
+      "BLpk1vkTb4dBfMXByb54fM3WQiCfhDFHnmox1JigiqfugSGRJNpdwBrNugwek5wZKQtfC8j9hFGK"
+    );
+  });
+
+  it("getProofOfPossessionFromSk returns a BLsig for BLsk and undefined otherwise", async () => {
+    const proof = await getProofOfPossessionFromSk(blsSecretKey);
+    expect(proof).toMatch(/^BLsig/);
+    await expect(getProofOfPossessionFromSk(secretKey)).resolves.toBeUndefined();
   });
 
   describe("isAccountRevealed", () => {
@@ -101,6 +119,10 @@ describe("helpers", () => {
 
     it("throws an error for unsupported curves", () => {
       expect(() => curveToDerivationType("bip25519")).toThrow("bip25519 is not supported in Tezos");
+      expect(() => curveToDerivationType("bls")).toThrow("bls (tz4) is not supported on Ledger");
+      expect(() => curveToDerivationType("mldsa44")).toThrow(
+        "mldsa44 (tz5) is not supported on Ledger"
+      );
     });
   });
 
@@ -118,11 +140,33 @@ describe("helpers", () => {
       const signer = await makeSigner({
         type: "fake",
         network: MAINNET,
+        signer: { pk: "pk", address: mockImplicitAddress(0), proof: "BLsigTestProof" },
+      });
+
+      expect(signer).toBeInstanceOf(FakeSigner);
+      await expect(signer.publicKey()).resolves.toEqual("pk");
+      await expect(signer.publicKeyHash()).resolves.toEqual(mockImplicitAddress(0).pkh);
+      if (signer instanceof FakeSigner) {
+        await expect(signer.provePossession()).resolves.toMatchObject({
+          prefixSig: "BLsigTestProof",
+          sig: "BLsigTestProof",
+        });
+      }
+    });
+
+    it("FakeSigner.provePossession rejects when no proof is provided", async () => {
+      const signer = await makeSigner({
+        type: "fake",
+        network: MAINNET,
         signer: { pk: "pk", address: mockImplicitAddress(0) },
       });
 
-      await expect(signer.publicKey()).resolves.toEqual("pk");
-      await expect(signer.publicKeyHash()).resolves.toEqual(mockImplicitAddress(0).pkh);
+      expect(signer).toBeInstanceOf(FakeSigner);
+      if (signer instanceof FakeSigner) {
+        await expect(signer.provePossession()).rejects.toThrow(
+          "BLS proof of possession is required to reveal a tz4 account"
+        );
+      }
     });
 
     it("returns a LedgerSigner for ledger config", async () => {

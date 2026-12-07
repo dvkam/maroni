@@ -13,7 +13,7 @@ import { useAddressKind } from "@maroni/components";
 import { type Account, fullId, sortedByLastUpdate, thumbnailUri } from "@maroni/core";
 import { usePrefetchOperations } from "@maroni/data-polling";
 import { useGetAccountBalance, useGetAccountDelegate, useGetAccountNFTs } from "@maroni/state";
-import { formatPkh, getIPFSurl, prettyTezAmount } from "@maroni/tezos";
+import { formatPkh, getAddressSchemeBadge, getIPFSurl, prettyTezAmount } from "@maroni/tezos";
 import { type ReactNode, useCallback, useContext } from "react";
 
 import { AccountTileIcon } from "./AccountTileIcon";
@@ -49,16 +49,57 @@ export const AccountTileBase = ({
   </Flex>
 );
 
-export const LabelAndAddress = ({ label, pkh }: { label: string | null; pkh: string }) => (
-  <Box margin={4} data-testid="account-identifier">
-    {label && <Heading size="md">{label}</Heading>}
-    <Flex alignItems="center">
-      <Text color="text.dark" data-testid="short-address" size="sm">
-        {formatPkh(pkh)}
-      </Text>
-    </Flex>
-  </Box>
-);
+export const LabelAndAddress = ({ label, pkh }: { label: string | null; pkh: string }) => {
+  const schemeBadge = getAddressSchemeBadge(pkh);
+  return (
+    <Box margin={4} data-testid="account-identifier">
+      {label && (
+        <Flex alignItems="center" flexWrap="wrap" gap="6px">
+          <Heading size="md">{label}</Heading>
+          {schemeBadge && (
+            <Text
+              as="span"
+              padding="2px 7px"
+              color={schemeBadge.kind === "post_quantum" ? colors.orangeL : colors.gray[300]}
+              fontSize="11px"
+              fontWeight={600}
+              lineHeight="1.2"
+              background={
+                schemeBadge.kind === "post_quantum" ? "rgba(255, 138, 0, 0.14)" : colors.gray[800]
+              }
+              borderRadius="999px"
+              data-testid="address-scheme-badge"
+            >
+              {schemeBadge.label}
+            </Text>
+          )}
+        </Flex>
+      )}
+      <Flex alignItems="center" gap="6px">
+        <Text color="text.dark" data-testid="short-address" size="sm">
+          {formatPkh(pkh)}
+        </Text>
+        {!label && schemeBadge && (
+          <Text
+            as="span"
+            padding="2px 7px"
+            color={schemeBadge.kind === "post_quantum" ? colors.orangeL : colors.gray[300]}
+            fontSize="11px"
+            fontWeight={600}
+            lineHeight="1.2"
+            background={
+              schemeBadge.kind === "post_quantum" ? "rgba(255, 138, 0, 0.14)" : colors.gray[800]
+            }
+            borderRadius="999px"
+            data-testid="address-scheme-badge"
+          >
+            {schemeBadge.label}
+          </Text>
+        )}
+      </Flex>
+    </Box>
+  );
+};
 
 const MAX_NFT_COUNT = 7;
 

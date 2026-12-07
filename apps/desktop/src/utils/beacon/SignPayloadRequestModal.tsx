@@ -102,7 +102,7 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
         </ModalBody>
 
         <ModalFooter justifyContent="center" display="flex" padding="16px 0 0 0">
-          <SignButton onSubmit={sign} signer={signerAccount} text="Sign" />
+          <SignButton isOffChainSign onSubmit={sign} signer={signerAccount} text="Sign" />
         </ModalFooter>
       </ModalContent>
     </FormProvider>

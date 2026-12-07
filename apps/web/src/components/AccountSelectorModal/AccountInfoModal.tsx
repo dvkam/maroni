@@ -15,7 +15,6 @@ import { QRCode } from "react-qrcode-logo";
 import { CopyIcon } from "../../assets/icons";
 import { light } from "../../styles/colors";
 import { useColor } from "../../styles/useColor";
-import hj from "../../utils/hotjar";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
 import { CopyButton } from "../CopyButton/CopyButton";
@@ -26,8 +25,6 @@ type AccountInfoModalProps = {
 
 export const AccountInfoModal = ({ account }: AccountInfoModalProps) => {
   const color = useColor();
-
-  hj.stateChange("account_info");
 
   return (
     <ModalContent>

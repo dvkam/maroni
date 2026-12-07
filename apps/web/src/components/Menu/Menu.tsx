@@ -24,7 +24,6 @@ import {
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { useHasVerifiedAccounts, useIsAccountVerified } from "../Onboarding/VerificationFlow";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
-import hj from "../../utils/hotjar";
 
 export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Promise<void> }) => {
   const { openWith: openModal } = useDynamicModalContext();
@@ -37,7 +36,6 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   const isDarkColorMode = colorMode === "dark";
   const colorModeSwitchLabel = "Dark mode";
   const ColorModeSwitchIcon = () => (isDarkColorMode ? <MoonIcon /> : <SunIcon />);
-  hj.stateChange("menu");
 
   const handleLockOut = () => {
     sessionStorage.clear();

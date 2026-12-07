@@ -350,7 +350,8 @@ export const TezosRpcErrors = {
     category: "temporary",
   },
   "delegate.consensus_key.tz4": {
-    description: "Consensus key cannot be a tz4. Consensus key cannot be a tz4 (BLS public key). ",
+    description:
+      "Legacy pre-Seoul error: tz4 (BLS) consensus keys are supported since Protocol Seoul. ",
     category: "temporary",
   },
   "delegate.empty_delegate_account": {
@@ -359,7 +360,7 @@ export const TezosRpcErrors = {
     category: "temporary",
   },
   "delegate.forbidden_tz4": {
-    description: "Forbidden delegate. Delegates are forbidden to be tz4 (BLS) accounts. ",
+    description: "Legacy pre-Seoul error: tz4 (BLS) delegates are supported since Protocol Seoul. ",
     category: "temporary",
   },
   "delegate.no_deletion": {

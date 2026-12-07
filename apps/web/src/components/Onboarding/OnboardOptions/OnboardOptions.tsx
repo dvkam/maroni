@@ -8,7 +8,6 @@ import { OnboardWithRedditButton } from "./OnboardWithRedditButton";
 import { OnboardWithTwitterButton } from "./OnboardWithTwitterButton";
 import { useColor } from "../../../styles/useColor";
 import { trackAccountEvent, trackOnboardingEvent } from "../../../utils/analytics";
-import hj from "../../../utils/hotjar";
 import { AccountTileWrapper } from "../../AccountTile/AccountTileWrapper";
 import { useIsAccountVerified } from "../VerificationFlow";
 
@@ -32,8 +31,6 @@ export const OnboardOptions = ({ children }: PropsWithChildren) => {
   const color = useColor();
   const { openWith } = useDynamicModalContext();
   const isAccountVerified = useIsAccountVerified();
-
-  hj.stateChange("onboardOptions");
 
   const handleCreateNewWallet = () => {
     if (isAccountVerified) {

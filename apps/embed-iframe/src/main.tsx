@@ -10,8 +10,6 @@ import { EmbedAppProvider } from "./EmbedAppContext";
 import "./main.scss";
 import { LoginModalProvider } from "./LoginModalContext";
 import { OperationModalProvider } from "./OperationModalContext";
-
-import { Analytics } from "@vercel/analytics/react";
 import { SignPayloadModalProvider } from "./SignPayloadModalContext";
 
 installUmamiUi(window);
@@ -25,7 +23,6 @@ ReactDOM.createRoot(rootElement!).render(
             <SignPayloadModalProvider>
               <ColorModeScript initialColorMode={theme.config.initialColorMode} />
               <EmbeddedComponent />
-              <Analytics />
             </SignPayloadModalProvider>
           </OperationModalProvider>
         </LoginModalProvider>

@@ -54,7 +54,7 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
                 onChange: event =>
                   setIsEncrypted(isEncryptedSecretKeyPrefix(event.target.value.trim())),
               })}
-              placeholder="Your secret key"
+              placeholder="Your secret key (edsk, spsk, p2sk, BLsk, mdsk...)"
             />
             {errors.secretKey && <FormErrorMessage>{errors.secretKey.message}</FormErrorMessage>}
           </FormControl>

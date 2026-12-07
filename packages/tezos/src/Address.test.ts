@@ -1,5 +1,8 @@
 import {
+  getAddressSchemeBadge,
   isAddressValid,
+  isTz4Address,
+  isTz5Address,
   isValidContractPkh,
   isValidImplicitPkh,
   isValidSmartRollupPkh,
@@ -9,6 +12,9 @@ import {
   parseSmartRollupPkh,
 } from "./Address";
 import { mockContractAddress, mockImplicitAddress, mockSmartRollupAddress } from "./testUtils";
+
+const TZ4_ADDRESS = "tz4UrZWfN5KBZizAG3xCbgerWUxryeJXFL6X";
+const TZ5_ADDRESS = "tz5M24YCr6jPP3Uk5zkiPjtMkWC3tdok7YXg";
 
 describe("Address", () => {
   const addresses = {
@@ -52,10 +58,44 @@ describe("Address", () => {
     it.each([
       [false, addresses.contract.pkh],
       [true, addresses.implicit.pkh],
+      [true, TZ4_ADDRESS],
+      [true, TZ5_ADDRESS],
       [false, addresses.smart_rollup.pkh],
       [false, "invalid"],
     ])("returns %s for %s address", (expected, pkh) => {
       expect(isValidImplicitPkh(pkh)).toBe(expected);
+    });
+  });
+
+  describe("tz4 and tz5 helpers", () => {
+    it("identifies tz4 addresses", () => {
+      expect(isTz4Address(TZ4_ADDRESS)).toBe(true);
+      expect(isTz4Address(TZ5_ADDRESS)).toBe(false);
+      expect(isTz4Address(addresses.implicit.pkh)).toBe(false);
+      expect(isTz4Address("tz4invalid")).toBe(false);
+    });
+
+    it("identifies tz5 addresses", () => {
+      expect(isTz5Address(TZ5_ADDRESS)).toBe(true);
+      expect(isTz5Address(TZ4_ADDRESS)).toBe(false);
+      expect(isTz5Address(addresses.implicit.pkh)).toBe(false);
+      expect(isTz5Address("tz5invalid")).toBe(false);
+    });
+
+    it("returns scheme badge metadata for tz4 and tz5 only", () => {
+      expect(getAddressSchemeBadge(TZ4_ADDRESS)).toEqual({ label: "BLS", kind: "bls" });
+      expect(getAddressSchemeBadge(TZ5_ADDRESS)).toEqual({
+        label: "Post-Quantum, Testnet",
+        kind: "post_quantum",
+      });
+      expect(getAddressSchemeBadge(addresses.implicit.pkh)).toBeNull();
+    });
+
+    it("parses tz4 and tz5 via parsePkh and parseImplicitPkh", () => {
+      expect(parsePkh(TZ4_ADDRESS)).toEqual({ type: "implicit", pkh: TZ4_ADDRESS });
+      expect(parsePkh(TZ5_ADDRESS)).toEqual({ type: "implicit", pkh: TZ5_ADDRESS });
+      expect(parseImplicitPkh(TZ4_ADDRESS)).toEqual({ type: "implicit", pkh: TZ4_ADDRESS });
+      expect(parseImplicitPkh(TZ5_ADDRESS)).toEqual({ type: "implicit", pkh: TZ5_ADDRESS });
     });
   });
 

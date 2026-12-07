@@ -10,7 +10,6 @@ import {
 import { DynamicDisclosureProvider } from "@maroni/components";
 import { lazy } from "react";
 
-import { AnalyticsConsent } from "./components/AnalyticsConsent";
 import { App } from "./components/App";
 import { loadActivity, loadEarn, loadNFTs, loadTokens } from "./routePreloaders";
 
@@ -38,7 +37,6 @@ export const validateWebRootSearch = (search: Record<string, unknown>): WebRootS
 const RootLayout = () => (
   <DynamicDisclosureProvider>
     <App />
-    <AnalyticsConsent />
   </DynamicDisclosureProvider>
 );
 

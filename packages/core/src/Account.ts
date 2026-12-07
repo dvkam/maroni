@@ -1,6 +1,11 @@
 import { type Curves } from "@taquito/signer";
 import { type IDP } from "@maroni/social-auth";
-import { type BigmapId, type ContractAddress, type ImplicitAddress } from "@maroni/tezos";
+import {
+  type AccountCurve,
+  type BigmapId,
+  type ContractAddress,
+  type ImplicitAddress,
+} from "@maroni/tezos";
 
 export type SocialAccount = {
   label: string;
@@ -34,10 +39,11 @@ export type LedgerAccount = {
 
 export type SecretKeyAccount = {
   label: string;
-  curve: Curves;
+  curve: AccountCurve;
   type: "secret_key";
   address: ImplicitAddress;
   pk: string;
+  proof?: string | undefined;
 };
 
 export type MultisigAccount = {

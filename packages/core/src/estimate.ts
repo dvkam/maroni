@@ -3,7 +3,7 @@ import { type Estimation, type Network, isAccountRevealed, makeToolkit } from "@
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import { operationsToBatchParams } from "./helpers";
-import { CustomError } from "../../utils/src/ErrorContext";
+import { CustomError } from "@maroni/utils";
 
 /**
  * Estimates (and simulates the execution of) the operations.

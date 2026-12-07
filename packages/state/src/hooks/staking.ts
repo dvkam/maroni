@@ -2,11 +2,12 @@ import { BigNumber } from "bignumber.js";
 
 import { useGetAccountBalance, useGetAccountState } from "./assets";
 import { useGetProtocolSettings } from "./protocolSettings";
+import { type UnstakeRequest } from "../queries/transforms";
 
 export const useGetAccountStakedBalance = (pkh: string) =>
   useGetAccountState()(pkh)?.stakedBalance ?? 0;
 
-export const useGetAccountUnstakeRequests = (pkh: string) =>
+export const useGetAccountUnstakeRequests = (pkh: string): UnstakeRequest[] =>
   useGetAccountState()(pkh)?.unstakeRequests || [];
 
 export const useGetFirstFinalizableCycle = () => {
@@ -33,7 +34,7 @@ export const useGetAccountBalanceDetails = (pkh: string) => {
   };
 };
 
-export const useAccountPendingUnstakeRequests = (pkh: string) =>
+export const useAccountPendingUnstakeRequests = (pkh: string): UnstakeRequest[] =>
   useGetAccountUnstakeRequests(pkh).filter(req => req.status === "pending");
 
 export const useAccountTotalPendingUnstakeAmount = (pkh: string) => {

@@ -55,14 +55,15 @@ export const SecretKeyTab = () => {
               fontSize="18px"
               {...register("secretKey", {
                 required: "Secret key is required",
-                onChange: event => setIsEncrypted(isEncryptedSecretKeyPrefix(event.target.value)),
+                onChange: event =>
+                  setIsEncrypted(isEncryptedSecretKeyPrefix(event.target.value.trim())),
               })}
               _focusVisible={{
                 outline: "none",
                 borderColor: "gray.400",
                 boxShadow: "none",
               }}
-              placeholder="Type here..."
+              placeholder="Paste secret key (edsk, spsk, p2sk, BLsk, mdsk...)"
             />
             {errors.secretKey && <FormErrorMessage>{errors.secretKey.message}</FormErrorMessage>}
           </FormControl>
