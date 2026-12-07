@@ -28,7 +28,7 @@ Wallet capabilities include mnemonic seed phrases, encrypted secret keys, Ledger
 | [`apps/embed-iframe`](apps/embed-iframe)                 | `@maroni/embed-iframe`         | Embedded dApp signing iframe for testnets                              |
 | [`apps/embed-iframe-mainnet`](apps/embed-iframe-mainnet) | `@maroni/embed-iframe-mainnet` | Embedded dApp signing iframe for Mainnet                               |
 | [`apps/oauth`](apps/oauth)                               | `@maroni/oauth`                | Static OAuth redirect page for social login                            |
-| [`apps/desktop-e2e`](apps/desktop-e2e)                   | `@maroni/desktop-e2e`          | Cucumber and Playwright end-to-end tests                               |
+| [`apps/desktop-e2e`](apps/desktop-e2e)                   | `@maroni/desktop-e2e`          | Playwright end-to-end tests                                            |
 | [`packages/`](packages)                                  | `@maroni/*`                    | Shared Tezos, TzKT, crypto, state, polling, multisig, and UI libraries |
 
 ## Prerequisites
