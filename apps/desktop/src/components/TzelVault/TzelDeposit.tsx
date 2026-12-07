@@ -2,7 +2,7 @@ import { useDynamicModalContext } from "@maroni/components";
 import { ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type EstimatedAccountOperations, estimate, makeAccountOperations } from "@maroni/core";
 import {
-  type RootState,
+  type UmamiStore,
   isCanonicalShadownet,
   useImplicitAccounts,
   useIsTzelActive,
@@ -20,8 +20,9 @@ import { useSignPageHelpers } from "../SendFlow/utils";
 
 type NativeWallet = NonNullable<Window["tzelWallet"]>;
 type PreparedDeposit = Awaited<ReturnType<NativeWallet["prepareDeposit"]>>;
+type TzelStoreState = ReturnType<UmamiStore["getState"]>;
 
-const checkShadownetLabs = ({ labs, networks }: RootState) => {
+const checkShadownetLabs = ({ labs, networks }: TzelStoreState) => {
   if (labs.tzelEnabled !== true || !isCanonicalShadownet(networks.current)) {
     throw new Error("Switch back to Shadownet with TzEL enabled to continue.");
   }
@@ -36,7 +37,7 @@ const TzelDepositApproval = ({
   estimatedOperations: EstimatedAccountOperations;
   wallet: NativeWallet;
 }) => {
-  const store = useStore<RootState>();
+  const store = useStore<TzelStoreState>();
   const isTzelActive = useIsTzelActive();
   const { fee, form, isLoading, onSign, signer } = useSignPageHelpers(
     estimatedOperations,
@@ -96,7 +97,7 @@ export const TzelDeposit = ({
   onPrepared: (poolHash: string) => void;
 }) => {
   const accounts = useImplicitAccounts();
-  const store = useStore<RootState>();
+  const store = useStore<TzelStoreState>();
   const { openWith } = useDynamicModalContext();
   const [amount, setAmount] = useState("");
   const [sourceAddress, setSourceAddress] = useState("");
