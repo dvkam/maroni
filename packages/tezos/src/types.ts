@@ -4,13 +4,29 @@ export type AccountCurve = Curves | "bls" | "mldsa44";
 
 export type NetworkName = string; // must be unique
 
-export type Network = {
+export type TezosL1Network = {
+  kind?: "tezos-l1";
   name: NetworkName;
   rpcUrl: string;
   tzktApiUrl: string;
   tzktExplorerUrl?: string | undefined;
   buyTezUrl?: string | undefined;
 };
+
+export type EtherlinkMichelsonNetwork = {
+  kind: "etherlink-michelson";
+  name: NetworkName;
+  label: string;
+  rpcUrl: string;
+  chainId: string;
+  evmRpcUrl: string;
+  evmChainId: string;
+  tzktApiUrl?: undefined;
+  tzktExplorerUrl?: undefined;
+  buyTezUrl?: undefined;
+};
+
+export type Network = TezosL1Network | EtherlinkMichelsonNetwork;
 
 export type RawPkh = string;
 

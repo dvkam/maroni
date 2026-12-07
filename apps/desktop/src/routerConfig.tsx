@@ -10,6 +10,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { DynamicModalContext, useDynamicModal } from "@maroni/components";
+import { Spinner } from "@maroni/components/ui";
 import { useDataPolling } from "@maroni/data-polling";
 import {
   WalletClient,
@@ -17,8 +18,10 @@ import {
   useGetUserAlerts,
   useImplicitAccounts,
   useResetBeaconConnections,
+  useSelectedNetwork,
 } from "@maroni/state";
-import { useEffect } from "react";
+import { isEtherlinkMichelson } from "@maroni/tezos";
+import { Suspense, lazy, useEffect } from "react";
 
 import { AnnouncementBanner } from "./components/AnnouncementBanner";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
@@ -64,10 +67,20 @@ const LoggedInShell = () => {
   );
 };
 
+const EtherlinkAccounts = lazy(() => import("@maroni/components/etherlink"));
+
 const LoggedInLayout = () => {
+  const network = useSelectedNetwork();
   const isLoggedIn = useImplicitAccounts().length > 0;
   if (!isLoggedIn) {
     return <Navigate replace to="/welcome" />;
+  }
+  if (isEtherlinkMichelson(network)) {
+    return (
+      <Suspense fallback=<Spinner />>
+        <EtherlinkAccounts network={network} />
+      </Suspense>
+    );
   }
   return <LoggedInShell />;
 };

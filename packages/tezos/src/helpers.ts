@@ -8,6 +8,7 @@ import { TezosToolkit } from "@taquito/taquito";
 import { PrefixV2 } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 
+import { EtherlinkMichelsonNetworks, isEtherlinkMichelson } from "./Network";
 import { FakeSigner } from "./fakeSigner";
 import { type AccountCurve, type PublicKeyPair, type SignerConfig } from "./types";
 
@@ -75,6 +76,13 @@ export const makeSigner = async (config: SignerConfig) => {
 };
 
 export const makeToolkit = async (config: SignerConfig) => {
+  const rpcUrl = config.network.rpcUrl.replace(/\/+$/, "");
+  if (
+    isEtherlinkMichelson(config.network) ||
+    EtherlinkMichelsonNetworks.some(network => network.rpcUrl === rpcUrl)
+  ) {
+    throw new CustomError("Maroni supports viewing only on Etherlink Michelson.");
+  }
   const toolkit = new TezosToolkit(config.network.rpcUrl);
   const signer = await makeSigner(config);
   toolkit.setSignerProvider(signer);

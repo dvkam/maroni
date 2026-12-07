@@ -8,3 +8,5 @@ export * from "./helpers";
 export * from "./Network";
 export type * from "./types";
 export * from "./testUtils";
+
+export * from "./etherlinkMichelson";

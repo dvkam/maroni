@@ -8,7 +8,7 @@ import {
   useToggleWcPeerListUpdated,
   walletKit,
 } from "@maroni/state";
-import { type Network } from "@maroni/tezos";
+import { type Network, isEtherlinkMichelson } from "@maroni/tezos";
 import { WalletConnectError, WcErrorCode, getWcErrorResponse, useCustomToast } from "@maroni/utils";
 import { formatJsonRpcError } from "@walletconnect/jsonrpc-utils";
 import { type SessionTypes } from "@walletconnect/types";
@@ -21,6 +21,7 @@ import {
   useRef,
 } from "react";
 
+import { store } from "../../utils/store";
 import { useHandleWcRequest } from "./useHandleWcRequest";
 
 const WalletConnectContext = createContext<(() => Promise<void>) | undefined>(undefined);
@@ -125,6 +126,16 @@ const hasStoredWalletConnectSessions = async () => {
   }
 };
 
+const checkDappNetwork = () => {
+  if (isEtherlinkMichelson(store.getState().networks.current)) {
+    throw new WalletConnectError(
+      "dApp connections are unavailable on Etherlink Michelson.",
+      WcErrorCode.UNSUPPORTED_CHAINS,
+      null
+    );
+  }
+};
+
 export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
   const initialization = useRef<Promise<void> | undefined>(undefined);
   const unsubscribe = useRef<(() => void) | undefined>(undefined);
@@ -150,6 +161,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
   const onSessionProposal = useCallback(
     (proposal: WalletKitTypes.SessionProposal) =>
       handleAsyncActionUnsafe(async () => {
+        checkDappNetwork();
         // dApp sends in the session proposal the required networks and the optional networks.
         // The response must contain all the required networks but Umami supports just one per request.
         // So if the list of required networks is more than one or the required network is not supported, we can only reject the proposal.
@@ -187,6 +199,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
         }
 
         const { SessionProposalModal } = await import("./SessionProposalModal");
+        checkDappNetwork();
         await openWith(<SessionProposalModal network={network} proposal={proposal} />, {});
       }).catch(async error => {
         // dApp is waiting so we need to notify it
@@ -220,6 +233,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
   const onSessionRequest = useCallback(
     async (event: WalletKitTypes.SessionRequest) =>
       handleAsyncActionUnsafe(async () => {
+        checkDappNetwork();
         const activeSessions: Record<string, SessionTypes.Struct> = walletKit.getActiveSessions();
         const session = activeSessions[event.topic];
         if (!session) {

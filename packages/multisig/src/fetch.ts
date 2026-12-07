@@ -1,5 +1,5 @@
 import { contractsGet } from "@tzkt/sdk-api";
-import { type Network, type RawPkh } from "@maroni/tezos";
+import { type Network, type RawPkh, requireTzktApiUrl } from "@maroni/tezos";
 import { fetchTzktArray, withRateLimit } from "@maroni/tzkt";
 
 import { type RawTzktMultisigBigMap, type RawTzktMultisigContract } from "./types";
@@ -39,7 +39,7 @@ export const getAllMultisigContracts = async (network: Network) => {
           sort: { asc: "id" },
         },
         {
-          baseUrl: network.tzktApiUrl,
+          baseUrl: requireTzktApiUrl(network),
         }
       )
     );
@@ -71,7 +71,7 @@ export const getExistingContracts = async (pkhs: RawPkh[], network: Network): Pr
         limit: Math.min(LIMIT, pkhs.length),
       },
       {
-        baseUrl: network.tzktApiUrl,
+        baseUrl: requireTzktApiUrl(network),
       }
     )
   );
@@ -97,7 +97,7 @@ export const getPendingOperationsForMultisigs = async (
       return [];
     }
 
-    const url = `${network.tzktApiUrl}/v1/bigmaps/keys?active=true&bigmap.in=${bigMaps.join(
+    const url = `${requireTzktApiUrl(network)}/v1/bigmaps/keys?active=true&bigmap.in=${bigMaps.join(
       ","
     )}&limit=10000`;
     const data = await fetchTzktArray(url);

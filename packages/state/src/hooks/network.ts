@@ -1,9 +1,22 @@
+import {
+  EtherlinkMichelsonNetworks,
+  getEtherlinkMichelsonNetwork,
+  isEtherlinkMichelson,
+  networkSelectionId,
+} from "@maroni/tezos";
+import { useMemo } from "react";
 import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";
 import { networksActions } from "../slices";
 
-export const useSelectedNetwork = () => useAppSelector(s => s.networks.current);
+export const useSelectedNetwork = () =>
+  useAppSelector(state => {
+    const network = state.networks.current;
+    return isEtherlinkMichelson(network)
+      ? (getEtherlinkMichelsonNetwork(network.name) ?? network)
+      : network;
+  });
 
 export const useBuyTezUrl = (pkh?: string) => {
   const network = useSelectedNetwork();
@@ -16,7 +29,18 @@ export const useBuyTezUrl = (pkh?: string) => {
   return buyTezUrl;
 };
 
-export const useAvailableNetworks = () => useAppSelector(s => s.networks.available);
+export const useAvailableNetworks = () => {
+  const storedNetworks = useAppSelector(state => state.networks.available);
+  return useMemo(
+    () => storedNetworks.filter(network => !isEtherlinkMichelson(network)),
+    [storedNetworks]
+  );
+};
+
+export const useSelectableNetworks = () => {
+  const storedNetworks = useAvailableNetworks();
+  return useMemo(() => [...storedNetworks, ...EtherlinkMichelsonNetworks], [storedNetworks]);
+};
 
 export const useFindNetwork = () => {
   const availableNetworks = useAvailableNetworks();
@@ -31,11 +55,13 @@ export const useFindNetwork = () => {
  * so switching networks automatically switches to the target network's cache.
  */
 export const useSelectNetwork = () => {
-  const availableNetworks = useAvailableNetworks();
+  const availableNetworks = useSelectableNetworks();
   const dispatch = useDispatch();
 
   return (name: string) => {
-    const selected = availableNetworks.find(network => network.name === name);
+    const selected =
+      availableNetworks.find(network => networkSelectionId(network) === name) ??
+      availableNetworks.find(network => !isEtherlinkMichelson(network) && network.name === name);
     if (!selected) {
       return;
     }
