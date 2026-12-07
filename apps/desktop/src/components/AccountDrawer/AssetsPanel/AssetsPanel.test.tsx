@@ -13,7 +13,7 @@ import { MAINNET } from "@maroni/tezos";
 import { getCombinedOperations, getRelatedTokenTransfers } from "@maroni/tzkt";
 
 import { AssetsPanel } from "./AssetsPanel";
-import { render, screen } from "../../../mocks/testUtils";
+import { fireEvent, render, screen, waitFor } from "../../../mocks/testUtils";
 
 vi.mock("@maroni/core", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
@@ -72,6 +72,24 @@ describe("<AssetsPanel />", () => {
       await screen.findByTestId("account-card-operations-tab");
 
       expect(screen.getByTestId("account-card-pending-tab-panel")).toBeInTheDocument();
+    });
+
+    it("keeps tabs paired with their panels after the pending tab disappears", async () => {
+      vi.mocked(getCombinedOperations).mockResolvedValue([]);
+      vi.mocked(getRelatedTokenTransfers).mockResolvedValue([]);
+      const multisig = { ...mockMultisigAccount(0), pendingOperationsBigmapId: 3 };
+      setMultisigsData(queryClient, MAINNET, [multisig]);
+      setPendingOperationsData(queryClient, MAINNET, multisigPendingOpsFixtures);
+      render(<AssetsPanel account={multisig} nfts={[]} tokens={[]} />, { store, queryClient });
+      expect(await screen.findByTestId("account-card-pending-tab-panel")).toBeVisible();
+
+      setPendingOperationsData(queryClient, MAINNET, []);
+      await waitFor(() => expect(screen.queryByText("Pending")).not.toBeInTheDocument());
+      expect(screen.getByTestId("account-card-operations-tab-panel")).toBeVisible();
+
+      fireEvent.click(screen.getByRole("tab", { name: "NFTs" }));
+      expect(screen.getByTestId("account-card-nfts-tab-panel")).toBeVisible();
+      expect(screen.getByTestId("account-card-operations-tab-panel")).not.toBeVisible();
     });
   });
 });

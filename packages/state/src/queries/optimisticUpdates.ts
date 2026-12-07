@@ -159,6 +159,7 @@ const buildOptimisticOperation = ({
     case "fa1.2":
     case "fa2":
     case "contract_origination":
+    default:
       return null;
   }
 };

@@ -19,7 +19,7 @@ import { useAsyncActionHandler } from "@maroni/state";
 import { CustomError } from "@maroni/utils";
 import { validateMnemonic } from "bip39";
 import { useState } from "react";
-import { FormProvider, useFieldArray } from "react-hook-form";
+import { FormProvider, useFieldArray, useFormState, useWatch } from "react-hook-form";
 
 import { CloseIcon, EyeIcon, EyeOffIcon, PasteIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
@@ -54,12 +54,8 @@ export const SeedPhraseTab = () => {
   const { isVisible, toggleMnemonic } = useToggleMnemonic();
   const [expandedIndex, setExpandedIndex] = useState<number | number[]>(-1);
 
-  const {
-    handleSubmit,
-    register,
-    control,
-    formState: { isValid },
-  } = form;
+  const { handleSubmit, register, control } = form;
+  const { isValid } = useFormState({ control });
 
   const { fields, remove, append, update } = useFieldArray({
     control,
@@ -67,7 +63,7 @@ export const SeedPhraseTab = () => {
     rules: { required: true, minLength: 12, maxLength: MNEMONIC_SIZE_MAX },
   });
 
-  const mnemonicSize = form.watch("mnemonicSize");
+  const mnemonicSize = useWatch({ control, name: "mnemonicSize" });
 
   const changeMnemonicSize = (newSize: number) => {
     if (newSize > mnemonicSize) {

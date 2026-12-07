@@ -8,7 +8,7 @@ export class TwitterAuth extends Auth {
   clientId = "3aCoxh3pw8g8JeFsdlJNUGwdgtLwdwgE";
 
   override async login() {
-    return this.withTorusClient(client =>
+    return this.withTorusClient(async client =>
       client.triggerLogin({
         verifier: "tezos-twitter",
         clientId: this.clientId,

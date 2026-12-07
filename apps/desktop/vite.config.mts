@@ -27,7 +27,7 @@ export default ({ mode }: { mode: "development" | "production" }) => {
           Buffer: true,
         },
       }),
-      react(),
+      react({ compiler: true }),
       enableChecker &&
         checker({
           enableBuild: false,

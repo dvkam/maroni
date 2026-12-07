@@ -13,6 +13,14 @@ beforeEach(() => {
   store = makeStore();
 });
 
+const addConnection = (dAppId: string, accountPkh: RawPkh, networkType: NetworkType) =>
+  store.dispatch(beaconActions.addConnection({ dAppId, accountPkh, networkType }));
+
+const connectionInfo = (accountPkh: RawPkh, networkType: NetworkType) => ({
+  accountPkh,
+  networkType,
+});
+
 describe("Beacon slice", () => {
   const dAppId1 = "test-dAppId-0";
   const dAppId2 = "test-dAppId-1";
@@ -20,14 +28,6 @@ describe("Beacon slice", () => {
   const pkh1 = mockMnemonicAccount(0).address.pkh;
   const pkh2 = mockSocialAccount(1).address.pkh;
   const pkh3 = mockSecretKeyAccount(2).address.pkh;
-
-  const addConnection = (dAppId: string, accountPkh: RawPkh, networkType: NetworkType) =>
-    store.dispatch(beaconActions.addConnection({ dAppId, accountPkh, networkType }));
-
-  const connectionInfo = (accountPkh: RawPkh, networkType: NetworkType) => ({
-    accountPkh,
-    networkType,
-  });
 
   it("is initialized with empty state by default", () => {
     expect(store.getState().beacon).toEqual({});

@@ -7,7 +7,7 @@ export class GoogleAuth extends Auth {
   clientId = "1070572364808-d31nlkneam5ee6dr0tu28fjjbsdkfta5.apps.googleusercontent.com";
 
   override async login() {
-    return this.withTorusClient(client =>
+    return this.withTorusClient(async client =>
       client.triggerAggregateLogin({
         verifierIdentifier: "tezos-google",
         aggregateVerifierType: "single_id_verifier",

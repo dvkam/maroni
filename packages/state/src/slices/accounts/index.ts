@@ -1,2 +1,2 @@
 export * from "./accounts";
-export * from "./State";
+export type * from "./State";

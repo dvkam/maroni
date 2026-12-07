@@ -8,7 +8,7 @@ export class RedditAuth extends Auth {
   clientId = "zyQ9tnKfdg3VNyj6MGhZq4dHbBzbmEvl";
 
   override async login() {
-    return this.withTorusClient(client =>
+    return this.withTorusClient(async client =>
       client.triggerAggregateLogin({
         verifierIdentifier: "tezos-reddit",
         aggregateVerifierType: "single_id_verifier",

@@ -21,11 +21,11 @@ const meta: Meta<typeof TabSwitch> = {
           <Story />
 
           <TabPanels>
-            <TabPanel>Panel 1</TabPanel>
-            <TabPanel>Panel 2</TabPanel>
-            <TabPanel>Panel 3</TabPanel>
-            <TabPanel>Panel 4</TabPanel>
-            <TabPanel>Panel 5</TabPanel>
+            <TabPanel index={0}>Panel 1</TabPanel>
+            <TabPanel index={1}>Panel 2</TabPanel>
+            <TabPanel index={2}>Panel 3</TabPanel>
+            <TabPanel index={3}>Panel 4</TabPanel>
+            <TabPanel index={4}>Panel 5</TabPanel>
           </TabPanels>
         </Tabs>
       </Box>

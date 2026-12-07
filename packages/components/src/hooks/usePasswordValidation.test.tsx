@@ -5,7 +5,7 @@ import { act, render, screen, userEvent } from "../testUtils";
 
 const TestComponent = () => {
   const { validatePasswordStrength, PasswordStrengthBar } = usePasswordValidation();
-  const { formState, register } = useFormContext();
+  const { formState, register } = useFormContext<{ password: string }>();
 
   return (
     <>
@@ -18,7 +18,7 @@ const TestComponent = () => {
         })}
       />
       {PasswordStrengthBar}
-      <span data-testid="password-error">{formState.errors["password"]?.message as string}</span>
+      <span data-testid="password-error">{formState.errors.password?.message}</span>
     </>
   );
 };
@@ -69,11 +69,11 @@ describe("usePasswordValidation", () => {
       passed: ["number", "minlength", "uppercase", "special"],
       failed: [],
     },
-  ])('should update PasswordStrengthBar based on score for "$password" ', async data => {
+  ])('should update PasswordStrengthBar based on score for "$password"', async data => {
     const user = userEvent.setup();
     render(<Wrapper />);
 
-    await act(() => user.type(screen.getByLabelText("Password"), data.password));
+    await act(async () => user.type(screen.getByLabelText("Password"), data.password));
 
     for (const passed of data.passed) {
       expect(screen.getByTestId(`${passed}-passed`)).toHaveTextContent(errors[passed]!);

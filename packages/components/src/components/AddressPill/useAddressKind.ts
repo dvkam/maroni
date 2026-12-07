@@ -25,9 +25,9 @@ export const useAddressKind = (address: Address): AddressKind => {
 
   const contact = useContactAddressKind(address);
 
-  const known = ownedAccount || token || baker || contact;
+  const known = ownedAccount ?? token ?? baker ?? contact;
 
-  return known || { pkh: address.pkh, type: "unknown", label: null };
+  return known ?? { pkh: address.pkh, type: "unknown", label: null };
 };
 
 const useBakerAddressKind = ({ pkh }: Address): BakerAddress | null => {
@@ -79,6 +79,8 @@ const useTokenAddressKind = ({ pkh }: Address): FA12Address | FA2Address | null 
         type: "fa2",
         label: null,
       };
+    default:
+      return null;
   }
 };
 

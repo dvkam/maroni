@@ -88,12 +88,21 @@ export const mockDelegation = (
     status: "applied",
   }) as TzktDelegationOperation;
 
-export const mockTokenTransaction = (id: number) =>
-  ({
-    from: { address: `mockSender${id}` },
-    to: { address: `mockTarget${id}` },
-    transactionId: 100 + id,
-  }) as RawTzktTokenTransfer;
+export const mockTokenTransaction = (id: number): RawTzktTokenTransfer => ({
+  id: 100 + id,
+  level: 1,
+  timestamp: "2021-01-02T00:00:00.000Z",
+  token: {
+    id: 1,
+    contract: { address: mockContractAddress(id).pkh },
+    tokenId: "0",
+    standard: "fa2",
+  },
+  from: { address: `mockSender${id}` },
+  to: { address: `mockTarget${id}` },
+  amount: "1",
+  transactionId: 100 + id,
+});
 
 /**
  * Generates default account label for a given account type & index.
@@ -124,6 +133,10 @@ export const mockImplicitAccount = (
       return mockLedgerAccount(index, label);
     case "secret_key":
       return mockSecretKeyAccount(index, label);
+    default: {
+      const exhaustive: never = type;
+      throw new Error(`Unsupported implicit account type: ${String(exhaustive)}`);
+    }
   }
 };
 
@@ -140,23 +153,23 @@ export const mockMnemonicAccount = (
   seedFingerPrint: "mockPrint",
   isVerified: true,
   ...options,
-  label: options?.label || mockAccountLabel(index),
+  label: options?.label ?? mockAccountLabel(index),
 });
 
 export const mockSecretKeyAccount = (index: number, label?: string): SecretKeyAccount => ({
   type: "secret_key",
   curve: "ed25519",
-  label: label || mockAccountLabel(index),
+  label: label ?? mockAccountLabel(index),
   address: mockImplicitAddress(index),
   pk: mockPk(index),
 });
 
 export const mockSocialAccount = (index: number, label?: string, idp?: IDP): SocialAccount => ({
   type: "social",
-  label: label || mockAccountLabel(index),
+  label: label ?? mockAccountLabel(index),
   address: mockImplicitAddress(index),
   pk: mockPk(index),
-  idp: idp || "google",
+  idp: idp ?? "google",
 });
 
 export const mockLedgerAccount = (index: number, label?: string): LedgerAccount => {
@@ -165,7 +178,7 @@ export const mockLedgerAccount = (index: number, label?: string): LedgerAccount 
     derivationPathTemplate: defaultDerivationPathTemplate,
     derivationPath: getDefaultDerivationPath(index),
     curve: "ed25519",
-    label: label || mockAccountLabel(index),
+    label: label ?? mockAccountLabel(index),
     address: mockImplicitAddress(index),
     pk: mockPk(index),
   };
@@ -183,7 +196,7 @@ export const mockMultisigAccount = (
   address: mockContractAddress(index),
   label: `Multisig Account ${index}`,
   threshold: 1,
-  signers: signers || [mockImplicitAddress(index)],
+  signers: signers ?? [mockImplicitAddress(index)],
   pendingOperationsBigmapId: index,
 });
 
@@ -230,13 +243,23 @@ export const mockFA2Token = (
   decimals = 4,
   symbol = "KL2",
   name = "Klondike2"
-): FA2TokenBalance =>
-  fromRawTokenBalance(
+): FA2TokenBalance => {
+  const parsed = fromRawTokenBalance(
     mockFA2TokenRaw(index, account.address.pkh, { balance, decimals, symbol, name })
-  ) as FA2TokenBalance;
+  );
+  if (parsed?.type !== "fa2") {
+    throw new Error("Expected mock FA2 token balance");
+  }
+  return parsed;
+};
 
-export const mockFA12Token = (index: number, account: Account, balance = 1): FA12TokenBalance =>
-  fromRawTokenBalance(mockFA1TokenRaw(index, account.address.pkh, balance)) as FA12TokenBalance;
+export const mockFA12Token = (index: number, account: Account, balance = 1): FA12TokenBalance => {
+  const parsed = fromRawTokenBalance(mockFA1TokenRaw(index, account.address.pkh, balance));
+  if (parsed?.type !== "fa1.2") {
+    throw new Error("Expected mock FA1.2 token balance");
+  }
+  return parsed;
+};
 
 type TokenParams = Partial<{
   balance: number;
@@ -320,7 +343,10 @@ export const mockNFTRaw = (
   args?: TokenParams
 ): RawTzktTokenBalance => {
   const tokenBalance = mockFA2TokenRaw(index, owner, { ...args, decimals: 0 });
-  tokenBalance.token.metadata.displayUri = mockDisplayURI(index);
+  tokenBalance.token.metadata = {
+    ...tokenBalance.token.metadata,
+    displayUri: mockDisplayURI(index),
+  };
   return tokenBalance;
 };
 
@@ -429,7 +455,7 @@ export const mockFinalizeUnstakeOperation = (index: number): FinalizeUnstake => 
 });
 
 export const mockImplicitContact = (index: number, label?: string): StoredContactInfo => ({
-  name: label || `Contact ${index}`,
+  name: label ?? `Contact ${index}`,
   pkh: mockImplicitAddress(index).pkh,
   network: undefined,
 });
@@ -439,7 +465,7 @@ export const mockContractContact = (
   network: string,
   label?: string
 ): StoredContactInfo => ({
-  name: label || `Contact ${index}`,
+  name: label ?? `Contact ${index}`,
   pkh: mockContractAddress(index).pkh,
   network,
 });
@@ -478,12 +504,21 @@ export const contractCallFixture = (props?: Partial<TransactionOperation>) =>
     ...props,
   });
 
-type PartialWithUndefined<T> = { [K in keyof T]?: T[K] | undefined };
-
 export const originationFixture = (
-  props?: PartialWithUndefined<OriginationOperation>
-): OriginationOperation =>
-  ({
+  props?: Omit<Partial<OriginationOperation>, "originatedContract"> & {
+    originatedContract?: OriginationOperation["originatedContract"] | undefined;
+  }
+): OriginationOperation => {
+  const { originatedContract, ...rest } = props ?? {};
+  const hasExplicitContract = props !== undefined && "originatedContract" in props;
+  const resolvedContract = hasExplicitContract
+    ? originatedContract
+    : {
+        address: mockContractAddress(0).pkh,
+        typeHash: 1963879877,
+        codeHash: -1890025422,
+      };
+  return {
     hash: "test-hash",
     counter: 1234,
     id: 56789,
@@ -491,48 +526,42 @@ export const originationFixture = (
     type: "origination",
     sender: { address: mockLedgerAccount(0).address.pkh },
     timestamp: "2021-01-02T00:00:00.000Z",
-    originatedContract: {
-      address: mockContractAddress(0).pkh,
-      typeHash: 1963879877,
-      codeHash: -1890025422,
-    },
+    ...(resolvedContract !== undefined ? { originatedContract: resolvedContract } : {}),
     status: "applied",
-    ...props,
-  }) as OriginationOperation;
+    ...rest,
+  };
+};
 
-export const delegationFixture = (
-  props?: PartialWithUndefined<DelegationOperation>
-): DelegationOperation =>
-  ({
-    hash: "test-hash",
-    counter: 1234,
-    id: 56789,
-    level: 4321,
-    type: "delegation",
-    sender: { address: mockLedgerAccount(0).address.pkh },
-    timestamp: "2021-01-02T00:00:00.000Z",
-    newDelegate: {
-      address: mockImplicitAddress(1).pkh,
-    },
-    amount: 5,
-    status: "applied",
-    ...props,
-  }) as DelegationOperation;
+export const delegationFixture = (props?: Partial<DelegationOperation>): DelegationOperation => ({
+  hash: "test-hash",
+  counter: 1234,
+  id: 56789,
+  level: 4321,
+  type: "delegation",
+  sender: { address: mockLedgerAccount(0).address.pkh },
+  timestamp: "2021-01-02T00:00:00.000Z",
+  newDelegate: {
+    address: mockImplicitAddress(1).pkh,
+  },
+  amount: 5,
+  status: "applied",
+  ...props,
+});
 
 export const tokenTransferFixture = (
-  props?: PartialWithUndefined<RawTzktTokenTransfer>
-): TokenTransferOperation =>
-  ({
-    type: "token_transfer",
-    amount: "500",
-    transactionId: 56789,
-    id: 278346,
-    level: 10,
-    from: { address: mockImplicitAccount(0).address.pkh },
-    to: { address: mockImplicitAccount(1).address.pkh },
-    token: uUSD(mockLedgerAccount(0).address).token,
-    ...props,
-  }) as TokenTransferOperation;
+  props?: Partial<RawTzktTokenTransfer>
+): TokenTransferOperation => ({
+  type: "token_transfer",
+  amount: "500",
+  transactionId: 56789,
+  id: 278346,
+  level: 10,
+  timestamp: "2021-01-02T00:00:00.000Z",
+  from: { address: mockImplicitAccount(0).address.pkh },
+  to: { address: mockImplicitAccount(1).address.pkh },
+  token: uUSD(mockLedgerAccount(0).address).token,
+  ...props,
+});
 
 export const stakeFixture = (props?: Partial<StakeOperation>): StakeOperation => ({
   hash: "test-hash",

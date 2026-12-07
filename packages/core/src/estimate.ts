@@ -52,12 +52,12 @@ export const estimate = async (
   }
 };
 
-const estimateToEstimation = (estimate: Estimate): Estimation => ({
-  storageLimit: estimate.storageLimit,
-  gasLimit: estimate.gasLimit,
+const estimateToEstimation = (taquitoEstimate: Estimate): Estimation => ({
+  storageLimit: taquitoEstimate.storageLimit,
+  gasLimit: taquitoEstimate.gasLimit,
   // The way taquito works we need to take the max of suggestedFeeMutez and totalCost
   // because the suggestedFeeMutez does not include the storage & execution cost
   // and in these cases the totalCost is the one to go (so, for contract calls)
   // though totalCost doesn't work well with simple tez transfers and suggestedFeeMutez is more accurate
-  fee: Math.max(estimate.suggestedFeeMutez, estimate.totalCost),
+  fee: Math.max(taquitoEstimate.suggestedFeeMutez, taquitoEstimate.totalCost),
 });

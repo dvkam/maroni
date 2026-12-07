@@ -15,9 +15,11 @@ const SALT_SIZE = 32;
 // IV should never be reused with the same key
 const IV_SIZE = 12;
 export const encrypt = async (data: string, password: string): Promise<EncryptedData> => {
-  const salt = crypto.getRandomValues(new Uint8Array(SALT_SIZE));
+  const salt = new Uint8Array(SALT_SIZE);
+  crypto.getRandomValues(salt);
   const derivedKey = await derivePasswordBasedKeyV2(password, salt);
-  const iv = crypto.getRandomValues(new Uint8Array(IV_SIZE));
+  const iv = new Uint8Array(IV_SIZE);
+  crypto.getRandomValues(iv);
   const encrypted = await crypto.subtle.encrypt(
     {
       name: AES_MODE,
@@ -28,8 +30,8 @@ export const encrypt = async (data: string, password: string): Promise<Encrypted
   );
 
   return {
-    iv: buf2hex(Buffer.from(iv as Uint8Array)),
-    salt: buf2hex(Buffer.from(salt as Uint8Array)),
+    iv: buf2hex(Buffer.from(iv)),
+    salt: buf2hex(Buffer.from(salt)),
     data: buf2hex(Buffer.from(encrypted)),
   };
 };
@@ -80,6 +82,6 @@ export const decrypt = async (
   }
 };
 
-const getAttemptsCount = async () => Number((await AsyncStorage.getItem("passwordAttempts")) || 0);
+const getAttemptsCount = async () => Number((await AsyncStorage.getItem("passwordAttempts")) ?? 0);
 const setAttemptsCount = async (count: number) =>
-  await AsyncStorage.setItem("passwordAttempts", String(count));
+  AsyncStorage.setItem("passwordAttempts", String(count));

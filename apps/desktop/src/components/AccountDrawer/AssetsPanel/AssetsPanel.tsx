@@ -23,6 +23,7 @@ import {
   useGetPendingMultisigOperations,
   useSelectedNetwork,
 } from "@maroni/state";
+import { useState } from "react";
 
 import { EarnTab } from "./EarnTab";
 import { MultisigPendingOperations } from "./MultisigPendingOperations";
@@ -35,6 +36,8 @@ import colors from "../../../style/colors";
 import { ExternalLink } from "../../ExternalLink";
 import { OperationTileContext } from "../../OperationTile";
 import { SmallTab } from "../../SmallTab";
+
+const assetTabs = { pending: 0, operations: 1, nfts: 2, tokens: 3, earn: 4 };
 
 /**
  * Component that displays account assets in the account drawer
@@ -58,6 +61,12 @@ export const AssetsPanel = ({
     account.type === "multisig" && getPendingOperations(account).length > 0;
   const hasPendingUnstakeRequests = useGetAccountUnstakeRequests(account.address.pkh).length > 0;
   const showPendingTab = hasPendingMultisigOperations || hasPendingUnstakeRequests;
+  const [selectedTab, setSelectedTab] = useState(
+    showPendingTab ? assetTabs.pending : assetTabs.operations
+  );
+  if (!showPendingTab && selectedTab === assetTabs.pending) {
+    setSelectedTab(assetTabs.operations);
+  }
 
   const network = useSelectedNetwork();
   const { operations, isFirstLoad: isLoading } = useGetOperations([account]);
@@ -68,12 +77,14 @@ export const AssetsPanel = ({
       display="flex"
       width="100%"
       marginTop="60px"
+      index={selectedTab}
+      onChange={setSelectedTab}
       data-testid="asset-panel"
     >
       <TabList justifyContent="space-between" data-testid="asset-panel-tablist">
         <Flex>
           {showPendingTab && (
-            <SmallTab data-testid="account-card-pending-tab">
+            <SmallTab index={assetTabs.pending} data-testid="account-card-pending-tab">
               <Text>Pending</Text>
               <Box
                 width="6px"
@@ -86,10 +97,18 @@ export const AssetsPanel = ({
               />
             </SmallTab>
           )}
-          <SmallTab data-testid="account-card-operations-tab">Operations</SmallTab>
-          <SmallTab data-testid="account-card-nfts-tab">NFTs</SmallTab>
-          <SmallTab data-testid="account-card-tokens-tab">Tokens</SmallTab>
-          <SmallTab data-testid="account-card-earn-tab">Earn</SmallTab>
+          <SmallTab index={assetTabs.operations} data-testid="account-card-operations-tab">
+            Operations
+          </SmallTab>
+          <SmallTab index={assetTabs.nfts} data-testid="account-card-nfts-tab">
+            NFTs
+          </SmallTab>
+          <SmallTab index={assetTabs.tokens} data-testid="account-card-tokens-tab">
+            Tokens
+          </SmallTab>
+          <SmallTab index={assetTabs.earn} data-testid="account-card-earn-tab">
+            Earn
+          </SmallTab>
         </Flex>
 
         <ExternalLink href={`${network.tzktExplorerUrl}/${account.address.pkh}`}>
@@ -109,6 +128,7 @@ export const AssetsPanel = ({
             paddingTop="24px"
             paddingBottom="60px"
             data-testid="account-card-pending-tab-panel"
+            index={assetTabs.pending}
             paddingX="0"
           >
             {hasPendingMultisigOperations && <MultisigPendingOperations account={account} />}
@@ -124,6 +144,7 @@ export const AssetsPanel = ({
           paddingTop="24px"
           paddingBottom="60px"
           data-testid="account-card-operations-tab-panel"
+          index={assetTabs.operations}
           paddingX="0"
         >
           <OperationTileContext value={{ mode: "drawer", selectedAddress: account.address }}>
@@ -143,6 +164,7 @@ export const AssetsPanel = ({
           paddingTop="24px"
           paddingBottom={0}
           data-testid="account-card-nfts-tab-panel"
+          index={assetTabs.nfts}
           paddingX="0"
         >
           <NFTsGrid columns={3} nfts={nfts} owner={account.address.pkh} />
@@ -153,6 +175,7 @@ export const AssetsPanel = ({
           height="100%"
           paddingTop="24px"
           data-testid="account-card-tokens-tab-panel"
+          index={assetTabs.tokens}
           paddingX="0"
         >
           <TokenList owner={account.address.pkh} tokens={tokens} />
@@ -162,6 +185,7 @@ export const AssetsPanel = ({
           overflowX="hidden"
           paddingTop="24px"
           data-testid="account-card-earn-tab-panel"
+          index={assetTabs.earn}
           paddingX="0"
         >
           <EarnTab account={account} />

@@ -1,4 +1,5 @@
 import { GHOSTNET, isAccountRevealed, makeToolkit } from "@maroni/tezos";
+import { type Estimate, TezosToolkit } from "@taquito/taquito";
 
 import { makeAccountOperations } from "./AccountOperations";
 import { estimate } from "./estimate";
@@ -15,18 +16,22 @@ const accountOperations = makeAccountOperations(mockImplicitAccount(1), mockImpl
   mockTezOperation(0),
 ]);
 
+const makeMockToolkit = (batch: () => Promise<Estimate[]>): TezosToolkit => {
+  const toolkit = new TezosToolkit(GHOSTNET.rpcUrl);
+  vi.spyOn(toolkit.estimate, "batch").mockImplementation(batch);
+  return toolkit;
+};
+
 describe("estimate", () => {
   describe("Error handling", () => {
     it("Catches unrevealed account", async () => {
       vi.mocked(isAccountRevealed).mockResolvedValue(false);
 
-      vi.mocked(makeToolkit).mockResolvedValue({
-        estimate: {
-          batch: vi.fn().mockRejectedValue(new Error("Batch estimation failed")),
-        },
-      } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
+      vi.mocked(makeToolkit).mockResolvedValue(
+        makeMockToolkit(vi.fn().mockRejectedValue(new Error("Batch estimation failed")))
+      );
 
-      await expect(() => estimate(accountOperations, GHOSTNET)).rejects.toThrow(
+      await expect(async () => estimate(accountOperations, GHOSTNET)).rejects.toThrow(
         "Signer address is not revealed on the ghostnet."
       );
     });
@@ -52,11 +57,9 @@ describe("estimate", () => {
       estimates: [executeParams({ fee: 289, gasLimit: 169 })],
     };
 
-    vi.mocked(makeToolkit).mockResolvedValue({
-      estimate: {
-        batch: vi.fn().mockResolvedValue(estimateResult),
-      },
-    } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
+    vi.mocked(makeToolkit).mockResolvedValue(
+      makeMockToolkit(vi.fn().mockResolvedValue(estimateResult))
+    );
 
     const result = await estimate(accountOperations, GHOSTNET);
 
@@ -95,11 +98,9 @@ describe("estimate", () => {
       revealEstimate: executeParams({ fee: 7, gasLimit: 2, storageLimit: 5 }),
     };
 
-    vi.mocked(makeToolkit).mockResolvedValue({
-      estimate: {
-        batch: vi.fn().mockResolvedValue(estimateResult),
-      },
-    } as unknown as Awaited<ReturnType<typeof makeToolkit>>);
+    vi.mocked(makeToolkit).mockResolvedValue(
+      makeMockToolkit(vi.fn().mockResolvedValue(estimateResult))
+    );
 
     const result = await estimate(accountOperations, GHOSTNET);
 

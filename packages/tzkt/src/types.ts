@@ -29,7 +29,7 @@ export type RawTzktUnstakeRequest = {
   staker: TzktAlias;
 };
 
-export type RawTzktTokenInfo = TokenInfo & {
+export type RawTzktTokenInfo = Omit<TokenInfo, "metadata"> & {
   contract: TzktAlias;
   metadata?: RawTzktTokenMetadata;
   tokenId: string;

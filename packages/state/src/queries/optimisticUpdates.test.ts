@@ -5,7 +5,7 @@ import {
   transactionFixture,
 } from "@maroni/core";
 import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
-import { type TransactionOperation, type TzktCombinedOperation } from "@maroni/tzkt";
+import { type TzktCombinedOperation } from "@maroni/tzkt";
 
 import { makeQueryClient, setAccountStatesData, setTokenBalancesData } from "./cacheHelpers";
 import {
@@ -176,21 +176,39 @@ describe("optimisticUpdates", () => {
   });
 
   it("reconciles optimistic operations once confirmed operations with the same hash arrive", () => {
-    const baseTx = (id: number, hash: string): TransactionOperation =>
+    const reconciled = reconcileOptimisticOperations([
       transactionFixture({
-        id,
+        id: 20,
         level: 100,
-        hash,
+        hash: "opConfirmed",
         sender: { address: sender.address.pkh },
         target: { address: recipient.address.pkh },
         amount: 1_000_000,
-      });
-
-    const reconciled = reconcileOptimisticOperations([
-      baseTx(20, "opConfirmed"),
-      baseTx(-10, "opConfirmed"),
-      baseTx(-5, "opStillPending"),
-      baseTx(19, "opOlder"),
+      }),
+      transactionFixture({
+        id: -10,
+        level: 100,
+        hash: "opConfirmed",
+        sender: { address: sender.address.pkh },
+        target: { address: recipient.address.pkh },
+        amount: 1_000_000,
+      }),
+      transactionFixture({
+        id: -5,
+        level: 100,
+        hash: "opStillPending",
+        sender: { address: sender.address.pkh },
+        target: { address: recipient.address.pkh },
+        amount: 1_000_000,
+      }),
+      transactionFixture({
+        id: 19,
+        level: 100,
+        hash: "opOlder",
+        sender: { address: sender.address.pkh },
+        target: { address: recipient.address.pkh },
+        amount: 1_000_000,
+      }),
     ]);
 
     expect(reconciled.map(op => [op.id, "hash" in op ? op.hash : undefined])).toEqual([

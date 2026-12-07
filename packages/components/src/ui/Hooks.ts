@@ -72,7 +72,7 @@ export const useBreakpointValue = <T>(
 
   useEffect(() => {
     if (typeof window === "undefined") {
-      return;
+      return undefined;
     }
     const handleResize = () => setWidth(window.innerWidth);
     window.addEventListener("resize", handleResize);
@@ -109,23 +109,21 @@ export const useBreakpointValue = <T>(
 };
 
 export const useMediaQuery = (query: string | string[]): boolean[] => {
-  const queries = Array.isArray(query) ? query : [query];
-  const queryKey = queries.join("||");
+  const queryKey = Array.isArray(query) ? query.join("\0") : query;
 
-  const getMatches = useCallback((): boolean[] => {
+  const [matches, setMatches] = useState<boolean[]>(() => {
+    const queries = queryKey.split("\0");
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
       return queries.map(() => false);
     }
     return queries.map(q => window.matchMedia(q).matches);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queryKey]);
-
-  const [matches, setMatches] = useState<boolean[]>(getMatches);
+  });
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-      return;
+      return undefined;
     }
+    const queries = queryKey.split("\0");
     const mediaQueryLists = queries.map(q => window.matchMedia(q));
     const update = () => setMatches(mediaQueryLists.map(mql => mql.matches));
     update();
@@ -138,7 +136,6 @@ export const useMediaQuery = (query: string | string[]): boolean[] => {
         mql.removeEventListener("change", update);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryKey]);
 
   return matches;
@@ -155,11 +152,11 @@ export const useOutsideClick = ({
 }) => {
   useEffect(() => {
     if (!enabled || !handler) {
-      return;
+      return undefined;
     }
     const listener = (event: MouseEvent | TouchEvent) => {
       const el = ref.current;
-      if (!el || el.contains(event.target as Node)) {
+      if (!el || (event.target instanceof Node && el.contains(event.target))) {
         return;
       }
       handler(event);

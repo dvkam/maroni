@@ -38,7 +38,12 @@ const Page2 = () => {
         <Button onClick={goBack}>Go back</Button>
       </ModalHeader>
       <ModalBody>
-        <form data-testid="form2" onSubmit={form.handleSubmit(() => openWith(<Page3 />))}>
+        <form
+          data-testid="form2"
+          onSubmit={event => {
+            void form.handleSubmit(async () => openWith(<Page3 />))(event);
+          }}
+        >
           <FormControl>
             <FormLabel>param 2</FormLabel>
             <Input {...form.register("param2")} />
@@ -60,7 +65,12 @@ const Page1 = () => {
   return (
     <ModalContent>
       <ModalBody>
-        <form data-testid="form1" onSubmit={form.handleSubmit(() => openWith(<Page2 />))}>
+        <form
+          data-testid="form1"
+          onSubmit={event => {
+            void form.handleSubmit(async () => openWith(<Page2 />))(event);
+          }}
+        >
           <FormControl>
             <FormLabel>param 1</FormLabel>
             <Input {...form.register("param1")} />
@@ -85,19 +95,19 @@ describe("useMultiForm", () => {
       },
     } = renderHook(() => useDynamicModalContext());
 
-    await act(() => openWith(<Page1 />));
+    await act(async () => openWith(<Page1 />));
     await waitFor(() => expect(screen.getByTestId("form1")).toBeVisible());
 
-    await act(() => user.type(screen.getByLabelText("param 1"), "value 1"));
-    await act(() => user.type(screen.getByLabelText("param 2"), "value 2"));
-    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    await act(async () => user.type(screen.getByLabelText("param 1"), "value 1"));
+    await act(async () => user.type(screen.getByLabelText("param 2"), "value 2"));
+    await act(async () => user.click(screen.getByRole("button", { name: "Continue" })));
     await waitFor(() => expect(screen.getByTestId("form2")).toBeVisible());
 
-    await act(() => user.type(screen.getByLabelText("param 2"), "value 2 overwritten"));
-    await act(() => user.type(screen.getByLabelText("param 3"), "value 3"));
-    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    await act(async () => user.type(screen.getByLabelText("param 2"), "value 2 overwritten"));
+    await act(async () => user.type(screen.getByLabelText("param 3"), "value 3"));
+    await act(async () => user.click(screen.getByRole("button", { name: "Continue" })));
 
-    const json = JSON.parse(screen.getByTestId("all-form-values").textContent!);
+    const json: unknown = JSON.parse(screen.getByTestId("all-form-values").textContent);
 
     expect(json).toEqual({
       param1: "value 1",
@@ -114,26 +124,26 @@ describe("useMultiForm", () => {
       },
     } = renderHook(() => useDynamicModalContext());
 
-    await act(() => openWith(<Page1 />));
+    await act(async () => openWith(<Page1 />));
     await waitFor(() => expect(screen.getByTestId("form1")).toBeVisible());
 
-    await act(() => user.type(screen.getByLabelText("param 1"), "value 1"));
-    await act(() => user.type(screen.getByLabelText("param 2"), "value 2"));
-    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    await act(async () => user.type(screen.getByLabelText("param 1"), "value 1"));
+    await act(async () => user.type(screen.getByLabelText("param 2"), "value 2"));
+    await act(async () => user.click(screen.getByRole("button", { name: "Continue" })));
     await waitFor(() => expect(screen.getByTestId("form2")).toBeVisible());
 
-    await act(() => user.type(screen.getByLabelText("param 2"), "value 2 overwritten"));
-    await act(() => user.type(screen.getByLabelText("param 3"), "value 3"));
-    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    await act(async () => user.type(screen.getByLabelText("param 2"), "value 2 overwritten"));
+    await act(async () => user.type(screen.getByLabelText("param 3"), "value 3"));
+    await act(async () => user.click(screen.getByRole("button", { name: "Continue" })));
 
     await waitFor(() => expect(screen.getByTestId("all-form-values")).toBeVisible());
-    await act(() => user.click(screen.getByRole("button", { name: "Go back" })));
+    await act(async () => user.click(screen.getByRole("button", { name: "Go back" })));
     await waitFor(() => expect(screen.getByTestId("form2")).toBeVisible());
 
     expect(screen.getByLabelText("param 2")).toHaveValue("value 2 overwritten");
     expect(screen.getByLabelText("param 3")).toHaveValue("value 3");
 
-    await act(() => user.click(screen.getByRole("button", { name: "Go back" })));
+    await act(async () => user.click(screen.getByRole("button", { name: "Go back" })));
     await waitFor(() => expect(screen.getByTestId("form1")).toBeVisible());
 
     expect(screen.getByLabelText("param 1")).toHaveValue("value 1");
@@ -148,28 +158,28 @@ describe("useMultiForm", () => {
       },
     } = renderHook(() => useDynamicModalContext());
 
-    await act(() => openWith(<Page1 />));
+    await act(async () => openWith(<Page1 />));
     await waitFor(() => expect(screen.getByTestId("form1")).toBeVisible());
 
-    await act(() => user.type(screen.getByLabelText("param 1"), "value 1"));
-    await act(() => user.type(screen.getByLabelText("param 2"), "value 2"));
-    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    await act(async () => user.type(screen.getByLabelText("param 1"), "value 1"));
+    await act(async () => user.type(screen.getByLabelText("param 2"), "value 2"));
+    await act(async () => user.click(screen.getByRole("button", { name: "Continue" })));
     await waitFor(() => expect(screen.getByTestId("form2")).toBeVisible());
 
-    await act(() => user.type(screen.getByLabelText("param 2"), "value 2 overwritten"));
-    await act(() => user.type(screen.getByLabelText("param 3"), "value 3"));
-    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    await act(async () => user.type(screen.getByLabelText("param 2"), "value 2 overwritten"));
+    await act(async () => user.type(screen.getByLabelText("param 3"), "value 3"));
+    await act(async () => user.click(screen.getByRole("button", { name: "Continue" })));
 
     await waitFor(() => expect(screen.getByTestId("all-form-values")).toBeVisible());
-    await act(() => user.click(screen.getByRole("button", { name: "Go back" })));
+    await act(async () => user.click(screen.getByRole("button", { name: "Go back" })));
     await waitFor(() => expect(screen.getByTestId("form2")).toBeVisible());
 
-    await act(() => user.clear(screen.getByLabelText("param 3")));
-    await act(() => user.type(screen.getByLabelText("param 3"), "value 3 new"));
-    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    await act(async () => user.clear(screen.getByLabelText("param 3")));
+    await act(async () => user.type(screen.getByLabelText("param 3"), "value 3 new"));
+    await act(async () => user.click(screen.getByRole("button", { name: "Continue" })));
 
     await waitFor(() => expect(screen.getByTestId("all-form-values")).toBeVisible());
-    const json = JSON.parse(screen.getByTestId("all-form-values").textContent!);
+    const json: unknown = JSON.parse(screen.getByTestId("all-form-values").textContent);
     expect(json).toEqual({
       param1: "value 1",
       param2: "value 2 overwritten",

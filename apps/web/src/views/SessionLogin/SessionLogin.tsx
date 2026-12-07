@@ -7,7 +7,7 @@ import {
   useLoginToWallet,
 } from "@maroni/state";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useFormState } from "react-hook-form";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
@@ -41,6 +41,7 @@ export const SessionLogin = () => {
     },
     mode: "onBlur",
   });
+  const { isValid } = useFormState({ control: form.control });
 
   const handleSubmit = () =>
     handleAsyncAction(async () => {
@@ -94,7 +95,7 @@ export const SessionLogin = () => {
               <PasswordInput inputName="password" />
               <Button
                 width="full"
-                isDisabled={!form.formState.isValid}
+                isDisabled={!isValid}
                 isLoading={isLoading}
                 onClick={handleSubmit}
                 size="lg"

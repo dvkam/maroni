@@ -8,7 +8,7 @@ export class EmailAuth extends Auth {
   idpName: IDP = "email";
 
   override async login() {
-    return this.withTorusClient(client =>
+    return this.withTorusClient(async client =>
       client.triggerAggregateLogin({
         verifierIdentifier: "tezos-google",
         aggregateVerifierType: "single_id_verifier",

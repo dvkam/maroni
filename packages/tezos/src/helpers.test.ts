@@ -1,4 +1,3 @@
-import TransportWebUSB from "@ledgerhq/hw-transport-webusb";
 import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
 import { InMemorySigner } from "@taquito/signer";
 import { mnemonic1 } from "@maroni/test-utils";
@@ -21,6 +20,13 @@ import {
 } from "./helpers";
 import { MAINNET } from "./Network";
 import { mockImplicitAddress } from "./testUtils";
+
+vi.mock("@ledgerhq/hw-transport-webusb", () => ({
+  default: {
+    list: vi.fn().mockResolvedValue([]),
+    create: vi.fn().mockResolvedValue({ setScrambleKey: vi.fn() }),
+  },
+}));
 
 const secretKey = "edsk3QoqBuvdamxouPhin7swCvkQNgq4jP5KZPbwWNnwdZpSpJiEbq";
 const blsSecretKey = "BLsk1WMUygAiAwd5FSm5AuBdLzDd3b52JTd5jAVUZN6kzkrYCcjCdW";
@@ -54,9 +60,7 @@ describe("helpers", () => {
         type: "user",
         revealed: true,
       };
-      vi.spyOn(global, "fetch").mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      } as Response);
+      vi.spyOn(global, "fetch").mockResolvedValue(new Response(JSON.stringify(mockResponse)));
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
       expect(fetch).toHaveBeenCalledWith(
         `${MAINNET.tzktApiUrl}/v1/accounts/${mockImplicitAddress(0).pkh}?select.fields=type,revealed`
@@ -69,9 +73,7 @@ describe("helpers", () => {
         type: "user",
         revealed: false,
       };
-      vi.spyOn(global, "fetch").mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      } as Response);
+      vi.spyOn(global, "fetch").mockResolvedValue(new Response(JSON.stringify(mockResponse)));
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
       expect(fetch).toHaveBeenCalledWith(
         `${MAINNET.tzktApiUrl}/v1/accounts/${mockImplicitAddress(0).pkh}?select.fields=type,revealed`
@@ -81,9 +83,7 @@ describe("helpers", () => {
 
     it("returns false for empty response", async () => {
       const mockResponse = { type: "empty" };
-      vi.spyOn(global, "fetch").mockResolvedValue({
-        json: () => Promise.resolve(mockResponse),
-      } as Response);
+      vi.spyOn(global, "fetch").mockResolvedValue(new Response(JSON.stringify(mockResponse)));
       const result = await isAccountRevealed(mockImplicitAddress(0).pkh, MAINNET);
       expect(fetch).toHaveBeenCalledWith(
         `${MAINNET.tzktApiUrl}/v1/accounts/${mockImplicitAddress(0).pkh}?select.fields=type,revealed`
@@ -147,12 +147,13 @@ describe("helpers", () => {
       expect(signer).toBeInstanceOf(FakeSigner);
       await expect(signer.publicKey()).resolves.toEqual("pk");
       await expect(signer.publicKeyHash()).resolves.toEqual(mockImplicitAddress(0).pkh);
-      if (signer instanceof FakeSigner) {
-        await expect(signer.provePossession()).resolves.toMatchObject({
-          prefixSig: "BLsigTestProof",
-          sig: "BLsigTestProof",
-        });
+      if (!(signer instanceof FakeSigner)) {
+        throw new Error("Expected a FakeSigner");
       }
+      await expect(signer.provePossession()).resolves.toMatchObject({
+        prefixSig: "BLsigTestProof",
+        sig: "BLsigTestProof",
+      });
     });
 
     it("FakeSigner.provePossession rejects when no proof is provided", async () => {
@@ -163,19 +164,15 @@ describe("helpers", () => {
       });
 
       expect(signer).toBeInstanceOf(FakeSigner);
-      if (signer instanceof FakeSigner) {
-        await expect(signer.provePossession()).rejects.toThrow(
-          "BLS proof of possession is required to reveal a tz4 account"
-        );
+      if (!(signer instanceof FakeSigner)) {
+        throw new Error("Expected a FakeSigner");
       }
+      await expect(signer.provePossession()).rejects.toThrow(
+        "BLS proof of possession is required to reveal a tz4 account"
+      );
     });
 
     it("returns a LedgerSigner for ledger config", async () => {
-      vi.spyOn(TransportWebUSB, "list").mockResolvedValue([]);
-      vi.spyOn(TransportWebUSB, "create").mockResolvedValue({
-        setScrambleKey: vi.fn(),
-      } as unknown as Awaited<ReturnType<typeof TransportWebUSB.create>>);
-
       const signer = await makeSigner({
         type: "ledger",
         network: MAINNET,

@@ -45,6 +45,8 @@ export const toTezosNetwork = (network: Network) => {
       return SHADOWNET;
     case "mainnet":
       return MAINNET;
+    default:
+      return SHADOWNET;
   }
 };
 

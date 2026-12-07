@@ -1,8 +1,36 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@maroni/core";
 import { SHADOWNET, mockImplicitAddress } from "@maroni/tezos";
-import { produce } from "immer";
 
 import { accountsMigrations, mainStoreMigrations } from "./migrations";
+
+type Migration11State = {
+  networks: {
+    current: { name: string; rpcUrl?: string };
+    available: { name: string; rpcUrl?: string }[];
+  };
+  assets?: {
+    accountStates?: Record<string, unknown>;
+  };
+  protocolSettings?: Record<
+    string,
+    {
+      maxSlashingPeriod?: number;
+      unstakeFinalizationDelay?: number;
+      consensusRightsDelay?: number;
+    }
+  >;
+};
+
+const isMigration11Result = (value: unknown): value is Migration11State =>
+  typeof value === "object" && value !== null && "networks" in value;
+
+const runMigration11 = (state: Migration11State): Migration11State => {
+  const result = mainStoreMigrations[11]!(state);
+  if (!isMigration11Result(result)) {
+    throw new Error("Expected synchronous Migration11State result");
+  }
+  return result;
+};
 
 describe("migrations", () => {
   describe("main migrations", () => {
@@ -26,55 +54,6 @@ describe("migrations", () => {
         })
       ).toEqual({ assets: { transfers: {} } });
     });
-
-    // Left here for history
-    // Doesn't work because of the way vi.mock works with ES modules
-    // Used to work with CJS modules
-    // test("6", async () => {
-    //   const implicitPkh = mockImplicitAddress(0).pkh;
-    //   const mainnetPkh = mockContractAddress(0).pkh;
-    //   const ghostnetPkh = mockContractAddress(1).pkh;
-    //   const absentPkh = mockContractAddress(2).pkh;
-
-    //   vi.mocked(getNetworksForContracts).mockResolvedValue(
-    //     new Map([
-    //       [mainnetPkh, "mainnet"],
-    //       [ghostnetPkh, "ghostnet"],
-    //     ])
-    //   );
-
-    //   const migratedStore = await mainStoreMigrations[6]({
-    //     networks: {
-    //       current: [GHOSTNET],
-    //       available: [MAINNET, GHOSTNET],
-    //     },
-    //     contacts: {
-    //       [implicitPkh]: { name: "Implicit Contact", pkh: implicitPkh },
-    //       [mainnetPkh]: { name: "Mainnet Contact", pkh: mainnetPkh },
-    //       [ghostnetPkh]: { name: "Ghostnet Contact", pkh: ghostnetPkh },
-    //       [absentPkh]: { name: "Absent Contact", pkh: absentPkh },
-    //     },
-    //   });
-
-    //   expect(getNetworksForContracts).toHaveBeenCalledTimes(1);
-    //   expect(getNetworksForContracts).toHaveBeenCalledWith(
-    //     [MAINNET, GHOSTNET],
-    //     [mainnetPkh, ghostnetPkh, absentPkh]
-    //   );
-    //   await waitFor(() =>
-    //     expect(migratedStore).toEqual({
-    //       networks: {
-    //         current: [GHOSTNET],
-    //         available: [MAINNET, GHOSTNET],
-    //       },
-    //       contacts: {
-    //         [implicitPkh]: { name: "Implicit Contact", pkh: implicitPkh, network: undefined },
-    //         [mainnetPkh]: { name: "Mainnet Contact", pkh: mainnetPkh, network: "mainnet" },
-    //         [ghostnetPkh]: { name: "Ghostnet Contact", pkh: ghostnetPkh, network: "ghostnet" },
-    //       },
-    //     })
-    //   );
-    // });
 
     test("7", () => {
       const initialState = {
@@ -125,10 +104,7 @@ describe("migrations", () => {
           },
         };
 
-        const migratedState = produce(
-          initialState,
-          draft => migration(draft) as typeof initialState
-        );
+        const migratedState = migration(initialState);
 
         expect(migratedState).toEqual(expectedState);
       });
@@ -156,36 +132,14 @@ describe("migrations", () => {
           },
         };
 
-        const migratedState = produce(
-          initialState,
-          draft => migration(draft) as typeof initialState
-        );
+        const migratedState = migration(initialState);
 
         expect(migratedState).toEqual(expectedState);
       });
     });
 
     describe("11", () => {
-      type Migration11State = {
-        networks: {
-          current: { name: string; rpcUrl?: string };
-          available: { name: string; rpcUrl?: string }[];
-        };
-        assets?: {
-          accountStates?: Record<string, unknown>;
-        };
-        protocolSettings?: Record<
-          string,
-          {
-            maxSlashingPeriod?: number;
-            unstakeFinalizationDelay?: number;
-            consensusRightsDelay?: number;
-          }
-        >;
-      };
-      const migration = mainStoreMigrations[11] as unknown as (
-        state: Migration11State
-      ) => Migration11State;
+      const migration = runMigration11;
 
       it("replaces ghostnet with shadownet and fixes the mainnet RPC", () => {
         const initialState: Migration11State = {

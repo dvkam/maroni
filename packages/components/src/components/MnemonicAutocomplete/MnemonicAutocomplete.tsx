@@ -1,13 +1,7 @@
 import { Input, type InputProps, ListItem, type ListProps, UnorderedList } from "../../ui";
 import { wordlists } from "bip39";
 import { useState } from "react";
-import {
-  type FieldValues,
-  type Path,
-  type PathValue,
-  type RegisterOptions,
-  useFormContext,
-} from "react-hook-form";
+import { type FieldValues, type Path, type RegisterOptions, useFormContext } from "react-hook-form";
 
 type MnemonicAutocompleteProps<T extends FieldValues, U extends Path<T>> = {
   inputName: U;
@@ -34,11 +28,14 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
 }: MnemonicAutocompleteProps<T, U>) => {
   const [hidden, setHidden] = useState(true);
 
-  const { register, setValue, watch } = useFormContext<T>();
+  const { register, watch } = useFormContext<T>();
+  const { setValue } = useFormContext<Record<string, string>>();
+  const fieldName: string = inputName;
 
-  const value = watch(inputName);
+  const rawValue: unknown = watch(inputName);
+  const value = typeof rawValue === "string" ? rawValue : "";
 
-  const matching = (wordlists["EN"] ?? []).filter(word => value && word.startsWith(value)).sort();
+  const matching = (wordlists["EN"] ?? []).filter(word => value !== "" && word.startsWith(value));
 
   const showSuggestions =
     !hidden &&
@@ -74,7 +71,7 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
               fontWeight={600}
               data-testid="suggestion"
               data-umami-control=""
-              onMouseDown={() => setValue(inputName, word as PathValue<T, U>)}
+              onMouseDown={() => setValue(fieldName, word)}
               paddingX="7px"
             >
               {word}

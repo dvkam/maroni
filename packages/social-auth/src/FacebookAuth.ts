@@ -7,7 +7,7 @@ export class FacebookAuth extends Auth {
   clientId = "523634882377310";
 
   override async login() {
-    return this.withTorusClient(client =>
+    return this.withTorusClient(async client =>
       client.triggerLogin({
         verifier: "tezos-facebook",
         clientId: this.clientId,

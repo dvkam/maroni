@@ -3,7 +3,7 @@ import { InMemorySigner } from "@taquito/signer";
 
 import { UmamiUiDriver } from "./UmamiUi";
 
-const secretKey = () =>
+const secretKey = async () =>
   InMemorySigner.fromFundraiser(
     "ui-test@example.invalid",
     "public test data",

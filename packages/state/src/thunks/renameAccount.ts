@@ -11,7 +11,7 @@ export const renameAccount =
 
     const isMultisig = account.type === "multisig";
 
-    const accountNames = accounts.items.map(account => account.label);
+    const accountNames = accounts.items.map(item => item.label);
     const multisigNames = Object.values(multisigs.labelsMap);
     const contactNames = Object.values(contacts).map(contact => contact.name);
 

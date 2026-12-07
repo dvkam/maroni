@@ -130,7 +130,7 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
       }
       const value = (name: string): string | undefined => {
         const initial = attributes.get(name);
-        return initial && initial.type === "Literal" && typeof initial["value"] === "string"
+        return initial?.type === "Literal" && typeof initial["value"] === "string"
           ? initial["value"]
           : undefined;
       };

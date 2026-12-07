@@ -6,5 +6,5 @@ export * from "./fetch";
 export * from "./format";
 export * from "./helpers";
 export * from "./Network";
-export * from "./types";
+export type * from "./types";
 export * from "./testUtils";

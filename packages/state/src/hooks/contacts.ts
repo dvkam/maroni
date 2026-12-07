@@ -17,11 +17,9 @@ export const useContactsForSelectedNetwork = () => {
 };
 
 export const useSortedContacts = () => {
-  const contactsForSelectedNetwork = useContactsForSelectedNetwork();
-
-  return contactsForSelectedNetwork
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map(contact => contact as Contact);
+  const sorted = [...useContactsForSelectedNetwork()];
+  sorted.sort((a, b) => a.name.localeCompare(b.name));
+  return sorted;
 };
 
 export const useAddressExistsInContacts = () => {

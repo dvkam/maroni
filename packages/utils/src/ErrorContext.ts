@@ -123,7 +123,7 @@ export const getHttpErrorMessage = (status: number): string => {
   };
 
   return (
-    httpErrorDescriptions[status] ||
+    httpErrorDescriptions[status] ??
     `Unknown Error - Status code: ${status}. Please try again later or contact support.`
   );
 };
@@ -142,27 +142,30 @@ const isTezosOperationErrorWithMessage = (
   error: TezosGenericOperationError
 ): error is TezosOperationErrorWithMessage => "with" in error;
 
+const getObjectProperty = (obj: object, key: string): unknown =>
+  key in obj ? Reflect.get(obj, key) : undefined;
+
 export const getErrorContext = (error: unknown, silent: boolean = false): ErrorContext => {
   const defaultDescription =
     "Something went wrong. Please try again. Contact support if the issue persists.";
   let description = defaultDescription;
   let technicalDetails: unknown = undefined;
   let code: WcErrorCode | number = WcErrorCode.INTERNAL_ERROR;
-  const errorRecord =
-    typeof error === "object" && error !== null ? (error as Record<string, unknown>) : null;
+  const errorObject = typeof error === "object" && error !== null ? error : null;
+  const rawMessage = errorObject ? getObjectProperty(errorObject, "message") : undefined;
   const errorMessage =
-    typeof error === "string"
-      ? error
-      : typeof errorRecord?.["message"] === "string"
-        ? errorRecord["message"]
-        : "";
+    typeof error === "string" ? error : typeof rawMessage === "string" ? rawMessage : "";
 
   let stacktrace = "";
-  if (errorRecord && typeof errorRecord["stack"] === "string") {
-    stacktrace = errorRecord["stack"];
+  const rawStack = errorObject ? getObjectProperty(errorObject, "stack") : undefined;
+  if (typeof rawStack === "string") {
+    stacktrace = rawStack;
   } else if (typeof error === "string") {
     technicalDetails = error;
   }
+
+  const rawStatus = errorObject ? getObjectProperty(errorObject, "status") : undefined;
+  const rawUrl = errorObject ? getObjectProperty(errorObject, "url") : undefined;
 
   if (error instanceof BeaconError) {
     description = errorMessage;
@@ -186,23 +189,19 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
     } else {
       technicalDetails = [lastError.id];
     }
-  } else if (
-    errorRecord !== null &&
-    typeof errorRecord["status"] === "number" &&
-    typeof errorRecord["url"] === "string"
-  ) {
+  } else if (typeof rawStatus === "number" && typeof rawUrl === "string") {
     // HttpErrorResponse exception has these fields. Since we need the fields only, we can use them directly.
-    const httpError = getHttpErrorMessage(errorRecord["status"]);
+    const httpError = getHttpErrorMessage(rawStatus);
     const plainMessage = stripHtmlTags(errorMessage);
-    description = `HTTP request failed for ${errorRecord["url"]} (${errorRecord["status"]}) ${httpError}`;
-    code = errorRecord["status"];
+    description = `HTTP request failed for ${rawUrl} (${rawStatus}) ${httpError}`;
+    code = rawStatus;
     if (code === 500) {
       description = `${description}\nDetails: ${plainMessage}`;
     }
-    technicalDetails = [errorRecord["status"], httpError, errorRecord["url"], plainMessage];
+    technicalDetails = [rawStatus, httpError, rawUrl, plainMessage];
   } else if (
     error instanceof Error ||
-    (errorRecord !== null && Object.prototype.hasOwnProperty.call(errorRecord, "message"))
+    (errorObject !== null && Object.prototype.hasOwnProperty.call(errorObject, "message"))
   ) {
     description = getTezErrorMessage(errorMessage) ?? defaultDescription;
     technicalDetails = errorMessage;
@@ -223,7 +222,7 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
 
 export const getWcErrorResponse = (error: unknown): ErrorResponse => {
   const context = getErrorContext(error);
-  const data = context.technicalDetails as string | undefined;
+  const data = typeof context.technicalDetails === "string" ? context.technicalDetails : undefined;
   const response: ErrorResponse = {
     code: context.code,
     message: context.description,

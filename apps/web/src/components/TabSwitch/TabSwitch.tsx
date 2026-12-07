@@ -107,8 +107,8 @@ export const TabSwitch = ({ options }: { options: string[] }) => {
       borderRadius="full"
       data-testid="tab-switch-tabs"
     >
-      {options.map(option => (
-        <Tab key={option} width="full" fontWeight={600} paddingX="5px">
+      {options.map((option, index) => (
+        <Tab key={option} index={index} width="full" fontWeight={600} paddingX="5px">
           {option}
         </Tab>
       ))}

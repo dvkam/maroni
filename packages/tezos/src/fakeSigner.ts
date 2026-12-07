@@ -15,23 +15,23 @@ export class FakeSigner implements Signer {
     this.proof = proof;
   }
 
-  publicKey() {
+  async publicKey() {
     return Promise.resolve(this.pk);
   }
 
-  publicKeyHash() {
+  async publicKeyHash() {
     return Promise.resolve(this.pkh);
   }
 
-  sign() {
+  async sign() {
     return Promise.reject(new Error("`sign` method not available"));
   }
 
-  secretKey() {
+  async secretKey() {
     return Promise.reject(new Error("empty secret key"));
   }
 
-  provePossession() {
+  async provePossession() {
     if (!this.proof) {
       return Promise.reject(
         new Error("BLS proof of possession is required to reveal a tz4 account")

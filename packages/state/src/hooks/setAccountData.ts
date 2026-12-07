@@ -154,7 +154,7 @@ export const useDeriveMnemonicAccount = () => {
       nextIndex,
       derivationPath
     );
-    const nextCurve = curve || existingCurve;
+    const nextCurve = curve ?? existingCurve;
 
     const { pk, pkh } = await derivePublicKeyPair(seedphrase, nextDerivationPath, nextCurve);
 
@@ -180,7 +180,7 @@ export const useDeriveMnemonicAccount = () => {
 export const useRestoreFromSecretKey = () => {
   const dispatch = useAppDispatch();
 
-  return (secretKey: string, password: string, label: string) =>
+  return async (secretKey: string, password: string, label: string) =>
     dispatch(
       restoreFromSecretKey({
         secretKey,

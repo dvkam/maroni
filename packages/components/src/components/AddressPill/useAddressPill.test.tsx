@@ -86,7 +86,7 @@ describe("useAddressPill", () => {
         store,
       });
 
-      await act(() => result.current.onClick());
+      await act(async () => result.current.onClick());
 
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
         "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h"

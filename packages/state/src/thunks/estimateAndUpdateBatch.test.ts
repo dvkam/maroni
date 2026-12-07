@@ -64,7 +64,7 @@ describe("estimateAndUpdateBatch", () => {
       const action = estimateAndUpdateBatch(failedFormOperations, network);
       vi.mocked(estimate).mockRejectedValueOnce(new Error("Estimation failed"));
 
-      await expect(() => store.dispatch(action)).rejects.toThrow("Estimation failed");
+      await expect(async () => store.dispatch(action)).rejects.toThrow("Estimation failed");
       expect(vi.mocked(estimate)).toHaveBeenCalledWith(accountOperations, network);
       expect(store.getState().batches[network.name]).toEqual([accountOperations]);
     });
