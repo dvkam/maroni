@@ -1,7 +1,10 @@
+import { type TzelNativeBridge } from "./tzelNative";
+
 export {};
 
 declare global {
   interface Window {
+    tzelWallet?: TzelNativeBridge;
     electronAPI: {
       clipboardWriteText: (text: string) => void;
       clipboardClear: () => void;

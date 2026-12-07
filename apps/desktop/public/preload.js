@@ -23,3 +23,17 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
   getBackupData: () => ipcRenderer.invoke("getBackupData"),
 });
+
+contextBridge.exposeInMainWorld("tzelWallet", {
+  status: () => ipcRenderer.invoke("tzel-native:status"),
+  initialize: () => ipcRenderer.invoke("tzel-native:initialize"),
+  receive: () => ipcRenderer.invoke("tzel-native:receive"),
+  sync: () => ipcRenderer.invoke("tzel-native:sync"),
+  prepareDeposit: input => ipcRenderer.invoke("tzel-native:prepareDeposit", input),
+  shield: input => ipcRenderer.invoke("tzel-native:shield", input),
+  send: input => ipcRenderer.invoke("tzel-native:send", input),
+  unshield: input => ipcRenderer.invoke("tzel-native:unshield", input),
+  submissionStatus: input => ipcRenderer.invoke("tzel-native:submissionStatus", input),
+  exportViewStatus: () => ipcRenderer.invoke("tzel-native:exportViewStatus"),
+  exportViewMaterial: () => ipcRenderer.invoke("tzel-native:exportViewMaterial"),
+});

@@ -1,0 +1,211 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { createTzelNative, registerTzelNative } from "../public/tzel-native.js";
+
+const rollup = "sr1Psv7PdY533c4njAW4qg2acbMhi8goqxcK";
+const profile = {
+  network: "shadownet",
+  rollup_address: rollup,
+  rollup_node_url: "http://rollup.tzel.tezos.com:8932",
+  operator_url: "http://operator.tzel.tezos.com:8787",
+  bridge_ticketer: "KT1RCZzNe8G4VQ94YWqb6Xz4q9WGWVdMWSB4",
+  dal_fee: 100000,
+};
+const address = {
+  d_j: "01".repeat(32),
+  auth_root: "02".repeat(32),
+  auth_pub_seed: "03".repeat(32),
+  nk_tag: "04".repeat(32),
+  ek_d: "05".repeat(1184),
+  ek_v: "06".repeat(1184),
+};
+const floor = { wallet_fingerprint: "07".repeat(32), addr_counter: 0, wots_key_indices: {} };
+
+const keychain = {
+  isEncryptionAvailable: () => true,
+  getSelectedStorageBackend: () => "test",
+  encryptString: (value: string) => Buffer.from(value),
+  decryptString: (value: Buffer) => value.toString(),
+};
+
+async function fixture() {
+  const userData = await mkdtemp(join(tmpdir(), "maroni-tzel-test-"));
+  const wallet = join(userData, "tzel-native", "wallet");
+  const floorFile = join(wallet, "wallet.json.xmss-floor");
+  const confirm = vi.fn(async () => {});
+  const checkNetwork = vi.fn(async () => {});
+  const launch = vi.fn(async (args: string[], options: { entry?: string } = {}) => {
+    if (options.entry === "/bin/cat") {
+      return { stdout: JSON.stringify(profile) };
+    }
+    if (options.entry === "/bin/sh") {
+      return {
+        stdout: JSON.stringify({
+          mode: "view",
+          scanned: 1,
+          tracked: 1,
+          incoming_total: 1,
+          outgoing_total: 0,
+          spend_status: "unavailable_without_spend_key",
+          notes: [{ index: 0, addr_index: 0, cm: "12".repeat(32), value: 1, memo: "cafe" }],
+        }),
+      };
+    }
+    if (args.at(-1) === "export-view") {
+      return {
+        stdout: JSON.stringify({
+          mode: "view",
+          version: 1,
+          incoming_seed: "08".repeat(32),
+          addresses: [{ index: 0, ...address }],
+          master_sk: "never export this field",
+        }),
+      };
+    }
+    const command = args[3];
+    let result: object = {};
+    if (command === "init") {
+      await writeFile(join(wallet, "wallet.json"), "{}");
+      await writeFile(floorFile, JSON.stringify(floor));
+    } else if (command === "addresses") {
+      result = { addresses: [] };
+    } else if (command === "receive") {
+      await writeFile(floorFile, JSON.stringify({ ...floor, addr_counter: 1 }));
+      result = { index: 0, address };
+    } else {
+      throw new Error("Unexpected invocation");
+    }
+    return { stdout: JSON.stringify({ schema_version: 1, command, result }) };
+  });
+  const native = createTzelNative({
+    userData,
+    safeStorage: keychain,
+    getDocker: () => Promise.resolve(launch),
+    checkNetwork,
+  });
+  return { userData, floorFile, confirm, checkNetwork, launch, native };
+}
+
+describe("TzEL native wallet boundary", () => {
+  it("creates a receiving address, then recognizes a rolled-back or missing floor as view-only", async () => {
+    const { userData, floorFile, native, confirm } = await fixture();
+    try {
+      expect(await native.status()).toMatchObject({ state: "uninitialized" });
+      expect(await native.initialize(confirm)).toMatchObject({
+        state: "ready",
+        submissionAvailable: false,
+      });
+      expect(await native.receive(confirm)).toEqual({ index: 0, address });
+      await writeFile(floorFile, JSON.stringify(floor));
+      expect(await native.status()).toMatchObject({ state: "view-only" });
+      await rm(floorFile);
+      await expect(native.receive(confirm)).rejects.toThrow("original TzEL signing device");
+      expect(await native.status()).toMatchObject({ state: "view-only" });
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
+  it("blocks funding and spending before prompting or contacting a network", async () => {
+    const { userData, native, confirm, checkNetwork, launch } = await fixture();
+    try {
+      await native.initialize(confirm);
+      await expect(native.prepareDeposit({ amountMutez: "500000" }, confirm)).rejects.toThrow(
+        "unavailable"
+      );
+      await expect(
+        native.send({ recipient: address, amountMutez: "500000" }, confirm)
+      ).rejects.toThrow("unavailable");
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(checkNetwork).not.toHaveBeenCalled();
+      expect(launch.mock.calls.flat(2)).not.toContain("deposit");
+      expect(launch.mock.calls.flat(2)).not.toContain("send");
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
+  it("resumes after the profile was saved and wallet initialization failed", async () => {
+    const { userData, native, confirm, launch } = await fixture();
+    try {
+      const run = launch.getMockImplementation();
+      launch.mockImplementationOnce((args, options) => {
+        if (!run) {
+          throw new Error("Missing test wallet");
+        }
+        return run(args, options);
+      });
+      launch.mockRejectedValueOnce(new Error("CLI unavailable"));
+      await expect(native.initialize(confirm)).rejects.toThrow("could not complete");
+      expect(await native.initialize(confirm)).toMatchObject({ state: "ready" });
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
+  it("serializes native mutations while the user is deciding in the confirmation dialog", async () => {
+    const { userData, native, confirm } = await fixture();
+    try {
+      await native.initialize(confirm);
+      const approval = Promise.withResolvers<void>();
+      const enteredDialog = Promise.withResolvers<void>();
+      const receiving = native.receive(() => {
+        enteredDialog.resolve();
+        return approval.promise;
+      });
+      await enteredDialog.promise;
+      await expect(native.receive(confirm)).rejects.toThrow("already working");
+      approval.resolve();
+      await expect(receiving).resolves.toMatchObject({ index: 0 });
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
+  it("keeps recovery material out of IPC results and strips it and memos from status", async () => {
+    const { userData, native, confirm } = await fixture();
+    try {
+      await native.initialize(confirm);
+      const recovery = join(userData, "view-recovery.json");
+      expect(
+        await native.exportViewMaterial(confirm, () => Promise.resolve(recovery))
+      ).toBeUndefined();
+      const saved = JSON.parse(await readFile(recovery, "utf8"));
+      expect(saved).toMatchObject({ mode: "view", incoming_seed: "08".repeat(32) });
+      expect(saved).not.toHaveProperty("master_sk");
+      const snapshot = await native.exportViewStatus(confirm);
+      expect(snapshot).not.toContain("incoming_seed");
+      expect(snapshot).not.toContain("cafe");
+      expect(JSON.parse(snapshot)).toMatchObject({ notes: [{ memo: "", value: 1 }] });
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
+  it("rejects IPC from a foreign top-level document and a subframe", async () => {
+    const handlers = new Map<string, (event: object) => Promise<unknown>>();
+    const frame = { url: "https://other.invalid/" };
+    const contents = { mainFrame: frame };
+    registerTzelNative({
+      app: { getPath: () => tmpdir() },
+      ipcMain: {
+        handle: (name: string, handler: (event: object) => Promise<unknown>) =>
+          handlers.set(name, handler),
+      },
+      dialog: { showMessageBox: vi.fn() },
+      safeStorage: keychain,
+      getWindow: () => ({ webContents: contents }),
+      appURL: "app://assets/index.html",
+    });
+    const handler = handlers.get("tzel-native:status");
+    expect(handler).toBeDefined();
+    await expect(handler?.({ sender: contents, senderFrame: frame })).rejects.toThrow(
+      "desktop window"
+    );
+    await expect(
+      handler?.({ sender: contents, senderFrame: { url: "app://assets/index.html#/tokens" } })
+    ).rejects.toThrow("desktop window");
+  });
+});
