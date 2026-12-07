@@ -409,7 +409,7 @@ const TzelWallet = () => {
         <button
           className="maroni-tzel-button"
           disabled={updating}
-          onClick={() => void update(wallet.status)}
+          onClick={() => void update(() => wallet.status())}
           type="button"
         >
           Retry
@@ -425,7 +425,7 @@ const TzelWallet = () => {
         <button
           className="maroni-tzel-button maroni-tzel-button--primary"
           disabled={updating}
-          onClick={() => void update(wallet.initialize)}
+          onClick={() => void update(() => wallet.initialize())}
           type="button"
         >
           Create a native wallet
@@ -436,7 +436,7 @@ const TzelWallet = () => {
           <button
             className="maroni-tzel-button"
             disabled={updating}
-            onClick={() => void update(wallet.sync)}
+            onClick={() => void update(() => wallet.sync())}
             type="button"
           >
             Sync native wallet
