@@ -40,8 +40,18 @@ describe("desktop TzEL wallet", () => {
     expect(screen.queryByRole("button", { name: "Sync native wallet" })).toBeNull();
   });
 
+  it("keeps recovery controls available when the operator cannot accept submissions", async () => {
+    vi.stubGlobal("tzelWallet", bridgeWith({ state: "ready", submissionAvailable: false }));
+    render(<TzelWallet />);
+    expect(
+      await screen.findByText("Deposits and private transactions are unavailable.")
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create receiving address" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Review transaction" })).toBeNull();
+  });
+
   it("sends upstream payment address JSON to the native wallet and follows the submission", async () => {
-    const bridge = bridgeWith({ state: "ready" });
+    const bridge = bridgeWith({ state: "ready", submissionAvailable: true });
     vi.stubGlobal("tzelWallet", bridge);
     const recipient = {
       d_j: "12",

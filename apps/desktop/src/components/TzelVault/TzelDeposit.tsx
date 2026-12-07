@@ -30,9 +30,11 @@ const checkShadownetLabs = ({ labs, networks }: RootState) => {
 const TzelDepositApproval = ({
   deposit,
   estimatedOperations,
+  wallet,
 }: {
   deposit: PreparedDeposit;
   estimatedOperations: EstimatedAccountOperations;
+  wallet: NativeWallet;
 }) => {
   const store = useStore<RootState>();
   const isTzelActive = useIsTzelActive();
@@ -66,7 +68,12 @@ const TzelDepositApproval = ({
             isDisabled={!isTzelActive}
             isLoading={isLoading}
             network={SHADOWNET}
-            onSubmit={toolkit => {
+            onSubmit={async toolkit => {
+              checkShadownetLabs(store.getState());
+              const status = await wallet.status();
+              if (status.state !== "ready" || status.submissionAvailable !== true) {
+                throw new Error("The Shadownet wallet cannot submit transactions right now.");
+              }
               checkShadownetLabs(store.getState());
               return onSign(toolkit);
             }}
@@ -127,7 +134,9 @@ export const TzelDeposit = ({
       const estimated = await estimate(operations, SHADOWNET);
       checkShadownetLabs(store.getState());
       onPrepared(deposit.poolHash);
-      await openWith(<TzelDepositApproval deposit={deposit} estimatedOperations={estimated} />);
+      await openWith(
+        <TzelDepositApproval deposit={deposit} estimatedOperations={estimated} wallet={wallet} />
+      );
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Could not prepare the deposit.");
     } finally {

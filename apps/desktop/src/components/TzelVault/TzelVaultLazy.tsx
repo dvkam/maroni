@@ -65,6 +65,7 @@ const NativeWalletControls = ({
   const [newAddress, setNewAddress] = useState<TzelNativePaymentAddress | null>(null);
   const [checkedSubmission, setSubmission] = useState<TzelNativeSubmission | null>(null);
   const submission = checkedSubmission ?? status.submission;
+  const canSubmit = status.submissionAvailable === true;
   const unresolvedSubmission = submission?.state === "pending" || submission?.state === "unknown";
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,7 +86,7 @@ const NativeWalletControls = ({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (busy || unresolvedSubmission) {
+    if (busy || unresolvedSubmission || !canSubmit) {
       return;
     }
     void run(async () => {
@@ -161,19 +162,25 @@ const NativeWalletControls = ({
           </button>
         </div>
       )}
-      <TzelDeposit
-        disabled={busy || unresolvedSubmission}
-        onPrepared={poolHash => {
-          setPreparedPool(poolHash);
-          setAction("shield");
-          setRecipient(poolHash);
-        }}
-        wallet={wallet}
-      />
-      {preparedPool && (
-        <p>
-          Deposit pool hash: <code>{preparedPool}</code>
-        </p>
+      {canSubmit ? (
+        <>
+          <TzelDeposit
+            disabled={busy || unresolvedSubmission}
+            onPrepared={poolHash => {
+              setPreparedPool(poolHash);
+              setAction("shield");
+              setRecipient(poolHash);
+            }}
+            wallet={wallet}
+          />
+          {preparedPool && (
+            <p>
+              Deposit pool hash: <code>{preparedPool}</code>
+            </p>
+          )}
+        </>
+      ) : (
+        <p role="status">Deposits and private transactions are unavailable.</p>
       )}
       <details>
         <summary>View on another device</summary>
@@ -214,74 +221,76 @@ const NativeWalletControls = ({
           </button>
         </div>
       </details>
-      <form className="maroni-tzel-stack" onSubmit={submit}>
-        <fieldset className="maroni-tzel-stack" disabled={busy || unresolvedSubmission}>
-          <legend>Private transaction</legend>
-          <label className="maroni-tzel-field">
-            Transaction type
-            <select
-              className="maroni-tzel-input"
-              onChange={event => {
-                const next = event.target.value;
-                if (next === "shield" || next === "send" || next === "unshield") {
-                  setAction(next);
-                  setRecipient("");
-                  setError(null);
-                }
-              }}
-              value={action}
-            >
-              <option value="send">Private send</option>
-              <option value="shield">Shield an existing deposit</option>
-              <option value="unshield">Unshield to Tezos</option>
-            </select>
-          </label>
-          {action === "send" ? (
+      {canSubmit && (
+        <form className="maroni-tzel-stack" onSubmit={submit}>
+          <fieldset className="maroni-tzel-stack" disabled={busy || unresolvedSubmission}>
+            <legend>Private transaction</legend>
             <label className="maroni-tzel-field">
-              Recipient payment address JSON
-              <textarea
+              Transaction type
+              <select
                 className="maroni-tzel-input"
-                maxLength={8192}
-                onChange={event => setRecipient(event.target.value)}
-                required
-                rows={3}
-                value={recipient}
-              />
+                onChange={event => {
+                  const next = event.target.value;
+                  if (next === "shield" || next === "send" || next === "unshield") {
+                    setAction(next);
+                    setRecipient("");
+                    setError(null);
+                  }
+                }}
+                value={action}
+              >
+                <option value="send">Private send</option>
+                <option value="shield">Shield an existing deposit</option>
+                <option value="unshield">Unshield to Tezos</option>
+              </select>
             </label>
-          ) : (
+            {action === "send" ? (
+              <label className="maroni-tzel-field">
+                Recipient payment address JSON
+                <textarea
+                  className="maroni-tzel-input"
+                  maxLength={8192}
+                  onChange={event => setRecipient(event.target.value)}
+                  required
+                  rows={3}
+                  value={recipient}
+                />
+              </label>
+            ) : (
+              <label className="maroni-tzel-field">
+                {action === "shield" ? "Funded deposit pool hash" : "Tezos recipient address"}
+                <input
+                  className="maroni-tzel-input"
+                  maxLength={128}
+                  onChange={event => setRecipient(event.target.value)}
+                  required
+                  value={recipient}
+                />
+              </label>
+            )}
+            {action === "shield" && (
+              <p>
+                Use the pool hash from your deposit in the upstream wallet. Wait for the native
+                wallet to report that the pool is funded.
+              </p>
+            )}
             <label className="maroni-tzel-field">
-              {action === "shield" ? "Funded deposit pool hash" : "Tezos recipient address"}
+              Amount in XTZ
               <input
                 className="maroni-tzel-input"
-                maxLength={128}
-                onChange={event => setRecipient(event.target.value)}
+                inputMode="decimal"
+                maxLength={21}
+                onChange={event => setAmount(event.target.value)}
                 required
-                value={recipient}
+                value={amount}
               />
             </label>
-          )}
-          {action === "shield" && (
-            <p>
-              Use the pool hash from your deposit in the upstream wallet. Wait for the native wallet
-              to report that the pool is funded.
-            </p>
-          )}
-          <label className="maroni-tzel-field">
-            Amount in XTZ
-            <input
-              className="maroni-tzel-input"
-              inputMode="decimal"
-              maxLength={21}
-              onChange={event => setAmount(event.target.value)}
-              required
-              value={amount}
-            />
-          </label>
-          <button className="maroni-tzel-button maroni-tzel-button--primary" type="submit">
-            Review transaction
-          </button>
-        </fieldset>
-      </form>
+            <button className="maroni-tzel-button maroni-tzel-button--primary" type="submit">
+              Review transaction
+            </button>
+          </fieldset>
+        </form>
+      )}
       {busy && <p role="status">Waiting for the native wallet…</p>}
       {error && (
         <p className="maroni-tzel-error" role="alert">
