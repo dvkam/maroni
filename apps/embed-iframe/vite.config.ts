@@ -7,7 +7,7 @@ import sri from "vite-plugin-sri";
 export default defineConfig({
   base: "./",
   plugins: [
-    react(),
+    react({ compiler: true }),
     svgr(),
     nodePolyfills({
       include: ["stream", "util", "crypto", "vm"],
@@ -17,12 +17,4 @@ export default defineConfig({
     }),
     sri(),
   ],
-  optimizeDeps: {
-    esbuildOptions: {
-      define: {
-        global: "globalThis",
-        Buffer: "Buffer",
-      },
-    },
-  },
 });

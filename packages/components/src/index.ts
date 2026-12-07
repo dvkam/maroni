@@ -2,4 +2,4 @@ export * from "./hooks";
 export * from "./utils";
 export * from "./components";
 export * from "./utils/umamiUi";
-export * from "./ui";
+export * from "./ui/index";

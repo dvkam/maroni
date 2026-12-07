@@ -14,7 +14,7 @@ import { UmamiTheme } from "./providers/UmamiTheme";
 import { router } from "./router";
 import { store } from "./utils/store";
 
-import "./index.scss";
+import "./index.css";
 
 setLogger(
   createErrorContextLogger(errorContext => {
