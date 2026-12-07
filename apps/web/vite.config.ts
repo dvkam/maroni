@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defaultClientConditions, defineConfig, type Plugin } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import sri from "vite-plugin-sri";
 import svgr from "vite-plugin-svgr";
@@ -37,7 +37,7 @@ const dedupeBnJs = (): Plugin => {
 // https://vitejs.dev/config/
 export default defineConfig({
   resolve: {
-    conditions: ["@maroni/source", "import", "module", "browser", "default"],
+    conditions: ["@maroni/source", ...defaultClientConditions],
   },
   plugins: [
     dedupeBnJs(),

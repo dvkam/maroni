@@ -13,12 +13,12 @@ import { useSignPageHelpers } from "./utils";
 import { act, renderHook } from "../../testUtils";
 
 vi.mock("@maroni/components", async importOriginal => ({
-  ...(await importOriginal<typeof import("@maroni/components")>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   useDynamicModalContext: vi.fn(),
 }));
 
 vi.mock("@maroni/core", async importOriginal => ({
-  ...(await importOriginal<typeof import("@maroni/core")>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   executeOperations: vi.fn(),
 }));
 
@@ -35,8 +35,9 @@ it("keeps an injected operation pending when its confirmation cannot open", asyn
   queryClient.setQueryData(activityKey, { pages: [[]], pageParams: [undefined] });
 
   const openWith = vi.fn().mockRejectedValue(new Error("Confirmation unavailable"));
-  const { useDynamicModalContext: useOriginalModalContext } =
-    await vi.importActual<typeof import("@maroni/components")>("@maroni/components");
+  const { useDynamicModalContext: useOriginalModalContext } = await vi.importActual<{
+    useDynamicModalContext: typeof useDynamicModalContext;
+  }>("@maroni/components");
   vi.mocked(useDynamicModalContext).mockImplementation(() => ({
     ...useOriginalModalContext(),
     openWith,
