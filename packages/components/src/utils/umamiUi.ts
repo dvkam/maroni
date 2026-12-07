@@ -285,9 +285,15 @@ export const installUmamiUi = (host: Window): void => {
     const keyDownAllowed = element.dispatchEvent(new KeyboardEvent("keydown", init));
     element.dispatchEvent(new KeyboardEvent("keypress", init));
     element.dispatchEvent(new KeyboardEvent("keyup", init));
-    if (keyDownAllowed && key === "Enter" && element instanceof HTMLInputElement && element.form) {
-      if (typeof element.form.requestSubmit === "function") {
-        element.form.requestSubmit();
+    if (keyDownAllowed) {
+      if (key === "Enter" && element instanceof HTMLInputElement && element.form) {
+        if (typeof element.form.requestSubmit === "function") {
+          element.form.requestSubmit();
+        }
+      } else if ((key === "Enter" || key === " ") && element instanceof HTMLButtonElement) {
+        element.click();
+      } else if (key === "Enter" && element instanceof HTMLAnchorElement) {
+        element.click();
       }
     }
     return true;
