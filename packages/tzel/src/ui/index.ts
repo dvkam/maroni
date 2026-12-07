@@ -1,6 +1,1 @@
-export {
-  TzelVaultCard,
-  formatMutezAsTez,
-  parseTezToMutez,
-  type TzelVaultCardProps,
-} from "./TzelVaultCard";
+export { TzelWatchView } from "./TzelWatchView";
