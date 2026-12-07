@@ -11,7 +11,7 @@ declare global {
 export class UmamiUiDriver {
   constructor(private readonly page: Page) {}
 
-  list() {
+  async list() {
     return this.page.evaluate(() => window.umamiApi.list());
   }
 

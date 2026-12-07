@@ -58,10 +58,9 @@ export const fromRawToken = (rawToken: RawTzktTokenInfo): Token | null => {
   }
 
   const nftResult = NFTSchema.safeParse(rawToken);
-  if (nftResult.success) {
+  if (nftResult.success && metadata) {
     return {
-      // if the nft has been parsed successfully then the metadata is definitely present
-      metadata: metadata as RawTzktTokenMetadata,
+      metadata,
       type: "nft",
       id: nftResult.data.id,
       contract: nftResult.data.contract.address,
@@ -97,10 +96,17 @@ const defaultTokenName = (asset: Token): string => {
       return DEFAULT_FA2_NAME;
     case "nft":
       return DEFAULT_NFT_NAME;
+    default: {
+      const exhaustive: never = asset;
+      throw new Error(`Unsupported token type: ${String(exhaustive)}`);
+    }
   }
 };
 
-export const tokenNameSafe = (token: Token): string => tokenName(token) || defaultTokenName(token);
+export const tokenNameSafe = (token: Token): string => {
+  const name = tokenName(token);
+  return name !== undefined && name !== "" ? name : defaultTokenName(token);
+};
 
 export const tokenName = (token: Token): string | undefined => token.metadata?.name;
 
@@ -112,11 +118,17 @@ const defaultTokenSymbol = (token: Token): string => {
       return DEFAULT_FA2_SYMBOL;
     case "nft":
       return DEFAULT_NFT_SYMBOL;
+    default: {
+      const exhaustive: never = token;
+      throw new Error(`Unsupported token type: ${String(exhaustive)}`);
+    }
   }
 };
 
-export const tokenSymbolSafe = (token: Token): string =>
-  tokenSymbol(token) || defaultTokenSymbol(token);
+export const tokenSymbolSafe = (token: Token): string => {
+  const symbol = tokenSymbol(token);
+  return symbol !== undefined && symbol !== "" ? symbol : defaultTokenSymbol(token);
+};
 
 export const tokenSymbol = (token: Token): string | undefined => token.metadata?.symbol;
 
@@ -163,21 +175,27 @@ export const tokenPrettyAmount = (
   return `${result}${trailingSymbol}`;
 };
 
-export const artifactUri = (nft: NFT): string => nft.metadata.artifactUri || nft.displayUri;
+export const artifactUri = (nft: NFT): string =>
+  nft.metadata.artifactUri !== undefined && nft.metadata.artifactUri !== ""
+    ? nft.metadata.artifactUri
+    : nft.displayUri;
 
-export const thumbnailUri = (nft: NFT): string => nft.metadata.thumbnailUri || nft.displayUri;
+export const thumbnailUri = (nft: NFT): string =>
+  nft.metadata.thumbnailUri !== undefined && nft.metadata.thumbnailUri !== ""
+    ? nft.metadata.thumbnailUri
+    : nft.displayUri;
 
 export const mimeType = (nft: NFT) =>
   nft.metadata.formats?.find(format => format.uri === artifactUri(nft))?.mimeType;
 
 export const royalties = (nft: NFT): Array<{ address: string; share: number }> => {
-  const royalties = nft.metadata.royalties;
-  if (!royalties) {
+  const tokenRoyalties = nft.metadata.royalties;
+  if (!tokenRoyalties) {
     return [];
   }
 
-  const totalShares = Math.pow(10, Number(royalties.decimals));
-  const shares = Object.entries(royalties.shares).map(([address, share]) => ({
+  const totalShares = Math.pow(10, Number(tokenRoyalties.decimals));
+  const shares = Object.entries(tokenRoyalties.shares).map(([address, share]) => ({
     address: address,
     share: (Number(share) * 100) / totalShares,
   }));
@@ -201,7 +219,10 @@ export const getSmallestUnit = (decimals: number): string => {
   return `${leadingZeroes}1`;
 };
 
-export const tokenContractName = (token: Token): string => token.contractAlias || token.contract;
+export const tokenContractName = (token: Token): string =>
+  token.contractAlias !== undefined && token.contractAlias !== ""
+    ? token.contractAlias
+    : token.contract;
 
 const DEFAULT_FA1_NAME = "FA1.2 token";
 const DEFAULT_FA2_NAME = "FA2 token";

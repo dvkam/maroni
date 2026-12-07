@@ -1,6 +1,7 @@
 import { OpKind } from "@taquito/rpc";
 import { type ParamsWithKind, type WalletParamsWithKind } from "@taquito/taquito";
 import { isValidMichelson } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import {
@@ -27,10 +28,11 @@ export const selectRandomElements = <T>(
 ): {
   index: number;
   value: T;
-}[] =>
-  shuffleArray(arr.map((value, index) => ({ value, index })))
-    .slice(0, n)
-    .sort((a, b) => a.index - b.index);
+}[] => {
+  const selected = shuffleArray(arr.map((value, index) => ({ value, index }))).slice(0, n);
+  selected.sort((a, b) => a.index - b.index);
+  return selected;
+};
 
 export const operationToTaquitoOperation = (operation: Operation): ParamsWithKind => {
   switch (operation.type) {
@@ -56,12 +58,14 @@ export const operationToTaquitoOperation = (operation: Operation): ParamsWithKin
         source: operation.sender.pkh,
         delegate: operation.recipient.pkh,
       };
-    case "undelegation":
-      return {
+    case "undelegation": {
+      const undelegation: ParamsWithKind = {
         kind: OpKind.DELEGATION,
         source: operation.sender.pkh,
-        delegate: undefined,
-      } as unknown as ParamsWithKind;
+      };
+      Reflect.set(undelegation, "delegate", undefined);
+      return undelegation;
+    }
     case "fa1.2":
       return {
         kind: OpKind.TRANSACTION,
@@ -78,11 +82,15 @@ export const operationToTaquitoOperation = (operation: Operation): ParamsWithKin
       };
     case "contract_origination": {
       // if storage is a valid Michelson we need to pass it in as init, not the storage
-      if (isValidMichelson(operation.storage)) {
+      if (
+        isValidMichelson(operation.storage) &&
+        (typeof operation.storage === "string" ||
+          (typeof operation.storage === "object" && operation.storage !== null))
+      ) {
         return {
           kind: OpKind.ORIGINATION,
           code: operation.code,
-          init: operation.storage as string | object,
+          init: operation.storage,
         };
       }
       return {
@@ -117,6 +125,10 @@ export const operationToTaquitoOperation = (operation: Operation): ParamsWithKin
         to: operation.sender.pkh,
         parameter: { entrypoint: "finalize_unstake", value: { prim: "Unit" } },
       };
+    default: {
+      const exhaustive: never = operation;
+      throw new CustomError(`Unsupported operation: ${String(exhaustive)}`);
+    }
   }
 };
 
@@ -133,11 +145,23 @@ export const operationsToBatchParams = ({
   return operations.map(operationToTaquitoOperation);
 };
 
-export const operationsToWalletParams = (operations: EstimatedAccountOperations) => {
+const toWalletParam = (
+  param: ParamsWithKind,
+  estimate: EstimatedAccountOperations["estimates"][number] | undefined
+): WalletParamsWithKind => {
+  switch (param.kind) {
+    case OpKind.TRANSACTION:
+    case OpKind.DELEGATION:
+    case OpKind.ORIGINATION:
+      return { ...param, ...estimate };
+    default:
+      throw new CustomError(`Unsupported wallet operation kind: ${param.kind}`);
+  }
+};
+
+export const operationsToWalletParams = (
+  operations: EstimatedAccountOperations
+): WalletParamsWithKind[] => {
   const batchParams = operationsToBatchParams(operations);
-  const length = Math.max(batchParams.length, operations.estimates.length);
-  return Array.from({ length }, (_, index) => ({
-    ...batchParams[index],
-    ...operations.estimates[index],
-  })) as WalletParamsWithKind[];
+  return batchParams.map((param, index) => toWalletParam(param, operations.estimates[index]));
 };

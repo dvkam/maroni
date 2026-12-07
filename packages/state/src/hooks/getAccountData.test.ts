@@ -1,6 +1,5 @@
 import {
   type ImplicitAccount,
-  type MnemonicAccount,
   mockImplicitAccount,
   mockLedgerAccount,
   mockMnemonicAccount,
@@ -60,21 +59,22 @@ describe("getAccountDataHooks", () => {
 
   describe("useGetAccountsByFingerPrint", () => {
     beforeEach(() => {
+      const mockEnc: EncryptedData = { iv: "iv", salt: "salt", data: "data" };
       store.dispatch(
         accountsActions.addMnemonicAccounts({
           seedFingerprint: "mockPrint1",
           accounts: [
-            mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
-            mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
+            mockMnemonicAccount(1, { seedFingerPrint: "mockPrint1" }),
+            mockMnemonicAccount(3, { seedFingerPrint: "mockPrint1" }),
           ],
-          encryptedMnemonic: {} as EncryptedData,
+          encryptedMnemonic: mockEnc,
         })
       );
       store.dispatch(
         accountsActions.addMnemonicAccounts({
           seedFingerprint: "mockPrint2",
-          accounts: [mockImplicitAccount(2, undefined, "mockPrint2") as MnemonicAccount],
-          encryptedMnemonic: {} as EncryptedData,
+          accounts: [mockMnemonicAccount(2, { seedFingerPrint: "mockPrint2" })],
+          encryptedMnemonic: mockEnc,
         })
       );
     });
@@ -93,8 +93,8 @@ describe("getAccountDataHooks", () => {
       } = renderHook(() => useGetAccountsByFingerPrint(), { store });
 
       expect(getAccountsByFingerPrint("mockPrint1")).toEqual([
-        mockImplicitAccount(1, undefined, "mockPrint1") as MnemonicAccount,
-        mockImplicitAccount(3, undefined, "mockPrint1") as MnemonicAccount,
+        mockMnemonicAccount(1, { seedFingerPrint: "mockPrint1" }),
+        mockMnemonicAccount(3, { seedFingerPrint: "mockPrint1" }),
       ]);
     });
   });
@@ -189,9 +189,14 @@ describe("getAccountDataHooks", () => {
       } = renderHook(() => useValidateMasterPassword(), { store });
 
       // the real PBKDF2 derivation can exceed waitFor's 1s default under parallel test load
-      await waitFor(async () => expect(await result!("123123123")).toEqual(undefined), {
-        timeout: 10000,
-      });
+      await waitFor(
+        async () => {
+          await expect(result!("123123123")).resolves.toBeUndefined();
+        },
+        {
+          timeout: 10000,
+        }
+      );
       await expect(result!("wrong password")).rejects.toThrow(
         "Error decrypting data: Invalid password"
       );
@@ -212,7 +217,7 @@ describe("getAccountDataHooks", () => {
         result: { current: result },
       } = renderHook(() => useValidateMasterPassword(), { store });
 
-      expect(await result!("123123123")).toEqual(undefined);
+      await expect(result!("123123123")).resolves.toBeUndefined();
       await expect(result!("wrong password")).rejects.toThrow(
         "Error decrypting data: Invalid password"
       );
@@ -267,16 +272,16 @@ describe("getAccountDataHooks", () => {
     });
 
     it("sets the current account undefined if last account was removed", async () => {
-      const account = mockSocialAccount(1);
-      addTestAccount(store, account);
+      const socialAccount = mockSocialAccount(1);
+      addTestAccount(store, socialAccount);
 
-      store.dispatch(accountsActions.setCurrent(account.address.pkh));
+      store.dispatch(accountsActions.setCurrent(socialAccount.address.pkh));
 
       const { result } = renderHook(() => useCurrentAccount(), { store });
 
-      expect(result.current).toEqual(account);
+      expect(result.current).toEqual(socialAccount);
 
-      await act(() => store.dispatch(accountsActions.removeAccount(account)));
+      await act(() => store.dispatch(accountsActions.removeAccount(socialAccount)));
 
       expect(result.current).toBeUndefined();
     });

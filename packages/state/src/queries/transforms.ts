@@ -145,9 +145,9 @@ export const transformUnstakeRequests = (
 
   const result: AccountUnstakeRequestsMap = {};
   for (const [pkh, unstakeRequests] of Object.entries(groupedByPkh)) {
-    result[pkh] = unstakeRequests
-      .map(({ staker: _, ...rest }) => rest)
-      .sort((a, b) => a.cycle - b.cycle);
+    const requests = unstakeRequests.map(({ staker: _, ...rest }) => rest);
+    requests.sort((a, b) => a.cycle - b.cycle);
+    result[pkh] = requests;
   }
 
   return result;

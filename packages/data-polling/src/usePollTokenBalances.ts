@@ -8,7 +8,7 @@ import {
 } from "@maroni/state";
 import { BLOCK_TIME } from "@maroni/tezos";
 import { getTokenBalances } from "@maroni/tzkt";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
 
@@ -20,7 +20,9 @@ export const usePollTokenBalances = () => {
   const addressesKey = addresses.join(",");
   const prevAddressesKeyRef = useRef(addressesKey);
   const latestAddressesKeyRef = useRef(addressesKey);
-  latestAddressesKeyRef.current = addressesKey;
+  useLayoutEffect(() => {
+    latestAddressesKeyRef.current = addressesKey;
+  }, [addressesKey]);
 
   const query = useQuery({
     queryKey: queryKeys.tokenBalances(network),

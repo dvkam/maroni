@@ -1,5 +1,5 @@
 import { useDisclosure } from "@maroni/components/ui";
-import { type PropsWithChildren, createContext, useContext, useState } from "react";
+import { type PropsWithChildren, createContext, useContext, useMemo, useState } from "react";
 
 interface LoginModalContextState {
   isOpen: boolean;
@@ -14,12 +14,12 @@ const LoginModalContext = createContext<LoginModalContextState | undefined>(unde
 export const LoginModalProvider = ({ children }: PropsWithChildren) => {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [isLoading, setIsLoading] = useState(false);
-
-  return (
-    <LoginModalContext value={{ isOpen, onOpen, onClose, isLoading, setIsLoading }}>
-      {children}
-    </LoginModalContext>
+  const contextValue = useMemo(
+    () => ({ isOpen, onOpen, onClose, isLoading, setIsLoading }),
+    [isOpen, onOpen, onClose, isLoading]
   );
+
+  return <LoginModalContext value={contextValue}>{children}</LoginModalContext>;
 };
 
 export const useLoginModalContext = (): LoginModalContextState => {

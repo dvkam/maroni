@@ -33,6 +33,7 @@ export const Tab = ({ to, label }: TabProps) => {
   return (
     <ChakraTab
       as={Link}
+      index={0}
       width="full"
       borderRadius="full"
       aria-current={isActive ? "page" : undefined}

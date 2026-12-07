@@ -24,5 +24,9 @@ export const forIDP = (idp: IDP) => {
       return new TwitterAuth();
     case "apple":
       throw new Error("Apple Auth is not supported yet");
+    default: {
+      const exhaustive: never = idp;
+      throw new Error(`Unsupported IDP: ${String(exhaustive)}`);
+    }
   }
 };

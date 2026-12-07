@@ -81,12 +81,10 @@ const useGetMultisigsToRemove = () => {
   const multisig = useMultisigAccounts();
 
   return (accountsToRemove: ImplicitAccount[]) => {
-    const deletedPkhs = accountsToRemove.map(account => account.address.pkh);
-    const remainingPkhs = implicit
-      .map(account => account.address.pkh)
-      .filter(address => !deletedPkhs.includes(address));
-    return multisig.filter(
-      multisig => !multisig.signers.some(signer => remainingPkhs.includes(signer.pkh))
+    const deletedPkhs = new Set(accountsToRemove.map(account => account.address.pkh));
+    const remainingPkhs = new Set(
+      implicit.map(account => account.address.pkh).filter(address => !deletedPkhs.has(address))
     );
+    return multisig.filter(item => !item.signers.some(signer => remainingPkhs.has(signer.pkh)));
   };
 };

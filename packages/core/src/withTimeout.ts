@@ -1,7 +1,7 @@
 import { CustomError } from "@maroni/utils";
 
 // Allows rejecting a promise if it takes more than the specified timeout
-export const withTimeout = <T>(
+export const withTimeout = async <T>(
   fn: () => Promise<T>,
   timeout: number,
   errorMessage?: string
@@ -15,7 +15,7 @@ export const withTimeout = <T>(
     }),
     new Promise<T>((_, reject) => {
       timerId = setTimeout(() => {
-        reject(new CustomError(errorMessage || "The operation has timed out"));
+        reject(new CustomError(errorMessage ?? "The operation has timed out"));
       }, timeout);
     }),
   ]);

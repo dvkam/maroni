@@ -36,14 +36,14 @@ describe("usePollMultisigs", () => {
         const query = usePollMultisigs();
         return { isSuccess: query.isSuccess };
       });
-      await act(() => vi.advanceTimersByTimeAsync(0));
+      await act(async () => vi.advanceTimersByTimeAsync(0));
       expect(result.current.isSuccess).toBe(true);
       expect(queryClient.getQueryData(queryKeys.multisigs(MAINNET))).toEqual(multisigs);
 
-      await act(() => vi.advanceTimersByTimeAsync((blocks - 1) * BLOCK_TIME));
+      await act(async () => vi.advanceTimersByTimeAsync((blocks - 1) * BLOCK_TIME));
       expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(1);
 
-      await act(() => vi.advanceTimersByTimeAsync(BLOCK_TIME));
+      await act(async () => vi.advanceTimersByTimeAsync(BLOCK_TIME));
       expect(getRelevantMultisigContracts).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();

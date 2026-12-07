@@ -7,5 +7,5 @@ export * from "./format";
 export * from "./helpers";
 export * from "./michelson";
 export * from "./Network";
-export * from "./types";
+export type * from "./types";
 export * from "./testUtils";

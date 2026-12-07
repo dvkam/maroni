@@ -6,6 +6,7 @@ import {
   createContext,
   forwardRef,
   useContext,
+  useMemo,
 } from "react";
 
 import { CloseButton, type CloseButtonProps } from "./Primitives";
@@ -50,24 +51,27 @@ export const Drawer = ({
   closeOnOverlayClick = true,
   closeOnEsc = true,
   children,
-}: DrawerProps) => (
-  <DrawerContext value={{ placement, onClose }}>
-    <BaseDialog.Root
-      disablePointerDismissal={!closeOnOverlayClick}
-      onOpenChange={(open, details) => {
-        if (!open) {
-          if (!closeOnEsc && details.reason === "escape-key") {
-            return;
+}: DrawerProps) => {
+  const contextValue = useMemo(() => ({ placement, onClose }), [placement, onClose]);
+  return (
+    <DrawerContext value={contextValue}>
+      <BaseDialog.Root
+        disablePointerDismissal={!closeOnOverlayClick}
+        onOpenChange={(open, details) => {
+          if (!open) {
+            if (!closeOnEsc && details.reason === "escape-key") {
+              return;
+            }
+            onClose();
           }
-          onClose();
-        }
-      }}
-      open={isOpen}
-    >
-      <BaseDialog.Portal>{children}</BaseDialog.Portal>
-    </BaseDialog.Root>
-  </DrawerContext>
-);
+        }}
+        open={isOpen}
+      >
+        <BaseDialog.Portal>{children}</BaseDialog.Portal>
+      </BaseDialog.Root>
+    </DrawerContext>
+  );
+};
 
 export type DrawerOverlayProps = Omit<HTMLAttributes<HTMLDivElement>, "color"> & StyleProps;
 
@@ -82,7 +86,7 @@ export const DrawerOverlay = forwardRef<HTMLDivElement, DrawerOverlayProps>(func
       className={withStyledClass(styles["modalBackdrop"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     />
   );
 });
@@ -107,7 +111,7 @@ export const DrawerContent = forwardRef<HTMLDivElement, DrawerContentProps>(func
         role="dialog"
         style={style}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </BaseDialog.Popup>
@@ -128,7 +132,7 @@ export const DrawerHeader = forwardRef<HTMLElement, DrawerHeaderProps>(function 
       className={withStyledClass(styles["drawerHeader"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLElement>)}
+      {...rest}
     >
       {children}
     </header>
@@ -171,7 +175,7 @@ export const DrawerFooter = forwardRef<HTMLElement, DrawerFooterProps>(function 
       className={withStyledClass(styles["drawerFooter"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLElement>)}
+      {...rest}
     >
       {children}
     </footer>

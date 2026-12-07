@@ -55,45 +55,43 @@ export const createErrorContextLogger = (onError: (context: ErrorContext) => voi
   trackView: noop,
 });
 
-export const createCompositeLogger = (sinks: readonly Logger[]): Logger => {
-  const safeCall = (fn: () => void) => {
-    try {
-      fn();
-    } catch {
-      // Isolate logger sink failures so telemetry/logging never breaks app flows.
-    }
-  };
-
-  return {
-    debug: (message, context) => {
-      for (const sink of sinks) {
-        safeCall(() => sink.debug(message, context));
-      }
-    },
-    info: (message, context) => {
-      for (const sink of sinks) {
-        safeCall(() => sink.info(message, context));
-      }
-    },
-    warn: (message, context) => {
-      for (const sink of sinks) {
-        safeCall(() => sink.warn(message, context));
-      }
-    },
-    error: (message, context) => {
-      for (const sink of sinks) {
-        safeCall(() => sink.error(message, context));
-      }
-    },
-    trackEvent: (eventName, properties) => {
-      for (const sink of sinks) {
-        safeCall(() => sink.trackEvent?.(eventName, properties));
-      }
-    },
-    trackView: path => {
-      for (const sink of sinks) {
-        safeCall(() => sink.trackView?.(path));
-      }
-    },
-  };
+const safeCall = (fn: () => void) => {
+  try {
+    fn();
+  } catch {
+    // Isolate logger sink failures so telemetry/logging never breaks app flows.
+  }
 };
+
+export const createCompositeLogger = (sinks: readonly Logger[]): Logger => ({
+  debug: (message, context) => {
+    for (const sink of sinks) {
+      safeCall(() => sink.debug(message, context));
+    }
+  },
+  info: (message, context) => {
+    for (const sink of sinks) {
+      safeCall(() => sink.info(message, context));
+    }
+  },
+  warn: (message, context) => {
+    for (const sink of sinks) {
+      safeCall(() => sink.warn(message, context));
+    }
+  },
+  error: (message, context) => {
+    for (const sink of sinks) {
+      safeCall(() => sink.error(message, context));
+    }
+  },
+  trackEvent: (eventName, properties) => {
+    for (const sink of sinks) {
+      safeCall(() => sink.trackEvent?.(eventName, properties));
+    }
+  },
+  trackView: path => {
+    for (const sink of sinks) {
+      safeCall(() => sink.trackView?.(path));
+    }
+  },
+});

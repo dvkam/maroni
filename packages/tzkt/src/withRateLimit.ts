@@ -14,7 +14,7 @@ export class AsyncSemaphore {
     this.maxConcurrency = maxConcurrency;
   }
 
-  acquire(): Promise<SemaphoreLease> {
+  async acquire(): Promise<SemaphoreLease> {
     const createLease = (): SemaphoreLease => {
       let released = false;
       const release = (): void => {
@@ -58,7 +58,7 @@ type RetryOptions = {
   shouldRetry?: (error: unknown) => boolean;
 };
 
-const delay = (ms: number): Promise<void> =>
+const delay = async (ms: number): Promise<void> =>
   new Promise(resolve => {
     setTimeout(resolve, ms);
   });

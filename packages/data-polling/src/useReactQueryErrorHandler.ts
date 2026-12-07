@@ -11,7 +11,7 @@ export const useReactQueryErrorHandler = () => {
 
   return useCallback(
     (error: unknown) => {
-      if (!error) {
+      if (error === null || error === undefined) {
         lastHandledErrorRef.current = null;
         return;
       }
@@ -21,7 +21,7 @@ export const useReactQueryErrorHandler = () => {
       lastHandledErrorRef.current = error;
 
       // Suppress raw network error toasts while offline; the offline banner covers this state.
-      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
         return;
       }
 

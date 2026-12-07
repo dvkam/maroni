@@ -8,6 +8,7 @@ import {
   isValidElement,
   useCallback,
   useContext,
+  useMemo,
   useState,
 } from "react";
 
@@ -102,19 +103,21 @@ export const Popover = ({
   const close = useCallback(() => handleOpenChange(false), [handleOpenChange]);
   const { side, align } = parsePlacement(placement);
   const [portalContainer, setPortalContainer] = useState<HTMLSpanElement | null>(null);
+  const contextValue = useMemo(
+    () => ({
+      variant,
+      side,
+      align,
+      sideOffset: gutter,
+      openOnHover: trigger === "hover",
+      onClose: close,
+      portalContainer,
+    }),
+    [variant, side, align, gutter, trigger, close, portalContainer]
+  );
 
   return (
-    <PopoverContext
-      value={{
-        variant,
-        side,
-        align,
-        sideOffset: gutter,
-        openOnHover: trigger === "hover",
-        onClose: close,
-        portalContainer,
-      }}
-    >
+    <PopoverContext value={contextValue}>
       <BasePopover.Root onOpenChange={handleOpenChange} open={open}>
         {typeof children === "function" ? children({ isOpen: open, onClose: close }) : children}
       </BasePopover.Root>
@@ -161,7 +164,7 @@ export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
             )}
             style={style}
             {...dataAttrs}
-            {...(rest as HTMLAttributes<HTMLDivElement>)}
+            {...rest}
           >
             {children}
           </BasePopover.Popup>
@@ -184,7 +187,7 @@ export const PopoverBody = forwardRef<HTMLDivElement, PopoverBodyProps>(function
       className={withStyledClass(styles["popoverBody"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -202,7 +205,7 @@ export const PopoverHeader = forwardRef<
       className={withStyledClass("", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLElement>)}
+      {...rest}
     >
       {children}
     </header>
@@ -220,7 +223,7 @@ export const PopoverArrow = forwardRef<
       className={withStyledClass(styles["popoverArrow"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     />
   );
 });

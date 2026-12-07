@@ -8,17 +8,15 @@ describe("WalletClient SDK destroy-then-reconnect integration", () => {
     const { WalletClient } = await vi.importActual<typeof WalletClientModule>("./WalletClient");
 
     const seenInstances = new Set<SdkWalletClient>();
-    const connectTransportSpy = vi
-      .spyOn(
-        SdkWalletClient.prototype as unknown as {
-          connectTransport: (attempts: number, generation: symbol) => Promise<void>;
-        },
-        "connectTransport"
-      )
-      .mockImplementation(function (this: SdkWalletClient) {
-        seenInstances.add(this);
-        return Promise.resolve();
-      });
+    const originalConnectTransport: unknown = Reflect.get(
+      SdkWalletClient.prototype,
+      "connectTransport"
+    );
+    const connectTransportSpy = vi.fn(async function (this: SdkWalletClient) {
+      seenInstances.add(this);
+      return Promise.resolve();
+    });
+    Reflect.set(SdkWalletClient.prototype, "connectTransport", connectTransportSpy);
 
     try {
       await WalletClient.init();
@@ -35,7 +33,7 @@ describe("WalletClient SDK destroy-then-reconnect integration", () => {
 
       await WalletClient.destroy();
     } finally {
-      connectTransportSpy.mockRestore();
+      Reflect.set(SdkWalletClient.prototype, "connectTransport", originalConnectTransport);
     }
   });
 });

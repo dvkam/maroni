@@ -135,14 +135,17 @@ const isDeepEqual = (a: unknown, b: unknown): boolean => {
     );
   }
   const entriesA = Object.entries(a);
-  const recordB = b as Record<string, unknown>;
-  if (entriesA.length !== Object.keys(recordB).length) {
+  const entriesB = Object.entries(b);
+  if (entriesA.length !== entriesB.length) {
     return false;
   }
   return entriesA.every(
-    ([key, value]) => Object.hasOwn(recordB, key) && isDeepEqual(value, recordB[key])
+    ([key, value]) => Object.hasOwn(b, key) && isDeepEqual(value, Reflect.get(b, key))
   );
 };
+
+const toMichelsonArray = (items: unknown[]): MichelsonV1Expression[] =>
+  items.filter((item): item is MichelsonV1Expression => typeof item === "object" && item !== null);
 
 export const headlessLambda = (lambda: MichelsonV1Expression[]): MichelsonV1Expression[] => {
   if (isDeepEqual(lambda.slice(0, 2), LAMBDA_HEADER)) {
@@ -154,22 +157,19 @@ export const headlessLambda = (lambda: MichelsonV1Expression[]): MichelsonV1Expr
 export const toLambda = (operation: Operation): MichelsonV1Expression[] => {
   switch (operation.type) {
     case "tez":
-      // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
       switch (operation.recipient.type) {
         case "implicit":
-          return MANAGER_LAMBDA.transferImplicit(
-            operation.recipient.pkh,
-            Number(operation.amount)
-          ) as MichelsonV1Expression[];
+          return toMichelsonArray(
+            MANAGER_LAMBDA.transferImplicit(operation.recipient.pkh, Number(operation.amount))
+          );
         case "contract":
-          return MANAGER_LAMBDA.transferToContract(
-            operation.recipient.pkh,
-            Number(operation.amount)
-          ) as MichelsonV1Expression[];
+          return toMichelsonArray(
+            MANAGER_LAMBDA.transferToContract(operation.recipient.pkh, Number(operation.amount))
+          );
+        case "smart_rollup":
         default:
           throw new CustomError(`${operation.recipient.type} is not supported yet`);
       }
-    // eslint-disable-next-line no-fallthrough
     case "fa1.2":
       return contractLambda(
         operation,
@@ -184,15 +184,19 @@ export const toLambda = (operation: Operation): MichelsonV1Expression[] => {
       );
     }
     case "delegation":
-      return MANAGER_LAMBDA.setDelegate(operation.recipient.pkh) as MichelsonV1Expression[];
+      return toMichelsonArray(MANAGER_LAMBDA.setDelegate(operation.recipient.pkh));
     case "undelegation":
-      return MANAGER_LAMBDA.removeDelegate() as MichelsonV1Expression[];
+      return toMichelsonArray(MANAGER_LAMBDA.removeDelegate());
     case "contract_origination":
     case "contract_call":
     case "stake":
     case "unstake":
     case "finalize_unstake":
       throw new CustomError(`${operation.type} is not supported yet`);
+    default: {
+      const exhaustive: never = operation;
+      throw new CustomError(`Unsupported operation: ${String(exhaustive)}`);
+    }
   }
 };
 
@@ -375,5 +379,9 @@ export const operationSign = (destination: OperationDestination) => {
       return "-";
     case "unrelated":
       return "";
+    default: {
+      const exhaustive: never = destination;
+      throw new CustomError(`Unsupported operation destination: ${String(exhaustive)}`);
+    }
   }
 };

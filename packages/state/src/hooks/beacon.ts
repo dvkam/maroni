@@ -61,7 +61,7 @@ export const useBeaconPeers = () => {
   const query = useQuery({
     queryKey: ["beaconPeers"],
     queryFn: async () => {
-      const beaconPeers: ExtendedPeerInfo[] = (await WalletClient.getPeers()) as ExtendedPeerInfo[];
+      const beaconPeers: ExtendedPeerInfo[] = await WalletClient.getPeers();
       return beaconPeers;
     },
     initialData: [],
@@ -74,11 +74,8 @@ export const useRemoveBeaconPeer = () => {
   const { refresh } = useBeaconPeers();
   const removeConnectionFromBeaconSlice = useRemoveBeaconConnection();
 
-  return (peerInfo: ExtendedPeerInfo) =>
-    WalletClient.removePeer(
-      peerInfo as unknown as Parameters<typeof WalletClient.removePeer>[0],
-      true
-    )
+  return async (peerInfo: ExtendedPeerInfo) =>
+    WalletClient.removePeer(peerInfo, true)
       .then(() => removeConnectionFromBeaconSlice(peerInfo.senderId))
       .finally(() => void refresh());
 };
@@ -87,7 +84,7 @@ export const useRemoveBeaconPeerBySenderId = () => {
   const { peers } = useBeaconPeers();
   const removePeer = useRemoveBeaconPeer();
 
-  return (senderId: string) =>
+  return async (senderId: string) =>
     Promise.all(peers.filter(peerInfo => senderId === peerInfo.senderId).map(removePeer));
 };
 
@@ -95,19 +92,29 @@ export const useRemoveBeaconPeersByAccounts = () => {
   const getPeersForAccounts = useGetBeaconPeersForAccounts();
   const removePeerBySenderId = useRemoveBeaconPeerBySenderId();
 
-  return (pkhs: RawPkh[]) => Promise.all(getPeersForAccounts(pkhs).map(removePeerBySenderId));
+  return async (pkhs: RawPkh[]) => Promise.all(getPeersForAccounts(pkhs).map(removePeerBySenderId));
 };
 
 export const useAddPeer = () => {
   const { refresh } = useBeaconPeers();
   const toast = useCustomToast();
 
-  return (payload: string) =>
+  return async (payload: string) =>
     import("@ecadlabs/beacon-wallet")
-      .then(({ Serializer }) => new Serializer().deserialize(payload))
+      .then(async ({ Serializer }) => new Serializer().deserialize(payload))
       .then(parsePeerInfo)
-      .then(peer => WalletClient.addPeer(peer as ExtendedPeerInfo))
-      .then(() => refresh())
+      .then(async peer =>
+        WalletClient.addPeer({
+          id: peer.id,
+          type: peer.type,
+          name: peer.name,
+          publicKey: peer.publicKey,
+          version: peer.version,
+          ...(peer.icon !== undefined ? { icon: peer.icon } : {}),
+          ...(peer.relayServer !== undefined ? { relayServer: peer.relayServer } : {}),
+        })
+      )
+      .then(async () => refresh())
       .catch(() => {
         const description =
           "To connect, open the dApp’s connect menu and copy the QR code. Look for a Beacon or WalletConnect option.";

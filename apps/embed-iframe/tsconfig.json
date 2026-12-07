@@ -1,4 +1,4 @@
 {
   "extends": "@maroni/typescript-config/tsconfig.json",
-  "include": ["../../vitest-env.d.ts", "src", "vite.config.ts"]
+  "include": ["../../vitest-env.d.ts", "../../types/vite-plugin-sri.d.ts", "src", "vite.config.ts"]
 }

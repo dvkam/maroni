@@ -222,9 +222,10 @@ describe("multisig fetch", () => {
     it.each(DefaultNetworks)(
       "on $name calls contractsGet with correct arguments",
       async network => {
-        mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as unknown as Parameters<
-          typeof mockedContractsGet.mockResolvedValue
-        >[0]);
+        mockedContractsGet.mockResolvedValue([
+          { type: "contract", address: "pkh1" },
+          { type: "contract", address: "pkh3" },
+        ]);
 
         await getExistingContracts(["pkh1", "pkh2", "pkh3"], network);
 
@@ -242,9 +243,10 @@ describe("multisig fetch", () => {
     );
 
     it("extracts contract addresses from the api response", async () => {
-      mockedContractsGet.mockResolvedValue(["pkh1", "pkh3"] as unknown as Parameters<
-        typeof mockedContractsGet.mockResolvedValue
-      >[0]);
+      mockedContractsGet.mockResolvedValue([
+        { type: "contract", address: "pkh1" },
+        { type: "contract", address: "pkh3" },
+      ]);
 
       const result = await getExistingContracts(["pkh1", "pkh2", "pkh3"], GHOSTNET);
 
@@ -254,17 +256,18 @@ describe("multisig fetch", () => {
 
   describe("getPendingOperations", () => {
     it("fetches pending operation", async () => {
-      vi.spyOn(global, "fetch").mockResolvedValue({
-        json: () =>
-          Promise.resolve([
+      vi.spyOn(global, "fetch").mockResolvedValue(
+        new Response(
+          JSON.stringify([
             {
               bigmap: 1,
               active: true,
               key: "2",
               value: { actions: "action2", approvals: [mockImplicitAddress(0).pkh] },
             },
-          ]),
-      } as Response);
+          ])
+        )
+      );
 
       const result = await getPendingOperationsForMultisigs([1], GHOSTNET);
       expect(fetch).toHaveBeenCalledWith(

@@ -1,5 +1,5 @@
 import { useDisclosure } from "@maroni/components/ui";
-import { type PropsWithChildren, createContext, useContext, useState } from "react";
+import { type PropsWithChildren, createContext, useContext, useMemo, useState } from "react";
 import { type SigningType } from "@ecadlabs/beacon-types";
 
 interface SignPayloadModalContextState {
@@ -21,24 +21,22 @@ export const SignPayloadModalProvider = ({ children }: PropsWithChildren) => {
   const [isLoading, setIsLoading] = useState(false);
   const [signingType, setSigningType] = useState<SigningType | null>(null);
   const [payload, setPayload] = useState<string | null>(null);
-
-  return (
-    <SignPayloadModalContext
-      value={{
-        isOpen,
-        onOpen,
-        onClose,
-        isLoading,
-        setIsLoading,
-        signingType,
-        setSigningType,
-        payload,
-        setPayload,
-      }}
-    >
-      {children}
-    </SignPayloadModalContext>
+  const contextValue = useMemo(
+    () => ({
+      isOpen,
+      onOpen,
+      onClose,
+      isLoading,
+      setIsLoading,
+      signingType,
+      setSigningType,
+      payload,
+      setPayload,
+    }),
+    [isOpen, onOpen, onClose, isLoading, signingType, payload]
   );
+
+  return <SignPayloadModalContext value={contextValue}>{children}</SignPayloadModalContext>;
 };
 
 export const useSignPayloadModalContext = (): SignPayloadModalContextState => {

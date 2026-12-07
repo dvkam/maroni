@@ -89,7 +89,9 @@ describe("<OperationTile />", () => {
       vi.spyOn(console, "warn").mockImplementation(() => {});
       mergeTokenTransfersData(queryClient, MAINNET, [
         tokenTransferFixture({
-          token: {} as unknown as NonNullable<Parameters<typeof tokenTransferFixture>[0]>["token"],
+          token: {} as unknown as NonNullable<
+            NonNullable<Parameters<typeof tokenTransferFixture>[0]>["token"]
+          >,
         }),
       ]);
 
@@ -116,8 +118,8 @@ describe("<OperationTile />", () => {
         fixture(
           tokenTransferFixture({
             token: {} as unknown as NonNullable<
-              Parameters<typeof tokenTransferFixture>[0]
-            >["token"],
+              NonNullable<Parameters<typeof tokenTransferFixture>[0]>["token"]
+            >,
           })
         ),
         { store, queryClient }

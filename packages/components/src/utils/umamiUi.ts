@@ -59,12 +59,13 @@ export type UmamiUi = {
 
 const getRole = (element: Element): string => {
   const role = element.getAttribute("role");
-  if (role) {
+  if (role !== null && role !== "") {
     return role;
   }
 
-  if (element.localName === "input") {
-    return (element as HTMLInputElement).type;
+  const view = element.ownerDocument.defaultView;
+  if (view !== null && element instanceof view.HTMLInputElement) {
+    return element.type;
   }
 
   return element.localName;
@@ -76,7 +77,7 @@ const createVisibilityCheck = (host: Window) => {
 
   const getStyle = (element: Element) => {
     let style = styles.get(element);
-    if (!style) {
+    if (style === undefined) {
       style = host.getComputedStyle(element);
       styles.set(element, style);
     }
@@ -94,18 +95,19 @@ const createVisibilityCheck = (host: Window) => {
   };
 
   return (element: Element) =>
-    Boolean(element.closest(hiddenSelector)) ||
+    element.closest(hiddenSelector) !== null ||
     getStyle(element).visibility !== "visible" ||
     isCollapsed(element);
 };
 
 const getPublicText = (isHidden: (element: Element) => boolean, element: Element): string => {
-  if (isHidden(element) || element.closest(`${privateSelector},${editableSelector}`)) {
+  if (isHidden(element) || element.closest(`${privateSelector},${editableSelector}`) !== null) {
     return "";
   }
+  const view = element.ownerDocument.defaultView;
   return [...element.childNodes]
     .map(node =>
-      node instanceof Element
+      view !== null && node instanceof view.Element
         ? getPublicText(isHidden, node)
         : node.nodeType === Node.TEXT_NODE
           ? node.textContent
@@ -114,37 +116,45 @@ const getPublicText = (isHidden: (element: Element) => boolean, element: Element
     .join("");
 };
 
+const getElementLabelText = (isHidden: (element: Element) => boolean, element: Element): string => {
+  const view = element.ownerDocument.defaultView;
+  const labels: unknown = Reflect.get(element, "labels");
+  if (view === null || !(labels instanceof view.NodeList)) {
+    return "";
+  }
+  return [...labels]
+    .filter(label => label instanceof view.HTMLLabelElement)
+    .map(label => getPublicText(isHidden, label).trim())
+    .join(" ");
+};
+
 const getLabel = (isHidden: (element: Element) => boolean, element: Element): string => {
   const controlLabel = element.getAttribute("data-umami-control");
-  if (controlLabel || element.closest(privateSelector)) {
+  if ((controlLabel !== null && controlLabel !== "") || element.closest(privateSelector) !== null) {
     return controlLabel ?? "";
   }
 
   const labelledBy = element.getAttribute("aria-labelledby");
-  if (labelledBy) {
+  if (labelledBy !== null && labelledBy !== "") {
     const label = labelledBy
       .split(/\s+/)
       .map(id => element.ownerDocument.getElementById(id))
-      .map(reference => (reference ? getPublicText(isHidden, reference).trim() : ""))
+      .map(reference => (reference === null ? "" : getPublicText(isHidden, reference).trim()))
       .filter(Boolean)
       .join(" ");
-    if (label) {
+    if (label !== "") {
       return label;
     }
   }
 
   const explicitLabel = element.getAttribute("aria-label");
-  if (explicitLabel) {
+  if (explicitLabel !== null && explicitLabel !== "") {
     return explicitLabel;
   }
 
-  if ("labels" in element) {
-    const label = [...((element as HTMLInputElement).labels ?? [])]
-      .map(item => getPublicText(isHidden, item).trim())
-      .join(" ");
-    if (label) {
-      return label;
-    }
+  const label = getElementLabelText(isHidden, element);
+  if (label !== "") {
+    return label;
   }
 
   const role = element.getAttribute("role");
@@ -152,29 +162,31 @@ const getLabel = (isHidden: (element: Element) => boolean, element: Element): st
     element.matches("a,button,summary,[data-umami-control]") ||
     (role !== null && ["button", "link", "menuitem", "option", "tab"].includes(role));
   return (
-    element.getAttribute("title") ||
-    element.getAttribute("placeholder") ||
-    element.getAttribute("name") ||
+    element.getAttribute("title") ??
+    element.getAttribute("placeholder") ??
+    element.getAttribute("name") ??
     (hasTextLabel ? getPublicText(isHidden, element).trim() : "")
   );
 };
 
 const isElementEnabled = (element: Element): boolean =>
-  !element.closest(':disabled,[aria-disabled="true"],[inert]');
+  element.closest(':disabled,[aria-disabled="true"],[inert]') === null;
 
 const getControlState = (
   element: Element
 ): Pick<UmamiControl, "checked" | "selected" | "expanded"> => {
   const state: Pick<UmamiControl, "checked" | "selected" | "expanded"> = {};
-  if (element.closest(privateSelector)) {
+  if (element.closest(privateSelector) !== null) {
     return state;
   }
 
+  const view = element.ownerDocument.defaultView;
   const ariaChecked = element.getAttribute("aria-checked");
   if (ariaChecked === "true" || ariaChecked === "false") {
     state.checked = ariaChecked === "true";
   } else if (
-    element instanceof HTMLInputElement &&
+    view !== null &&
+    element instanceof view.HTMLInputElement &&
     (element.type === "checkbox" || element.type === "radio")
   ) {
     state.checked = element.checked;
@@ -197,14 +209,9 @@ const setNativeInputValue = (
   element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   value: string
 ) => {
-  const proto =
-    element instanceof HTMLTextAreaElement
-      ? HTMLTextAreaElement.prototype
-      : element instanceof HTMLSelectElement
-        ? HTMLSelectElement.prototype
-        : HTMLInputElement.prototype;
-  const descriptor = Object.getOwnPropertyDescriptor(proto, "value");
-  if (descriptor?.set) {
+  const proto = Reflect.getPrototypeOf(element);
+  const descriptor = proto === null ? undefined : Object.getOwnPropertyDescriptor(proto, "value");
+  if (descriptor?.set !== undefined) {
     descriptor.set.call(element, value);
   } else {
     element.value = value;
@@ -216,6 +223,10 @@ export const installUmamiUi = (host: Window): void => {
     return;
   }
   const { document } = host;
+  const view = document.defaultView;
+  if (view === null) {
+    return;
+  }
   const ids = new WeakMap<Element, string>();
   const nonce = Array.from(host.crypto.getRandomValues(new Uint8Array(16)), byte =>
     byte.toString(16).padStart(2, "0")
@@ -271,20 +282,20 @@ export const installUmamiUi = (host: Window): void => {
     if (!element || !isElementEnabled(element)) {
       return false;
     }
-    if (element instanceof HTMLFormElement) {
+    if (element instanceof view.HTMLFormElement) {
       if (typeof element.requestSubmit === "function") {
         element.requestSubmit();
       } else {
-        element.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+        element.dispatchEvent(new view.Event("submit", { bubbles: true, cancelable: true }));
       }
       return true;
     }
-    if (element instanceof HTMLElement) {
+    if (element instanceof view.HTMLElement) {
       element.focus();
       element.click();
       return true;
     }
-    element.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    element.dispatchEvent(new view.MouseEvent("click", { bubbles: true, cancelable: true }));
     return true;
   };
 
@@ -294,24 +305,23 @@ export const installUmamiUi = (host: Window): void => {
       return false;
     }
     if (
-      element instanceof HTMLInputElement ||
-      element instanceof HTMLTextAreaElement ||
-      element instanceof HTMLSelectElement
+      element instanceof view.HTMLInputElement ||
+      element instanceof view.HTMLTextAreaElement ||
+      element instanceof view.HTMLSelectElement
     ) {
       element.focus();
       setNativeInputValue(element, value);
-      element.dispatchEvent(new Event("input", { bubbles: true }));
-      element.dispatchEvent(new Event("change", { bubbles: true }));
+      element.dispatchEvent(new view.Event("input", { bubbles: true }));
+      element.dispatchEvent(new view.Event("change", { bubbles: true }));
       return true;
     }
     if (
-      element instanceof HTMLElement &&
-      element.getAttribute("contenteditable") &&
-      element.getAttribute("contenteditable") !== "false"
+      element instanceof view.HTMLElement &&
+      element.matches('[contenteditable]:not([contenteditable="false"])')
     ) {
       element.focus();
       element.textContent = value;
-      element.dispatchEvent(new Event("input", { bubbles: true }));
+      element.dispatchEvent(new view.Event("input", { bubbles: true }));
       return true;
     }
     return false;
@@ -322,21 +332,21 @@ export const installUmamiUi = (host: Window): void => {
     if (!element || !isElementEnabled(element)) {
       return false;
     }
-    if (element instanceof HTMLElement) {
+    if (element instanceof view.HTMLElement) {
       element.focus();
     }
     const init: KeyboardEventInit = { key, bubbles: true, cancelable: true };
-    const keyDownAllowed = element.dispatchEvent(new KeyboardEvent("keydown", init));
-    element.dispatchEvent(new KeyboardEvent("keypress", init));
-    element.dispatchEvent(new KeyboardEvent("keyup", init));
+    const keyDownAllowed = element.dispatchEvent(new view.KeyboardEvent("keydown", init));
+    element.dispatchEvent(new view.KeyboardEvent("keypress", init));
+    element.dispatchEvent(new view.KeyboardEvent("keyup", init));
     if (keyDownAllowed) {
-      if (key === "Enter" && element instanceof HTMLInputElement && element.form) {
+      if (key === "Enter" && element instanceof view.HTMLInputElement && element.form !== null) {
         if (typeof element.form.requestSubmit === "function") {
           element.form.requestSubmit();
         }
-      } else if ((key === "Enter" || key === " ") && element instanceof HTMLButtonElement) {
+      } else if ((key === "Enter" || key === " ") && element instanceof view.HTMLButtonElement) {
         element.click();
-      } else if (key === "Enter" && element instanceof HTMLAnchorElement) {
+      } else if (key === "Enter" && element instanceof view.HTMLAnchorElement) {
         element.click();
       }
     }

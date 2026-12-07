@@ -97,7 +97,7 @@ export const useIsBlockFinalised = (level: number) => {
   const data = useQueryCacheData<BlockInfo>(queryKeys.latestBlock(network));
   const currentLevel = data?.level;
 
-  return currentLevel ? currentLevel - level >= 2 : null;
+  return currentLevel !== undefined && currentLevel !== 0 ? currentLevel - level >= 2 : null;
 };
 
 export const useAllNfts = (): Record<RawPkh, NFTBalance[] | undefined> => {
@@ -115,7 +115,7 @@ const useGetAccountAssets = () => {
   const tokenBalances = useTokenBalancesMap();
 
   return (pkh: string): TokenBalanceWithToken[] => {
-    const balances = tokenBalances[pkh] || [];
+    const balances = tokenBalances[pkh] ?? [];
 
     return balances
       .map(({ contract, tokenId, ...rest }) => {
@@ -170,7 +170,7 @@ const useConversionRate = () => useQueryCacheData<number | undefined>(queryKeys.
 export const useTezToDollar = () => {
   const rate = useConversionRate();
 
-  if (!rate) {
+  if (rate === undefined || rate === 0) {
     return () => undefined;
   }
 
@@ -211,7 +211,10 @@ export const useSpendableBalanceOfAllAccounts = () => {
     return null;
   }
 
-  const totalBalance = balances.reduce((acc, curr) => acc.plus(curr?.balance || 0), BigNumber(0));
+  const totalBalance = balances.reduce(
+    (acc, curr) => acc.plus(curr?.balance ?? 0),
+    new BigNumber(0)
+  );
 
   const usdBalance = tezToDollar(mutezToTez(totalBalance).toFixed());
 

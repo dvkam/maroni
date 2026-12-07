@@ -37,20 +37,18 @@ class ManagedWalletClient {
 
   private async getClient(): Promise<WalletClientClass> {
     if (!hasBrowserStorage()) {
-      return {} as unknown as WalletClientClass;
+      throw new Error("Beacon WalletClient requires browser localStorage");
     }
 
     if (this.instance) {
       return this.instance;
     }
 
-    if (!this.instancePromise) {
-      this.instancePromise = createWalletClient().then(client => {
-        this.instance = client;
-        this.instancePromise = null;
-        return client;
-      });
-    }
+    this.instancePromise ??= createWalletClient().then(client => {
+      this.instance = client;
+      this.instancePromise = null;
+      return client;
+    });
 
     return this.instancePromise;
   }
@@ -62,7 +60,7 @@ class ManagedWalletClient {
   }
 
   get beaconId(): Promise<string> {
-    return this.getClient().then(client => client.beaconId);
+    return this.getClient().then(async client => client.beaconId);
   }
 
   async init(): Promise<TransportType> {
@@ -126,14 +124,12 @@ class ManagedWalletClient {
     request?: T
   ): Promise<void>;
   respond(message: WalletResponseInputMessage): Promise<void>;
-  async respond(
-    message: WalletResponseInputMessage,
-    request?: BeaconRequestOutputMessage
+  async respond<T extends BeaconRequestOutputMessage>(
+    message: ResponseInputForRequest<T> & WalletResponseInputMessage,
+    request?: T
   ): Promise<void> {
     const client = await this.getClient();
-    return request !== undefined
-      ? client.respond(message as ResponseInputForRequest<BeaconRequestOutputMessage>, request)
-      : client.respond(message);
+    return request !== undefined ? client.respond(message, request) : client.respond(message);
   }
 
   async getPeers(): ReturnType<WalletClientClass["getPeers"]> {

@@ -60,5 +60,9 @@ export const makeAccountOperations = (
         sender,
         signer,
       };
+    default: {
+      const exhaustive: never = sender;
+      throw new CustomError(`Unsupported sender type: ${String(exhaustive)}`);
+    }
   }
 };

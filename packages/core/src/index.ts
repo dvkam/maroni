@@ -1,9 +1,9 @@
 export * from "./Account";
 export * from "./AccountOperations";
-export * from "./Contact";
+export type * from "./Contact";
 export * from "./constants";
 export * from "./decodeBeaconPayload";
-export * from "./Delegate";
+export type * from "./Delegate";
 export * from "./estimate";
 export * from "./execute";
 export * from "./helpers";

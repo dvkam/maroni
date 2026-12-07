@@ -18,22 +18,25 @@ export const generateHash = (): string => {
   return Date.now().toString(16).slice(-8).padStart(8, "0");
 };
 
-// Values match @taquito/ledger-signer's DerivationType enum (0x00, 0x01, 0x02)
-// without eagerly bundling @taquito/ledger-signer into the cold-load shell.
-export const curveToDerivationType = (curve: AccountCurve): DerivationType => {
+export const curveToDerivationType = (
+  curve: AccountCurve,
+  derivationTypes: typeof DerivationType
+): DerivationType => {
   switch (curve) {
     case "ed25519":
-      return 0 as DerivationType;
+      return derivationTypes.ED25519;
     case "secp256k1":
-      return 1 as DerivationType;
+      return derivationTypes.SECP256K1;
     case "p256":
-      return 2 as DerivationType;
+      return derivationTypes.P256;
     case "bip25519":
       throw new CustomError("bip25519 is not supported in Tezos");
     case "bls":
       throw new CustomError("bls (tz4) is not supported on Ledger");
     case "mldsa44":
       throw new CustomError("mldsa44 (tz5) is not supported on Ledger");
+    default:
+      throw new CustomError("Unsupported curve");
   }
 };
 
@@ -46,27 +49,37 @@ export const makeSigner = async (config: SignerConfig) => {
       return new InMemorySigner(config.secretKey);
     }
     case "ledger": {
-      const [{ default: TransportWebUSB }, { LedgerSigner }] = await Promise.all([
+      const [{ default: TransportWebUSB }, { DerivationType, LedgerSigner }] = await Promise.all([
         import("@ledgerhq/hw-transport-webusb"),
         import("@taquito/ledger-signer"),
       ]);
       // Close existing connections to be able to re-initiate
-      const devices = await TransportWebUSB.list();
-      for (let i = 0; i < devices.length; i++) {
-        devices[i].close();
+      const devices: unknown[] = await TransportWebUSB.list();
+      for (const device of devices) {
+        if (
+          typeof device === "object" &&
+          device !== null &&
+          "close" in device &&
+          typeof device.close === "function"
+        ) {
+          const closed: unknown = Reflect.apply(device.close, device, []);
+          await Promise.resolve(closed);
+        }
       }
       const transport = await TransportWebUSB.create();
       const signer = new LedgerSigner(
         transport,
         config.account.derivationPath,
         false, // PK Verification not needed
-        curveToDerivationType(config.account.curve)
+        curveToDerivationType(config.account.curve, DerivationType)
       );
 
       return signer;
     }
     case "fake":
       return new FakeSigner(config.signer.pk, config.signer.address.pkh, config.signer.proof);
+    default:
+      throw new CustomError("Unsupported signer config");
   }
 };
 
@@ -116,7 +129,7 @@ export const getLedgerPublicKeyPair = async (
   derivationPath: string,
   curve: Curves
 ): Promise<PublicKeyPair> => {
-  const [{ default: TransportWebUSB }, { LedgerSigner }] = await Promise.all([
+  const [{ default: TransportWebUSB }, { DerivationType, LedgerSigner }] = await Promise.all([
     import("@ledgerhq/hw-transport-webusb"),
     import("@taquito/ledger-signer"),
   ]);
@@ -125,7 +138,7 @@ export const getLedgerPublicKeyPair = async (
     transport,
     derivationPath,
     true,
-    curveToDerivationType(curve)
+    curveToDerivationType(curve, DerivationType)
   );
   const pk = await ledgerSigner.publicKey();
   const pkh = await ledgerSigner.publicKeyHash();

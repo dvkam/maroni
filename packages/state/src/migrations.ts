@@ -77,10 +77,58 @@ type Migration12State = NonNullable<PersistedState> & {
   };
 };
 
-const asMainState = (state: MigrationState) => state as MainStoreMigrationState;
-const asMigration11State = (state: MigrationState) => state as Migration11State;
-const asMigration12State = (state: MigrationState) => state as Migration12State;
-const asAccountsState = (state: MigrationState) => state as AccountsMigrationState;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+const isMainState = (value: unknown): value is MainStoreMigrationState => isRecord(value);
+
+const isMigration11State = (value: unknown): value is Migration11State =>
+  isRecord(value) && "networks" in value;
+
+const isMigration12State = (value: unknown): value is Migration12State => isRecord(value);
+
+const isAccountsState = (value: unknown): value is AccountsMigrationState =>
+  isRecord(value) && Array.isArray(value["items"]);
+
+const asMainState = (state: MigrationState): MainStoreMigrationState => {
+  if (!isMainState(state)) {
+    throw new Error("Invalid main store migration state");
+  }
+  return state;
+};
+
+const asMigration11State = (state: MigrationState): Migration11State => {
+  if (!isMigration11State(state)) {
+    throw new Error("Invalid migration 11 state");
+  }
+  return state;
+};
+
+const asMigration12State = (state: MigrationState): Migration12State => {
+  if (!isMigration12State(state)) {
+    throw new Error("Invalid migration 12 state");
+  }
+  return state;
+};
+
+const asAccountsState = (state: MigrationState): AccountsMigrationState => {
+  if (!isAccountsState(state)) {
+    throw new Error("Invalid accounts migration state");
+  }
+  return state;
+};
+
+const fixMainnetRpc = (network: Migration11Network) => {
+  if (network.name === "mainnet" && network.rpcUrl?.includes("ecadinfra")) {
+    network.rpcUrl = "https://rpc.tzbeta.net";
+  }
+};
+
+const isOfficialShadownet = (network: Migration11Network) =>
+  network.rpcUrl === SHADOWNET.rpcUrl &&
+  network.tzktApiUrl === SHADOWNET.tzktApiUrl &&
+  network.tzktExplorerUrl === SHADOWNET.tzktExplorerUrl &&
+  network.buyTezUrl === SHADOWNET.buyTezUrl;
 
 export const mainStoreMigrations: MigrationManifest = {
   0: state =>
@@ -112,11 +160,9 @@ export const mainStoreMigrations: MigrationManifest = {
   6: async state => {
     const mainState = asMainState(state);
     const { isValidContractPkh, isValidImplicitPkh } = await import("@maroni/tezos");
-    const implicitAccounts = Object.values(mainState.contacts)
+    const implicitAccounts: [string, MigrationContact][] = Object.values(mainState.contacts)
       .filter(contact => isValidImplicitPkh(contact.pkh))
-      .map(
-        contact => [contact.pkh, { ...contact, network: undefined }] as [string, MigrationContact]
-      );
+      .map(contact => [contact.pkh, { ...contact, network: undefined }]);
 
     const contractPkhs = Object.values(mainState.contacts)
       .filter(contact => isValidContractPkh(contact.pkh))
@@ -127,9 +173,8 @@ export const mainStoreMigrations: MigrationManifest = {
       mainState.networks.available,
       contractPkhs
     );
-    const contractAccounts = [...contractsWithNetworks.entries()].map(
-      ([pkh, network]) =>
-        [pkh, { ...mainState.contacts[pkh], network }] as [string, MigrationContact]
+    const contractAccounts: [string, MigrationContact][] = [...contractsWithNetworks.entries()].map(
+      ([pkh, network]) => [pkh, { pkh, ...mainState.contacts[pkh], network }]
     );
 
     return produce(mainState, draft => {
@@ -140,9 +185,9 @@ export const mainStoreMigrations: MigrationManifest = {
     produce(asMainState(state), draft => {
       draft.assets.accountStates = {};
       draft.assets.block = { level: draft.assets.blockLevel };
-      delete draft.assets["blockLevel"];
-      delete draft.assets["balances"];
-      delete draft.assets["delegationLevels"];
+      delete draft.assets.blockLevel;
+      delete draft.assets.balances;
+      delete draft.assets.delegationLevels;
     }),
   8: identity,
   9: state =>
@@ -165,18 +210,6 @@ export const mainStoreMigrations: MigrationManifest = {
   // shadownet and the tzbeta mainnet RPC
   11: state =>
     produce(asMigration11State(state), draft => {
-      const fixMainnetRpc = (network: Migration11Network) => {
-        if (network.name === "mainnet" && network.rpcUrl?.includes("ecadinfra")) {
-          network.rpcUrl = "https://rpc.tzbeta.net";
-        }
-      };
-
-      const isOfficialShadownet = (network: Migration11Network) =>
-        network.rpcUrl === SHADOWNET.rpcUrl &&
-        network.tzktApiUrl === SHADOWNET.tzktApiUrl &&
-        network.tzktExplorerUrl === SHADOWNET.tzktExplorerUrl &&
-        network.buyTezUrl === SHADOWNET.buyTezUrl;
-
       const existingShadownet = draft.networks.available.find(n => n.name === "shadownet");
       let customShadownetName: string | undefined;
       if (existingShadownet && !isOfficialShadownet(existingShadownet)) {
@@ -244,7 +277,7 @@ export const mainStoreMigrations: MigrationManifest = {
       delete draft.tokens;
 
       if (draft.multisigs) {
-        const labelsMap: Record<string, string> = { ...(draft.multisigs.labelsMap ?? {}) };
+        const labelsMap: Record<string, string> = { ...draft.multisigs.labelsMap };
         for (const item of draft.multisigs.items ?? []) {
           if (item.label) {
             labelsMap[item.address.pkh] = item.label;

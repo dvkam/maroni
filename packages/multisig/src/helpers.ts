@@ -70,7 +70,9 @@ export const getNetworksForContracts = async (
       )
     )
   );
-  accountsWithNetwork.flat().forEach(([pkh, network]) => result.set(pkh, network));
+  for (const [pkh, network] of accountsWithNetwork.flat()) {
+    result.set(pkh, network);
+  }
   return result;
 };
 

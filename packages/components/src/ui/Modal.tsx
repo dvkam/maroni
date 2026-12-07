@@ -6,6 +6,7 @@ import {
   createContext,
   forwardRef,
   useContext,
+  useMemo,
 } from "react";
 
 import { CloseButton, type CloseButtonProps } from "./Primitives";
@@ -59,8 +60,12 @@ export const Modal = ({
   children,
 }: ModalProps) => {
   const resolvedSize = resolveResponsive(size);
+  const contextValue = useMemo(
+    () => ({ size: resolvedSize, onClose, inModal: true }),
+    [resolvedSize, onClose]
+  );
   return (
-    <ModalContext value={{ size: resolvedSize, onClose, inModal: true }}>
+    <ModalContext value={contextValue}>
       <BaseDialog.Root
         disablePointerDismissal={!closeOnOverlayClick}
         onOpenChange={(open, details) => {
@@ -94,7 +99,7 @@ export const ModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(functi
         className={withStyledClass(styles["modalBackdrop"] ?? "", hasStyledClass, className)}
         style={style}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       />
     );
   }
@@ -104,7 +109,7 @@ export const ModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(functi
       className={withStyledClass(styles["modalBackdrop"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     />
   );
 });
@@ -134,7 +139,7 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(functi
         role="dialog"
         style={style}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </div>
@@ -154,7 +159,7 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(functi
         role="dialog"
         style={style}
         {...dataAttrs}
-        {...(rest as HTMLAttributes<HTMLDivElement>)}
+        {...rest}
       >
         {children}
       </BaseDialog.Popup>
@@ -175,7 +180,7 @@ export const ModalHeader = forwardRef<HTMLElement, ModalHeaderProps>(function Mo
       className={withStyledClass(styles["modalHeader"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLElement>)}
+      {...rest}
     >
       {children}
     </header>
@@ -195,7 +200,7 @@ export const ModalBody = forwardRef<HTMLDivElement, ModalBodyProps>(function Mod
       className={withStyledClass(styles["modalBody"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLDivElement>)}
+      {...rest}
     >
       {children}
     </div>
@@ -215,7 +220,7 @@ export const ModalFooter = forwardRef<HTMLElement, ModalFooterProps>(function Mo
       className={withStyledClass(styles["modalFooter"] ?? "", hasStyledClass, className)}
       style={style}
       {...dataAttrs}
-      {...(rest as HTMLAttributes<HTMLElement>)}
+      {...rest}
     >
       {children}
     </footer>
