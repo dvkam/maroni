@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { EtherlinkMichelsonNetworks, requireTzktApiUrl } from "./Network";
+import { EtherlinkMichelsonNetworks, MAINNET, requireTzktApiUrl } from "./Network";
+import { makeToolkit } from "./helpers";
 import { readEtherlinkMichelsonAlias, readEtherlinkMichelsonBalance } from "./etherlinkMichelson";
 
 const network = EtherlinkMichelsonNetworks[0]!;
@@ -66,5 +67,19 @@ describe("Etherlink Michelson account reads", () => {
       "network is unavailable"
     );
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it("rejects equivalent Etherlink hostnames configured as custom L1 RPCs", async () => {
+    await expect(
+      makeToolkit({
+        type: "fake",
+        signer: { pk: "", address: { type: "implicit", pkh: address } },
+        network: {
+          ...MAINNET,
+          name: "custom",
+          rpcUrl: "https://Michelson.Etherlink.Mainnet.Octez.io:443",
+        },
+      })
+    ).rejects.toThrow("viewing only");
   });
 });
