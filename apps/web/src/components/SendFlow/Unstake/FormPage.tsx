@@ -19,7 +19,6 @@ import { BigNumber } from "bignumber.js";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
-import hj from "../../../utils/hotjar";
 import { TezTile } from "../../AssetTiles/TezTile";
 import {
   useAddToBatchFormAction,
@@ -67,8 +66,6 @@ export const FormPage = (props: FormPageProps<FormValues> & { stakedBalance: num
     register,
     handleSubmit,
   } = form;
-
-  hj.stateChange("send_flow/unstake_form_page");
 
   return (
     <FormProvider {...form}>

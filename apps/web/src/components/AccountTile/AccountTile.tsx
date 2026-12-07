@@ -1,6 +1,6 @@
-import { Flex, type FlexProps, Heading } from "@maroni/components/ui";
+import { Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
 import { type ImplicitAccount } from "@maroni/core";
-import { truncate } from "@maroni/tezos";
+import { getAddressSchemeBadge, truncate } from "@maroni/tezos";
 import { type PropsWithChildren } from "react";
 
 import { AccountTileIcon } from "./AccountTileIcon";
@@ -16,6 +16,7 @@ export const AccountTile = ({
 }: PropsWithChildren<{ account: ImplicitAccount; size?: "xs" | "sm" }> & FlexProps) => {
   const color = useColor();
   const address = account.address.pkh;
+  const schemeBadge = getAddressSchemeBadge(address);
 
   const sizes = {
     xs: 20,
@@ -53,9 +54,28 @@ export const AccountTile = ({
       >
         <Flex justifyContent="center" flexDirection="column" gap="2px">
           {!isSmall && (
-            <Heading color={color("900")} size="sm">
-              {account.type === "social" ? truncate(account.label, 28) : account.label}
-            </Heading>
+            <Flex alignItems="center" flexWrap="wrap" gap="6px">
+              <Heading color={color("900")} size="sm">
+                {account.type === "social" ? truncate(account.label, 28) : account.label}
+              </Heading>
+              {schemeBadge && (
+                <Text
+                  as="span"
+                  padding="2px 7px"
+                  color={schemeBadge.kind === "post_quantum" ? "#9A5B13" : color("700")}
+                  fontSize="11px"
+                  fontWeight="600"
+                  lineHeight="1.2"
+                  background={
+                    schemeBadge.kind === "post_quantum" ? "rgba(217, 119, 6, 0.14)" : color("100")
+                  }
+                  borderRadius="full"
+                  data-testid="address-scheme-badge"
+                >
+                  {schemeBadge.label}
+                </Text>
+              )}
+            </Flex>
           )}
           <CopyAddressButton address={address} isCopyDisabled={isSmall} {...copyButtonStyles} />
         </Flex>

@@ -13,6 +13,10 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [24, 26]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,7 +27,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: package.json
+          node-version: ${{ matrix.node-version }}
           cache: "pnpm"
 
       - run: pnpm ci
@@ -32,9 +36,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .turbo
-          key: turbo-test-${{ runner.os }}-${{ github.sha }}
+          key: turbo-test-${{ runner.os }}-node${{ matrix.node-version }}-${{ github.sha }}
           restore-keys: |
-            turbo-test-${{ runner.os }}-
+            turbo-test-${{ runner.os }}-node${{ matrix.node-version }}-
 
       - name: Build and test full workspace (main)
         if: github.event_name != 'pull_request'
@@ -52,7 +56,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vitest-coverage
+          name: vitest-coverage-node-${{ matrix.node-version }}
           if-no-files-found: ignore
           path: |
             apps/*/coverage/coverage-summary.json

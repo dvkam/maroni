@@ -12,7 +12,6 @@ import { networksActions, useAppDispatch, useAvailableNetworks } from "@maroni/s
 import { type Network } from "@maroni/tezos";
 import { useForm } from "react-hook-form";
 
-import hj from "../../../utils/hotjar";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
 type EditNetworkMenuProps = {
@@ -25,8 +24,6 @@ export const EditNetworkMenu = ({ network }: EditNetworkMenuProps) => {
   const { goBack } = useDynamicDrawerContext();
   const dispatch = useAppDispatch();
   const availableNetworks = useAvailableNetworks();
-
-  hj.stateChange("menu/network/add");
 
   const {
     formState: { errors, isValid },

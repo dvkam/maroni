@@ -1,10 +1,12 @@
 import { defineConfig } from "@playwright/test";
 
+const executablePath = process.env["UMAMI_CHROMIUM_EXECUTABLE"];
+
 export default defineConfig({
   testMatch: "**/interaction-api.spec.ts",
   use: {
     viewport: { width: 1440, height: 1024 },
-    launchOptions: { executablePath: process.env.UMAMI_CHROMIUM_EXECUTABLE },
+    ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
   webServer: [
     { command: "pnpm --dir ../desktop preview --strictPort", port: 3000 },

@@ -1,6 +1,6 @@
 import { CustomError } from "@maroni/utils";
 
-import { withRateLimit } from "./withRateLimit";
+import { AsyncSemaphore, withRateLimit } from "./withRateLimit";
 
 class HTTPErrorMock extends Error {
   status: number;
@@ -11,6 +11,45 @@ class HTTPErrorMock extends Error {
     this.data = data;
   }
 }
+
+describe("AsyncSemaphore", () => {
+  it("enforces max concurrency in FIFO order and releases slots on error", async () => {
+    const semaphore = new AsyncSemaphore(2);
+    const order: string[] = [];
+    let active = 0;
+    let maxActive = 0;
+
+    const run = async (id: string, fail = false) => {
+      using _lease = await semaphore.acquire();
+      active++;
+      maxActive = Math.max(maxActive, active);
+      order.push(`start:${id}`);
+      await new Promise(resolve => setTimeout(resolve, 10));
+      active--;
+      order.push(`end:${id}`);
+      if (fail) {
+        throw new Error(`failed:${id}`);
+      }
+      return id;
+    };
+
+    const results = await Promise.allSettled([run("a"), run("b", true), run("c"), run("d")]);
+
+    expect(maxActive).toBe(2);
+    expect(order.filter(e => e.startsWith("start:"))).toEqual([
+      "start:a",
+      "start:b",
+      "start:c",
+      "start:d",
+    ]);
+    expect(results.map(r => r.status)).toEqual(["fulfilled", "rejected", "fulfilled", "fulfilled"]);
+  });
+
+  it("rejects non-positive concurrency limits", () => {
+    expect(() => new AsyncSemaphore(0)).toThrow(RangeError);
+    expect(() => new AsyncSemaphore(-1)).toThrow(RangeError);
+  });
+});
 
 describe("withRateLimit", () => {
   describe("retries", () => {

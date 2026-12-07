@@ -3,7 +3,6 @@ import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-
 
 import { LogoutModal } from "./LogoutModal";
 import { renderInModal, screen, userEvent, waitFor } from "../../testUtils";
-import { getAnalyticsConsent, setAnalyticsConsent } from "../../utils/analyticsConsent";
 import { handleRemoveDefaultAccount } from "../AccountSelectorModal/RemoveAccountModal";
 
 const browserStorage = window.localStorage;
@@ -42,38 +41,36 @@ describe("<LogoutModal />", () => {
     expect(logout).toHaveBeenCalled();
   });
 
-  it.each([
-    ["Sign Out", false],
-    ["Remove & off-board", true],
-  ] as const)("preserves analytics consent during %s", async (action, allowed) => {
-    const mockedStorage = window.localStorage;
-    Object.defineProperty(window, "localStorage", { value: browserStorage });
-    mockWindowLocation();
-    window.location.replace = vi.fn();
-    const destroy = vi.spyOn(WalletClient, "destroy").mockResolvedValue(undefined);
-    const { logout: actualLogout } = await vi.importActual<{ logout: typeof logout }>(
-      "@maroni/state"
-    );
-    vi.mocked(logout).mockImplementation(actualLogout);
+  it.each(["Sign Out", "Remove & off-board"] as const)(
+    "clears persisted wallet state during %s",
+    async action => {
+      const mockedStorage = window.localStorage;
+      Object.defineProperty(window, "localStorage", { value: browserStorage });
+      mockWindowLocation();
+      window.location.replace = vi.fn();
+      const destroy = vi.spyOn(WalletClient, "destroy").mockResolvedValue(undefined);
+      const { logout: actualLogout } = await vi.importActual<{ logout: typeof logout }>(
+        "@maroni/state"
+      );
+      vi.mocked(logout).mockImplementation(actualLogout);
 
-    try {
-      setAnalyticsConsent(allowed);
-      localStorage.setItem("persist:root", "wallet-data");
-      if (action === "Sign Out") {
-        const user = userEvent.setup();
-        await renderInModal(<LogoutModal />);
-        await user.click(screen.getByRole("button", { name: "Log out" }));
-      } else {
-        await handleRemoveDefaultAccount();
+      try {
+        localStorage.setItem("persist:root", "wallet-data");
+        if (action === "Sign Out") {
+          const user = userEvent.setup();
+          await renderInModal(<LogoutModal />);
+          await user.click(screen.getByRole("button", { name: "Log out" }));
+        } else {
+          await handleRemoveDefaultAccount();
+        }
+        await waitFor(() => expect(window.location.replace).toHaveBeenCalledWith("/"));
+        expect(localStorage.getItem("persist:root")).toBeNull();
+      } finally {
+        browserStorage.clear();
+        destroy.mockRestore();
+        restoreOriginalWindowLocation();
+        Object.defineProperty(window, "localStorage", { value: mockedStorage });
       }
-      await waitFor(() => expect(window.location.replace).toHaveBeenCalledWith("/"));
-      expect(localStorage.getItem("persist:root")).toBeNull();
-      expect(getAnalyticsConsent()).toBe(allowed ? "allowed" : "declined");
-    } finally {
-      browserStorage.clear();
-      destroy.mockRestore();
-      restoreOriginalWindowLocation();
-      Object.defineProperty(window, "localStorage", { value: mockedStorage });
     }
-  });
+  );
 });

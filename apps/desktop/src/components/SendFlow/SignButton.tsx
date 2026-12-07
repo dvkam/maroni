@@ -1,4 +1,4 @@
-import { Box, Button, FormControl, useToast } from "@maroni/components/ui";
+import { Alert, AlertDescription, Box, Button, FormControl, useToast } from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import {
@@ -9,8 +9,13 @@ import {
   type SocialAccount,
 } from "@maroni/core";
 import * as Auth from "@maroni/social-auth";
-import { useAsyncActionHandler, useGetSecretKey, useSelectedNetwork } from "@maroni/state";
-import { type Network, makeToolkit } from "@maroni/tezos";
+import {
+  useAsyncActionHandler,
+  useGetProtocolSettings,
+  useGetSecretKey,
+  useSelectedNetwork,
+} from "@maroni/state";
+import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 
 import { FormErrorMessage } from "../FormErrorMessage";
@@ -21,6 +26,7 @@ export const SignButton = ({
   onSubmit,
   isLoading: externalIsLoading,
   isDisabled,
+  isOffChainSign = false,
   text,
   network: preferredNetwork,
 }: {
@@ -28,6 +34,7 @@ export const SignButton = ({
   signer: ImplicitAccount;
   isLoading?: boolean;
   isDisabled?: boolean;
+  isOffChainSign?: boolean;
   text?: string; // TODO: after FillStep migration change to the header value from SignPage
   network?: Network | undefined;
 }) => {
@@ -40,12 +47,16 @@ export const SignButton = ({
   if (preferredNetwork) {
     network = preferredNetwork;
   }
+  const { tz5AccountEnable } = useGetProtocolSettings(network);
+  const isTz5BroadcastDisabled =
+    !isOffChainSign && isTz5Address(signer.address.pkh) && !tz5AccountEnable;
 
   const {
     formState: { isValid: isOuterFormValid },
   } = useFormContext();
 
-  const isButtonDisabled = isDisabled || !isPasswordValid || !isOuterFormValid;
+  const isButtonDisabled =
+    isDisabled || isTz5BroadcastDisabled || !isPasswordValid || !isOuterFormValid;
 
   const getSecretKey = useGetSecretKey();
   const toast = useToast();
@@ -100,6 +111,20 @@ export const SignButton = ({
       return (
         <Box width="100%">
           <FormProvider {...form}>
+            {isTz5BroadcastDisabled && (
+              <Alert
+                marginBottom="12px"
+                borderRadius="8px"
+                data-testid="tz5-disabled-notice"
+                role="alert"
+                status="warning"
+              >
+                <AlertDescription fontSize="sm">
+                  Post-quantum (tz5) accounts are not enabled on {network.name} yet. Switch to a
+                  testnet with tz5 enabled to broadcast operations.
+                </AlertDescription>
+              </Alert>
+            )}
             <FormControl isInvalid={!!errors.password} marginY="16px">
               <PasswordInput data-testid="password" inputName="password" />
               {errors.password && <FormErrorMessage>{errors.password.message}</FormErrorMessage>}

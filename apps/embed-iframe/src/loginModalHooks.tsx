@@ -1,6 +1,5 @@
 import { Center, Modal, ModalCloseButton, ModalContent } from "@maroni/components/ui";
-
-import { track } from "@vercel/analytics";
+import { getLogger } from "@maroni/utils";
 
 import { LoginModalContent } from "./LoginModalContent";
 import { sendLoginErrorResponse } from "./utils";
@@ -37,7 +36,10 @@ export const useLoginModal = () => {
       </Center>
     ),
     onOpen: () => {
-      track("login_modal_opened", { network: getNetwork(), dAppOrigin: getDAppOrigin() });
+      getLogger().trackEvent?.("login_modal_opened", {
+        network: getNetwork(),
+        dAppOrigin: getDAppOrigin(),
+      });
       onOpen();
     },
   };

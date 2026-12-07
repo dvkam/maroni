@@ -16,9 +16,8 @@ import { UnrecognizedMichelsonError } from "./UnrecognizedMichelsonError";
 
 const convertToPkh = (addressBytes: string): RawPkh => {
   if (addressBytes.length === 42) {
-    // in most of cases, tz1/2/3 addresses are returned not as 44 bytes, but as 42.
-    // most likely, the reason is that the first byte are always 0
-    // and it's done either for memory saving purposes or just because 0s at the left can be skipped
+    // Packed key_hash bytes (tz1..tz5) are 21 bytes (42 hex chars: 00/01/02/03/04 + 20-byte hash);
+    // address bytes prefix implicit accounts with 00 (44 hex chars: 0000..0004 + 20-byte hash).
     addressBytes = "00" + addressBytes;
   }
   return encodeAddress(addressBytes);
