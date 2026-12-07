@@ -3,6 +3,7 @@ import { TzelValidationError, TzelWotsExhaustedError, TzelWotsRestoreLockError }
 import { type TzelWotsState } from "./types";
 
 export type PersistedWotsRecord = {
+  version?: 2;
   address: string;
   nextIndex: number;
   pendingWalIndex: number | null;
@@ -12,13 +13,10 @@ export type PersistedWotsRecord = {
 
 export interface WotsWalStorage {
   get(address: string): Promise<PersistedWotsRecord | null>;
-  set(address: string, record: PersistedWotsRecord): Promise<void>;
-  delete(address: string): Promise<void>;
   /**
-   * Optional atomic read-modify-write executed inside a single storage transaction
-   * (e.g. a single IndexedDB `readwrite` transaction) to prevent cross-tab races.
+   * Read and write in one transaction. Resolve only after the write commits.
    */
-  update?<T>(
+  update<T>(
     address: string,
     updater: (existing: PersistedWotsRecord | null) => {
       record: PersistedWotsRecord;
@@ -33,16 +31,6 @@ export class MemoryWotsWalStorage implements WotsWalStorage {
   get(address: string): Promise<PersistedWotsRecord | null> {
     const existing = this.store.get(address);
     return Promise.resolve(existing ? { ...existing } : null);
-  }
-
-  set(address: string, record: PersistedWotsRecord): Promise<void> {
-    this.store.set(address, { ...record });
-    return Promise.resolve();
-  }
-
-  delete(address: string): Promise<void> {
-    this.store.delete(address);
-    return Promise.resolve();
   }
 
   update<T>(
@@ -74,15 +62,34 @@ export class IndexedDbWotsWalStorage implements WotsWalStorage {
         rejectDb(new Error("IndexedDB is unavailable in this environment."));
         return;
       }
-      const request = indexedDB.open(IDB_NAME, 1);
+      const request = indexedDB.open(IDB_NAME, 2);
+      let blocked = false;
+      request.onblocked = () => {
+        blocked = true;
+        rejectDb(new Error("Close other Maroni tabs to upgrade WOTS+ storage."));
+      };
       request.onupgradeneeded = () => {
         const db = request.result;
         if (!db.objectStoreNames.contains(IDB_STORE)) {
           db.createObjectStore(IDB_STORE, { keyPath: "address" });
         }
       };
-      request.onsuccess = () => resolveDb(request.result);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          db.close();
+          this.dbPromise = null;
+        };
+        if (blocked) {
+          db.close();
+        } else {
+          resolveDb(db);
+        }
+      };
       request.onerror = () => rejectDb(request.error ?? new Error("Failed to open WOTS+ WAL DB."));
+    }).catch(error => {
+      this.dbPromise = null;
+      throw error;
     });
     return this.dbPromise;
   }
@@ -94,29 +101,10 @@ export class IndexedDbWotsWalStorage implements WotsWalStorage {
       const req = tx.objectStore(IDB_STORE).get(address);
       req.onsuccess = () => {
         const result = req.result as PersistedWotsRecord | undefined;
-        resolveGet(result ? { ...result } : null);
+        resolveGet(result === undefined ? null : result);
       };
       req.onerror = () => rejectGet(req.error ?? new Error("Failed to read WOTS+ WAL record."));
-    });
-  }
-
-  async set(address: string, record: PersistedWotsRecord): Promise<void> {
-    const db = await this.openDb();
-    return new Promise<void>((resolveSet, rejectSet) => {
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).put({ ...record, address });
-      tx.oncomplete = () => resolveSet();
-      tx.onerror = () => rejectSet(tx.error ?? new Error("Failed to persist WOTS+ WAL record."));
-    });
-  }
-
-  async delete(address: string): Promise<void> {
-    const db = await this.openDb();
-    return new Promise<void>((resolveDel, rejectDel) => {
-      const tx = db.transaction(IDB_STORE, "readwrite");
-      tx.objectStore(IDB_STORE).delete(address);
-      tx.oncomplete = () => resolveDel();
-      tx.onerror = () => rejectDel(tx.error ?? new Error("Failed to delete WOTS+ WAL record."));
+      tx.onabort = () => rejectGet(tx.error ?? new Error("Failed to read WOTS+ WAL record."));
     });
   }
 
@@ -129,22 +117,27 @@ export class IndexedDbWotsWalStorage implements WotsWalStorage {
   ): Promise<T> {
     const db = await this.openDb();
     return new Promise<T>((resolveUpdate, rejectUpdate) => {
-      const tx = db.transaction(IDB_STORE, "readwrite");
+      const tx = db.transaction(IDB_STORE, "readwrite", { durability: "strict" });
+      if (tx.durability !== "strict") {
+        tx.abort();
+        rejectUpdate(
+          new Error("This browser cannot commit WOTS+ reservations with strict durability.")
+        );
+        return;
+      }
       const store = tx.objectStore(IDB_STORE);
       const getReq = store.get(address);
       let output: T;
-      let hasOutput = false;
 
       getReq.onsuccess = () => {
         try {
           const existing = getReq.result as PersistedWotsRecord | undefined;
-          const { record, result } = updater(existing ? { ...existing } : null);
+          const { record, result } = updater(existing === undefined ? null : existing);
           output = result;
-          hasOutput = true;
           store.put({ ...record, address });
         } catch (err) {
           tx.abort();
-          rejectUpdate(err instanceof Error ? err : new Error(String(err)));
+          rejectUpdate(err);
         }
       };
 
@@ -152,27 +145,20 @@ export class IndexedDbWotsWalStorage implements WotsWalStorage {
         rejectUpdate(getReq.error ?? new Error("Failed to read WOTS+ WAL record."));
       };
 
-      tx.oncomplete = () => {
-        if (hasOutput) {
-          resolveUpdate(output);
-        }
-      };
+      tx.oncomplete = () => resolveUpdate(output);
 
       tx.onerror = () => {
         rejectUpdate(tx.error ?? new Error("Failed to update WOTS+ WAL record."));
       };
 
       tx.onabort = () => {
-        if (!hasOutput) {
-          rejectUpdate(tx.error ?? new Error("WOTS+ WAL transaction aborted."));
-        }
+        rejectUpdate(tx.error ?? new Error("WOTS+ WAL transaction aborted."));
       };
     });
   }
 }
 
-export const createDefaultWotsWalStorage = (): WotsWalStorage =>
-  typeof indexedDB !== "undefined" ? new IndexedDbWotsWalStorage() : new MemoryWotsWalStorage();
+export const createDefaultWotsWalStorage = (): WotsWalStorage => new IndexedDbWotsWalStorage();
 
 export type WotsLease = {
   address: string;
@@ -192,6 +178,7 @@ const toPublicState = (record: PersistedWotsRecord): TzelWotsState => ({
 });
 
 const defaultRecord = (address: string, now: number): PersistedWotsRecord => ({
+  version: 2,
   address,
   nextIndex: 0,
   pendingWalIndex: null,
@@ -199,19 +186,45 @@ const defaultRecord = (address: string, now: number): PersistedWotsRecord => ({
   lastUpdatedAt: now,
 });
 
-/**
- * Monotonic write-ahead-logged WOTS+ leaf-index lock.
- *
- * Prevents one-time key reuse across crashes, retries, and backup restores:
- * 1. `prepareNextIndex` persists `pendingWalIndex` before handing out an index.
- * 2. On crash recovery, any unfinished `pendingWalIndex` is burned permanently.
- * 3. `markBackupRestored` blocks signing until `reconcileWithRollupState` advances
- *    past all spent indices observed on the rollup.
- */
+const isLeafIndex = (index: number) =>
+  Number.isSafeInteger(index) && index >= 0 && index < TZEL_WOTS_MAX_KEYS;
+
+const checkedRecord = (address: string, record: PersistedWotsRecord): PersistedWotsRecord => {
+  if (typeof record !== "object") {
+    throw new TzelValidationError(`WOTS+ signer state for ${address} is invalid.`);
+  }
+  const legacy = record.version === undefined;
+  const { nextIndex, pendingWalIndex } = record;
+  if (
+    record.address !== address ||
+    (!legacy && record.version !== 2) ||
+    (!isLeafIndex(nextIndex) && nextIndex !== TZEL_WOTS_MAX_KEYS) ||
+    (pendingWalIndex !== null &&
+      (!isLeafIndex(pendingWalIndex) || pendingWalIndex !== nextIndex - (legacy ? 0 : 1))) ||
+    typeof record.requiresRollupScan !== "boolean" ||
+    !Number.isSafeInteger(record.lastUpdatedAt) ||
+    record.lastUpdatedAt < 0
+  ) {
+    throw new TzelValidationError(`WOTS+ signer state for ${address} is invalid.`);
+  }
+
+  // The old record could have issued nextIndex even if its pending marker was cleared.
+  return legacy
+    ? { ...record, version: 2, nextIndex: Math.min(nextIndex + 1, TZEL_WOTS_MAX_KEYS) }
+    : record;
+};
+
+const requireRecord = (address: string, record: PersistedWotsRecord | null) => {
+  if (record === null) {
+    throw new TzelWotsRestoreLockError(address);
+  }
+  return checkedRecord(address, record);
+};
+
+/** Commits each WOTS+ leaf reservation before returning the index to the signer. */
 export class WotsLeafLock {
   private readonly storage: WotsWalStorage;
   private readonly now: () => number;
-  private readonly addressQueues = new Map<string, Promise<unknown>>();
 
   constructor(
     storage: WotsWalStorage = createDefaultWotsWalStorage(),
@@ -221,29 +234,6 @@ export class WotsLeafLock {
     this.now = now;
   }
 
-  private async withCrossTabLock<T>(address: string, task: () => Promise<T>): Promise<T> {
-    const webLocks =
-      typeof navigator !== "undefined" && "locks" in navigator ? navigator.locks : undefined;
-    if (webLocks && typeof webLocks.request === "function") {
-      return await webLocks.request(`maroni-tzel-wots:${address}`, () => task());
-    }
-    return await task();
-  }
-
-  private enqueue<T>(address: string, task: () => Promise<T>): Promise<T> {
-    const previous = this.addressQueues.get(address) ?? Promise.resolve();
-    const run = previous.then(
-      () => this.withCrossTabLock(address, task),
-      () => this.withCrossTabLock(address, task)
-    );
-    const settled = run.then(
-      () => undefined,
-      () => undefined
-    );
-    this.addressQueues.set(address, settled);
-    return run;
-  }
-
   private async mutate<T>(
     address: string,
     updater: (record: PersistedWotsRecord) => {
@@ -251,43 +241,24 @@ export class WotsLeafLock {
       result: T;
     }
   ): Promise<T> {
-    return this.enqueue(address, async () => {
-      if (this.storage.update) {
-        return this.storage.update(address, existing =>
-          updater(existing ?? defaultRecord(address, this.now()))
-        );
-      }
-      const record = await this.readNormalized(address);
-      const { record: updated, result } = updater(record);
-      await this.storage.set(address, updated);
-      return result;
-    });
-  }
-
-  private async readNormalized(address: string): Promise<PersistedWotsRecord> {
-    const existing = await this.storage.get(address);
-    if (!existing) {
-      return defaultRecord(address, this.now());
-    }
-    return existing;
+    return this.storage.update(address, existing => updater(requireRecord(address, existing)));
   }
 
   async hasRecord(address: string): Promise<boolean> {
-    return this.enqueue(address, async () => (await this.storage.get(address)) !== null);
+    return (await this.storage.get(address)) !== null;
   }
 
+  /** Create a record for an auth tree that has never been used. */
   async ensureInitialized(address: string): Promise<TzelWotsState> {
-    return this.mutate(address, record => ({
-      record,
-      result: toPublicState(record),
-    }));
+    return this.storage.update(address, existing => {
+      const record =
+        existing === null ? defaultRecord(address, this.now()) : checkedRecord(address, existing);
+      return { record, result: toPublicState(record) };
+    });
   }
 
   async getState(address: string): Promise<TzelWotsState> {
-    return this.enqueue(address, async () => {
-      const record = await this.readNormalized(address);
-      return toPublicState(record);
-    });
+    return toPublicState(requireRecord(address, await this.storage.get(address)));
   }
 
   async prepareNextIndex(address: string): Promise<WotsLease> {
@@ -296,39 +267,36 @@ export class WotsLeafLock {
         throw new TzelWotsRestoreLockError(address);
       }
 
-      // Crash recovery: burn any pending WAL index that was never committed.
-      const recoveredNext =
-        record.pendingWalIndex !== null
-          ? Math.max(record.nextIndex, record.pendingWalIndex + 1)
-          : record.nextIndex;
-
-      if (recoveredNext >= TZEL_WOTS_MAX_KEYS) {
+      const index = record.nextIndex;
+      if (index >= TZEL_WOTS_MAX_KEYS) {
         throw new TzelWotsExhaustedError(address, TZEL_WOTS_MAX_KEYS);
       }
 
       const issuedAt = this.now();
       const updated: PersistedWotsRecord = {
-        address,
-        nextIndex: recoveredNext,
-        pendingWalIndex: recoveredNext,
-        requiresRollupScan: false,
+        ...record,
+        nextIndex: index + 1,
+        pendingWalIndex: index,
         lastUpdatedAt: issuedAt,
       };
       return {
         record: updated,
-        result: { address, index: recoveredNext, issuedAt },
+        result: { address, index, issuedAt },
       };
     });
   }
 
   async commitLease(lease: WotsLease): Promise<TzelWotsState> {
     return this.mutate(lease.address, record => {
-      const nextIndex = Math.max(record.nextIndex, lease.index + 1);
+      if (!isLeafIndex(lease.index) || lease.index >= record.nextIndex) {
+        throw new TzelValidationError(`WOTS+ leaf index ${lease.index} has not been reserved.`);
+      }
+      if (record.pendingWalIndex !== lease.index) {
+        return { record, result: toPublicState(record) };
+      }
       const updated: PersistedWotsRecord = {
-        address: lease.address,
-        nextIndex,
+        ...record,
         pendingWalIndex: null,
-        requiresRollupScan: record.requiresRollupScan,
         lastUpdatedAt: this.now(),
       };
       return { record: updated, result: toPublicState(updated) };
@@ -336,44 +304,19 @@ export class WotsLeafLock {
   }
 
   async abortLease(lease: WotsLease): Promise<TzelWotsState> {
-    // Even if signing failed or was cancelled, burn the prepared index so WOTS+ can never reuse it.
+    // The reservation has already consumed the leaf.
     return this.commitLease(lease);
   }
 
   async markBackupRestored(address: string): Promise<TzelWotsState> {
-    return this.mutate(address, record => {
+    return this.storage.update(address, existing => {
+      const now = this.now();
+      const record =
+        existing === null ? defaultRecord(address, now) : checkedRecord(address, existing);
       const updated: PersistedWotsRecord = {
         ...record,
         requiresRollupScan: true,
-        lastUpdatedAt: this.now(),
-      };
-      return { record: updated, result: toPublicState(updated) };
-    });
-  }
-
-  async reconcileWithRollupState(
-    address: string,
-    observedMaxSpentIndex: number
-  ): Promise<TzelWotsState> {
-    if (!Number.isInteger(observedMaxSpentIndex) || observedMaxSpentIndex < -1) {
-      throw new TzelValidationError(
-        `observedMaxSpentIndex must be an integer >= -1, received ${observedMaxSpentIndex}.`
-      );
-    }
-
-    return this.mutate(address, record => {
-      const pendingBurn = record.pendingWalIndex !== null ? record.pendingWalIndex + 1 : 0;
-      const rollupNext = observedMaxSpentIndex + 1;
-      const nextIndex = Math.min(
-        TZEL_WOTS_MAX_KEYS,
-        Math.max(record.nextIndex, pendingBurn, rollupNext)
-      );
-      const updated: PersistedWotsRecord = {
-        address,
-        nextIndex,
-        pendingWalIndex: null,
-        requiresRollupScan: false,
-        lastUpdatedAt: this.now(),
+        lastUpdatedAt: now,
       };
       return { record: updated, result: toPublicState(updated) };
     });
