@@ -6,7 +6,7 @@
     "build": "vite build",
     "dev": "vite dev",
     "preview": "vite preview",
-    "test": "node src/signing-session.test.mjs",
+    "test": "vitest run --config ../../vitest.config.mts",
     "check-types": "node ../../node_modules/typescript/bin/tsc",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",

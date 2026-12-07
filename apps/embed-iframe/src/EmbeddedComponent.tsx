@@ -6,7 +6,7 @@ import {
   type UmamiIframeConfig,
   toMatchingResponseType,
 } from "@trilitech-umami/umami-embed";
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useEffectEvent } from "react";
 
 import { getPermissionsForOrigin } from "./ClientsPermissions";
 import { useLoginModal } from "./loginModalHooks";
@@ -162,82 +162,71 @@ export function EmbeddedComponent() {
     [getNetwork, getUserData]
   );
 
-  const handleRequest = useCallback(
-    (event: MessageEvent<string>) => {
-      try {
-        const parsed: unknown = JSON.parse(event.data);
-        if (!isRequestMessage(parsed)) {
-          return;
-        }
-        const data = parsed;
-
-        console.log(`Received ${event.data} from ${event.origin}`);
-
-        if (!validateClientPermissions(event.origin, data)) {
-          return;
-        }
-        setDAppOrigin(event.origin);
-
-        switch (data.type) {
-          case "config_request":
-            applyConfig(data.config);
-            sendResponse({ type: "config_response" });
-            break;
-          case "login_request":
-            if (getUserData() !== null) {
-              sendResponse({
-                type: "login_response",
-                error: "user_already_logged_in",
-                errorMessage: "UserData is already available",
-              });
-            } else {
-              openLoginModal();
-            }
-            break;
-          case "logout_request":
-            setUserData(null);
-            sendResponse({ type: "logout_response" });
-            break;
-          case "operation_request":
-            if (validateUserSession(data.type)) {
-              void openOperationModal(data.operations);
-            }
-            break;
-          case "sign_request":
-            if (validateUserSession(data.type)) {
-              openSignPayloadModal(data.signingType, data.payload);
-            }
-        }
-      } catch {
-        /* empty */
+  const handleRequest = useEffectEvent((event: MessageEvent<string>) => {
+    try {
+      const parsed: unknown = JSON.parse(event.data);
+      if (!isRequestMessage(parsed)) {
+        return;
       }
-    },
-    [
-      applyConfig,
-      getUserData,
-      openLoginModal,
-      openOperationModal,
-      openSignPayloadModal,
-      setDAppOrigin,
-      setUserData,
-      validateClientPermissions,
-      validateUserSession,
-    ]
-  );
+      const data = parsed;
+
+      console.log(`Received ${event.data} from ${event.origin}`);
+
+      if (!validateClientPermissions(event.origin, data)) {
+        return;
+      }
+      setDAppOrigin(event.origin);
+
+      switch (data.type) {
+        case "config_request":
+          applyConfig(data.config);
+          sendResponse({ type: "config_response" });
+          break;
+        case "login_request":
+          if (getUserData() !== null) {
+            sendResponse({
+              type: "login_response",
+              error: "user_already_logged_in",
+              errorMessage: "UserData is already available",
+            });
+          } else {
+            openLoginModal();
+          }
+          break;
+        case "logout_request":
+          setUserData(null);
+          sendResponse({ type: "logout_response" });
+          break;
+        case "operation_request":
+          if (validateUserSession(data.type)) {
+            void openOperationModal(data.operations);
+          }
+          break;
+        case "sign_request":
+          if (validateUserSession(data.type)) {
+            openSignPayloadModal(data.signingType, data.payload);
+          }
+      }
+    } catch {
+      /* empty */
+    }
+  });
 
   useEffect(() => {
-    window.addEventListener("message", handleRequest, false);
+    const onMessage = (event: MessageEvent<string>) => handleRequest(event);
+    window.addEventListener("message", onMessage, false);
 
-    if (getUserData() !== null) {
-      sendResponse({ type: "init_complete", userData: getUserData()! });
+    const userData = getUserData();
+    if (userData !== null) {
+      sendResponse({ type: "init_complete", userData });
     } else {
       sendResponse({ type: "init_complete" });
     }
 
     return () => {
-      window.removeEventListener("message", handleRequest, false);
+      window.removeEventListener("message", onMessage, false);
     };
-  }, [getUserData, handleRequest]);
+  }, [getUserData]);
 
   return (
     <Box className="embedded-component">
