@@ -3,10 +3,12 @@
   "tasks": {
     "audit": {},
     "build:quick": {
-      "outputs": ["dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/tsdown.config.mts"],
+      "outputs": ["dist/**", "!dist/**/*.d.ts"],
       "dependsOn": ["^build:quick"]
     },
     "build": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/tsdown.config.mts"],
       "outputs": ["dist/**", "build/**", "storybook-static/**"],
       "dependsOn": ["^build"]
     },

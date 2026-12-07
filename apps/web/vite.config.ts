@@ -41,7 +41,7 @@ export default defineConfig({
   },
   plugins: [
     dedupeBnJs(),
-    react(),
+    react({ compiler: true }),
     svgr({
       include: "**/*.svg",
       svgrOptions: {
