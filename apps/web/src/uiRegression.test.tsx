@@ -136,6 +136,10 @@ describe("Web UI regression baseline", () => {
     const account1 = { ...mockImplicitAccount(1), label: "Secondary Account" };
     let queryClient: QueryClient;
 
+    beforeAll(async () => {
+      await import("./components/App/AuthenticatedApp");
+    });
+
     beforeEach(() => {
       queryClient = makeQueryClient();
       addTestAccount(store, account0);
