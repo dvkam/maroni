@@ -5,8 +5,6 @@ import { useCallback, useRef, useState } from "react";
 import { useAppDispatch } from "./useAppDispatch";
 import { errorsActions } from "../slices";
 
-const DEFAULT_ACTION_TIMEOUT_MS = 60_000;
-
 /**
  * Hook for gracefully handling async actions.
  *
@@ -30,7 +28,7 @@ export const useAsyncActionHandler = () => {
     async <T>(
       fn: () => Promise<T>,
       toastOptions?: ToastOptions | ((error: Error) => ToastOptions),
-      timeoutMs: number = DEFAULT_ACTION_TIMEOUT_MS
+      timeoutMs = 0
     ): Promise<T | void> => {
       if (isLoadingRef.current) {
         return;
