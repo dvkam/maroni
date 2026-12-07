@@ -73,6 +73,13 @@ const queryControlElement = (ui: UmamiUi, label: string): HTMLElement => {
 describe("Web UI regression baseline", () => {
   let store: UmamiStore;
 
+  beforeAll(async () => {
+    await Promise.all([
+      import("./components/Onboarding/ImportWallet"),
+      import("./components/Onboarding/SetupPassword"),
+    ]);
+  });
+
   beforeEach(() => {
     store = makeStore();
     vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
@@ -97,10 +104,8 @@ describe("Web UI regression baseline", () => {
       const importButton = queryControlElement(ui, "I already have a wallet");
       await user.click(importButton);
 
-      await waitFor(() => {
-        expect(screen.getByRole("dialog")).toBeVisible();
-      });
-      expect(screen.getByText("Import wallet")).toBeVisible();
+      expect(await screen.findByText("Import wallet")).toBeVisible();
+      expect(screen.getByRole("dialog")).toBeVisible();
 
       const modalLabels = ui.list().map(item => item.label);
       expect(modalLabels).toEqual(expect.arrayContaining(["Seed phrase", "Backup", "Secret key"]));
@@ -131,6 +136,10 @@ describe("Web UI regression baseline", () => {
     const account1 = { ...mockImplicitAccount(1), label: "Secondary Account" };
     let queryClient: QueryClient;
 
+    beforeAll(async () => {
+      await import("./components/App/AuthenticatedApp");
+    });
+
     beforeEach(() => {
       queryClient = makeQueryClient();
       addTestAccount(store, account0);
@@ -154,9 +163,12 @@ describe("Web UI regression baseline", () => {
 
     it("renders signed-in shell with navbar tabs, account card, and switches accounts via AccountSelectorModal", async () => {
       const user = userEvent.setup();
-      render(<App />, { store });
+      await act(async () => {
+        render(<App />, { store, queryClient });
+        await import("./components/App/AuthenticatedApp");
+      });
 
-      expect(screen.getByTestId("signed-in-layout")).toBeVisible();
+      expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
       expect(screen.getByRole("tab", { name: "Tokens" })).toBeVisible();
       expect(screen.getByRole("tab", { name: "NFTs" })).toBeVisible();
       expect(screen.getByRole("tab", { name: "Earn" })).toBeVisible();
@@ -180,8 +192,12 @@ describe("Web UI regression baseline", () => {
 
     it("opens Receive modal from AccountButtons and displays current account address", async () => {
       const user = userEvent.setup();
-      render(<App />, { store });
+      await act(async () => {
+        render(<App />, { store, queryClient });
+        await import("./components/App/AuthenticatedApp");
+      });
 
+      expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
       const ui = getUmamiApi();
       await user.click(queryControlElement(ui, "Receive"));
 
@@ -193,8 +209,12 @@ describe("Web UI regression baseline", () => {
 
     it("drives Menu drawer -> Network menu -> Add new network form validation via window.umamiApi", async () => {
       const user = userEvent.setup();
-      render(<App />, { store });
+      await act(async () => {
+        render(<App />, { store, queryClient });
+        await import("./components/App/AuthenticatedApp");
+      });
 
+      expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
       const ui = getUmamiApi();
       await user.click(queryControlElement(ui, "Open menu"));
 

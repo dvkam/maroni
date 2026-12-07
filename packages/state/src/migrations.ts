@@ -1,5 +1,4 @@
-import { getNetworksForContracts } from "@maroni/multisig";
-import { type Network, SHADOWNET, isValidContractPkh, isValidImplicitPkh } from "@maroni/tezos";
+import { type Network, SHADOWNET } from "@maroni/tezos";
 import { produce } from "immer";
 import { type PersistedState } from "redux-persist";
 
@@ -160,6 +159,7 @@ export const mainStoreMigrations: MigrationManifest = {
     }),
   6: async state => {
     const mainState = asMainState(state);
+    const { isValidContractPkh, isValidImplicitPkh } = await import("@maroni/tezos");
     const implicitAccounts: [string, MigrationContact][] = Object.values(mainState.contacts)
       .filter(contact => isValidImplicitPkh(contact.pkh))
       .map(contact => [contact.pkh, { ...contact, network: undefined }]);
@@ -168,6 +168,7 @@ export const mainStoreMigrations: MigrationManifest = {
       .filter(contact => isValidContractPkh(contact.pkh))
       .map(contact => contact.pkh);
 
+    const { getNetworksForContracts } = await import("@maroni/multisig");
     const contractsWithNetworks = await getNetworksForContracts(
       mainState.networks.available,
       contractPkhs

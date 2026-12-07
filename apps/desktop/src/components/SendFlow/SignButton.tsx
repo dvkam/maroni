@@ -16,7 +16,7 @@ import {
   useSelectedNetwork,
 } from "@maroni/state";
 import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
-import { FormProvider, useForm, useFormContext } from "react-hook-form";
+import { FormProvider, useForm, useFormState } from "react-hook-form";
 
 import { FormErrorMessage } from "../FormErrorMessage";
 import { PasswordInput } from "../PasswordInput";
@@ -51,9 +51,7 @@ export const SignButton = ({
   const isTz5BroadcastDisabled =
     !isOffChainSign && isTz5Address(signer.address.pkh) && !tz5AccountEnable;
 
-  const {
-    formState: { isValid: isOuterFormValid },
-  } = useFormContext();
+  const { isValid: isOuterFormValid } = useFormState();
 
   const isButtonDisabled =
     isDisabled || isTz5BroadcastDisabled || !isPasswordValid || !isOuterFormValid;

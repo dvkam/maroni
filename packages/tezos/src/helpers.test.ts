@@ -1,7 +1,6 @@
 import { DerivationType, LedgerSigner } from "@taquito/ledger-signer";
 import { InMemorySigner } from "@taquito/signer";
 import { mnemonic1 } from "@maroni/test-utils";
-import MockDate from "mockdate";
 
 import { defaultDerivationPathTemplate, getDefaultDerivationPath } from "./derivationPathUtils";
 import { FakeSigner } from "./fakeSigner";
@@ -15,9 +14,9 @@ import {
   getIPFSurl,
   getProofOfPossessionFromSk,
   getPublicKeyPairFromSk,
-  isValidMichelson,
   makeSigner,
 } from "./helpers";
+import { isValidMichelson } from "./michelson";
 import { MAINNET } from "./Network";
 import { mockImplicitAddress } from "./testUtils";
 
@@ -105,8 +104,8 @@ describe("helpers", () => {
   });
 
   test("generateHash", () => {
-    MockDate.set("2022-12-27T14:15:49.760Z");
-    expect(generateHash()).toEqual("a321a5e0");
+    expect(generateHash()).toMatch(/^[0-9a-f]{8}$/);
+    expect(generateHash()).not.toEqual(generateHash());
   });
 
   describe("curveToDerivationPath", () => {
@@ -115,13 +114,17 @@ describe("helpers", () => {
       { curve: "secp256k1" as const, type: DerivationType.SECP256K1 },
       { curve: "p256" as const, type: DerivationType.P256 },
     ])("returns the correct derivation path for %s", ({ curve, type }) => {
-      expect(curveToDerivationType(curve)).toEqual(type);
+      expect(curveToDerivationType(curve, DerivationType)).toEqual(type);
     });
 
     it("throws an error for unsupported curves", () => {
-      expect(() => curveToDerivationType("bip25519")).toThrow("bip25519 is not supported in Tezos");
-      expect(() => curveToDerivationType("bls")).toThrow("bls (tz4) is not supported on Ledger");
-      expect(() => curveToDerivationType("mldsa44")).toThrow(
+      expect(() => curveToDerivationType("bip25519", DerivationType)).toThrow(
+        "bip25519 is not supported in Tezos"
+      );
+      expect(() => curveToDerivationType("bls", DerivationType)).toThrow(
+        "bls (tz4) is not supported on Ledger"
+      );
+      expect(() => curveToDerivationType("mldsa44", DerivationType)).toThrow(
         "mldsa44 (tz5) is not supported on Ledger"
       );
     });

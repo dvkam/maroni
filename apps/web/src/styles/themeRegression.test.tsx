@@ -90,7 +90,7 @@ describe("Web dark/light theme regression baseline", () => {
     });
   });
 
-  it("switches Menu drawer label and color mode between Dark mode and Light mode", async () => {
+  it("updates the Dark mode switch state and color mode together", async () => {
     const user = userEvent.setup();
     const store = makeStore();
     const account = mockImplicitAccount(0);
@@ -105,19 +105,20 @@ describe("Web dark/light theme regression baseline", () => {
       </UmamiTheme>
     );
 
-    const darkButton = await screen.findByRole("button", { name: "Dark mode" });
-    expect(darkButton).toBeVisible();
-    await user.click(darkButton);
+    const darkModeSwitch = await screen.findByRole("switch", { name: "Dark mode" });
+    expect(darkModeSwitch).toBeVisible();
+    expect(darkModeSwitch).toBeChecked();
+    await user.click(darkModeSwitch);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Light mode" })).toBeVisible();
+      expect(darkModeSwitch).not.toBeChecked();
       expect(screen.getByTestId("color-mode")).toHaveTextContent("light");
     });
 
-    await user.click(screen.getByRole("button", { name: "Light mode" }));
+    await user.click(darkModeSwitch);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Dark mode" })).toBeVisible();
+      expect(darkModeSwitch).toBeChecked();
       expect(screen.getByTestId("color-mode")).toHaveTextContent("dark");
     });
   });

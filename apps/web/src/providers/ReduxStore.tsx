@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 
 import { clearPersistor, persistor, setupPersistor } from "../utils/persistor";
+import { restoreSessionExpiry } from "../utils/sessionExpiry";
 import { store } from "../utils/store";
 
 export const ReduxStore = ({ children }: PropsWithChildren) => (
@@ -20,6 +21,9 @@ const ReduxStoreContent = ({ children }: PropsWithChildren) => {
     return <>{children}</>;
   }
   if (!persistor) {
+    if (!restoreSessionExpiry()) {
+      return <>{children}</>;
+    }
     const { persistor } = initializePersistence(store, nonce);
     setupPersistor(persistor);
 

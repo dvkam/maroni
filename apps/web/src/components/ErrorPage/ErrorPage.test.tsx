@@ -4,8 +4,7 @@ import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { ErrorPage } from "./ErrorPage";
-import { act, dynamicModalContextMock, render, screen, userEvent } from "../../testUtils";
-import { LogoutModal } from "../Menu/LogoutModal";
+import { act, render, screen, userEvent, within } from "../../testUtils";
 
 let store: UmamiStore;
 
@@ -58,14 +57,15 @@ describe("ErrorPage", () => {
     });
 
     it("opens LogoutModal when 'Logout' button is clicked", async () => {
-      const { openWith } = dynamicModalContextMock;
       const user = userEvent.setup();
       render(<ErrorPage />, { store });
 
       const offboardButton = screen.getByRole("button", { name: "Log out" });
       await act(() => user.click(offboardButton));
 
-      expect(openWith).toHaveBeenCalledWith(<LogoutModal />);
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByRole("heading", { name: "Log out" })).toBeVisible();
+      expect(within(dialog).getByRole("button", { name: "Log out" })).toBeEnabled();
     });
 
     it("renders the feedback email link correctly", () => {
@@ -111,14 +111,15 @@ describe("ErrorPage", () => {
     });
 
     it("opens LogoutModal when 'Logout' button is clicked", async () => {
-      const { openWith } = dynamicModalContextMock;
       const user = userEvent.setup();
       render(<ErrorPage />, { store });
 
       const offboardButton = screen.getByRole("button", { name: "Log out" });
       await act(() => user.click(offboardButton));
 
-      expect(openWith).toHaveBeenCalledWith(<LogoutModal />);
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByRole("heading", { name: "Log out" })).toBeVisible();
+      expect(within(dialog).getByRole("button", { name: "Log out" })).toBeEnabled();
     });
 
     it("renders the feedback email link correctly", () => {

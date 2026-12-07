@@ -28,6 +28,9 @@ export const Navbar = () => {
   return (
     <Card
       zIndex={1}
+      width="100%"
+      maxWidth="100%"
+      minWidth={0}
       padding={{ base: "6px 12px", md: "10px" }}
       background={color("rgba(255, 255, 255, 0.90)", "rgba(34, 34, 63, 0.90)")}
       borderRadius={{ base: 0, md: "100px" }}
@@ -38,7 +41,7 @@ export const Navbar = () => {
       backdropFilter="blur(5px)"
     >
       <Tabs defaultIndex={-1} isFitted variant="solid-rounded">
-        <TabList gap="1px">
+        <TabList gap="1px" maxWidth="100%" minWidth={0}>
           {tabs.map(tab => (
             <Tab key={tab.to} label={tab.label} to={tab.to} />
           ))}

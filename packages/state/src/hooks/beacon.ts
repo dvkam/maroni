@@ -1,4 +1,4 @@
-import { type ExtendedPeerInfo, type NetworkType, Serializer } from "@ecadlabs/beacon-wallet";
+import { type ExtendedPeerInfo, type NetworkType } from "@ecadlabs/beacon-wallet";
 import { useQuery } from "@tanstack/react-query";
 import { type RawPkh } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
@@ -100,8 +100,8 @@ export const useAddPeer = () => {
   const toast = useCustomToast();
 
   return async (payload: string) =>
-    new Serializer()
-      .deserialize(payload)
+    import("@ecadlabs/beacon-wallet")
+      .then(async ({ Serializer }) => new Serializer().deserialize(payload))
       .then(parsePeerInfo)
       .then(async peer =>
         WalletClient.addPeer({

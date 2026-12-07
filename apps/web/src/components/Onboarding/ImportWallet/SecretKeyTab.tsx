@@ -51,6 +51,8 @@ export const SecretKeyTab = () => {
           <FormControl isInvalid={!!form.formState.errors.secretKey}>
             <FormLabel>Secret key</FormLabel>
             <Textarea
+              data-umami-control="Secret key"
+              data-umami-private
               minHeight="120px"
               fontSize="18px"
               {...register("secretKey", {

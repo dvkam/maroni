@@ -67,7 +67,7 @@ export const Drawer = ({
         }}
         open={isOpen}
       >
-        {isOpen ? <BaseDialog.Portal>{children}</BaseDialog.Portal> : null}
+        <BaseDialog.Portal>{children}</BaseDialog.Portal>
       </BaseDialog.Root>
     </DrawerContext>
   );
@@ -107,6 +107,7 @@ export const DrawerContent = forwardRef<HTMLDivElement, DrawerContentProps>(func
         ref={ref}
         aria-modal="true"
         className={withStyledClass(styles["drawerPopup"] ?? "", hasStyledClass, className)}
+        data-placement={placement}
         role="dialog"
         style={style}
         {...dataAttrs}

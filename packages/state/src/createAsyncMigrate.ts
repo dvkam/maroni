@@ -23,7 +23,12 @@ export function createAsyncMigrate(
       return undefined;
     }
 
-    const inboundVersion = state._persist?.version ?? DEFAULT_VERSION;
+    const persisted: unknown = Reflect.get(state, "_persist");
+    const version =
+      typeof persisted === "object" && persisted !== null && "version" in persisted
+        ? persisted.version
+        : undefined;
+    const inboundVersion = typeof version === "number" ? version : DEFAULT_VERSION;
     if (inboundVersion === currentVersion) {
       if (process.env["NODE_ENV"] !== "production" && debug) {
         console.log("redux-persist: versions match, noop migration");

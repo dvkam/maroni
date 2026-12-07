@@ -34,6 +34,8 @@ export const AccountTile = ({
   return (
     <Flex
       gap={isSmall ? "6px" : "10px"}
+      maxWidth="100%"
+      minWidth={0}
       padding={isSmall ? "6px 12px 6px 6px" : "12px 0 12px 16px"}
       borderRadius="full"
       _hover={{ background: color("100") }}
@@ -50,9 +52,10 @@ export const AccountTile = ({
         justifyContent="space-between"
         gap={isSmall ? "6px" : "unset"}
         width="100%"
+        minWidth={0}
         marginRight={isSmall ? 0 : "20px"}
       >
-        <Flex justifyContent="center" flexDirection="column" gap="2px">
+        <Flex justifyContent="center" flexDirection="column" gap="2px" minWidth={0}>
           {!isSmall && (
             <Flex alignItems="center" flexWrap="wrap" gap="6px">
               <Heading color={color("900")} size="sm">

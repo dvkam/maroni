@@ -17,7 +17,7 @@ import {
 } from "@maroni/state";
 import { isAddressValid, parsePkh } from "@maroni/tezos";
 import { useId, useState } from "react";
-import { type FieldValues, type Path, useFormContext } from "react-hook-form";
+import { type FieldValues, type Path, useFormContext, useWatch } from "react-hook-form";
 
 import { type BaseProps } from "./BaseProps";
 import { getSuggestions } from "./getSuggestions";
@@ -55,8 +55,8 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
   const {
     register,
     setValue,
+    control,
     formState: { defaultValues },
-    getValues,
   } = useFormContext<T>();
   // Cannot avoid this cast because of how types are arranged in UseFormReturn
   const setRealValue = setValue as (
@@ -80,7 +80,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
   const [hideSuggestions, setHideSuggestions] = useState(true);
   const [suggestions, setSuggestions] = useState(getSuggestions("", contacts));
 
-  const currentRealValue = getValues(inputName);
+  const currentRealValue = useWatch({ control, name: inputName, exact: true });
 
   const handleChange = (newValue: string) => {
     setRawValue(newValue);

@@ -60,13 +60,16 @@ describe("<App />", () => {
     expect(screen.queryByTestId("signed-in-layout")).not.toBeInTheDocument();
   });
 
-  it("renders signed-in layout for an existing user", () => {
+  it("renders signed-in layout for an existing user", async () => {
     const store = makeStore();
     addTestAccount(store, mockImplicitAccount(0));
 
-    render(<App />, { store });
+    await act(async () => {
+      render(<App />, { store });
+      await import("./AuthenticatedApp");
+    });
 
-    expect(screen.getByTestId("signed-in-layout")).toBeVisible();
+    expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
     expect(screen.queryByTestId("welcome-view")).not.toBeInTheDocument();
   });
 
@@ -75,6 +78,7 @@ describe("<App />", () => {
     const store = makeStore();
     addTestAccount(store, mockImplicitAccount(0));
     store.dispatch(accountsActions.setAlerts({ key: "isExtensionsWarningShown", value: true }));
+    store.dispatch(accountsActions.setAlerts({ key: "isSocialLoginWarningShown", value: true }));
     const originalIndexedDb = globalThis.indexedDB;
     const databases = vi.fn().mockResolvedValue([]);
     Object.defineProperty(globalThis, "indexedDB", { configurable: true, value: { databases } });
@@ -82,17 +86,21 @@ describe("<App />", () => {
     vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
 
     try {
-      render(
-        <DynamicDisclosureProvider>
-          <App />
-        </DynamicDisclosureProvider>,
-        { store }
-      );
+      await act(async () => {
+        render(
+          <DynamicDisclosureProvider>
+            <App />
+          </DynamicDisclosureProvider>,
+          { store }
+        );
+        await import("./AuthenticatedApp");
+      });
 
+      expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
       await waitFor(() => expect(databases).toHaveBeenCalled());
       expect(createWalletKit).not.toHaveBeenCalled();
       await user.click(screen.getByRole("button", { name: "Open menu" }));
-      await user.click(screen.getByRole("button", { name: "Apps" }));
+      await user.click(await screen.findByRole("button", { name: "Apps" }));
       await user.click(screen.getByText("Connect", { selector: "button" }));
 
       expect(createWalletKit).toHaveBeenCalledTimes(1);
@@ -115,6 +123,7 @@ describe("<App />", () => {
     const storageKey = "wc@2:client:0.3//session";
     localStorage.setItem(storageKey, JSON.stringify([{ expiry: Date.now() / 1000 + 60 }]));
     vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
+    await import("./AuthenticatedApp");
     const { unmount } = render(
       <DynamicDisclosureProvider>
         <App />

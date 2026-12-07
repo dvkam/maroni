@@ -45,6 +45,16 @@ export type ToastFunction = {
 
 const toastManager = BaseToast.createToastManager();
 const activeToastIds = new Map<string, string>();
+const allOpenToastIds = new Set<string>();
+
+type ToastCustomContentProps = {
+  render: (props: ToastRenderProps) => ReactNode;
+  renderProps: ToastRenderProps;
+};
+
+const ToastCustomContent = ({ render: Render, renderProps }: ToastCustomContentProps) => (
+  <Render {...renderProps} />
+);
 
 const isToastData = (value: unknown): value is ToastData =>
   typeof value === "object" && value !== null;
@@ -61,20 +71,29 @@ const ToastList = () => {
             if (data.originalId !== undefined) {
               activeToastIds.delete(String(data.originalId));
             }
+            allOpenToastIds.delete(toast.id);
             close(toast.id);
           };
 
           return (
-            <BaseToast.Root key={toast.id} className={styles["toastRoot"]} toast={toast}>
+            <BaseToast.Root
+              key={toast.id}
+              className={styles["toastRoot"]}
+              swipeDirection={["right", "down"]}
+              toast={toast}
+            >
               {data.render ? (
-                data.render({
-                  id: data.originalId ?? toast.id,
-                  title: toast.title,
-                  description: toast.description,
-                  status: data.status,
-                  isClosable: data.isClosable,
-                  onClose: handleClose,
-                })
+                <ToastCustomContent
+                  render={data.render}
+                  renderProps={{
+                    id: data.originalId ?? toast.id,
+                    title: toast.title,
+                    description: toast.description,
+                    status: data.status,
+                    isClosable: data.isClosable,
+                    onClose: handleClose,
+                  }}
+                />
               ) : (
                 <BaseToast.Content
                   className={cx(
@@ -141,9 +160,11 @@ export const useToast = (defaultOptions?: UseToastOptions): ToastFunction => {
           if (customId !== undefined) {
             activeToastIds.delete(customId);
           }
+          allOpenToastIds.delete(createdId);
         },
       });
 
+      allOpenToastIds.add(createdId);
       if (customId !== undefined) {
         activeToastIds.set(customId, createdId);
       }
@@ -155,18 +176,24 @@ export const useToast = (defaultOptions?: UseToastOptions): ToastFunction => {
 
   return useMemo((): ToastFunction => {
     const fn = Object.assign((options?: UseToastOptions) => showToast(options), {
-      isActive: (id: string | number) => activeToastIds.has(String(id)),
+      isActive: (id: string | number) => {
+        const key = String(id);
+        return activeToastIds.has(key) || allOpenToastIds.has(key);
+      },
       close: (id: string | number) => {
         const key = String(id);
         const internalId = activeToastIds.get(key) ?? key;
         activeToastIds.delete(key);
+        allOpenToastIds.delete(internalId);
         toastManager.close(internalId);
       },
       closeAll: () => {
-        for (const internalId of activeToastIds.values()) {
+        const idsToClose = new Set([...activeToastIds.values(), ...allOpenToastIds]);
+        for (const internalId of idsToClose) {
           toastManager.close(internalId);
         }
         activeToastIds.clear();
+        allOpenToastIds.clear();
       },
       update: (id: string | number, options: UseToastOptions) => {
         const key = String(id);

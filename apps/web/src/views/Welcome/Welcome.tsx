@@ -38,8 +38,8 @@ export const Welcome = () => {
      'copyright tezos-logo social'
     `,
       }}
-      height="100vh"
-      padding={{ base: "24px 0 0 0", md: "24px 46px 46px 46px" }}
+      minHeight="100vh"
+      padding={{ base: "24px 0 84px 0", md: "24px 46px 96px 46px" }}
       data-testid="welcome-view"
     >
       <Flex
@@ -199,4 +199,4 @@ const Logo = (props: FlexProps) => (
   </Center>
 );
 
-const Copyright = (props: TextProps) => <Text {...props}>© 2026 Maroni</Text>;
+const Copyright = (props: TextProps) => <Text {...props}>© {new Date().getFullYear()} Maroni</Text>;
