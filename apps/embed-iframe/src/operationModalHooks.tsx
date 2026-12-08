@@ -19,7 +19,7 @@ export const useOperationModal = () => {
   const { isOpen, onOpen, onClose, isLoading, setEstimatedOperations } = useOperationModalContext();
   const { getNetwork, getUserData } = useEmbedApp();
 
-  const onModalCLose = () => {
+  const onModalClose = () => {
     sendOperationErrorResponse("User closed the modal");
     onClose();
   };
@@ -29,13 +29,14 @@ export const useOperationModal = () => {
       <Center>
         <Modal
           autoFocus={false}
+          closeOnEsc={!isLoading}
           closeOnOverlayClick={false}
           isCentered
           isOpen={isOpen}
-          onClose={onClose}
+          onClose={onModalClose}
         >
           <ModalContent>
-            <ModalCloseButton onClick={onModalCLose} />
+            <ModalCloseButton />
             <OperationModalContent />
             {isLoading && <ModalLoadingOverlay />}
           </ModalContent>

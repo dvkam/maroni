@@ -12,7 +12,7 @@ export const useLoginModal = () => {
   const { isOpen, onOpen, onClose, isLoading } = useLoginModalContext();
   const { getNetwork, getDAppOrigin } = useEmbedApp();
 
-  const onModalCLose = () => {
+  const onModalClose = () => {
     sendLoginErrorResponse("User closed the modal");
     onClose();
   };
@@ -22,13 +22,14 @@ export const useLoginModal = () => {
       <Center>
         <Modal
           autoFocus={false}
+          closeOnEsc={!isLoading}
           closeOnOverlayClick={false}
           isCentered
           isOpen={isOpen}
-          onClose={onClose}
+          onClose={onModalClose}
         >
           <ModalContent>
-            <ModalCloseButton onClick={onModalCLose} />
+            <ModalCloseButton />
             <LoginModalContent />
             {isLoading && <ModalLoadingOverlay />}
           </ModalContent>
