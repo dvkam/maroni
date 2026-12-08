@@ -48,7 +48,7 @@ describe("<SecretKeyTab />", () => {
 
       await act(() => user.click(screen.getByRole("button", { name: "Next" })));
 
-      expect(mockToast).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));
       expect(mockToast).toHaveBeenCalledWith({
         status: "error",
         isClosable: true,
@@ -66,7 +66,7 @@ describe("<SecretKeyTab />", () => {
 
       await act(() => user.click(screen.getByRole("button", { name: "Next" })));
 
-      expect(mockToast).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));
       expect(mockToast).toHaveBeenCalledWith({
         status: "error",
         isClosable: true,
