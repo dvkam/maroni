@@ -36,4 +36,5 @@ contextBridge.exposeInMainWorld("tzelWallet", {
   submissionStatus: input => ipcRenderer.invoke("tzel-native:submissionStatus", input),
   exportViewStatus: () => ipcRenderer.invoke("tzel-native:exportViewStatus"),
   exportViewMaterial: () => ipcRenderer.invoke("tzel-native:exportViewMaterial"),
+  clearLocalWallet: () => ipcRenderer.invoke("tzel-native:clearLocalWallet"),
 });

@@ -1,6 +1,7 @@
 const { execFile } = require("node:child_process");
 const { createHash, randomUUID } = require("node:crypto");
 const fs = require("node:fs/promises");
+const os = require("node:os");
 const path = require("node:path");
 const { promisify } = require("node:util");
 
@@ -158,27 +159,87 @@ function parseSubmissionProgress(stderr) {
   return { state: "unknown" };
 }
 
+async function isExecutableFile(file) {
+  try {
+    const stat = await fs.stat(file);
+    if (!stat.isFile()) return false;
+    await fs.access(file, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveDockerExecutable({
+  platform = process.platform,
+  env = process.env,
+  home = env.HOME ?? os.homedir(),
+  isExecutable = isExecutableFile,
+} = {}) {
+  if (platform === "win32") return "docker";
+  const candidates = (env.PATH || "")
+    .split(":")
+    .filter(Boolean)
+    .map(dir => path.posix.join(dir, "docker"));
+  if (platform === "darwin") {
+    candidates.push(
+      ...(home ? [path.posix.join(home, ".docker", "bin", "docker")] : []),
+      "/usr/local/bin/docker",
+      "/opt/homebrew/bin/docker",
+      "/Applications/Docker.app/Contents/Resources/bin/docker"
+    );
+  }
+  const seen = new Set();
+  for (const candidate of candidates) {
+    if (seen.has(candidate)) continue;
+    seen.add(candidate);
+    if (await isExecutable(candidate)) return candidate;
+  }
+  return "docker";
+}
+
 /**
  * @typedef {{ directory?: string, network?: boolean, entry?: string, timeout?: number }} DockerRunOptions
+ * @typedef {{
+ *   exec?: (file: string, args: string[], options?: object) => Promise<{ stdout: string }>,
+ *   platform?: NodeJS.Platform,
+ *   env?: NodeJS.ProcessEnv,
+ *   home?: string,
+ *   isExecutable?: (file: string) => Promise<boolean>,
+ * }} LocalDockerOptions
+ * @param {LocalDockerOptions} [options]
  * @returns {Promise<(args: string[], options?: DockerRunOptions) => Promise<{stdout: string}>>}
  */
-async function localDocker() {
+async function localDocker({
+  exec = DOCKER,
+  platform = process.platform,
+  env: baseEnv = process.env,
+  home = baseEnv.HOME ?? os.homedir(),
+  isExecutable = isExecutableFile,
+} = {}) {
   try {
-    const inspected = await DOCKER(
-      "docker",
+    const dockerBin = await resolveDockerExecutable({
+      platform,
+      env: baseEnv,
+      home,
+      isExecutable,
+    });
+    const inspected = await exec(
+      dockerBin,
       ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
       {
         timeout: 5000,
         windowsHide: true,
+        env: baseEnv,
       }
     );
     const host = inspected.stdout.trim();
     if (!/^(unix|npipe):\/\//.test(host)) throw safeError(IMAGE_UNAVAILABLE);
-    const env = { ...process.env };
+    const env = { ...baseEnv };
     delete env.DOCKER_HOST;
     delete env.DOCKER_CONTEXT;
     const docker = (args, timeout) =>
-      DOCKER("docker", ["--host", host, ...args], {
+      exec(dockerBin, ["--host", host, ...args], {
         timeout,
         maxBuffer: 8 * 1024 * 1024,
         windowsHide: true,
@@ -188,7 +249,7 @@ async function localDocker() {
     const security = await docker(["info", "--format", "{{json .SecurityOptions}}"], 5000);
     const isRootless = JSON.parse(security.stdout).some(option => option.includes("name=rootless"));
     const nativeUser =
-      process.platform === "linux" && process.getuid
+      platform === "linux" && process.getuid
         ? `${process.getuid()}:${process.getgid()}`
         : undefined;
     const directoryUsers = new Map();
@@ -841,7 +902,16 @@ function createTzelNative({
         await requireSigningDevice();
         const run = await installedWallet();
         const { stdout } = await run(["--wallet", NATIVE_WALLET, "export-view"], { directory });
-        await saveNew(file, parseViewMaterial(stdout));
+        await replaceFile(file, parseViewMaterial(stdout));
+      }),
+    clearLocalWallet: () =>
+      exclusive(async () => {
+        await fs.rm(root, { recursive: true, force: true });
+        try {
+          await syncDirectory(userData);
+        } catch (error) {
+          if (error.code !== "ENOENT") throw error;
+        }
       }),
   };
 }
@@ -876,6 +946,7 @@ function registerTzelNative({ app, ipcMain, dialog, safeStorage, getWindow, appU
     "submissionStatus",
     "exportViewStatus",
     "exportViewMaterial",
+    "clearLocalWallet",
   ]) {
     ipcMain.handle(`tzel-native:${method}`, async (event, input) => {
       if (!isTrusted(event))
@@ -909,6 +980,7 @@ function registerTzelNative({ app, ipcMain, dialog, safeStorage, getWindow, appU
         }
         if (["initialize", "receive", "sync", "exportViewStatus"].includes(method))
           return await native[method](confirm);
+        if (method === "clearLocalWallet") return await native.clearLocalWallet();
         return await native[method](input, confirm);
       } catch (error) {
         if (error instanceof TzelNativeError) throw error;
@@ -918,4 +990,4 @@ function registerTzelNative({ app, ipcMain, dialog, safeStorage, getWindow, appU
   }
 }
 
-module.exports = { createTzelNative, registerTzelNative };
+module.exports = { createTzelNative, localDocker, registerTzelNative };

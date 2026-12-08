@@ -1,8 +1,8 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { createTzelNative, registerTzelNative } from "../public/tzel-native.js";
+import { createTzelNative, localDocker, registerTzelNative } from "../public/tzel-native.js";
 
 const rollup = "sr1Psv7PdY533c4njAW4qg2acbMhi8goqxcK";
 const profile = {
@@ -312,5 +312,124 @@ describe("TzEL native wallet boundary", () => {
     } finally {
       await rm(userData, { force: true, recursive: true });
     }
+  });
+
+  it("wipes the local native wallet directory and device marker during offboarding and succeeds when none exist", async () => {
+    const { userData, native, confirm } = await fixture();
+    try {
+      const walletDir = join(userData, "tzel-native", "wallet");
+      const markerFile = join(userData, "tzel-native", "original-device");
+
+      // Idempotent before any native wallet is created.
+      await expect(native.clearLocalWallet()).resolves.toBeUndefined();
+
+      await native.initialize(confirm);
+      expect((await stat(walletDir)).isDirectory()).toBe(true);
+      expect((await stat(markerFile)).isFile()).toBe(true);
+
+      const handlers = new Map<string, (event: object) => Promise<unknown>>();
+      const frame = { url: "app://assets/index.html#/settings" };
+      const contents = { mainFrame: frame };
+      registerTzelNative({
+        app: { getPath: () => userData },
+        ipcMain: {
+          handle: (name: string, handler: (event: object) => Promise<unknown>) =>
+            handlers.set(name, handler),
+        },
+        dialog: { showMessageBox: vi.fn() },
+        safeStorage: keychain,
+        getWindow: () => ({ webContents: contents }),
+        appURL: "app://assets/index.html",
+      });
+
+      const clearLocalWallet = handlers.get("tzel-native:clearLocalWallet");
+      expect(clearLocalWallet).toBeDefined();
+      await expect(
+        clearLocalWallet?.({ sender: contents, senderFrame: frame })
+      ).resolves.toBeUndefined();
+
+      await expect(stat(walletDir)).rejects.toMatchObject({ code: "ENOENT" });
+      await expect(stat(markerFile)).rejects.toMatchObject({ code: "ENOENT" });
+      expect(await native.status()).toEqual({ state: "uninitialized" });
+
+      // Idempotent when called again after wipe.
+      await expect(
+        clearLocalWallet?.({ sender: contents, senderFrame: frame })
+      ).resolves.toBeUndefined();
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
+  it("replaces an existing recovery export file atomically with private 0o600 permissions", async () => {
+    const { userData, native, confirm } = await fixture();
+    try {
+      await native.initialize(confirm);
+      const recovery = join(userData, "view-recovery.json");
+      await writeFile(recovery, "stale recovery export", { mode: 0o644 });
+      if (process.platform !== "win32") {
+        await chmod(recovery, 0o644);
+      }
+
+      await expect(
+        native.exportViewMaterial(confirm, () => Promise.resolve(recovery))
+      ).resolves.toBeUndefined();
+
+      const saved = JSON.parse(await readFile(recovery, "utf8"));
+      expect(saved).toMatchObject({ mode: "view", version: 1, incoming_seed: "08".repeat(32) });
+      expect(saved).not.toHaveProperty("master_sk");
+      if (process.platform !== "win32") {
+        expect((await stat(recovery)).mode & 0o777).toBe(0o600);
+      }
+      const leftoverTempFiles = (await readdir(userData)).filter(name =>
+        name.startsWith("view-recovery.json.")
+      );
+      expect(leftoverTempFiles).toEqual([]);
+    } finally {
+      await rm(userData, { force: true, recursive: true });
+    }
+  });
+
+  it("resolves Docker Desktop from standard macOS locations when docker is not on PATH", async () => {
+    const macDocker = "/Applications/Docker.app/Contents/Resources/bin/docker";
+    const exec = vi.fn((_file: string, args: string[]) => {
+      if (args[0] === "context") {
+        return Promise.resolve({ stdout: "unix:///Users/alice/.docker/run/docker.sock\n" });
+      }
+      if (args.includes("image")) {
+        return Promise.resolve({ stdout: "sha256:test-image\n" });
+      }
+      if (args.includes("info")) {
+        return Promise.resolve({ stdout: "[]\n" });
+      }
+      return Promise.resolve({
+        stdout: '{"schema_version":1,"command":"addresses","result":{"addresses":[]}}\n',
+      });
+    });
+
+    const run = await localDocker({
+      exec,
+      platform: "darwin",
+      env: { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: "/Users/alice" },
+      isExecutable: file => Promise.resolve(file === macDocker),
+    });
+
+    await run(["--json", "addresses"]);
+
+    expect(exec).toHaveBeenCalledTimes(4);
+    expect(exec.mock.calls.map(([file]) => file)).toEqual([
+      macDocker,
+      macDocker,
+      macDocker,
+      macDocker,
+    ]);
+    expect(exec.mock.calls[0]?.[1]).toEqual([
+      "context",
+      "inspect",
+      "--format",
+      "{{.Endpoints.docker.Host}}",
+    ]);
+    expect(exec.mock.calls[3]?.[1]).toContain("--host");
+    expect(exec.mock.calls[3]?.[1]).toContain("unix:///Users/alice/.docker/run/docker.sock");
   });
 });

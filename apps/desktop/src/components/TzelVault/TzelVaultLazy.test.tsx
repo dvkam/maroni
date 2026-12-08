@@ -15,6 +15,7 @@ const bridgeWith = (state: TzelNativeStatus): TzelNativeBridge => ({
   prepareDeposit: vi.fn(),
   exportViewStatus: vi.fn(),
   exportViewMaterial: vi.fn().mockResolvedValue(undefined),
+  clearLocalWallet: vi.fn().mockResolvedValue(undefined),
   send: vi.fn().mockResolvedValue({ state: "pending", submissionId: "sub-test" }),
   unshield: vi.fn(),
   submissionStatus: vi.fn().mockResolvedValue({ state: "submitted", submissionId: "sub-test" }),
