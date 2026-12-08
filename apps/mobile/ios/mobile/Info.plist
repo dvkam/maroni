@@ -27,7 +27,6 @@
 		<dict>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>umami</string>
 				<string>maroni</string>
 				<string>com.anonymous.mobile</string>
 			</array>

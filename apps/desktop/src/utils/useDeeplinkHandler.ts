@@ -17,17 +17,14 @@ export const useDeeplinkHandler = () => {
     // on Windows we have /// instead of // like on other platforms
     const url = _url.replace(":///", "://");
 
-    if (url.startsWith("umami://auth/") || url.startsWith("maroni://auth/")) {
+    if (url.startsWith("maroni://auth/")) {
       // Deeplink handler for GoogleAuth
       const params = parseTorusRedirectParams(url);
       // we simulate the default toruslabs/CustomAuth flow
       // that's how it works https://github.com/torusresearch/CustomAuth/blob/master/serviceworker/redirect.html
       // so the deeplink is just a bridge between Google's redirect and the CustomAuth code
       window.postMessage(params);
-    } else if (
-      url.startsWith("umami://?type=tzip10&data=") ||
-      url.startsWith("maroni://?type=tzip10&data=")
-    ) {
+    } else if (url.startsWith("maroni://?type=tzip10&data=")) {
       if (isEtherlinkMichelson(store.getState().networks.current)) {
         toastRef.current({
           description: "dApp connections are unavailable on Etherlink Michelson.",

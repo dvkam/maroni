@@ -64,8 +64,8 @@ describe("Onboarding & useOnboardingData", () => {
     expect(getByTestId("title").props["children"]).toBe("Continue with:");
     expect(Linking.addEventListener).toHaveBeenCalledWith("url", expect.any(Function));
 
-    capturedListener?.({ url: "umami://auth?code=123" });
-    expect(logSpy).toHaveBeenCalledWith("Deep link received:", "umami://auth?code=123");
+    capturedListener?.({ url: "maroni://auth?code=123" });
+    expect(logSpy).toHaveBeenCalledWith("Deep link received:", "maroni://auth?code=123");
 
     await fireEvent.press(getByTestId("terms"));
     await fireEvent.press(getByTestId("privacy"));

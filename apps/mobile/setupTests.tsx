@@ -51,7 +51,7 @@ vi.mock("expo-router", () => ({
 
 vi.mock("expo-linking", () => ({
   addEventListener: vi.fn(() => ({ remove: vi.fn() })),
-  createURL: vi.fn((path: string) => `umami://${path}`),
+  createURL: vi.fn((path: string) => `maroni://${path}`),
   openURL: vi.fn().mockResolvedValue(true),
 }));
 

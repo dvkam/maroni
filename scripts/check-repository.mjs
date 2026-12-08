@@ -52,6 +52,7 @@ async function checkDesktopWindow() {
           isPackaged,
           getPath: () => "/unused",
           isDefaultProtocolClient: () => true,
+          removeAsDefaultProtocolClient: noop,
           requestSingleInstanceLock: () => true,
           whenReady: () => ({
             then: ready => {

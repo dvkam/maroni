@@ -8,7 +8,6 @@ protocols:
   name: maroni
   schemes:
     - maroni
-    - umami
 afterPack: scripts/afterPack.js
 mac:
   identity: null
