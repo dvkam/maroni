@@ -90,18 +90,20 @@ test("returns stored userData only on config_response to an authorized origin an
   // Initial mount readiness leaks zero user data.
   expect(mocks.sendResponse).toHaveBeenCalledExactlyOnceWith({ type: "init_complete" });
 
-  // Unauthorized mainnet origin gets no_permissions and zero userData.
-  fireEvent(
-    window,
-    new MessageEvent("message", {
-      origin: unauthorizedOrigin,
-      data: JSON.stringify({ type: "config_request", config: { network: "mainnet" } }),
-    })
-  );
-  expect(mocks.sendResponse).toHaveBeenLastCalledWith(
-    expect.objectContaining({ type: "config_response", error: "no_permissions" }),
-    unauthorizedOrigin
-  );
+  // Unauthorized mainnet origin gets no_permissions and zero userData even when requesting ghostnet.
+  for (const network of ["mainnet", "ghostnet"] as const) {
+    fireEvent(
+      window,
+      new MessageEvent("message", {
+        origin: unauthorizedOrigin,
+        data: JSON.stringify({ type: "config_request", config: { network } }),
+      })
+    );
+    expect(mocks.sendResponse).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: "config_response", error: "no_permissions" }),
+      unauthorizedOrigin
+    );
+  }
   expect(mocks.setDAppOrigin).not.toHaveBeenCalled();
 
   // Authorized mainnet origin receives userData pinned to its exact origin.

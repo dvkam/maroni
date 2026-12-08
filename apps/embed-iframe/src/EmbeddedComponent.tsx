@@ -70,11 +70,9 @@ export function EmbeddedComponent() {
 
   const validateClientPermissions = useCallback(
     (origin: string, request: RequestMessage): boolean => {
-      if (request.type === "config_request") {
-        if (!checkNetworkEnvironment(request.config.network, request.type, origin)) {
-          return false;
-        }
-        if (request.config.network === "mainnet" && !getPermissionsForOrigin(origin)) {
+      if (ENVIRONMENT === "mainnet") {
+        const clientPermissions = getPermissionsForOrigin(origin);
+        if (!clientPermissions) {
           console.error(`No permissions for origin (${origin})`);
           sendResponse(
             {
@@ -86,7 +84,66 @@ export function EmbeddedComponent() {
           );
           return false;
         }
+        if (request.type === "config_request") {
+          return true;
+        }
+        if (getNetwork() === null) {
+          sendResponse(
+            {
+              type: toMatchingResponseType(request.type),
+              error: "no_network_data",
+              errorMessage: "Network data is not available. Try restarting the component.",
+            },
+            origin
+          );
+          return false;
+        }
+        switch (request.type) {
+          case "login_request":
+          case "logout_request":
+            if (!clientPermissions.login) {
+              sendResponse(
+                {
+                  type: toMatchingResponseType(request.type),
+                  error: "no_permissions",
+                  errorMessage: "No permissions found for login actions",
+                },
+                origin
+              );
+              return false;
+            }
+            break;
+          case "operation_request":
+            if (!clientPermissions.operations) {
+              sendResponse(
+                {
+                  type: toMatchingResponseType(request.type),
+                  error: "no_permissions",
+                  errorMessage: "No permissions found for operation actions",
+                },
+                origin
+              );
+              return false;
+            }
+            break;
+          case "sign_request":
+            if (!clientPermissions.signPayload) {
+              sendResponse(
+                {
+                  type: toMatchingResponseType(request.type),
+                  error: "no_permissions",
+                  errorMessage: "No permissions found for sign actions",
+                },
+                origin
+              );
+              return false;
+            }
+        }
         return true;
+      }
+
+      if (request.type === "config_request") {
+        return checkNetworkEnvironment(request.config.network, request.type, origin);
       }
       if (getNetwork() === null) {
         sendResponse(
@@ -99,69 +156,7 @@ export function EmbeddedComponent() {
         );
         return false;
       }
-      // ghostnet checks
-      if (getNetwork() === "ghostnet") {
-        return true;
-      }
-      // mainnet checks
-      if (!checkNetworkEnvironment(getNetwork()!, request.type, origin)) {
-        return false;
-      }
-      const clientPermissions = getPermissionsForOrigin(origin);
-      if (!clientPermissions) {
-        console.error(`No permissions for origin (${origin})`);
-        sendResponse(
-          {
-            type: toMatchingResponseType(request.type),
-            error: "no_permissions",
-            errorMessage: "No permissions found for given origin",
-          },
-          origin
-        );
-        return false;
-      }
-      switch (request.type) {
-        case "login_request":
-        case "logout_request":
-          if (!clientPermissions.login) {
-            sendResponse(
-              {
-                type: toMatchingResponseType(request.type),
-                error: "no_permissions",
-                errorMessage: "No permissions found for login actions",
-              },
-              origin
-            );
-            return false;
-          }
-          break;
-        case "operation_request":
-          if (!clientPermissions.operations) {
-            sendResponse(
-              {
-                type: toMatchingResponseType(request.type),
-                error: "no_permissions",
-                errorMessage: "No permissions found for operation actions",
-              },
-              origin
-            );
-            return false;
-          }
-          break;
-        case "sign_request":
-          if (!clientPermissions.signPayload) {
-            sendResponse(
-              {
-                type: toMatchingResponseType(request.type),
-                error: "no_permissions",
-                errorMessage: "No permissions found for sign actions",
-              },
-              origin
-            );
-            return false;
-          }
-      }
-      return true;
+      return checkNetworkEnvironment(getNetwork()!, request.type, origin);
     },
     [getNetwork]
   );
