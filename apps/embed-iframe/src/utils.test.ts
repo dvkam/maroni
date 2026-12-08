@@ -27,6 +27,14 @@ describe("embed-iframe sendResponse origin pinning", () => {
     sendResponse({ type: "config_response", userData: sampleUser });
     expect(postMessageSpy).toHaveBeenCalledTimes(1);
 
+    // Explicit "*" or non-origin strings are rejected for data responses.
+    sendResponse({ type: "config_response", userData: sampleUser }, "*");
+    setResponseTargetOrigin("*");
+    sendResponse({ type: "config_response", userData: sampleUser });
+    setResponseTargetOrigin("https://dapp.example/path");
+    sendResponse({ type: "config_response", userData: sampleUser });
+    expect(postMessageSpy).toHaveBeenCalledTimes(1);
+
     // With an established origin, responses target that exact origin.
     setResponseTargetOrigin("https://dapp.example");
     sendResponse({ type: "config_response", userData: sampleUser });

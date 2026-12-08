@@ -4,7 +4,19 @@ import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 let establishedTargetOrigin: string | null = null;
 
-const isValidOrigin = (origin: string): boolean => origin.length > 0 && origin !== "null";
+const isValidOrigin = (origin: string): boolean => {
+  if (origin === "" || origin === "null" || origin === "*") {
+    return false;
+  }
+  try {
+    const parsed = new URL(origin);
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.origin === origin
+    );
+  } catch {
+    return false;
+  }
+};
 
 export const setResponseTargetOrigin = (origin: string) => {
   establishedTargetOrigin = isValidOrigin(origin) ? origin : null;
