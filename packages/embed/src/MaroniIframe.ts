@@ -5,12 +5,20 @@ const IFRAME_ID = "maroni-embed-iframe";
 const IFRAME_SANDBOX =
   "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
 
-const resolveIframeOrigin = (iframeUrl: string): string => {
+const LOCAL_DEV_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+export const resolveIframeOrigin = (iframeUrl: string): string => {
   const url = new URL(iframeUrl);
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
-    throw new Error(`Unsupported Maroni iframe protocol: ${url.protocol}`);
+  if (url.username !== "" || url.password !== "") {
+    throw new Error("Maroni iframeUrl must not contain credentials.");
   }
-  return url.origin;
+  if (url.protocol === "https:") {
+    return url.origin;
+  }
+  if (url.protocol === "http:" && LOCAL_DEV_HOSTNAMES.has(url.hostname)) {
+    return url.origin;
+  }
+  throw new Error("Maroni iframeUrl must use https (or http on localhost for local development).");
 };
 
 export class MaroniIframe {

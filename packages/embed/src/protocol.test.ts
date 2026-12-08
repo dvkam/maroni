@@ -94,9 +94,18 @@ describe("protocol", () => {
   });
 
   test("parses valid response and failure messages and rejects malformed payloads", () => {
+    expect(parseResponseMessage(JSON.stringify({ type: "init_complete" }))).toEqual({
+      type: "init_complete",
+    });
+
+    // init_complete must never carry userData
     expect(
       parseResponseMessage(JSON.stringify({ type: "init_complete", userData: validUser }))
-    ).toEqual({ type: "init_complete", userData: validUser });
+    ).toEqual({ type: "init_complete" });
+
+    expect(
+      parseResponseMessage(JSON.stringify({ type: "config_response", userData: validUser }))
+    ).toEqual({ type: "config_response", userData: validUser });
 
     expect(parseResponseMessage(JSON.stringify({ type: "login_response", ...validUser }))).toEqual({
       type: "login_response",
@@ -136,7 +145,7 @@ describe("protocol", () => {
     expect(parseResponseMessage("invalid-json")).toBeNull();
     expect(parseResponseMessage(123)).toBeNull();
     expect(
-      parseResponseMessage(JSON.stringify({ type: "init_complete", userData: { pk: 1 } }))
+      parseResponseMessage(JSON.stringify({ type: "config_response", userData: { pk: 1 } }))
     ).toBeNull();
     expect(parseResponseMessage(JSON.stringify({ type: "operation_response" }))).toBeNull();
     expect(

@@ -20,9 +20,8 @@ export interface MaroniIframeConfig {
 }
 
 export interface MaroniEmbedConfig extends MaroniIframeConfig {
+  iframeUrl: string;
   iframeParent?: HTMLElement | undefined;
-  iframeUrl?: string | undefined;
-  useLocalEmbedIframe?: boolean | undefined;
   timeoutMs?: number | undefined;
 }
 
@@ -60,7 +59,6 @@ export interface FailedResponse {
 
 export interface InitResponse {
   type: "init_complete";
-  userData?: UserData | undefined;
 }
 
 export interface ConfigRequest {
@@ -70,6 +68,7 @@ export interface ConfigRequest {
 
 export interface ConfigResponse {
   type: "config_response";
+  userData?: UserData | undefined;
 }
 
 export interface LoginRequest {
@@ -294,17 +293,17 @@ export const parseResponseMessage = (raw: unknown): ResponseMessage | null => {
     };
   }
   switch (parsed["type"]) {
-    case "init_complete": {
+    case "init_complete":
+      return { type: "init_complete" };
+    case "config_response": {
       const rawUserData = parsed["userData"];
       if (rawUserData === undefined) {
-        return { type: "init_complete" };
+        return { type: "config_response" };
       }
       return isUserData(rawUserData)
-        ? { type: "init_complete", userData: toUserData(rawUserData) }
+        ? { type: "config_response", userData: toUserData(rawUserData) }
         : null;
     }
-    case "config_response":
-      return { type: "config_response" };
     case "login_response":
       return isUserData(parsed) ? { type: "login_response", ...toUserData(parsed) } : null;
     case "logout_response":

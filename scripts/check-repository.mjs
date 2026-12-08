@@ -593,8 +593,57 @@ function checkWorkspaceDescriptions() {
   }
 }
 
+function checkOAuthRedirectOrigins() {
+  const html = read("apps/oauth/public/redirect.html");
+  const start = html.indexOf("const ALLOWED_EXACT_ORIGINS");
+  const end = html.indexOf("const targetOrigin = getTargetOrigin();");
+  assert(
+    start !== -1 && end !== -1 && end > start,
+    "apps/oauth/public/redirect.html must define ALLOWED_EXACT_ORIGINS and getTargetOrigin"
+  );
+  const snippet = html.slice(start, end);
+  assert(
+    !/maroni-embed-iframe/.test(snippet),
+    "OAuth redirect allowlist must not contain unclaimed maroni-embed-iframe hostnames"
+  );
+  assert(
+    !/-git-\.\*/.test(snippet),
+    "OAuth redirect allowlist must not contain wildcard -git-.* regexes"
+  );
+  const evaluate = candidate =>
+    runInNewContext(
+      `${snippet}\ngetTargetOrigin();`,
+      { URL, instanceParams: { redirectToOpener: candidate } },
+      { filename: "apps/oauth/public/redirect.html", timeout: 1000 }
+    );
+  for (const allowed of [
+    "https://umami-v2-web.vercel.app",
+    "https://umami-embed-iframe.vercel.app",
+    "https://umami-embed-iframe-ghostnet.vercel.app",
+    "https://dev.umamiwallet.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:3000",
+  ]) {
+    assert.equal(evaluate(allowed), allowed, `Expected OAuth redirect to allow ${allowed}`);
+  }
+  for (const rejected of [
+    "https://maroni-embed-iframe.vercel.app",
+    "https://maroni-embed-iframe-ghostnet.vercel.app",
+    "https://evil.com/?https://umami-v2-web.vercel.app",
+    "https://umami-v2-web-git-evil.attacker.com/.vercel.app",
+    "https://umami-v2-web.vercel.app.evil.com",
+    "https://user:pass@umami-v2-web.vercel.app",
+    "http://localhost.evil.com",
+    "http://localhost:99999",
+    "javascript:alert(1)",
+  ]) {
+    assert.equal(evaluate(rejected), null, `Expected OAuth redirect to reject ${rejected}`);
+  }
+}
+
 for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
+  ["OAuth redirect exact origins", checkOAuthRedirectOrigins],
   ["Desktop DevTools default", checkDesktopWindow],
   ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],

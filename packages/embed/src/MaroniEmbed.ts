@@ -1,10 +1,9 @@
 import type { PartialTezosOperation, SigningType } from "@ecadlabs/beacon-types";
 
-import { MaroniIframe } from "./MaroniIframe";
+import { MaroniIframe, resolveIframeOrigin } from "./MaroniIframe";
 import {
   type LogsLevel,
   type MaroniEmbedConfig,
-  type Network,
   type ResponseType,
   type SignResponse,
   type SuccessResponseMessage,
@@ -15,9 +14,6 @@ import {
 
 const DEFAULT_TIMEOUT_MS = 50_000;
 const DEFAULT_INTERACTIVE_TIMEOUT_MS = 5 * 60 * 1000;
-const MAINNET_IFRAME_URL = "https://maroni-embed-iframe.vercel.app";
-const GHOSTNET_IFRAME_URL = "https://maroni-embed-iframe-ghostnet.vercel.app";
-const LOCAL_IFRAME_URL = "http://localhost:5173";
 
 interface PendingResponse {
   expectedType: ResponseType;
@@ -57,20 +53,6 @@ class ActionQueue {
     }
   }
 }
-
-const resolveIframeUrl = (
-  network: Network,
-  useLocalEmbedIframe: boolean,
-  iframeUrl?: string
-): string => {
-  if (iframeUrl !== undefined) {
-    return iframeUrl;
-  }
-  if (useLocalEmbedIframe) {
-    return LOCAL_IFRAME_URL;
-  }
-  return network === "ghostnet" ? GHOSTNET_IFRAME_URL : MAINNET_IFRAME_URL;
-};
 
 const logMessage = (level: LogsLevel, severity: Exclude<LogsLevel, "none">, message: string) => {
   if (level === "none") {
@@ -146,31 +128,29 @@ export class MaroniEmbed {
     return this.userData;
   }
 
-  async init(
-    {
-      network,
-      iframeParent,
-      iframeUrl,
-      logsLevel = "none",
-      useLocalEmbedIframe = false,
-      theme,
-      loginOptions,
-      timeoutMs,
-    }: MaroniEmbedConfig = { network: "ghostnet" }
-  ): Promise<void> {
+  async init({
+    network,
+    iframeUrl,
+    iframeParent,
+    logsLevel = "none",
+    theme,
+    loginOptions,
+    timeoutMs,
+  }: MaroniEmbedConfig): Promise<void> {
     if (this.session !== null) {
       throw new Error("Maroni Embed is already initialized.");
-    }
-    if (useLocalEmbedIframe && network !== "ghostnet") {
-      throw new Error("Local iframe is only available for ghostnet network.");
     }
     if (loginOptions?.length === 0) {
       throw new Error("Login options must include at least one login type value.");
     }
 
+    const origin = resolveIframeOrigin(iframeUrl);
+    if (origin.startsWith("http://") && network !== "ghostnet") {
+      throw new Error("Local HTTP iframeUrl is only available for ghostnet network.");
+    }
+
     const targetWindow = this.hostWindow ?? globalThis.window;
     const parentElement = iframeParent ?? targetWindow.document.body;
-    const resolvedUrl = resolveIframeUrl(network, useLocalEmbedIframe, iframeUrl);
 
     const session: EmbedSession = {
       iframe: new MaroniIframe(),
@@ -230,16 +210,10 @@ export class MaroniEmbed {
     try {
       await session.queue.run(async () => {
         const initPromise = waitForResponse(session, "init_complete");
-        session.iframe.init(parentElement, resolvedUrl);
+        session.iframe.init(parentElement, iframeUrl);
         const initResponse = await initPromise;
         if (initResponse.type !== "init_complete") {
           throw new Error(`Unexpected response type: ${initResponse.type}`);
-        }
-        if (
-          initResponse.userData !== undefined &&
-          (loginOptions === undefined || loginOptions.includes(initResponse.userData.typeOfLogin))
-        ) {
-          this.userData = initResponse.userData;
         }
 
         const configPromise = waitForResponse(session, "config_response");
@@ -255,6 +229,12 @@ export class MaroniEmbed {
         const configResponse = await configPromise;
         if (configResponse.type !== "config_response") {
           throw new Error(`Unexpected response type: ${configResponse.type}`);
+        }
+        if (
+          configResponse.userData !== undefined &&
+          (loginOptions === undefined || loginOptions.includes(configResponse.userData.typeOfLogin))
+        ) {
+          this.userData = configResponse.userData;
         }
       });
     } catch (error) {

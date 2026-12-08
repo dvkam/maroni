@@ -46,7 +46,7 @@ const flushMicrotasks = async () => {
 const initEmbed = async (
   embed: MaroniEmbed,
   options: {
-    initResponse?: ResponseMessage;
+    configResponse?: ResponseMessage;
     loginOptions?: ("google" | "reddit" | "twitter" | "facebook")[];
     timeoutMs?: number;
   } = {}
@@ -61,9 +61,9 @@ const initEmbed = async (
   const iframe = getMountedIframe();
   const postMessageSpy = vi.spyOn(iframe.contentWindow!, "postMessage");
 
-  dispatchFromIframe(options.initResponse ?? { type: "init_complete" });
+  dispatchFromIframe({ type: "init_complete" });
   await flushMicrotasks();
-  dispatchFromIframe({ type: "config_response" });
+  dispatchFromIframe(options.configResponse ?? { type: "config_response" });
 
   await initPromise;
   return { iframe, postMessageSpy };
@@ -190,7 +190,7 @@ describe("MaroniEmbed", () => {
   test("rejects send immediately when pre-estimation fails with an operation_response error", async () => {
     const embed = new MaroniEmbed();
     await initEmbed(embed, {
-      initResponse: { type: "init_complete", userData: sampleUser },
+      configResponse: { type: "config_response", userData: sampleUser },
     });
 
     const opPromise = embed.send([
@@ -221,9 +221,9 @@ describe("MaroniEmbed", () => {
       timeoutMs: 500,
     });
     const iframe = getMountedIframe();
-    dispatchFromIframe({ type: "init_complete", userData: sampleUser });
+    dispatchFromIframe({ type: "init_complete" });
     await flushMicrotasks();
-    dispatchFromIframe({ type: "config_response" });
+    dispatchFromIframe({ type: "config_response", userData: sampleUser });
     await initPromise;
 
     const firstSign = embed.sign(SigningType.RAW, "01");
@@ -262,7 +262,7 @@ describe("MaroniEmbed", () => {
   test("ignores stored userData during init when typeOfLogin is excluded by loginOptions", async () => {
     const embed = new MaroniEmbed();
     await initEmbed(embed, {
-      initResponse: { type: "init_complete", userData: sampleUser },
+      configResponse: { type: "config_response", userData: sampleUser },
       loginOptions: ["twitter"],
     });
 
@@ -296,17 +296,23 @@ describe("MaroniEmbed", () => {
     }
   });
 
-  test("rejects invalid iframe URL protocol and invalid config upfront", async () => {
+  test("rejects invalid iframe URLs, non-https remote URLs, and invalid config upfront", async () => {
     const embed = new MaroniEmbed();
-    await expect(embed.init({ network: "mainnet", useLocalEmbedIframe: true })).rejects.toThrow(
-      "Local iframe is only available for ghostnet network."
-    );
-    await expect(embed.init({ network: "ghostnet", loginOptions: [] })).rejects.toThrow(
-      "Login options must include at least one login type value."
-    );
+    await expect(
+      embed.init({ network: "mainnet", iframeUrl: "http://localhost:5173" })
+    ).rejects.toThrow("Local HTTP iframeUrl is only available for ghostnet network.");
+    await expect(
+      embed.init({ network: "ghostnet", iframeUrl: IFRAME_URL, loginOptions: [] })
+    ).rejects.toThrow("Login options must include at least one login type value.");
     await expect(
       embed.init({ network: "ghostnet", iframeUrl: "javascript:alert(1)" })
-    ).rejects.toThrow("Unsupported Maroni iframe protocol");
+    ).rejects.toThrow("Maroni iframeUrl must use https");
+    await expect(
+      embed.init({ network: "ghostnet", iframeUrl: "http://evil.example/embed" })
+    ).rejects.toThrow("Maroni iframeUrl must use https");
+    await expect(
+      embed.init({ network: "ghostnet", iframeUrl: "https://user:pass@embed.example" })
+    ).rejects.toThrow("Maroni iframeUrl must not contain credentials.");
     expect(document.getElementById("maroni-embed-iframe")).toBeNull();
   });
 });

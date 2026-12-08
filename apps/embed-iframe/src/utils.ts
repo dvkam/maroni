@@ -4,12 +4,30 @@ import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 let establishedTargetOrigin: string | null = null;
 
+const isValidOrigin = (origin: string): boolean => origin.length > 0 && origin !== "null";
+
 export const setResponseTargetOrigin = (origin: string) => {
-  establishedTargetOrigin = origin.length > 0 && origin !== "null" ? origin : null;
+  establishedTargetOrigin = isValidOrigin(origin) ? origin : null;
 };
 
-export const sendResponse = (response: ResponseMessage) =>
-  window.parent.postMessage(JSON.stringify(response), establishedTargetOrigin ?? "*");
+export const sendResponse = (response: ResponseMessage, explicitOrigin?: string) => {
+  if (response.type === "init_complete") {
+    window.parent.postMessage(
+      JSON.stringify({ type: "init_complete" }),
+      establishedTargetOrigin ?? "*"
+    );
+    return;
+  }
+
+  const targetOrigin =
+    explicitOrigin !== undefined && isValidOrigin(explicitOrigin)
+      ? explicitOrigin
+      : establishedTargetOrigin;
+  if (targetOrigin === null) {
+    return;
+  }
+  window.parent.postMessage(JSON.stringify(response), targetOrigin);
+};
 
 export const sendLoginErrorResponse = (errorMessage: string) => {
   sendResponse({
