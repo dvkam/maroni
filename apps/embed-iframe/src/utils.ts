@@ -1,9 +1,15 @@
-import type { Network, ResponseMessage, UserData } from "@trilitech-umami/umami-embed";
+import type { Network, ResponseMessage, UserData } from "@maroni/embed";
 import { type SocialAccount } from "@maroni/core";
 import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
+let establishedTargetOrigin: string | null = null;
+
+export const setResponseTargetOrigin = (origin: string) => {
+  establishedTargetOrigin = origin.length > 0 && origin !== "null" ? origin : null;
+};
+
 export const sendResponse = (response: ResponseMessage) =>
-  window.parent.postMessage(JSON.stringify(response), "*");
+  window.parent.postMessage(JSON.stringify(response), establishedTargetOrigin ?? "*");
 
 export const sendLoginErrorResponse = (errorMessage: string) => {
   sendResponse({
@@ -39,7 +45,7 @@ export const sendSignPayloadErrorResponse = (errorMessage: string) => {
 
 export const toTezosNetwork = (network: Network) => {
   switch (network) {
-    // "ghostnet" is kept as the client-facing testnet value in @trilitech-umami/umami-embed,
+    // "ghostnet" is kept as the client-facing testnet value in @maroni/embed,
     // but ghostnet itself was sunset in May 2026 — shadownet is its successor
     case "ghostnet":
       return SHADOWNET;

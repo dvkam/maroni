@@ -1,6 +1,6 @@
 import { type SigningType } from "@ecadlabs/beacon-types";
 import { fireEvent, render } from "@testing-library/react";
-import { type ResponseMessage, type UserData } from "@trilitech-umami/umami-embed";
+import { type ResponseMessage, type UserData } from "@maroni/embed";
 import { type PropsWithChildren, useState } from "react";
 
 import { EmbeddedComponent } from "./EmbeddedComponent";
@@ -15,9 +15,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@maroni/components/ui", () => ({
   Box: ({ children }: PropsWithChildren) => <div>{children}</div>,
   useColorMode: () => ({}),
-}));
-vi.mock("@trilitech-umami/umami-embed", () => ({
-  toMatchingResponseType: () => "sign_response",
 }));
 vi.mock("./ClientsPermissions", () => ({
   getPermissionsForOrigin: (candidate: string) =>

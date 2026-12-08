@@ -1,11 +1,12 @@
 import { Box, useColorMode } from "@maroni/components/ui";
 import {
+  type MaroniIframeConfig,
   type Network,
   type RequestMessage,
   type RequestType,
-  type UmamiIframeConfig,
+  parseRequestMessage,
   toMatchingResponseType,
-} from "@trilitech-umami/umami-embed";
+} from "@maroni/embed";
 import { useCallback, useEffect, useEffectEvent } from "react";
 
 import { getPermissionsForOrigin } from "./ClientsPermissions";
@@ -15,17 +16,6 @@ import { sendResponse } from "./utils";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useSignPayloadModal } from "./signPayloadModalHooks";
 import { ENVIRONMENT } from "./env";
-
-const isRequestMessage = (value: unknown): value is RequestMessage =>
-  typeof value === "object" &&
-  value !== null &&
-  "type" in value &&
-  typeof value.type === "string" &&
-  (value.type === "config_request" ||
-    value.type === "login_request" ||
-    value.type === "logout_request" ||
-    value.type === "operation_request" ||
-    value.type === "sign_request");
 
 const checkNetworkEnvironment = (network: Network, requestType: RequestType) => {
   if (network === "mainnet" && ENVIRONMENT !== "mainnet") {
@@ -50,7 +40,7 @@ export function EmbeddedComponent() {
     useSignPayloadModal();
 
   const applyConfig = useCallback(
-    (config: UmamiIframeConfig) => {
+    (config: MaroniIframeConfig) => {
       setNetwork(config.network);
       if (config.loginOptions) {
         if (config.loginOptions.length === 0) {
@@ -161,59 +151,60 @@ export function EmbeddedComponent() {
     [getNetwork, getUserData]
   );
 
-  const handleRequest = useEffectEvent((event: MessageEvent<string>) => {
-    try {
-      const parsed: unknown = JSON.parse(event.data);
-      if (!isRequestMessage(parsed)) {
-        return;
-      }
-      const data = parsed;
+  const handleRequest = useEffectEvent((event: MessageEvent<unknown>) => {
+    if (
+      (window.parent !== window && event.source !== window.parent) ||
+      (event.source !== null && event.source !== window.parent)
+    ) {
+      return;
+    }
 
-      console.log(`Received ${event.data} from ${event.origin}`);
+    const data = parseRequestMessage(event.data);
+    if (data === null) {
+      return;
+    }
 
-      if (!validateClientPermissions(event.origin, data)) {
-        return;
-      }
-      setDAppOrigin(event.origin);
+    if (!validateClientPermissions(event.origin, data)) {
+      return;
+    }
+    setDAppOrigin(event.origin);
 
-      switch (data.type) {
-        case "config_request":
-          applyConfig(data.config);
-          sendResponse({ type: "config_response" });
-          break;
-        case "login_request":
-          if (getUserData() !== null) {
-            sendResponse({
-              type: "login_response",
-              error: "user_already_logged_in",
-              errorMessage: "UserData is already available",
-            });
-          } else {
-            openLoginModal();
-          }
-          break;
-        case "logout_request":
-          setUserData(null);
-          sendResponse({ type: "logout_response" });
-          break;
-        case "operation_request":
-          if (validateUserSession(data.type)) {
-            void openOperationModal(data.operations);
-          }
-          break;
-        case "sign_request":
-          if (validateUserSession(data.type)) {
-            openSignPayloadModal(data.signingType, data.payload);
-          }
-      }
-    } catch {
-      /* empty */
+    switch (data.type) {
+      case "config_request":
+        applyConfig(data.config);
+        sendResponse({ type: "config_response" });
+        break;
+      case "login_request":
+        if (getUserData() !== null) {
+          sendResponse({
+            type: "login_response",
+            error: "user_already_logged_in",
+            errorMessage: "UserData is already available",
+          });
+        } else {
+          openLoginModal();
+        }
+        break;
+      case "logout_request":
+        setUserData(null);
+        sendResponse({ type: "logout_response" });
+        break;
+      case "operation_request":
+        if (validateUserSession(data.type)) {
+          void openOperationModal(data.operations);
+        }
+        break;
+      case "sign_request":
+        if (validateUserSession(data.type)) {
+          openSignPayloadModal(data.signingType, data.payload);
+        }
     }
   });
 
   useEffect(() => {
-    const onMessage = (event: MessageEvent<string>) => handleRequest(event);
-    window.addEventListener("message", onMessage, false);
+    const controller = new AbortController();
+    const onMessage = (event: MessageEvent<unknown>) => handleRequest(event);
+    window.addEventListener("message", onMessage, { signal: controller.signal });
 
     const userData = getUserData();
     if (userData !== null) {
@@ -223,7 +214,7 @@ export function EmbeddedComponent() {
     }
 
     return () => {
-      window.removeEventListener("message", onMessage, false);
+      controller.abort();
     };
   }, [getUserData]);
 
