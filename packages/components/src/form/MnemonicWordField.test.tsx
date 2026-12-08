@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "../testUtils";
 import { type MaroniUi, installMaroniUi } from "../utils/maroniUi";
 
 import { useAppForm } from "./formContext";
+import { MnemonicWordField } from "./MnemonicWordField";
 
 const MnemonicFixture = () => {
   const form = useAppForm({
@@ -11,13 +12,23 @@ const MnemonicFixture = () => {
   return (
     <form.AppForm>
       <form.AppField name="word">
-        {field => <field.MnemonicWordField inputProps={{ placeholder: "Word 1" }} />}
+        {() => <MnemonicWordField inputProps={{ placeholder: "Word 1" }} />}
       </form.AppField>
     </form.AppForm>
   );
 };
 
 describe("<MnemonicWordField />", () => {
+  it("disables autocomplete, autocorrect, autocapitalize, and spellcheck on seed inputs", () => {
+    render(<MnemonicFixture />);
+
+    const input = screen.getByTestId("mnemonic-input");
+    expect(input).toHaveAttribute("autocomplete", "off");
+    expect(input).toHaveAttribute("autocapitalize", "none");
+    expect(input).toHaveAttribute("autocorrect", "off");
+    expect(input).toHaveAttribute("spellcheck", "false");
+  });
+
   it("filters BIP39 suggestions, selects on mouse down, and hides on exact match or blur", async () => {
     render(<MnemonicFixture />);
 

@@ -5,6 +5,9 @@ export * from "./utils/maroniUi";
 export * from "./ui/index";
 export {
   type FieldErrorMeta,
+  type FieldErrorState,
+  FormFieldError,
+  type FormFieldErrorProps,
   FormSubmitButton,
   type FormSubmitButtonProps,
   MnemonicWordField,
@@ -24,9 +27,10 @@ export {
   hasVisibleFieldError,
   useAppForm,
   useFieldContext,
+  useFieldError,
   useFormContext,
+  useFormSelector,
   useMultiFormStore,
-  useSelector,
   useTypedAppFormContext,
   validatePasswordStrength,
   withFieldGroup,

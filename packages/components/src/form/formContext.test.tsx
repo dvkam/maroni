@@ -1,15 +1,46 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { useSelector } from "@tanstack/react-form";
 import { z } from "zod";
 
 import { act, render, screen, userEvent, waitFor } from "../testUtils";
-import { FormControl, FormErrorMessage, FormLabel, Input } from "../ui";
+import { FormControl, FormLabel, Input } from "../ui";
 
-import { getFieldErrorMessage, hasVisibleFieldError } from "./fieldErrors";
+import { useFieldContext } from "./contexts";
+import { FormFieldError, useFieldError } from "./FormFieldError";
 import { useAppForm } from "./formContext";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters"),
   address: z.string().startsWith("tz1", "Address must start with tz1"),
 });
+
+type TextFieldProps = {
+  id: string;
+  label: string;
+  errorTestId: string;
+};
+
+const SubscribedTextField = ({ id, label, errorTestId }: TextFieldProps) => {
+  const field = useFieldContext<string>();
+  const value = useSelector(field.store, state => state.value);
+  const { isVisible } = useFieldError();
+
+  return (
+    <FormControl isInvalid={isVisible}>
+      <FormLabel htmlFor={id}>{label}</FormLabel>
+      <Input
+        id={id}
+        name={field.name}
+        onBlur={field.handleBlur}
+        onChange={event => field.handleChange(event.target.value)}
+        value={value}
+      />
+      <FormFieldError data-testid={errorTestId} />
+    </FormControl>
+  );
+};
 
 type ContactFormProps = {
   isOuterFormValid?: boolean;
@@ -37,49 +68,13 @@ const ContactForm = ({ isOuterFormValid = true, onValidSubmit }: ContactFormProp
     >
       <form.AppForm>
         <form.AppField name="name">
-          {field => {
-            const showError = hasVisibleFieldError(field.state.meta, form.state.submissionAttempts);
-            return (
-              <FormControl isInvalid={showError}>
-                <FormLabel htmlFor="contact-name">Name</FormLabel>
-                <Input
-                  id="contact-name"
-                  name={field.name}
-                  onBlur={field.handleBlur}
-                  onChange={event => field.handleChange(event.target.value)}
-                  value={field.state.value}
-                />
-                {showError && (
-                  <FormErrorMessage data-testid="name-error">
-                    {getFieldErrorMessage(field.state.meta.errors)}
-                  </FormErrorMessage>
-                )}
-              </FormControl>
-            );
-          }}
+          {() => <SubscribedTextField errorTestId="name-error" id="contact-name" label="Name" />}
         </form.AppField>
 
         <form.AppField name="address">
-          {field => {
-            const showError = hasVisibleFieldError(field.state.meta, form.state.submissionAttempts);
-            return (
-              <FormControl isInvalid={showError}>
-                <FormLabel htmlFor="contact-address">Address</FormLabel>
-                <Input
-                  id="contact-address"
-                  name={field.name}
-                  onBlur={field.handleBlur}
-                  onChange={event => field.handleChange(event.target.value)}
-                  value={field.state.value}
-                />
-                {showError && (
-                  <FormErrorMessage data-testid="address-error">
-                    {getFieldErrorMessage(field.state.meta.errors)}
-                  </FormErrorMessage>
-                )}
-              </FormControl>
-            );
-          }}
+          {() => (
+            <SubscribedTextField errorTestId="address-error" id="contact-address" label="Address" />
+          )}
         </form.AppField>
 
         <form.FormSubmitButton isDisabled={!isOuterFormValid}>Save contact</form.FormSubmitButton>
@@ -88,8 +83,52 @@ const ContactForm = ({ isOuterFormValid = true, onValidSubmit }: ContactFormProp
   );
 };
 
-describe("useAppForm and FormSubmitButton", () => {
-  it("gates submission via Zod Standard Schema and shows errors only after blur", async () => {
+const PristineGatedForm = ({
+  onValidSubmit,
+}: {
+  onValidSubmit: (value: { note: string }) => void;
+}) => {
+  const form = useAppForm({
+    defaultValues: { note: "" },
+    validators: {
+      onChange: z.object({
+        note: z.string().trim().min(1, "Note is required"),
+      }),
+    },
+    onSubmit: ({ value }) => {
+      onValidSubmit(value);
+    },
+  });
+
+  return (
+    <form
+      onSubmit={event => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <form.AppForm>
+        <form.AppField name="note">
+          {() => <SubscribedTextField errorTestId="note-error" id="note-input" label="Note" />}
+        </form.AppField>
+        <form.FormSubmitButton disableWhenPristine>Continue</form.FormSubmitButton>
+      </form.AppForm>
+    </form>
+  );
+};
+
+describe("useAppForm, FormFieldError, and FormSubmitButton", () => {
+  it("keeps bip39 and MnemonicWordField out of formContext so useAppForm stays lightweight", () => {
+    const formContextSource = readFileSync(resolve(__dirname, "formContext.ts"), "utf8");
+    const contextsSource = readFileSync(resolve(__dirname, "contexts.ts"), "utf8");
+
+    expect(formContextSource).not.toContain("MnemonicWordField");
+    expect(formContextSource).not.toContain("bip39");
+    expect(contextsSource).not.toContain("MnemonicWordField");
+    expect(contextsSource).not.toContain("bip39");
+  });
+
+  it("gates submission via Zod Standard Schema and shows subscribed errors only after blur", async () => {
     const user = userEvent.setup();
     const onValidSubmit = vi.fn<(value: z.infer<typeof contactSchema>) => void>();
 
@@ -127,6 +166,28 @@ describe("useAppForm and FormSubmitButton", () => {
       name: "Alice",
       address: "tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb",
     });
+  });
+
+  it("disables pristine unvalidated forms when disableWhenPristine is set", async () => {
+    const user = userEvent.setup();
+    const onValidSubmit = vi.fn<(value: { note: string }) => void>();
+
+    render(<PristineGatedForm onValidSubmit={onValidSubmit} />);
+
+    const submit = screen.getByRole("button", { name: "Continue" });
+    expect(submit).toBeDisabled();
+
+    await act(async () => {
+      await user.type(screen.getByLabelText("Note"), "Hello");
+    });
+
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    await act(async () => {
+      await user.click(submit);
+    });
+
+    expect(onValidSubmit).toHaveBeenCalledWith({ note: "Hello" });
   });
 
   it("composes external isDisabled overrides cleanly without context shadowing", async () => {

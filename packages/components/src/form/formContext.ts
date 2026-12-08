@@ -2,14 +2,11 @@ import { createFormHook } from "@tanstack/react-form";
 
 import { fieldContext, formContext, useFieldContext, useFormContext } from "./contexts";
 import { FormSubmitButton } from "./FormSubmitButton";
-import { MnemonicWordField } from "./MnemonicWordField";
 
 const formHook = /* @__PURE__ */ createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: {
-    MnemonicWordField,
-  },
+  fieldComponents: {},
   formComponents: {
     FormSubmitButton,
   },

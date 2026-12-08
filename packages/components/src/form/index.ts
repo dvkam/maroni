@@ -1,4 +1,4 @@
-export { useSelector } from "@tanstack/react-form";
+export { useSelector as useFormSelector } from "@tanstack/react-form";
 
 export {
   extendForm,
@@ -12,6 +12,12 @@ export {
   withForm,
 } from "./formContext";
 export { type FieldErrorMeta, getFieldErrorMessage, hasVisibleFieldError } from "./fieldErrors";
+export {
+  type FieldErrorState,
+  FormFieldError,
+  type FormFieldErrorProps,
+  useFieldError,
+} from "./FormFieldError";
 export { FormSubmitButton, type FormSubmitButtonProps } from "./FormSubmitButton";
 export { MnemonicWordField, type MnemonicWordFieldProps } from "./MnemonicWordField";
 export {

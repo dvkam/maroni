@@ -56,9 +56,12 @@ export const MnemonicWordField = ({ inputProps, listProps }: MnemonicWordFieldPr
     <>
       <Input
         height="full"
+        autoCapitalize="none"
         autoComplete="off"
+        autoCorrect="off"
         data-testid="mnemonic-input"
         placeholder="Type here..."
+        spellCheck={false}
         {...inputProps}
         name={field.name}
         value={value}
