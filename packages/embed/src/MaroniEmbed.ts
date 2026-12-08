@@ -14,12 +14,14 @@ import {
 } from "./protocol";
 
 const DEFAULT_TIMEOUT_MS = 50_000;
+const DEFAULT_INTERACTIVE_TIMEOUT_MS = 5 * 60 * 1000;
 const MAINNET_IFRAME_URL = "https://maroni-embed-iframe.vercel.app";
 const GHOSTNET_IFRAME_URL = "https://maroni-embed-iframe-ghostnet.vercel.app";
 const LOCAL_IFRAME_URL = "http://localhost:5173";
 
 interface PendingResponse {
   expectedType: ResponseType;
+  failureTypes: readonly ResponseType[];
   resolve: (response: SuccessResponseMessage) => void;
   reject: (error: Error) => void;
   timer: ReturnType<typeof setTimeout>;
@@ -30,6 +32,7 @@ interface EmbedSession {
   abortController: AbortController;
   queue: ActionQueue;
   timeoutMs: number;
+  interactiveTimeoutMs: number;
   logsLevel: LogsLevel;
   pending: PendingResponse | null;
 }
@@ -84,19 +87,25 @@ const logMessage = (level: LogsLevel, severity: Exclude<LogsLevel, "none">, mess
 
 const waitForResponse = async (
   session: EmbedSession,
-  expectedType: ResponseType
+  expectedType: ResponseType,
+  options: {
+    timeoutMs?: number;
+    failureTypes?: readonly ResponseType[];
+  } = {}
 ): Promise<SuccessResponseMessage> =>
   new Promise<SuccessResponseMessage>((resolve, reject) => {
+    const waitMs = options.timeoutMs ?? session.timeoutMs;
     const timer = setTimeout(() => {
       if (session.pending?.timer === timer) {
         session.pending = null;
         session.iframe.hide();
         reject(new Error(`Wait for ${expectedType} has timed out`));
       }
-    }, session.timeoutMs);
+    }, waitMs);
 
     session.pending = {
       expectedType,
+      failureTypes: options.failureTypes ?? [],
       timer,
       resolve,
       reject,
@@ -146,7 +155,7 @@ export class MaroniEmbed {
       useLocalEmbedIframe = false,
       theme,
       loginOptions,
-      timeoutMs = DEFAULT_TIMEOUT_MS,
+      timeoutMs,
     }: MaroniEmbedConfig = { network: "ghostnet" }
   ): Promise<void> {
     if (this.session !== null) {
@@ -167,7 +176,8 @@ export class MaroniEmbed {
       iframe: new MaroniIframe(),
       abortController: new AbortController(),
       queue: new ActionQueue(),
-      timeoutMs,
+      timeoutMs: timeoutMs ?? DEFAULT_TIMEOUT_MS,
+      interactiveTimeoutMs: timeoutMs ?? DEFAULT_INTERACTIVE_TIMEOUT_MS,
       logsLevel,
       pending: null,
     };
@@ -185,7 +195,14 @@ export class MaroniEmbed {
         return;
       }
       const pending = session.pending;
-      if (pending === null || response.type !== pending.expectedType) {
+      if (pending === null) {
+        return;
+      }
+      const failed = isFailedResponse(response);
+      const matches =
+        response.type === pending.expectedType ||
+        (failed && pending.failureTypes.includes(response.type));
+      if (!matches) {
         return;
       }
       clearTimeout(pending.timer);
@@ -194,7 +211,7 @@ export class MaroniEmbed {
 
       logMessage(session.logsLevel, "info", `Processed ${response.type} from Maroni iframe.`);
 
-      if (isFailedResponse(response)) {
+      if (failed) {
         const detail =
           response.errorMessage !== undefined && response.errorMessage.length > 0
             ? `${response.error}: ${response.errorMessage}`
@@ -270,7 +287,9 @@ export class MaroniEmbed {
       if (this.isLoggedIn) {
         throw new Error("Maroni Embed is already logged in.");
       }
-      const responsePromise = waitForResponse(session, "login_response");
+      const responsePromise = waitForResponse(session, "login_response", {
+        timeoutMs: session.interactiveTimeoutMs,
+      });
       session.iframe.postRequest({ type: "login_request" });
       session.iframe.show();
       const response = await responsePromise;
@@ -307,14 +326,18 @@ export class MaroniEmbed {
       if (!this.isLoggedIn) {
         throw new Error("Maroni Embed is not logged in.");
       }
-      const computationPromise = waitForResponse(session, "computation_completed_response");
+      const computationPromise = waitForResponse(session, "computation_completed_response", {
+        failureTypes: ["operation_response"],
+      });
       session.iframe.postRequest({ type: "operation_request", operations });
       const computationResponse = await computationPromise;
       if (computationResponse.type !== "computation_completed_response") {
         throw new Error(`Unexpected response type: ${computationResponse.type}`);
       }
       this.assertSessionActive(session);
-      const operationPromise = waitForResponse(session, "operation_response");
+      const operationPromise = waitForResponse(session, "operation_response", {
+        timeoutMs: session.interactiveTimeoutMs,
+      });
       session.iframe.show();
       const operationResponse = await operationPromise;
       if (operationResponse.type !== "operation_response") {
@@ -331,7 +354,9 @@ export class MaroniEmbed {
       if (!this.isLoggedIn) {
         throw new Error("Maroni Embed is not logged in.");
       }
-      const responsePromise = waitForResponse(session, "sign_response");
+      const responsePromise = waitForResponse(session, "sign_response", {
+        timeoutMs: session.interactiveTimeoutMs,
+      });
       session.iframe.postRequest({ type: "sign_request", signingType, payload });
       session.iframe.show();
       const response = await responsePromise;

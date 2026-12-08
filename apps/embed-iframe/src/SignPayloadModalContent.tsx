@@ -5,7 +5,7 @@ import { MaroniLogoIcon } from "./assets/icons/MaroniLogo";
 
 import { getErrorContext } from "./imported/utils/getErrorContext";
 import { withTimeout } from "./imported/utils/withTimeout";
-import { sendOperationErrorResponse, sendResponse, toTezosNetwork } from "./utils";
+import { sendResponse, sendSignPayloadErrorResponse, toTezosNetwork } from "./utils";
 import { makeToolkit } from "@maroni/tezos";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useColor } from "./imported/style/useColor";
@@ -52,7 +52,7 @@ export const SignPayloadModalContent = () => {
         signature: result.prefixSig,
       });
     } catch (error) {
-      sendOperationErrorResponse(getErrorContext(error).description);
+      sendSignPayloadErrorResponse(getErrorContext(error).description);
     } finally {
       setIsLoading(false);
       onClose();

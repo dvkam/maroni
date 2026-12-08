@@ -187,6 +187,30 @@ describe("MaroniEmbed", () => {
     embed.destroy();
   });
 
+  test("rejects send immediately when pre-estimation fails with an operation_response error", async () => {
+    const embed = new MaroniEmbed();
+    await initEmbed(embed, {
+      initResponse: { type: "init_complete", userData: sampleUser },
+    });
+
+    const opPromise = embed.send([
+      { kind: TezosOperationType.TRANSACTION, destination: "tz1dest", amount: "100" },
+    ]);
+    await flushMicrotasks();
+
+    dispatchFromIframe({
+      type: "operation_response",
+      error: "no_permissions",
+      errorMessage: "No permissions found for operation actions",
+    });
+
+    await expect(opPromise).rejects.toThrow(
+      "no_permissions: No permissions found for operation actions"
+    );
+
+    embed.destroy();
+  });
+
   test("serializes queued requests and cleans up listener and pending wait on destroy", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const embed = new MaroniEmbed();
