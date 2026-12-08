@@ -10,7 +10,7 @@ export const useSignPayloadModal = () => {
   const { isOpen, onOpen, onClose, isLoading, setSigningType, setPayload } =
     useSignPayloadModalContext();
 
-  const onModalCLose = () => {
+  const onModalClose = () => {
     sendSignPayloadErrorResponse("User closed the modal");
     onClose();
   };
@@ -20,13 +20,14 @@ export const useSignPayloadModal = () => {
       <Center>
         <Modal
           autoFocus={false}
+          closeOnEsc={!isLoading}
           closeOnOverlayClick={false}
           isCentered
           isOpen={isOpen}
-          onClose={onClose}
+          onClose={onModalClose}
         >
           <ModalContent>
-            <ModalCloseButton onClick={onModalCLose} />
+            <ModalCloseButton />
             <SignPayloadModalContent />
             {isLoading && <ModalLoadingOverlay />}
           </ModalContent>

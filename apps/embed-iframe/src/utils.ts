@@ -1,9 +1,45 @@
-import type { Network, ResponseMessage, UserData } from "@trilitech-umami/umami-embed";
+import type { Network, ResponseMessage, UserData } from "@maroni/embed";
 import { type SocialAccount } from "@maroni/core";
 import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
-export const sendResponse = (response: ResponseMessage) =>
-  window.parent.postMessage(JSON.stringify(response), "*");
+let establishedTargetOrigin: string | null = null;
+
+const isValidOrigin = (origin: string): boolean => {
+  if (origin === "" || origin === "null" || origin === "*") {
+    return false;
+  }
+  try {
+    const parsed = new URL(origin);
+    return (
+      (parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.origin === origin
+    );
+  } catch {
+    return false;
+  }
+};
+
+export const setResponseTargetOrigin = (origin: string) => {
+  establishedTargetOrigin = isValidOrigin(origin) ? origin : null;
+};
+
+export const sendResponse = (response: ResponseMessage, explicitOrigin?: string) => {
+  if (response.type === "init_complete") {
+    window.parent.postMessage(
+      JSON.stringify({ type: "init_complete" }),
+      establishedTargetOrigin ?? "*"
+    );
+    return;
+  }
+
+  const targetOrigin =
+    explicitOrigin !== undefined && isValidOrigin(explicitOrigin)
+      ? explicitOrigin
+      : establishedTargetOrigin;
+  if (targetOrigin === null) {
+    return;
+  }
+  window.parent.postMessage(JSON.stringify(response), targetOrigin);
+};
 
 export const sendLoginErrorResponse = (errorMessage: string) => {
   sendResponse({
@@ -39,7 +75,7 @@ export const sendSignPayloadErrorResponse = (errorMessage: string) => {
 
 export const toTezosNetwork = (network: Network) => {
   switch (network) {
-    // "ghostnet" is kept as the client-facing testnet value in @trilitech-umami/umami-embed,
+    // "ghostnet" is kept as the client-facing testnet value in @maroni/embed,
     // but ghostnet itself was sunset in May 2026 — shadownet is its successor
     case "ghostnet":
       return SHADOWNET;

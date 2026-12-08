@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Heading } from "@maroni/components/ui";
-import { type TypeOfLogin } from "@trilitech-umami/umami-embed";
+import { type TypeOfLogin } from "@maroni/embed";
 
 import { FacebookLogoIcon, GoogleLogoIcon, RedditLogoIcon, TwitterLogoIcon } from "./assets/icons";
 

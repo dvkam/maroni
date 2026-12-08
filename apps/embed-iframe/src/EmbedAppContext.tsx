@@ -7,21 +7,11 @@ import {
   useRef,
 } from "react";
 
-import { type Network, type TypeOfLogin, type UserData } from "@trilitech-umami/umami-embed";
+import { type Network, type TypeOfLogin, type UserData, isUserData } from "@maroni/embed";
+
+import { setResponseTargetOrigin } from "./utils";
 
 const USER_DATA_KEY = "maroni-embed-user-data";
-
-const isUserData = (value: unknown): value is UserData =>
-  typeof value === "object" &&
-  value !== null &&
-  "pk" in value &&
-  typeof value.pk === "string" &&
-  "pkh" in value &&
-  typeof value.pkh === "string" &&
-  "typeOfLogin" in value &&
-  typeof value.typeOfLogin === "string" &&
-  "id" in value &&
-  typeof value.id === "string";
 
 const loadStoredUserData = (): UserData | null => {
   const raw = localStorage.getItem(USER_DATA_KEY);
@@ -79,6 +69,7 @@ export const EmbedAppProvider = ({ children }: PropsWithChildren) => {
   }, []);
   const setDAppOrigin = useCallback((origin: string) => {
     dAppOrigin.current = origin;
+    setResponseTargetOrigin(origin);
   }, []);
 
   const contextValue = useMemo(

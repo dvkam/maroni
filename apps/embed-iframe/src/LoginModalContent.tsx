@@ -1,6 +1,6 @@
 import { Box, Center, Heading, Text, VStack } from "@maroni/components/ui";
 import { InMemorySigner } from "@taquito/signer";
-import { type TypeOfLogin } from "@trilitech-umami/umami-embed";
+import { type TypeOfLogin } from "@maroni/embed";
 import * as Auth from "@maroni/social-auth";
 
 import { getLogger } from "@maroni/utils";

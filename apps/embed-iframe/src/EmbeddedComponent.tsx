@@ -1,11 +1,12 @@
 import { Box, useColorMode } from "@maroni/components/ui";
 import {
+  type MaroniIframeConfig,
   type Network,
   type RequestMessage,
   type RequestType,
-  type UmamiIframeConfig,
+  parseRequestMessage,
   toMatchingResponseType,
-} from "@trilitech-umami/umami-embed";
+} from "@maroni/embed";
 import { useCallback, useEffect, useEffectEvent } from "react";
 
 import { getPermissionsForOrigin } from "./ClientsPermissions";
@@ -16,24 +17,16 @@ import { useEmbedApp } from "./EmbedAppContext";
 import { useSignPayloadModal } from "./signPayloadModalHooks";
 import { ENVIRONMENT } from "./env";
 
-const isRequestMessage = (value: unknown): value is RequestMessage =>
-  typeof value === "object" &&
-  value !== null &&
-  "type" in value &&
-  typeof value.type === "string" &&
-  (value.type === "config_request" ||
-    value.type === "login_request" ||
-    value.type === "logout_request" ||
-    value.type === "operation_request" ||
-    value.type === "sign_request");
-
-const checkNetworkEnvironment = (network: Network, requestType: RequestType) => {
+const checkNetworkEnvironment = (network: Network, requestType: RequestType, origin: string) => {
   if (network === "mainnet" && ENVIRONMENT !== "mainnet") {
-    sendResponse({
-      type: toMatchingResponseType(requestType),
-      error: "invalid_network",
-      errorMessage: "Mainnet is not supported in this environment",
-    });
+    sendResponse(
+      {
+        type: toMatchingResponseType(requestType),
+        error: "invalid_network",
+        errorMessage: "Mainnet is not supported in this environment",
+      },
+      origin
+    );
     return false;
   }
   return true;
@@ -50,15 +43,19 @@ export function EmbeddedComponent() {
     useSignPayloadModal();
 
   const applyConfig = useCallback(
-    (config: UmamiIframeConfig) => {
+    (config: MaroniIframeConfig, origin: string): boolean => {
       setNetwork(config.network);
       if (config.loginOptions) {
         if (config.loginOptions.length === 0) {
-          sendResponse({
-            type: "config_response",
-            error: "empty_login_options",
-            errorMessage: "Login options must include at least one login type value.",
-          });
+          sendResponse(
+            {
+              type: "config_response",
+              error: "empty_login_options",
+              errorMessage: "Login options must include at least one login type value.",
+            },
+            origin
+          );
+          return false;
         }
         setLoginOptions(config.loginOptions);
         if (getUserData() !== null && !config.loginOptions.includes(getUserData()!.typeOfLogin)) {
@@ -66,94 +63,125 @@ export function EmbeddedComponent() {
         }
       }
       setColorMode(config.theme ?? "light");
-      // Log-level configuration is not yet wired up.
+      return true;
     },
     [getUserData, setColorMode, setLoginOptions, setNetwork, setUserData]
   );
 
   const validateClientPermissions = useCallback(
     (origin: string, request: RequestMessage): boolean => {
-      if (request.type === "config_request") {
-        return checkNetworkEnvironment(request.config.network, request.type);
-      }
-      if (getNetwork() === null) {
-        sendResponse({
-          type: toMatchingResponseType(request.type),
-          error: "no_network_data",
-          errorMessage: "Network data is not available. Try restarting the component.",
-        });
-        return false;
-      }
-      // ghostnet checks
-      if (getNetwork() === "ghostnet") {
+      if (ENVIRONMENT === "mainnet") {
+        const clientPermissions = getPermissionsForOrigin(origin);
+        if (!clientPermissions) {
+          console.error(`No permissions for origin (${origin})`);
+          sendResponse(
+            {
+              type: toMatchingResponseType(request.type),
+              error: "no_permissions",
+              errorMessage: "No permissions found for given origin",
+            },
+            origin
+          );
+          return false;
+        }
+        if (request.type === "config_request") {
+          return true;
+        }
+        if (getNetwork() === null) {
+          sendResponse(
+            {
+              type: toMatchingResponseType(request.type),
+              error: "no_network_data",
+              errorMessage: "Network data is not available. Try restarting the component.",
+            },
+            origin
+          );
+          return false;
+        }
+        switch (request.type) {
+          case "login_request":
+          case "logout_request":
+            if (!clientPermissions.login) {
+              sendResponse(
+                {
+                  type: toMatchingResponseType(request.type),
+                  error: "no_permissions",
+                  errorMessage: "No permissions found for login actions",
+                },
+                origin
+              );
+              return false;
+            }
+            break;
+          case "operation_request":
+            if (!clientPermissions.operations) {
+              sendResponse(
+                {
+                  type: toMatchingResponseType(request.type),
+                  error: "no_permissions",
+                  errorMessage: "No permissions found for operation actions",
+                },
+                origin
+              );
+              return false;
+            }
+            break;
+          case "sign_request":
+            if (!clientPermissions.signPayload) {
+              sendResponse(
+                {
+                  type: toMatchingResponseType(request.type),
+                  error: "no_permissions",
+                  errorMessage: "No permissions found for sign actions",
+                },
+                origin
+              );
+              return false;
+            }
+        }
         return true;
       }
-      // mainnet checks
-      if (!checkNetworkEnvironment(getNetwork()!, request.type)) {
+
+      if (request.type === "config_request") {
+        return checkNetworkEnvironment(request.config.network, request.type, origin);
+      }
+      if (getNetwork() === null) {
+        sendResponse(
+          {
+            type: toMatchingResponseType(request.type),
+            error: "no_network_data",
+            errorMessage: "Network data is not available. Try restarting the component.",
+          },
+          origin
+        );
         return false;
       }
-      const clientPermissions = getPermissionsForOrigin(origin);
-      if (!clientPermissions) {
-        console.error(`No permissions for origin (${origin})`);
-        sendResponse({
-          type: toMatchingResponseType(request.type),
-          error: "no_permissions",
-          errorMessage: "No permissions found for given origin",
-        });
-        return false;
-      }
-      switch (request.type) {
-        case "login_request":
-        case "logout_request":
-          if (!clientPermissions.login) {
-            sendResponse({
-              type: toMatchingResponseType(request.type),
-              error: "no_permissions",
-              errorMessage: "No permissions found for login actions",
-            });
-            return false;
-          }
-          break;
-        case "operation_request":
-          if (!clientPermissions.operations) {
-            sendResponse({
-              type: toMatchingResponseType(request.type),
-              error: "no_permissions",
-              errorMessage: "No permissions found for operation actions",
-            });
-            return false;
-          }
-          break;
-        case "sign_request":
-          if (!clientPermissions.signPayload) {
-            sendResponse({
-              type: toMatchingResponseType(request.type),
-              error: "no_permissions",
-              errorMessage: "No permissions found for sign actions",
-            });
-            return false;
-          }
-      }
-      return true;
+      return checkNetworkEnvironment(getNetwork()!, request.type, origin);
     },
     [getNetwork]
   );
 
   const validateUserSession = useCallback(
-    (requestType: RequestType): boolean => {
+    (requestType: RequestType, origin: string): boolean => {
       if (getUserData() === null) {
-        sendResponse({
-          type: toMatchingResponseType(requestType),
-          error: "no_login_data",
-          errorMessage: "User's login data is not available. Please login first.",
-        });
+        sendResponse(
+          {
+            type: toMatchingResponseType(requestType),
+            error: "no_login_data",
+            errorMessage: "User's login data is not available. Please login first.",
+          },
+          origin
+        );
         return false;
       } else if (getNetwork() === null) {
-        sendResponse({
-          type: toMatchingResponseType(requestType),
-          error: "no_network_data",
-          errorMessage: "Network data is not available. Try restarting the component.",
-        });
+        sendResponse(
+          {
+            type: toMatchingResponseType(requestType),
+            error: "no_network_data",
+            errorMessage: "Network data is not available. Try restarting the component.",
+          },
+          origin
+        );
         return false;
       }
       return true;
@@ -161,71 +189,81 @@ export function EmbeddedComponent() {
     [getNetwork, getUserData]
   );
 
-  const handleRequest = useEffectEvent((event: MessageEvent<string>) => {
-    try {
-      const parsed: unknown = JSON.parse(event.data);
-      if (!isRequestMessage(parsed)) {
-        return;
-      }
-      const data = parsed;
+  const handleRequest = useEffectEvent((event: MessageEvent<unknown>) => {
+    if (event.origin === "" || event.origin === "null") {
+      return;
+    }
+    if (
+      (window.parent !== window && event.source !== window.parent) ||
+      (event.source !== null && event.source !== window.parent)
+    ) {
+      return;
+    }
 
-      console.log(`Received ${event.data} from ${event.origin}`);
+    const data = parseRequestMessage(event.data);
+    if (data === null) {
+      return;
+    }
 
-      if (!validateClientPermissions(event.origin, data)) {
-        return;
-      }
-      setDAppOrigin(event.origin);
+    if (!validateClientPermissions(event.origin, data)) {
+      return;
+    }
+    setDAppOrigin(event.origin);
 
-      switch (data.type) {
-        case "config_request":
-          applyConfig(data.config);
-          sendResponse({ type: "config_response" });
+    switch (data.type) {
+      case "config_request": {
+        if (!applyConfig(data.config, event.origin)) {
           break;
-        case "login_request":
-          if (getUserData() !== null) {
-            sendResponse({
+        }
+        const userData = getUserData();
+        sendResponse(
+          userData !== null ? { type: "config_response", userData } : { type: "config_response" },
+          event.origin
+        );
+        break;
+      }
+      case "login_request":
+        if (getUserData() !== null) {
+          sendResponse(
+            {
               type: "login_response",
               error: "user_already_logged_in",
               errorMessage: "UserData is already available",
-            });
-          } else {
-            openLoginModal();
-          }
-          break;
-        case "logout_request":
-          setUserData(null);
-          sendResponse({ type: "logout_response" });
-          break;
-        case "operation_request":
-          if (validateUserSession(data.type)) {
-            void openOperationModal(data.operations);
-          }
-          break;
-        case "sign_request":
-          if (validateUserSession(data.type)) {
-            openSignPayloadModal(data.signingType, data.payload);
-          }
-      }
-    } catch {
-      /* empty */
+            },
+            event.origin
+          );
+        } else {
+          openLoginModal();
+        }
+        break;
+      case "logout_request":
+        setUserData(null);
+        sendResponse({ type: "logout_response" }, event.origin);
+        break;
+      case "operation_request":
+        if (validateUserSession(data.type, event.origin)) {
+          void openOperationModal(data.operations);
+        }
+        break;
+      case "sign_request":
+        if (validateUserSession(data.type, event.origin)) {
+          openSignPayloadModal(data.signingType, data.payload);
+        }
     }
   });
 
   useEffect(() => {
-    const onMessage = (event: MessageEvent<string>) => handleRequest(event);
-    window.addEventListener("message", onMessage, false);
+    const controller = new AbortController();
+    const onMessage = (event: MessageEvent<unknown>) => handleRequest(event);
+    window.addEventListener("message", onMessage, { signal: controller.signal });
 
-    const userData = getUserData();
-    if (userData !== null) {
-      sendResponse({ type: "init_complete", userData });
-    } else {
-      sendResponse({ type: "init_complete" });
-    }
+    // Readiness ping carries no userData; userData is only returned after config_request verifies origin.
+    sendResponse({ type: "init_complete" });
 
     return () => {
-      window.removeEventListener("message", onMessage, false);
+      controller.abort();
     };
-  }, [getUserData]);
+  }, []);
 
   return (
     <Box className="embedded-component">

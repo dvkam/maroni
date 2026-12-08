@@ -13,7 +13,6 @@ allowBuilds:
   esbuild: true
 
 overrides:
-  "@trilitech-umami/umami-embed>@airgap/beacon-types": npm:@ecadlabs/beacon-types@4.9.0-ecad
   elliptic: ^6.6.1
   react: 19.3.1
   react-dom: 19.3.1

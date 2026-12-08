@@ -216,15 +216,39 @@
             console.error(e);
           }
 
+          const ALLOWED_EXACT_ORIGINS = new Set([
+            "https://umami-v2-web.vercel.app",
+            "https://umami-embed-iframe.vercel.app",
+            "https://umami-embed-iframe-ghostnet.vercel.app",
+            "https://dev.umamiwallet.com",
+          ]);
+          const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]{1,5})?$/;
+
           const getTargetOrigin = () => {
             if (typeof instanceParams.redirectToOpener !== "string") {
               return null;
             }
 
-            const regex =
-              /https:\/\/(umami-v2-web|umami-embed-iframe|umami-embed-iframe-ghostnet)(-git-.*)?\.vercel\.app\/?|http:\/\/(localhost|127\.0\.0\.1)(:[0-9]+)?\/?|https:\/\/dev\.umamiwallet\.com\/?/;
-            if (instanceParams.redirectToOpener.match(regex)) {
-              return instanceParams.redirectToOpener;
+            let parsed;
+            try {
+              parsed = new URL(instanceParams.redirectToOpener);
+            } catch {
+              return null;
+            }
+
+            if (parsed.origin !== instanceParams.redirectToOpener.replace(/\/$/, "")) {
+              return null;
+            }
+
+            if (ALLOWED_EXACT_ORIGINS.has(parsed.origin)) {
+              return parsed.origin;
+            }
+
+            if (LOCAL_DEV_ORIGIN_RE.test(parsed.origin)) {
+              const port = parsed.port === "" ? 80 : Number(parsed.port);
+              if (port >= 1 && port <= 65535) {
+                return parsed.origin;
+              }
             }
 
             return null;
