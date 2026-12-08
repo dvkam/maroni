@@ -9,7 +9,7 @@
  */
 
 export const parseTorusRedirectParams = (url: string) => {
-  const params = new URLSearchParams(url.replace("umami://auth/", ""));
+  const params = new URLSearchParams(url.replace(/^(?:maroni|umami):\/\/auth\//, ""));
   const instanceParams = {
     instanceId: params.get("instanceId"),
     verifier: params.get("verifier"),

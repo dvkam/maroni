@@ -45,7 +45,7 @@ const RoundButton = ({
     _hover={{ color: colors.green }}
     cursor="pointer"
     data-testid="account-drawer-cta-button"
-    data-umami-control={label}
+    data-maroni-control={label}
     marginX="24px"
     onClick={onClick}
   >

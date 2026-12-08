@@ -8,14 +8,14 @@ import {
   mockTezOperation,
   mockUndelegationOperation,
 } from "@maroni/core";
-import { type UmamiStore, makeQueryClient, makeStore, mergeTokensData } from "@maroni/state";
+import { type MaroniStore, makeQueryClient, makeStore, mergeTokensData } from "@maroni/state";
 import { ghostnetThezard, hedgehoge, uUSD } from "@maroni/test-utils";
 import { MAINNET, TEZ, mockImplicitAddress, parseContractPkh } from "@maroni/tezos";
 
 import { OperationView } from "./OperationView";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

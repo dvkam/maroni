@@ -16,7 +16,7 @@ export type ColorModeContextValue = {
   toggleColorMode: () => void;
 };
 
-const STORAGE_KEY = "umami-color-mode";
+const STORAGE_KEY = "maroni-color-mode";
 
 const readStoredColorMode = (fallback: ColorMode): ColorMode => {
   try {

@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 const isCI = Boolean(process.env["CI"]);
-const executablePath = process.env["UMAMI_CHROMIUM_EXECUTABLE"];
+const executablePath =
+  process.env["MARONI_CHROMIUM_EXECUTABLE"] ?? process.env["UMAMI_CHROMIUM_EXECUTABLE"];
 
 export default defineConfig({
   testDir: "./src/specs",

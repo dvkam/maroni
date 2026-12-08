@@ -26,7 +26,7 @@ export const ClickableCard = ({
     _hover={{ border: `1px solid ${colors.gray[500]}`, bg: colors.gray[800] }}
     {...(onClick ? { cursor: "pointer" } : {})}
     backgroundColor={colors.gray[900]}
-    data-umami-control={onClick ? "Open card" : undefined}
+    data-maroni-control={onClick ? "Open card" : undefined}
     onClick={onClick}
     {...props}
   >
@@ -44,7 +44,7 @@ export const SettingsCardWithDrawerIcon = ({
   onClick?: () => void;
 }) => (
   <ClickableCard
-    data-umami-control={onClick ? left : undefined}
+    data-maroni-control={onClick ? left : undefined}
     isSelected={isSelected}
     onClick={onClick}
   >

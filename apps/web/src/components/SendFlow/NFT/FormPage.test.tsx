@@ -1,6 +1,6 @@
 import { estimate, makeAccountOperations, mockImplicitAccount, mockNFTBalance } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeStore,
@@ -34,7 +34,7 @@ vi.mock("@maroni/components/ui", async () => ({
 const sender = mockImplicitAccount(0);
 const nft = mockNFTBalance(1, { balance: "1" });
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

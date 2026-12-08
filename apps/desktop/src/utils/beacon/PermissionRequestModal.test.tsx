@@ -8,7 +8,7 @@ import {
 import { fireEvent } from "@testing-library/react";
 import { DynamicModalContext, useDynamicModal } from "@maroni/components";
 import { mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@maroni/state";
+import { type MaroniStore, WalletClient, addTestAccounts, makeStore } from "@maroni/state";
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";
@@ -49,7 +49,7 @@ const request: PermissionRequestOutput = {
   version: "2",
 };
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

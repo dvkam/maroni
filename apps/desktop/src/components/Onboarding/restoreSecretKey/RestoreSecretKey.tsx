@@ -46,8 +46,8 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
           <FormControl isInvalid={!!errors.secretKey}>
             <FormLabel>Secret Key</FormLabel>
             <Textarea
-              data-umami-control="Secret key"
-              data-umami-private
+              data-maroni-control="Secret key"
+              data-maroni-private
               minHeight="130px"
               data-testid="secret-key"
               {...register("secretKey", {

@@ -13,11 +13,11 @@ import { MAINNET } from "@maroni/tezos";
 import { PROHIBITED_CHARACTERS, useGetNextAvailableAccountLabels, useValidateName } from "./labels";
 import { makeQueryClient, setMultisigsData } from "../queries";
 import { contactsActions, networksActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 import { renameAccount } from "../thunks";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();

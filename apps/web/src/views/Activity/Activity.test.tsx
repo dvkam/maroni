@@ -1,6 +1,6 @@
 import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeStore,
@@ -23,7 +23,7 @@ vi.mock("@maroni/tzkt", async () => ({
   getRelatedTokenTransfers: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 const account = mockImplicitAccount(0);
 
 beforeEach(() => {

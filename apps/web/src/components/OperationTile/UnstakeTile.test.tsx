@@ -1,11 +1,11 @@
 import { mockLedgerAccount, unstakeFixture } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
 import { DefaultNetworks, TEZ, formatPkh } from "@maroni/tezos";
 
 import { UnstakeTile } from "./UnstakeTile";
 import { render, screen } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

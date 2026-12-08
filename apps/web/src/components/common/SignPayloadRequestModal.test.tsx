@@ -1,7 +1,7 @@
 import { SigningType } from "@ecadlabs/beacon-wallet";
 import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   WalletClient,
   accountsActions,
   makeStore,
@@ -53,7 +53,7 @@ const wcOpts: SignPayloadProps = {
 
 const account = mockMnemonicAccount(1);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

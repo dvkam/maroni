@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-const executablePath = process.env["UMAMI_CHROMIUM_EXECUTABLE"];
+const executablePath =
+  process.env["MARONI_CHROMIUM_EXECUTABLE"] ?? process.env["UMAMI_CHROMIUM_EXECUTABLE"];
 
 export default defineConfig({
   testMatch: "**/interaction-api.spec.ts",

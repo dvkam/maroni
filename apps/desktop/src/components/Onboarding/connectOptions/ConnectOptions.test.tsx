@@ -1,12 +1,12 @@
 import { mockSocialAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { ConnectOptions } from "./ConnectOptions";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
 
 const goToStepMock = vi.fn();
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

@@ -5,10 +5,10 @@ import { MAINNET } from "@maroni/tezos";
 import { renameAccount } from "./renameAccount";
 import { contactsActions } from "../slices/contacts";
 import { networksActions } from "../slices/networks";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { addTestAccount } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
   [mockMnemonicAccount(0), mockMnemonicAccount(1)].forEach(account =>

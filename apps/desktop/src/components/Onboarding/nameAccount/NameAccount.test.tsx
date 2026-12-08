@@ -9,7 +9,7 @@ import {
   mockSocialAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   contactsActions,
   makeQueryClient,
@@ -31,7 +31,7 @@ const fixture = (account: NameAccountStep["account"]) => (
   <NameAccount account={account} goToStep={goToStepMock} />
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

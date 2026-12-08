@@ -2,10 +2,10 @@ import { mockLedgerAccount } from "@maroni/core";
 import { mockImplicitAddress } from "@maroni/tezos";
 
 import { useGetOperationDestination } from "./operations";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { addTestAccount, renderHook } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

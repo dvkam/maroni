@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import type * as UmamiCoreModule from "@maroni/core";
-import type * as UmamiStateModule from "@maroni/state";
-import type * as UmamiTezosModule from "@maroni/tezos";
+import type * as MaroniCoreModule from "@maroni/core";
+import type * as MaroniStateModule from "@maroni/state";
+import type * as MaroniTezosModule from "@maroni/tezos";
 import { type TezosToolkit } from "@taquito/taquito";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import {
@@ -16,7 +16,7 @@ import {
   mockSocialAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   estimateAndUpdateBatch,
@@ -75,7 +75,7 @@ vi.mock("@maroni/components/ui", () => ({
 }));
 
 vi.mock("@maroni/core", async () => {
-  const actual = await vi.importActual<typeof UmamiCoreModule>("@maroni/core");
+  const actual = await vi.importActual<typeof MaroniCoreModule>("@maroni/core");
   return {
     ...actual,
     estimate: vi.fn(),
@@ -84,7 +84,7 @@ vi.mock("@maroni/core", async () => {
 });
 
 vi.mock("@maroni/tezos", async () => {
-  const actual = await vi.importActual<typeof UmamiTezosModule>("@maroni/tezos");
+  const actual = await vi.importActual<typeof MaroniTezosModule>("@maroni/tezos");
   return {
     ...actual,
     makeToolkit: vi.fn(),
@@ -92,7 +92,7 @@ vi.mock("@maroni/tezos", async () => {
 });
 
 vi.mock("@maroni/state", async () => {
-  const actual = await vi.importActual<typeof UmamiStateModule>("@maroni/state");
+  const actual = await vi.importActual<typeof MaroniStateModule>("@maroni/state");
   return {
     ...actual,
     useGetSecretKey: vi.fn(),
@@ -100,7 +100,7 @@ vi.mock("@maroni/state", async () => {
   };
 });
 
-const Wrapper = ({ store, children }: { store: UmamiStore; children: ReactNode }) => (
+const Wrapper = ({ store, children }: { store: MaroniStore; children: ReactNode }) => (
   <ToastProvider toast={mockToast}>
     <QueryClientProvider client={makeQueryClient()}>
       <Provider store={store}>
@@ -142,7 +142,7 @@ describe("SendFlow utilities, hooks, and components", () => {
     ],
   });
 
-  let store: UmamiStore;
+  let store: MaroniStore;
 
   beforeEach(() => {
     vi.clearAllMocks();

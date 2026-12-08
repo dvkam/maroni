@@ -1,11 +1,11 @@
 import { contractCallFixture, mockLedgerAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
 import { DefaultNetworks, TEZ, formatPkh, mockContractAddress } from "@maroni/tezos";
 
 import { ContractCallTile } from "./ContractCallTile";
 import { render, screen } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

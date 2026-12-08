@@ -1,5 +1,5 @@
-import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
-import type * as UmamiState from "@maroni/state";
+import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
+import type * as MaroniState from "@maroni/state";
 import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
@@ -13,7 +13,7 @@ import {
 } from "../../../testUtils";
 
 vi.mock("@maroni/state", async () => {
-  const actual = await vi.importActual<typeof UmamiState>("@maroni/state");
+  const actual = await vi.importActual<typeof MaroniState>("@maroni/state");
   return {
     ...actual,
     useAppDispatch: () => vi.fn(),
@@ -26,7 +26,7 @@ vi.mock("@maroni/state", async () => {
 
 describe("<NetworkMenu />", () => {
   const customNetwork = { ...SHADOWNET, name: "custom" };
-  let store: UmamiStore;
+  let store: MaroniStore;
 
   beforeEach(() => {
     store = makeStore();

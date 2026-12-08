@@ -1,9 +1,9 @@
-import { type UmamiStore, makeStore } from "@maroni/state";
+import { type MaroniStore, makeStore } from "@maroni/state";
 
 import { OperationStatus } from "./OperationStatus";
 import { render, screen } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

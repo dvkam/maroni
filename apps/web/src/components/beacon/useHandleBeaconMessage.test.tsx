@@ -14,7 +14,13 @@ import {
   makeAccountOperations,
   mockImplicitAccount,
 } from "@maroni/core";
-import { type UmamiStore, WalletClient, addTestAccount, makeStore, mockToast } from "@maroni/state";
+import {
+  type MaroniStore,
+  WalletClient,
+  addTestAccount,
+  makeStore,
+  mockToast,
+} from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
@@ -35,7 +41,7 @@ const SENDER_ID = "mockSenderId";
 
 const account = mockImplicitAccount(1);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

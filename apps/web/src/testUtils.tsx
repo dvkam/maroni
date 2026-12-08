@@ -17,7 +17,7 @@ import {
   useDynamicModalContext,
   useMultiForm,
 } from "@maroni/components";
-import { type UmamiStore, makeQueryClient, makeStore } from "@maroni/state";
+import { type MaroniStore, makeQueryClient, makeStore } from "@maroni/state";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -99,7 +99,7 @@ export const dynamicDrawerContextMock = {
 };
 
 const makeWrapper =
-  (store: UmamiStore, queryClient: QueryClient) =>
+  (store: MaroniStore, queryClient: QueryClient) =>
   ({ children }: PropsWithChildren) => {
     const dynamicModal = useDynamicModal();
     const dynamicDrawer = useDynamicDrawer();
@@ -180,10 +180,10 @@ const customRenderHook = <
 >(
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
-    store?: UmamiStore | undefined;
+    store?: MaroniStore | undefined;
     queryClient?: QueryClient | undefined;
   }
-): testLib.RenderHookResult<Result, Props> & { store: UmamiStore; queryClient: QueryClient } => {
+): testLib.RenderHookResult<Result, Props> & { store: MaroniStore; queryClient: QueryClient } => {
   const store = options?.store ?? makeStore();
   const queryClient = options?.queryClient ?? makeQueryClient();
 
@@ -201,11 +201,11 @@ const customRender = <
 >(
   ui: ReactNode,
   options?: testLib.RenderOptions<Q, Container, BaseElement> & {
-    store?: UmamiStore | undefined;
+    store?: MaroniStore | undefined;
     queryClient?: QueryClient | undefined;
   }
 ): testLib.RenderResult<Q, Container, BaseElement> & {
-  store: UmamiStore;
+  store: MaroniStore;
   queryClient: QueryClient;
 } => {
   const store = options?.store ?? makeStore();
@@ -220,7 +220,7 @@ const customRender = <
 
 export const renderInDrawer = async (
   component: ReactElement,
-  store?: UmamiStore,
+  store?: MaroniStore,
   queryClient?: QueryClient
 ) => {
   const {
@@ -259,7 +259,7 @@ const DummyForm = ({
 
 export const renderInModal = async (
   component: ReactElement,
-  store?: UmamiStore,
+  store?: MaroniStore,
   allFormValues?: Record<string, unknown>,
   queryClient?: QueryClient
 ) => {

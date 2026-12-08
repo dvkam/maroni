@@ -1,6 +1,6 @@
 import { Modal } from "@maroni/components/ui";
 import { mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { NameMultisigFormPage } from "./NameMultisigFormPage";
 import { SelectApproversFormPage } from "./SelectApproversFormPage";
@@ -20,7 +20,7 @@ const fixture = (name?: string) => (
   </Modal>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

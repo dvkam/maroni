@@ -1,6 +1,6 @@
 import { type SecretKeyAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   makeQueryClient,
   makeStore,
   setProtocolSettingsData,
@@ -34,7 +34,7 @@ const Wrapper = ({
   );
 };
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

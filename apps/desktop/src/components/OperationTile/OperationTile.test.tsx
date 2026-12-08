@@ -10,7 +10,7 @@ import {
   unstakeFixture,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   makeQueryClient,
   makeStore,
   mergeTokenTransfersData,
@@ -28,7 +28,7 @@ const fixture = (operation: TzktCombinedOperation) => (
   </OperationTileContext>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

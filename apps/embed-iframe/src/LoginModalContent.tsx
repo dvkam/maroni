@@ -6,7 +6,7 @@ import * as Auth from "@maroni/social-auth";
 import { getLogger } from "@maroni/utils";
 import { useEffect, useEffectEvent } from "react";
 
-import { TezosLogoIcon, UmamiLogoIcon } from "./assets/icons";
+import { MaroniLogoIcon, TezosLogoIcon } from "./assets/icons";
 
 import { getErrorContext } from "./imported/utils/getErrorContext";
 import { withTimeout } from "./imported/utils/withTimeout";
@@ -82,7 +82,7 @@ export const LoginModalContent = () => {
   return (
     <VStack spacing="0">
       <Box marginBottom="10px">
-        <UmamiLogoIcon />
+        <MaroniLogoIcon />
       </Box>
       <Heading marginBottom="30px" fontSize="16px" lineHeight="22px">
         Continue With

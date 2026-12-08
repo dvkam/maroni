@@ -1,6 +1,6 @@
 import "@maroni/components/styles.css";
 import { RouterProvider } from "@tanstack/react-router";
-import { installUmamiUi } from "@maroni/components";
+import { installMaroniUi } from "@maroni/components";
 import { errorsActions } from "@maroni/state";
 import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
@@ -10,7 +10,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import { ErrorPage } from "./components/ErrorPage";
 import { ReactQueryProvider } from "./providers/ReactQueryProvider";
 import { ReduxStore } from "./providers/ReduxStore";
-import { UmamiTheme } from "./providers/UmamiTheme";
+import { MaroniTheme } from "./providers/MaroniTheme";
 import { router } from "./router";
 import { store } from "./utils/store";
 
@@ -25,10 +25,10 @@ const logError = (error: Error, info: { componentStack?: string | null }) => {
   getLogger().error(error.message, { error, stacktrace: String(info.componentStack) });
 };
 
-installUmamiUi(window);
+installMaroniUi(window);
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <UmamiTheme>
+    <MaroniTheme>
       <ReduxStore>
         <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
           <ReactQueryProvider>
@@ -38,6 +38,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           </ReactQueryProvider>
         </ErrorBoundary>
       </ReduxStore>
-    </UmamiTheme>
+    </MaroniTheme>
   </StrictMode>
 );

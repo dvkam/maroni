@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { mockMnemonicAccount, rawAccountFixture } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -12,7 +12,7 @@ import { MAINNET, formatPkh } from "@maroni/tezos";
 import { AddressTile } from "./AddressTile";
 import { render, screen } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

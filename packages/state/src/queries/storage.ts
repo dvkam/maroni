@@ -9,7 +9,7 @@ export type IndexedDBStorageOptions = {
   storeName?: string;
 };
 
-const DEFAULT_DB_NAME = "umami-query-cache";
+const DEFAULT_DB_NAME = "maroni-query-cache";
 const DEFAULT_STORE_NAME = "cache";
 const DB_VERSION = 1;
 

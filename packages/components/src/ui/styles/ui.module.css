@@ -1,96 +1,96 @@
-/* Umami Zero-Runtime UI Design System (CSS Modules + Base UI) */
+/* Maroni Zero-Runtime UI Design System (CSS Modules + Base UI) */
 
 :global(:root),
 :global(:root[data-theme="dark"]) {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --umami-color-black: #ffffff;
-  --umami-color-white: #22223f;
-  --umami-color-gray-50: #16162b;
-  --umami-color-gray-100: #2e2e5c;
-  --umami-color-gray-200: #121224;
-  --umami-color-gray-300: #4b4b6a;
-  --umami-color-gray-400: #6c7a8f;
-  --umami-color-gray-450: #e0e6ee;
-  --umami-color-gray-500: #909caf;
-  --umami-color-gray-600: #b0b0da;
-  --umami-color-gray-700: #e0e0ff;
-  --umami-color-gray-800: #f0f0ff;
-  --umami-color-gray-900: #f8f8ff;
-  --umami-color-red: #e53e3e;
-  --umami-color-red-dark: #c53030;
-  --umami-color-blue: #3a3aff;
-  --umami-color-blue-dark: #2c2ce5;
-  --umami-color-green: #38a169;
-  --umami-color-green-dark: #25855a;
-  --umami-color-green-light: #def1e3;
-  --umami-color-orange: #fb4f57;
-  --umami-color-orange-l: #fc7884;
-  --umami-color-bg: #121224;
-  --umami-color-bg-gradient: linear-gradient(
+  --maroni-color-black: #ffffff;
+  --maroni-color-white: #22223f;
+  --maroni-color-gray-50: #16162b;
+  --maroni-color-gray-100: #2e2e5c;
+  --maroni-color-gray-200: #121224;
+  --maroni-color-gray-300: #4b4b6a;
+  --maroni-color-gray-400: #6c7a8f;
+  --maroni-color-gray-450: #e0e6ee;
+  --maroni-color-gray-500: #909caf;
+  --maroni-color-gray-600: #b0b0da;
+  --maroni-color-gray-700: #e0e0ff;
+  --maroni-color-gray-800: #f0f0ff;
+  --maroni-color-gray-900: #f8f8ff;
+  --maroni-color-red: #e53e3e;
+  --maroni-color-red-dark: #c53030;
+  --maroni-color-blue: #3a3aff;
+  --maroni-color-blue-dark: #2c2ce5;
+  --maroni-color-green: #38a169;
+  --maroni-color-green-dark: #25855a;
+  --maroni-color-green-light: #def1e3;
+  --maroni-color-orange: #fb4f57;
+  --maroni-color-orange-l: #fc7884;
+  --maroni-color-bg: #121224;
+  --maroni-color-bg-gradient: linear-gradient(
     67deg,
     rgba(22, 22, 43, 0.2) 0%,
     rgba(22, 22, 43, 0.9) 29%,
     #16162b 100%
   );
-  --umami-color-bg-mask: #16162b;
-  --umami-font-body: Inter, "Inter Fallback", system-ui, -apple-system, sans-serif;
-  --umami-font-weight-bold: 600;
+  --maroni-color-bg-mask: #16162b;
+  --maroni-font-body: Inter, "Inter Fallback", system-ui, -apple-system, sans-serif;
+  --maroni-font-weight-bold: 600;
 }
 
 :global(:root[data-theme="light"]) {
-  --umami-color-black: #121224;
-  --umami-color-white: #ffffff;
-  --umami-color-gray-50: #f8f8ff;
-  --umami-color-gray-100: #f0f0ff;
-  --umami-color-gray-200: #e0e0ff;
-  --umami-color-gray-300: #b0b0da;
-  --umami-color-gray-400: #909caf;
-  --umami-color-gray-450: #e0e6ee;
-  --umami-color-gray-500: #6c7a8f;
-  --umami-color-gray-600: #4b4b6a;
-  --umami-color-gray-700: #2e2e5c;
-  --umami-color-gray-800: #22223f;
-  --umami-color-gray-900: #16162b;
-  --umami-color-red: #e53e3e;
-  --umami-color-red-dark: #c53030;
-  --umami-color-blue: #3a3aff;
-  --umami-color-blue-dark: #2c2ce5;
-  --umami-color-green: #38a169;
-  --umami-color-green-dark: #25855a;
-  --umami-color-green-light: #def1e3;
-  --umami-color-bg: #e0e0ff;
-  --umami-color-bg-gradient: linear-gradient(
+  --maroni-color-black: #121224;
+  --maroni-color-white: #ffffff;
+  --maroni-color-gray-50: #f8f8ff;
+  --maroni-color-gray-100: #f0f0ff;
+  --maroni-color-gray-200: #e0e0ff;
+  --maroni-color-gray-300: #b0b0da;
+  --maroni-color-gray-400: #909caf;
+  --maroni-color-gray-450: #e0e6ee;
+  --maroni-color-gray-500: #6c7a8f;
+  --maroni-color-gray-600: #4b4b6a;
+  --maroni-color-gray-700: #2e2e5c;
+  --maroni-color-gray-800: #22223f;
+  --maroni-color-gray-900: #16162b;
+  --maroni-color-red: #e53e3e;
+  --maroni-color-red-dark: #c53030;
+  --maroni-color-blue: #3a3aff;
+  --maroni-color-blue-dark: #2c2ce5;
+  --maroni-color-green: #38a169;
+  --maroni-color-green-dark: #25855a;
+  --maroni-color-green-light: #def1e3;
+  --maroni-color-bg: #e0e0ff;
+  --maroni-color-bg-gradient: linear-gradient(
     67deg,
     rgba(248, 248, 255, 0.7) 0%,
     rgba(248, 248, 255, 0.96) 29.5%,
     #f8f8ff 100%
   );
-  --umami-color-bg-mask: #f8f8ff;
+  --maroni-color-bg-mask: #f8f8ff;
 }
 
 :global(:root[data-app-theme="desktop"]) {
-  --umami-color-black: #000000;
-  --umami-color-white: #ffffff;
-  --umami-color-gray-50: #f5f5f5;
-  --umami-color-gray-100: #f0f0f0;
-  --umami-color-gray-200: #ebebeb;
-  --umami-color-gray-300: #d6d6d6;
-  --umami-color-gray-400: #c2c2c2;
-  --umami-color-gray-450: #707070;
-  --umami-color-gray-500: #414141;
-  --umami-color-gray-600: #2c2b2b;
-  --umami-color-gray-700: #282828;
-  --umami-color-gray-800: #181818;
-  --umami-color-gray-900: #121212;
-  --umami-color-orange: #fb4f57;
-  --umami-color-orange-l: #fc7884;
-  --umami-color-blue: #0d99ff;
-  --umami-color-blue-dark: #0d99ff;
-  --umami-color-blue-l: #4fa2ff;
-  --umami-color-green: #00c39a;
-  --umami-color-green-l: #00e7b6;
+  --maroni-color-black: #000000;
+  --maroni-color-white: #ffffff;
+  --maroni-color-gray-50: #f5f5f5;
+  --maroni-color-gray-100: #f0f0f0;
+  --maroni-color-gray-200: #ebebeb;
+  --maroni-color-gray-300: #d6d6d6;
+  --maroni-color-gray-400: #c2c2c2;
+  --maroni-color-gray-450: #707070;
+  --maroni-color-gray-500: #414141;
+  --maroni-color-gray-600: #2c2b2b;
+  --maroni-color-gray-700: #282828;
+  --maroni-color-gray-800: #181818;
+  --maroni-color-gray-900: #121212;
+  --maroni-color-orange: #fb4f57;
+  --maroni-color-orange-l: #fc7884;
+  --maroni-color-blue: #0d99ff;
+  --maroni-color-blue-dark: #0d99ff;
+  --maroni-color-blue-l: #4fa2ff;
+  --maroni-color-green: #00c39a;
+  --maroni-color-green-l: #00e7b6;
 }
 
 :global(*),
@@ -102,13 +102,13 @@
 :global(html),
 :global(body) {
   margin: 0;
-  background: var(--umami-color-bg);
-  color: var(--umami-color-gray-900);
-  font-family: var(--umami-font-body);
+  background: var(--maroni-color-bg);
+  color: var(--maroni-color-gray-900);
+  font-family: var(--maroni-font-body);
 }
 
 :global(:root[data-app-theme="desktop"]) :global(body) {
-  background: var(--umami-color-gray-900);
+  background: var(--maroni-color-gray-900);
   color: #ffffff;
 }
 
@@ -227,12 +227,12 @@
 /* Typography */
 .text {
   margin: 0;
-  font-family: var(--umami-font-body);
+  font-family: var(--maroni-font-body);
 }
 
 .heading {
   margin: 0;
-  font-family: var(--umami-font-body);
+  font-family: var(--maroni-font-body);
   font-weight: 600;
 }
 
@@ -290,7 +290,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: var(--umami-font-body);
+  font-family: var(--maroni-font-body);
   font-weight: 600;
   font-size: 16px;
   line-height: 1.2;
@@ -315,8 +315,8 @@
 }
 
 .button:disabled {
-  background: var(--umami-color-gray-100);
-  color: var(--umami-color-gray-300);
+  background: var(--maroni-color-gray-100);
+  color: var(--maroni-color-gray-300);
   opacity: 1;
   cursor: not-allowed;
 }
@@ -360,75 +360,75 @@
 }
 
 .buttonVariant_primary {
-  background: var(--umami-color-blue-dark);
+  background: var(--maroni-color-blue-dark);
   color: #ffffff;
 }
 .buttonVariant_primary:hover:not(:disabled) {
-  background: var(--umami-color-blue);
+  background: var(--maroni-color-blue);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_primary {
-  background: var(--umami-color-blue);
+  background: var(--maroni-color-blue);
   color: #ffffff;
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_primary:hover:not(:disabled) {
-  background: var(--umami-color-blue-l);
+  background: var(--maroni-color-blue-l);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_primary:disabled {
-  background: var(--umami-color-gray-500);
-  color: var(--umami-color-gray-450);
+  background: var(--maroni-color-gray-500);
+  color: var(--maroni-color-gray-450);
 }
 
 .buttonVariant_secondary {
-  background: var(--umami-color-gray-900);
-  color: var(--umami-color-white);
+  background: var(--maroni-color-gray-900);
+  color: var(--maroni-color-white);
 }
 .buttonVariant_secondary:hover:not(:disabled) {
-  background: var(--umami-color-gray-600);
+  background: var(--maroni-color-gray-600);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_secondary {
   background: transparent;
   color: #ffffff;
-  border: 1px solid var(--umami-color-green);
+  border: 1px solid var(--maroni-color-green);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_secondary:hover:not(:disabled) {
-  background: var(--umami-color-green);
+  background: var(--maroni-color-green);
 }
 
 .buttonVariant_tertiary {
   background: transparent;
-  border: 2px solid var(--umami-color-blue);
-  color: var(--umami-color-blue);
+  border: 2px solid var(--maroni-color-blue);
+  color: var(--maroni-color-blue);
 }
 :global(:root[data-theme="dark"]) .buttonVariant_tertiary {
   color: #ffffff;
 }
 .buttonVariant_tertiary:hover:not(:disabled) {
-  border-color: var(--umami-color-blue-dark);
-  color: var(--umami-color-blue-dark);
+  border-color: var(--maroni-color-blue-dark);
+  color: var(--maroni-color-blue-dark);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_tertiary {
-  border: 1px solid var(--umami-color-gray-500);
+  border: 1px solid var(--maroni-color-gray-500);
   color: #ffffff;
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_tertiary:hover:not(:disabled) {
-  border-color: var(--umami-color-gray-600);
-  background: var(--umami-color-gray-600);
+  border-color: var(--maroni-color-gray-600);
+  background: var(--maroni-color-gray-600);
 }
 
 .buttonVariant_warning,
 .buttonVariant_alert {
-  background: var(--umami-color-red);
+  background: var(--maroni-color-red);
   color: #ffffff;
 }
 .buttonVariant_warning:hover:not(:disabled),
 .buttonVariant_alert:hover:not(:disabled) {
-  background: var(--umami-color-red-dark);
+  background: var(--maroni-color-red-dark);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_warning {
-  background: var(--umami-color-orange);
+  background: var(--maroni-color-orange);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_warning:hover:not(:disabled) {
-  background: var(--umami-color-orange-l);
+  background: var(--maroni-color-orange-l);
 }
 
 .buttonVariant_ghost {
@@ -436,20 +436,20 @@
 }
 .buttonVariant_ghost:disabled {
   background: transparent;
-  color: var(--umami-color-gray-300);
+  color: var(--maroni-color-gray-300);
 }
 
 .buttonVariant_outline {
   background: transparent;
-  border: 1px solid var(--umami-color-gray-100);
+  border: 1px solid var(--maroni-color-gray-100);
 }
 .buttonVariant_outline:hover:not(:disabled) {
-  background: var(--umami-color-gray-100);
+  background: var(--maroni-color-gray-100);
 }
 
 .buttonVariant_solid {
   border: 1px solid transparent;
-  background: var(--umami-color-gray-100);
+  background: var(--maroni-color-gray-100);
 }
 
 .buttonVariant_unstyled {
@@ -477,19 +477,19 @@
   min-width: 34px;
   padding: 0;
   background: transparent;
-  color: var(--umami-color-gray-500);
+  color: var(--maroni-color-gray-500);
 }
 .buttonVariant_iconButton:hover:not(:disabled) {
-  background: var(--umami-color-gray-100);
-  color: var(--umami-color-gray-600);
+  background: var(--maroni-color-gray-100);
+  color: var(--maroni-color-gray-600);
 }
 
 .buttonVariant_iconButtonSolid {
-  background: var(--umami-color-gray-100);
-  color: var(--umami-color-gray-900);
+  background: var(--maroni-color-gray-100);
+  color: var(--maroni-color-gray-900);
 }
 .buttonVariant_iconButtonSolid:hover:not(:disabled) {
-  background: var(--umami-color-gray-200);
+  background: var(--maroni-color-gray-200);
 }
 
 .buttonVariant_dropdownOption {
@@ -498,25 +498,25 @@
   width: 100%;
   align-items: center;
   gap: 10px;
-  color: var(--umami-color-gray-400);
+  color: var(--maroni-color-gray-400);
   padding: 12px 16px;
   border-radius: 9999px;
 }
 .buttonVariant_dropdownOption:hover:not(:disabled) {
-  background: var(--umami-color-gray-100);
+  background: var(--maroni-color-gray-100);
 }
 
 .buttonVariant_inputElement {
   height: 28px;
   padding: 5px 12px;
   font-size: inherit;
-  background: var(--umami-color-gray-900);
-  color: var(--umami-color-white);
+  background: var(--maroni-color-gray-900);
+  color: var(--maroni-color-white);
   width: auto;
   min-width: fit-content;
 }
 .buttonVariant_inputElement:hover:not(:disabled) {
-  background: var(--umami-color-gray-600);
+  background: var(--maroni-color-gray-600);
 }
 
 .buttonVariant_tag {
@@ -525,12 +525,12 @@
   font-size: 14px;
   line-height: 18px;
   border-radius: 9999px;
-  color: var(--umami-color-gray-700);
-  background: var(--umami-color-gray-100);
+  color: var(--maroni-color-gray-700);
+  background: var(--maroni-color-gray-100);
   justify-content: space-between;
 }
 .buttonVariant_tag:hover:not(:disabled) {
-  background: var(--umami-color-gray-300);
+  background: var(--maroni-color-gray-300);
 }
 
 .buttonVariant_auxiliary {
@@ -539,55 +539,55 @@
   gap: 4px;
 }
 .buttonVariant_auxiliary:hover:not(:disabled) {
-  background: var(--umami-color-gray-100);
+  background: var(--maroni-color-gray-100);
 }
 
 .buttonVariant_socialLogin {
-  background: var(--umami-color-white);
+  background: var(--maroni-color-white);
   border-radius: 9999px;
 }
 .buttonVariant_socialLogin:hover:not(:disabled) {
-  background: var(--umami-color-gray-300);
+  background: var(--maroni-color-gray-300);
 }
 
 .buttonVariant_circle,
 .buttonVariant_circle_without_color,
 .buttonVariant_circle_without_hover_color {
   border-radius: 9999px;
-  background: var(--umami-color-gray-600);
-  color: var(--umami-color-gray-300);
+  background: var(--maroni-color-gray-600);
+  color: var(--maroni-color-gray-300);
 }
 .buttonVariant_circle:hover:not(:disabled),
 .buttonVariant_circle_without_color:hover:not(:disabled) {
-  color: var(--umami-color-green);
-  background: var(--umami-color-gray-500);
+  color: var(--maroni-color-green);
+  background: var(--maroni-color-gray-500);
 }
 .buttonVariant_circle_without_hover_color:hover:not(:disabled) {
-  color: var(--umami-color-green);
+  color: var(--maroni-color-green);
 }
 
 .buttonVariant_CTAWithIcon {
   padding: 8px 7px;
-  stroke: var(--umami-color-gray-450);
-  color: var(--umami-color-gray-300);
+  stroke: var(--maroni-color-gray-450);
+  color: var(--maroni-color-gray-300);
   background: transparent;
 }
 .buttonVariant_CTAWithIcon:hover:not(:disabled) {
-  color: var(--umami-color-green);
-  stroke: var(--umami-color-green);
+  color: var(--maroni-color-green);
+  stroke: var(--maroni-color-green);
 }
 
 .buttonVariant_specialCTA {
-  color: var(--umami-color-green-l, var(--umami-color-green));
+  color: var(--maroni-color-green-l, var(--maroni-color-green));
   background: transparent;
 }
 .buttonVariant_specialCTA:hover:not(:disabled) {
-  color: var(--umami-color-green);
+  color: var(--maroni-color-green);
 }
 
 .buttonVariant_popover {
-  color: var(--umami-color-gray-300);
-  stroke: var(--umami-color-gray-450);
+  color: var(--maroni-color-gray-300);
+  stroke: var(--maroni-color-gray-450);
   width: 100%;
   padding: 0;
   height: 24px;
@@ -595,8 +595,8 @@
   background: transparent;
 }
 .buttonVariant_popover:hover:not(:disabled) {
-  color: var(--umami-color-green);
-  stroke: var(--umami-color-green);
+  color: var(--maroni-color-green);
+  stroke: var(--maroni-color-green);
 }
 
 .closeButton {
@@ -608,7 +608,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--umami-color-gray-400);
+  color: var(--maroni-color-gray-400);
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -616,7 +616,7 @@
 }
 .closeButton:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: var(--umami-color-gray-900);
+  color: var(--maroni-color-gray-900);
 }
 
 /* Forms */
@@ -628,7 +628,7 @@
 .formLabel {
   display: block;
   font-weight: 600;
-  color: var(--umami-color-gray-900);
+  color: var(--maroni-color-gray-900);
   margin-bottom: 12px;
   font-size: 16px;
 }
@@ -639,7 +639,7 @@
 .formErrorMessage {
   display: flex;
   align-items: center;
-  color: var(--umami-color-red);
+  color: var(--maroni-color-red);
   margin-top: 8px;
   font-size: 14px;
   line-height: 1.4;
@@ -656,11 +656,11 @@
 .textarea,
 .select {
   width: 100%;
-  font-family: var(--umami-font-body);
+  font-family: var(--maroni-font-body);
   font-size: 16px;
-  color: var(--umami-color-gray-900);
-  background: var(--umami-color-white);
-  border: 1px solid var(--umami-color-gray-300);
+  color: var(--maroni-color-gray-900);
+  background: var(--maroni-color-white);
+  border: 1px solid var(--maroni-color-gray-300);
   border-radius: 6px;
   padding: 12px 16px;
   height: 48px;
@@ -679,35 +679,35 @@
 .input:focus-visible,
 .textarea:focus-visible,
 .select:focus-visible {
-  border-color: var(--umami-color-gray-400);
+  border-color: var(--maroni-color-gray-400);
 }
 
 .input[aria-invalid="true"],
 .textarea[aria-invalid="true"],
 .select[aria-invalid="true"] {
-  border-color: var(--umami-color-red);
+  border-color: var(--maroni-color-red);
 }
 
 :global(:root[data-app-theme="desktop"]) .input,
 :global(:root[data-app-theme="desktop"]) .textarea,
 :global(:root[data-app-theme="desktop"]) .select {
-  background: var(--umami-color-gray-800);
-  border-color: var(--umami-color-gray-500);
+  background: var(--maroni-color-gray-800);
+  border-color: var(--maroni-color-gray-500);
   color: #ffffff;
 }
 :global(:root[data-app-theme="desktop"]) .input[aria-invalid="true"],
 :global(:root[data-app-theme="desktop"]) .textarea[aria-invalid="true"] {
-  border-color: var(--umami-color-orange);
+  border-color: var(--maroni-color-orange);
 }
 
 .inputVariant_mnemonic {
   border-radius: 34px;
-  border: 1px solid var(--umami-color-gray-100);
+  border: 1px solid var(--maroni-color-gray-100);
   background: none;
   padding-left: 36px;
   padding-right: 10px;
   font-size: 14px;
-  color: var(--umami-color-black);
+  color: var(--maroni-color-black);
 }
 
 .inputVariant_unstyled {
@@ -744,13 +744,13 @@
 /* Divider */
 .divider {
   border: 0;
-  border-bottom: 1px solid var(--umami-color-gray-100);
+  border-bottom: 1px solid var(--maroni-color-gray-100);
   width: 100%;
   margin: 0;
 }
 .dividerVertical {
   border: 0;
-  border-left: 1px solid var(--umami-color-gray-100);
+  border-left: 1px solid var(--maroni-color-gray-100);
   height: 100%;
   width: 0;
 }
@@ -761,7 +761,7 @@
   flex-direction: column;
   position: relative;
   border-radius: 8px;
-  background: var(--umami-color-white);
+  background: var(--maroni-color-white);
   box-shadow: 2px 4px 12px 0px rgba(45, 55, 72, 0.05);
 }
 
@@ -797,8 +797,8 @@
 }
 
 .listVariant_suggestions {
-  background: var(--umami-color-gray-200);
-  border: 1px solid var(--umami-color-gray-100);
+  background: var(--maroni-color-gray-200);
+  border: 1px solid var(--maroni-color-gray-100);
   border-radius: 8px;
   list-style-type: none;
   max-height: 230px;
@@ -810,14 +810,14 @@
   z-index: 2;
 }
 .listVariant_suggestions li {
-  background: var(--umami-color-gray-200);
+  background: var(--maroni-color-gray-200);
   border-radius: 4px;
   cursor: pointer;
   height: 30px;
   list-style-type: none;
 }
 .listVariant_suggestions li:hover {
-  background: var(--umami-color-gray-400);
+  background: var(--maroni-color-gray-400);
 }
 
 .listItem {
@@ -858,21 +858,21 @@
   padding: 12px 16px;
   border-radius: 6px;
   box-shadow: 0px 0px 8px 0px rgba(45, 55, 72, 0.25);
-  background: var(--umami-color-white);
-  border-left: 4px solid var(--umami-color-gray-400);
+  background: var(--maroni-color-white);
+  border-left: 4px solid var(--maroni-color-gray-400);
 }
 .alertStatus_success {
-  border-left-color: var(--umami-color-green);
+  border-left-color: var(--maroni-color-green);
 }
 .alertStatus_warning,
 .alertStatus_error {
-  border-left-color: var(--umami-color-red-dark);
+  border-left-color: var(--maroni-color-red-dark);
 }
 .alertTitle {
   font-weight: 600;
 }
 .alertDescription {
-  color: var(--umami-color-gray-900);
+  color: var(--maroni-color-gray-900);
 }
 
 /* Avatar */
@@ -884,8 +884,8 @@
   overflow: hidden;
   width: 48px;
   height: 48px;
-  background: var(--umami-color-gray-200);
-  color: var(--umami-color-gray-900);
+  background: var(--maroni-color-gray-200);
+  color: var(--maroni-color-gray-900);
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -896,7 +896,7 @@
 }
 
 /* Spinner */
-@keyframes umamiSpin {
+@keyframes maroniSpin {
   0% {
     transform: rotate(0deg);
   }
@@ -913,7 +913,7 @@
   border: 2px solid currentColor;
   border-bottom-color: transparent;
   border-left-color: transparent;
-  animation: umamiSpin 0.55s linear infinite;
+  animation: maroniSpin 0.55s linear infinite;
 }
 
 /* SlideFade */
@@ -970,9 +970,9 @@
   flex-direction: column;
   width: 100%;
   max-width: 508px;
-  background: var(--umami-color-white);
-  color: var(--umami-color-gray-900);
-  border: 1.5px solid var(--umami-color-gray-100);
+  background: var(--maroni-color-white);
+  color: var(--maroni-color-gray-900);
+  border: 1.5px solid var(--maroni-color-gray-100);
   border-radius: 30px;
   padding: 42px;
   box-shadow: 2px 4px 12px 0px rgba(45, 55, 72, 0.05);
@@ -991,9 +991,9 @@
   max-width: 570px;
 }
 :global(:root[data-app-theme="desktop"]) .modalPopup {
-  background: var(--umami-color-gray-900);
+  background: var(--maroni-color-gray-900);
   color: #ffffff;
-  border: 1px solid var(--umami-color-gray-700);
+  border: 1px solid var(--maroni-color-gray-700);
   border-radius: 8px;
   padding: 40px;
   max-width: 482px;
@@ -1002,7 +1002,7 @@
 .modalHeader {
   text-align: center;
   padding: 0;
-  color: var(--umami-color-gray-900);
+  color: var(--maroni-color-gray-900);
   margin-bottom: 30px;
   font-size: 20px;
   font-weight: 600;
@@ -1054,8 +1054,8 @@
   max-width: 506px;
   height: 100%;
   overflow-y: auto;
-  background: var(--umami-color-white);
-  color: var(--umami-color-gray-900);
+  background: var(--maroni-color-white);
+  color: var(--maroni-color-gray-900);
   box-shadow: -4px 0px 12px 0px rgba(45, 55, 72, 0.05);
   transition:
     transform 260ms var(--ease-drawer),
@@ -1074,7 +1074,7 @@
   transform: translateX(-100%);
 }
 :global(:root[data-app-theme="desktop"]) .drawerPopup {
-  background: var(--umami-color-gray-900);
+  background: var(--maroni-color-gray-900);
   color: #ffffff;
   max-width: 594px;
 }
@@ -1091,7 +1091,7 @@
 }
 :global(:root[data-app-theme="desktop"]) .drawerBody {
   padding: 18px 30px 30px 30px;
-  border-left: 1px solid var(--umami-color-gray-800);
+  border-left: 1px solid var(--maroni-color-gray-800);
 }
 
 .drawerFooter {
@@ -1104,8 +1104,8 @@
   z-index: 1500;
 }
 .popoverPopup {
-  background: var(--umami-color-white);
-  border: 1.5px solid var(--umami-color-gray-100);
+  background: var(--maroni-color-white);
+  border: 1.5px solid var(--maroni-color-gray-100);
   border-radius: 12px;
   box-shadow: 0px 0px 10px 0px rgba(45, 55, 72, 0.1);
   transform-origin: var(--transform-origin);
@@ -1136,8 +1136,8 @@
   z-index: 1800;
 }
 .tooltipPopup {
-  background: var(--umami-color-gray-800);
-  color: var(--umami-color-gray-50);
+  background: var(--maroni-color-gray-800);
+  color: var(--maroni-color-gray-50);
   border-radius: 6px;
   padding: 6px 10px;
   font-size: 12px;
@@ -1166,7 +1166,7 @@
 .tabList {
   display: flex;
   align-items: center;
-  color: var(--umami-color-gray-500);
+  color: var(--maroni-color-gray-500);
 }
 .tab {
   display: inline-flex;
@@ -1176,10 +1176,10 @@
   border: none;
   border-radius: 9999px;
   background: transparent;
-  color: var(--umami-color-gray-500);
+  color: var(--maroni-color-gray-500);
   padding: 8px 16px;
   cursor: pointer;
-  font-family: var(--umami-font-body);
+  font-family: var(--maroni-font-body);
   font-size: 16px;
   text-decoration: none;
   transition:
@@ -1197,22 +1197,22 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .tab:hover {
-    background: var(--umami-color-gray-100);
-    color: var(--umami-color-gray-900);
+    background: var(--maroni-color-gray-100);
+    color: var(--maroni-color-gray-900);
     text-decoration: none;
   }
 }
 .tab[aria-selected="true"],
 .tab[data-active] {
-  background: var(--umami-color-gray-100);
-  color: var(--umami-color-gray-900);
+  background: var(--maroni-color-gray-100);
+  color: var(--maroni-color-gray-900);
   font-weight: 600;
 }
 :global(:root[data-app-theme="desktop"]) .tab[aria-selected="true"],
 :global(:root[data-app-theme="desktop"]) .tab[data-active] {
   background: transparent;
   color: #ffffff;
-  border-bottom: 2px solid var(--umami-color-orange);
+  border-bottom: 2px solid var(--maroni-color-orange);
 }
 .tabPanel {
   padding: 0;
@@ -1226,7 +1226,7 @@
   width: 100%;
 }
 .accordionItem {
-  border-top: 1px solid var(--umami-color-gray-100);
+  border-top: 1px solid var(--maroni-color-gray-100);
 }
 .accordionItem:last-child {
   border-bottom: 0;
@@ -1242,11 +1242,11 @@
   color: inherit;
   cursor: pointer;
   text-align: left;
-  font-family: var(--umami-font-body);
+  font-family: var(--maroni-font-body);
 }
 @media (hover: hover) and (pointer: fine) {
   .accordionTrigger:hover {
-    background: var(--umami-color-gray-100);
+    background: var(--maroni-color-gray-100);
   }
 }
 .accordionVariant_onboarding .accordionTrigger {
@@ -1254,7 +1254,7 @@
   height: 60px;
   padding: 6px 5px;
   background: none;
-  border: 1.5px solid var(--umami-color-gray-100);
+  border: 1.5px solid var(--maroni-color-gray-100);
   border-radius: 70px;
 }
 .accordionPanel {
@@ -1279,7 +1279,7 @@
 .accordionIcon {
   width: 24px;
   height: 24px;
-  color: var(--umami-color-gray-500);
+  color: var(--maroni-color-gray-500);
   transition: transform 200ms var(--ease-out);
   flex-shrink: 0;
 }
@@ -1302,7 +1302,7 @@
   justify-content: center;
   width: 18px;
   height: 18px;
-  border: 2px solid var(--umami-color-gray-300);
+  border: 2px solid var(--maroni-color-gray-300);
   border-radius: 3px;
   background: transparent;
   flex-shrink: 0;
@@ -1311,18 +1311,18 @@
     border-color 120ms ease;
 }
 .checkboxControl[data-checked] {
-  background: var(--umami-color-blue);
-  border-color: var(--umami-color-blue);
+  background: var(--maroni-color-blue);
+  border-color: var(--maroni-color-blue);
   color: #ffffff;
 }
 :global(:root[data-app-theme="desktop"]) .checkboxControl {
   width: 20px;
   height: 20px;
-  border-color: var(--umami-color-gray-400);
+  border-color: var(--maroni-color-gray-400);
 }
 :global(:root[data-app-theme="desktop"]) .checkboxControl[data-checked] {
-  background: var(--umami-color-green);
-  border-color: var(--umami-color-green);
+  background: var(--maroni-color-green);
+  border-color: var(--maroni-color-green);
 }
 
 .radioControl {
@@ -1331,7 +1331,7 @@
   justify-content: center;
   width: 20px;
   height: 20px;
-  border: 2px solid var(--umami-color-gray-400);
+  border: 2px solid var(--maroni-color-gray-400);
   border-radius: 9999px;
   background: transparent;
   flex-shrink: 0;
@@ -1340,12 +1340,12 @@
     border-color 120ms ease;
 }
 .radioControl[data-checked] {
-  background: var(--umami-color-blue);
-  border-color: var(--umami-color-blue);
+  background: var(--maroni-color-blue);
+  border-color: var(--maroni-color-blue);
 }
 :global(:root[data-app-theme="desktop"]) .radioControl[data-checked] {
-  background: var(--umami-color-green);
-  border-color: var(--umami-color-green);
+  background: var(--maroni-color-green);
+  border-color: var(--maroni-color-green);
 }
 .radioDot {
   width: 8px;
@@ -1362,21 +1362,21 @@
   padding: 2px;
   border-radius: 9999px;
   border: none;
-  background: var(--umami-color-gray-300);
+  background: var(--maroni-color-gray-300);
   cursor: pointer;
   transition: background-color 150ms var(--ease-out);
 }
 .switchRoot[data-checked] {
-  background: var(--umami-color-gray-600);
+  background: var(--maroni-color-gray-600);
 }
 .switchVariant_danger[data-checked] {
-  background: var(--umami-color-orange);
+  background: var(--maroni-color-orange);
 }
 .switchThumb {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background: var(--umami-color-white);
+  background: var(--maroni-color-white);
   transition: transform 160ms var(--ease-out);
 }
 .switchRoot[data-checked] .switchThumb {
@@ -1389,8 +1389,8 @@
 }
 .menuList {
   min-width: 160px;
-  background: var(--umami-color-white);
-  border: 1px solid var(--umami-color-gray-100);
+  background: var(--maroni-color-white);
+  border: 1px solid var(--maroni-color-gray-100);
   border-radius: 8px;
   padding: 6px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
@@ -1409,7 +1409,7 @@
 }
 .menuItem:hover,
 .menuItem[data-highlighted] {
-  background: var(--umami-color-gray-100);
+  background: var(--maroni-color-gray-100);
 }
 
 /* Base UI Toast */
@@ -1449,18 +1449,18 @@
   gap: 12px;
   padding: 12px 16px;
   border-radius: 6px;
-  background: var(--umami-color-gray-800);
-  color: var(--umami-color-gray-50);
-  border-left: 4px solid var(--umami-color-blue);
+  background: var(--maroni-color-gray-800);
+  color: var(--maroni-color-gray-50);
+  border-left: 4px solid var(--maroni-color-blue);
 }
 .toastStatus_success {
-  border-left-color: var(--umami-color-green);
+  border-left-color: var(--maroni-color-green);
 }
 .toastStatus_error {
-  border-left-color: var(--umami-color-red);
+  border-left-color: var(--maroni-color-red);
 }
 .toastStatus_warning {
-  border-left-color: var(--umami-color-orange);
+  border-left-color: var(--maroni-color-orange);
 }
 
 /* Visually hidden native input for accessible form integration */

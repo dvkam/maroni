@@ -1,6 +1,6 @@
 import { Modal } from "@maroni/components/ui";
 import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { TEZ } from "@maroni/tezos";
 
@@ -14,7 +14,7 @@ const fixture = (props: SignPageProps) => (
   </Modal>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

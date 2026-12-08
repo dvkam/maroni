@@ -8,7 +8,7 @@ import {
 } from "@maroni/core";
 import { multisigsFixture } from "@maroni/multisig";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   contactsActions,
   makeQueryClient,
@@ -31,7 +31,7 @@ import {
 import { useAddressKind } from "./useAddressKind";
 import { renderHook } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

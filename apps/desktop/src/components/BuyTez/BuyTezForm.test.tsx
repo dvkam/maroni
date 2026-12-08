@@ -1,6 +1,6 @@
 import { Modal } from "@maroni/components/ui";
 import { mockImplicitAccount } from "@maroni/core";
-import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
 import { GHOSTNET, type RawPkh } from "@maroni/tezos";
 
 import { BuyTezForm } from "./BuyTezForm";
@@ -12,7 +12,7 @@ const fixture = (recipient?: RawPkh) => (
   </Modal>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

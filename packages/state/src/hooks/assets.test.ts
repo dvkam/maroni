@@ -21,10 +21,10 @@ import {
   setLatestBlockData,
   transformAccountStates,
 } from "../queries";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { act, renderHook, waitFor } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();

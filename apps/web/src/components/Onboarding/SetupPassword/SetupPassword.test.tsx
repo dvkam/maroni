@@ -1,5 +1,5 @@
 import {
-  type UmamiStore,
+  type MaroniStore,
   generate24WordMnemonic,
   makeStore,
   useGetDecryptedMnemonic,
@@ -135,7 +135,7 @@ describe("<SetupPassword />", () => {
   });
 
   describe("mnemonic mode", () => {
-    let store: UmamiStore;
+    let store: MaroniStore;
     const allFormValues = {
       current: { mnemonic: mnemonic1.split(" ").map(word => ({ val: word })) },
     };

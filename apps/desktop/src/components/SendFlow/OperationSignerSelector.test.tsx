@@ -6,7 +6,7 @@ import {
   mockMultisigAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -18,7 +18,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { OperationSignerSelector } from "./OperationSignerSelector";
 import { render, renderHook, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

@@ -5,12 +5,12 @@ import { generateHash } from "@maroni/tezos";
 
 import { changeMnemonicPassword } from "./changeMnemonicPassword";
 import { accountsActions } from "../slices/accounts/accounts";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 
 const currentPassword = "currentPassword";
 const newPassword = "newPassword";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

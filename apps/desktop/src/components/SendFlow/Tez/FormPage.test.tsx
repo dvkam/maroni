@@ -8,7 +8,7 @@ import {
   mockMultisigAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -41,7 +41,7 @@ vi.mock("@maroni/core", async () => ({
   estimate: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

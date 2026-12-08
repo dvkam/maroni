@@ -14,7 +14,7 @@ import { Provider } from "react-redux";
 import { dark, light } from "./colors";
 import { useColor } from "./useColor";
 import { Menu } from "../components/Menu/Menu";
-import { UmamiTheme } from "../providers/UmamiTheme";
+import { MaroniTheme } from "../providers/MaroniTheme";
 import { render, screen, userEvent, waitFor } from "../testUtils";
 
 vi.mock("@maroni/components/ui", async () => vi.importActual("@maroni/components/ui"));
@@ -60,12 +60,12 @@ const ThemedMenuDrawerHarness = () => {
 };
 
 describe("Web dark/light theme regression baseline", () => {
-  it("toggles between dark and light color modes inside UmamiTheme and resolves theme tokens", async () => {
+  it("toggles between dark and light color modes inside MaroniTheme and resolves theme tokens", async () => {
     const user = userEvent.setup();
     render(
-      <UmamiTheme>
+      <MaroniTheme>
         <ThemeProbe />
-      </UmamiTheme>
+      </MaroniTheme>
     );
 
     // Default theme config starts in dark mode
@@ -98,11 +98,11 @@ describe("Web dark/light theme regression baseline", () => {
     store.dispatch(accountsActions.setCurrent(account.address.pkh));
 
     rawRender(
-      <UmamiTheme>
+      <MaroniTheme>
         <Provider store={store}>
           <ThemedMenuDrawerHarness />
         </Provider>
-      </UmamiTheme>
+      </MaroniTheme>
     );
 
     const darkModeSwitch = await screen.findByRole("switch", { name: "Dark mode" });

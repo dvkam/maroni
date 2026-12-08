@@ -4,10 +4,10 @@ import { type Multisig } from "@maroni/multisig";
 
 import { queryKeys } from "./queries";
 import { accountsActions, multisigsActions } from "./slices";
-import { type UmamiStore } from "./store";
+import { type MaroniStore } from "./store";
 
 export const addTestAccount = (
-  store: UmamiStore,
+  store: MaroniStore,
   account: Account | Multisig,
   queryClient?: QueryClient
 ) => {
@@ -31,7 +31,7 @@ export const addTestAccount = (
 };
 
 export const addTestAccounts = (
-  store: UmamiStore,
+  store: MaroniStore,
   accounts: (Account | Multisig)[],
   queryClient?: QueryClient
 ) => {

@@ -183,7 +183,7 @@ export const SeedPhraseTab = () => {
                 height="105%"
                 cursor="pointer"
                 backdropFilter="blur(5px)"
-                data-umami-control="Show seed phrase form"
+                data-maroni-control="Show seed phrase form"
                 onClick={() => setShowBlur(false)}
               >
                 <Text color={color("900")} fontSize="16px">

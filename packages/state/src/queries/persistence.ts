@@ -9,7 +9,7 @@ import {
 import { isPersistableQueryKey } from "./queryKeys";
 import { type AsyncQueryStorage } from "./storage";
 
-export const QUERY_CACHE_STORAGE_KEY = "umami:tanstack-query-cache:v1";
+export const QUERY_CACHE_STORAGE_KEY = "maroni:tanstack-query-cache:v1";
 export const QUERY_CACHE_VERSION = 1;
 export const DEFAULT_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const DEFAULT_PERSIST_THROTTLE_MS = 1000;

@@ -1,13 +1,13 @@
 import { mockContractContact, mockImplicitContact } from "@maroni/core";
 
 import { contactsActions } from "./contacts";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 const { remove } = contactsActions;
 
 const contact1 = mockContractContact(2, "mainnet", "Mainnet Contact");
 const contact2 = mockImplicitContact(3, "Mainnet Contact 2");
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

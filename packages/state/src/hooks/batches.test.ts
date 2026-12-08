@@ -3,12 +3,12 @@ import { MAINNET } from "@maroni/tezos";
 
 import { useBatches, useClearBatch, useRemoveBatchItem } from "./batches";
 import { batchesActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { renderHook } from "../testUtils";
 
 const account = mockImplicitAccount(0);
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

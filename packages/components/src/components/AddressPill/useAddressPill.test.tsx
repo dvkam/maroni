@@ -1,10 +1,10 @@
-import { type UmamiStore, makeStore } from "@maroni/state";
+import { type MaroniStore, makeStore } from "@maroni/state";
 import { mockImplicitAddress } from "@maroni/tezos";
 
 import { useAddressPill } from "./useAddressPill";
 import { act, renderHook } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

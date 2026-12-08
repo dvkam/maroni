@@ -6,7 +6,7 @@ import {
   mockMnemonicAccount,
   mockNFTBalance,
 } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { TEZ, parseContractPkh } from "@maroni/tezos";
 
@@ -20,7 +20,7 @@ const fixture = (props: SignPageProps<{ nft: NFTBalance }>) => (
   </Modal>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

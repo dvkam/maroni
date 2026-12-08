@@ -1,6 +1,6 @@
 import "@maroni/components/styles.css";
-import { installUmamiUi } from "@maroni/components";
-import { ColorModeScript, UmamiUiProvider } from "@maroni/components/ui";
+import { installMaroniUi } from "@maroni/components";
+import { ColorModeScript, MaroniUiProvider } from "@maroni/components/ui";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 
@@ -12,11 +12,11 @@ import { LoginModalProvider } from "./LoginModalContext";
 import { OperationModalProvider } from "./OperationModalContext";
 import { SignPayloadModalProvider } from "./SignPayloadModalContext";
 
-installUmamiUi(window);
+installMaroniUi(window);
 const rootElement = document.getElementById("root");
 ReactDOM.createRoot(rootElement!).render(
   <StrictMode>
-    <UmamiUiProvider appTheme="embed" initialColorMode={theme.config.initialColorMode}>
+    <MaroniUiProvider appTheme="embed" initialColorMode={theme.config.initialColorMode}>
       <EmbedAppProvider>
         <LoginModalProvider>
           <OperationModalProvider>
@@ -27,6 +27,6 @@ ReactDOM.createRoot(rootElement!).render(
           </OperationModalProvider>
         </LoginModalProvider>
       </EmbedAppProvider>
-    </UmamiUiProvider>
+    </MaroniUiProvider>
   </StrictMode>
 );

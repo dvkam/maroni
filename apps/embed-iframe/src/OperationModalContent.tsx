@@ -12,7 +12,7 @@ import {
 } from "@maroni/components/ui";
 import * as Auth from "@maroni/social-auth";
 
-import { UmamiLogoIcon } from "./assets/icons/UmamiLogo";
+import { MaroniLogoIcon } from "./assets/icons/MaroniLogo";
 import { JsValueWrap } from "./imported/JsValueWrap";
 
 import { getErrorContext } from "./imported/utils/getErrorContext";
@@ -64,7 +64,7 @@ export const OperationModalContent = () => {
   return (
     <VStack spacing="0">
       <Box marginBottom="10px">
-        <UmamiLogoIcon />
+        <MaroniLogoIcon />
       </Box>
 
       <Heading marginBottom="10px" fontSize="16px" lineHeight="22px">

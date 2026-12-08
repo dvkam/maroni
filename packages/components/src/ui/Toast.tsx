@@ -115,7 +115,7 @@ const ToastList = () => {
                     <BaseToast.Close
                       aria-label="Close"
                       className={styles["closeButton"]}
-                      data-umami-control=""
+                      data-maroni-control=""
                       onClick={handleClose}
                     >
                       ×
@@ -131,7 +131,7 @@ const ToastList = () => {
   );
 };
 
-export const UmamiToastProvider = ({ children }: PropsWithChildren) => (
+export const MaroniToastProvider = ({ children }: PropsWithChildren) => (
   <BaseToast.Provider toastManager={toastManager}>
     {children}
     <ToastList />

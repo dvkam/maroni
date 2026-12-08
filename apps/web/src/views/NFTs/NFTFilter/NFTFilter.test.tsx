@@ -2,7 +2,7 @@ import { type QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { mockImplicitAccount, mockNFTToken } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -16,7 +16,7 @@ import { NFTFilter } from "./NFTFilter";
 import { useNFTFilter } from "./useNFTFilter";
 import { render, screen, within } from "../../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 const account = mockImplicitAccount(0);
 const address = account.address.pkh;

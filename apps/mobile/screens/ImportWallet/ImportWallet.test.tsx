@@ -1,10 +1,10 @@
-import type * as UmamiStateModule from "@maroni/state";
-import type * as UmamiTezosModule from "@maroni/tezos";
+import type * as MaroniStateModule from "@maroni/state";
+import type * as MaroniTezosModule from "@maroni/tezos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   generate24WordMnemonic,
@@ -39,7 +39,7 @@ const { VALID_24_WORD_MNEMONIC } = vi.hoisted(() => ({
 }));
 
 vi.mock("@maroni/state", async () => {
-  const actual = await vi.importActual<typeof UmamiStateModule>("@maroni/state");
+  const actual = await vi.importActual<typeof MaroniStateModule>("@maroni/state");
   return {
     ...actual,
     generate24WordMnemonic: vi.fn().mockResolvedValue(VALID_24_WORD_MNEMONIC),
@@ -50,14 +50,14 @@ vi.mock("@maroni/state", async () => {
 });
 
 vi.mock("@maroni/tezos", async () => {
-  const actual = await vi.importActual<typeof UmamiTezosModule>("@maroni/tezos");
+  const actual = await vi.importActual<typeof MaroniTezosModule>("@maroni/tezos");
   return {
     ...actual,
     decryptSecretKey: vi.fn().mockResolvedValue("edskDecrypted"),
   };
 });
 
-const Wrapper = ({ store, children }: { store: UmamiStore; children: ReactNode }) => (
+const Wrapper = ({ store, children }: { store: MaroniStore; children: ReactNode }) => (
   <ToastProvider toast={() => undefined}>
     <QueryClientProvider client={makeQueryClient()}>
       <Provider store={store}>
@@ -72,7 +72,7 @@ describe("ImportWallet screens and hooks", () => {
   const mockRestoreFromMnemonic = vi.fn();
   const mockRestoreFromSecretKey = vi.fn();
   const mockGetDecryptedMnemonic = vi.fn();
-  let store: UmamiStore;
+  let store: MaroniStore;
 
   beforeEach(() => {
     vi.clearAllMocks();

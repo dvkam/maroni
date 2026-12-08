@@ -9,6 +9,6 @@ export default defineConfig({
   css: {
     fileName: "ui.css",
     minify: true,
-    modules: { generateScopedName: "umami_[local]_[hash]" },
+    modules: { generateScopedName: "maroni_[local]_[hash]" },
   },
 });

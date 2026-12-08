@@ -1,7 +1,7 @@
 import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   WalletClient,
   addTestAccounts,
   beaconActions,
@@ -83,7 +83,7 @@ const mockWcSession = {
   },
 } as unknown as SessionTypes.Struct;
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

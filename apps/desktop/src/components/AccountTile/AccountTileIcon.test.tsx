@@ -5,12 +5,12 @@ import {
   mockSocialAccount,
 } from "@maroni/core";
 import { type IDP } from "@maroni/social-auth";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { AccountTileIcon } from "./AccountTileIcon";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

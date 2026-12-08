@@ -22,7 +22,7 @@ export const MenuItem = ({ label, icon, onClick, rightElement, hasArrow, ...prop
         aria-label={label}
         borderRadius="12px"
         data-group
-        data-umami-control={label}
+        data-maroni-control={label}
         onClick={() => void onClick()}
         onKeyDown={e => {
           if (e.target !== e.currentTarget) {

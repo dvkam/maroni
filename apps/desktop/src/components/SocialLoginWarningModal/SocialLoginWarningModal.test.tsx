@@ -1,4 +1,4 @@
-import { type UmamiStore, makeStore } from "@maroni/state";
+import { type MaroniStore, makeStore } from "@maroni/state";
 
 import { SocialLoginWarningModal } from "./SocialLoginWarningModal";
 import {
@@ -10,7 +10,7 @@ import {
   waitFor,
 } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

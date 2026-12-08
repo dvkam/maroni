@@ -7,7 +7,7 @@ import {
   mockMnemonicAccount,
 } from "@maroni/core";
 import { contract, makeStorageJSON } from "@maroni/multisig";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
@@ -45,7 +45,7 @@ vi.mock("@maroni/core", async () => ({
   estimate: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

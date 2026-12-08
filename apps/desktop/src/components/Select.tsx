@@ -31,7 +31,7 @@ export const Select = ({
         _hover={{ borderColor: colors.gray[450] }}
         cursor="pointer"
         data-testid="select-input"
-        data-umami-control={currentOption.label}
+        data-maroni-control={currentOption.label}
         onClick={() => setShowOptions(show => !show)}
       >
         <Text size="sm">{currentOption.label}</Text>
@@ -62,7 +62,7 @@ export const Select = ({
               borderRadius="4px"
               _hover={{ background: colors.gray[500] }}
               cursor="pointer"
-              data-umami-control={option.label}
+              data-maroni-control={option.label}
               onClick={() => {
                 setShowOptions(false);
                 setCurrentOption(option);

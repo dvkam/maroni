@@ -1,8 +1,8 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi } from "@maroni/components";
 import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   contactsActions,
   makeQueryClient,
@@ -19,12 +19,12 @@ import { SettingsView } from "./views/settings/SettingsView";
 import { withSideMenu } from "./views/withSideMenu";
 import { WelcomeScreen } from "./WelcomeScreen";
 
-const getUmamiApi = (): UmamiUi => {
-  installUmamiUi(window);
-  return (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+const getMaroniApi = (): MaroniUi => {
+  installMaroniUi(window);
+  return (window as Window & { maroniApi?: MaroniUi }).maroniApi!;
 };
 
-const queryControlElement = (ui: UmamiUi, label: string): HTMLElement => {
+const queryControlElement = (ui: MaroniUi, label: string): HTMLElement => {
   const control = ui.list().find(item => item.label === label);
   expect(control).toBeDefined();
   const selector = ui.target(control!.id);
@@ -35,7 +35,7 @@ const queryControlElement = (ui: UmamiUi, label: string): HTMLElement => {
 };
 
 describe("Desktop UI regression baseline", () => {
-  let store: UmamiStore;
+  let store: MaroniStore;
   let queryClient: QueryClient;
   const account0 = mockMnemonicAccount(0, { label: "Primary Account" });
   const account1 = { ...mockImplicitAccount(1), label: "Secondary Account" };
@@ -67,11 +67,11 @@ describe("Desktop UI regression baseline", () => {
     ]);
   });
 
-  it("drives WelcomeScreen and Terms acceptance modal via window.umamiApi", async () => {
+  it("drives WelcomeScreen and Terms acceptance modal via window.maroniApi", async () => {
     const user = userEvent.setup();
     render(<WelcomeScreen />, { store: makeStore() });
 
-    const ui = getUmamiApi();
+    const ui = getMaroniApi();
     expect(ui.target("missing-id")).toBeNull();
 
     const startButton = queryControlElement(ui, "Get started");
@@ -94,18 +94,18 @@ describe("Desktop UI regression baseline", () => {
     expect(screen.getByText("Primary Account")).toBeVisible();
     expect(screen.getByText("Secondary Account")).toBeVisible();
 
-    const ui = getUmamiApi();
+    const ui = getMaroniApi();
     expect(ui.list().length).toBeGreaterThan(0);
   });
 
-  it("drives AddressBookView empty state -> Add contact modal -> contact creation via window.umamiApi", async () => {
+  it("drives AddressBookView empty state -> Add contact modal -> contact creation via window.maroniApi", async () => {
     const user = userEvent.setup();
     render(withSideMenu(<AddressBookView />), { store });
 
     expect(screen.getByRole("heading", { name: "Address Book" })).toBeVisible();
     expect(screen.getByText("Your address book is empty")).toBeVisible();
 
-    const ui = getUmamiApi();
+    const ui = getMaroniApi();
     await user.click(queryControlElement(ui, "Add contact"));
 
     await waitFor(() => {

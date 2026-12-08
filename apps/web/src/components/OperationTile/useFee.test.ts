@@ -1,11 +1,11 @@
 import { mockImplicitAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { type TransactionOperation } from "@maroni/tzkt";
 
 import { useFee } from "./useFee";
 import { renderHook } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

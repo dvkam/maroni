@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import * as testLib from "@testing-library/react";
 import { DynamicModalContext, useDynamicModal } from "@maroni/components";
-import { type UmamiStore, makeQueryClient, makeStore } from "@maroni/state";
+import { type MaroniStore, makeQueryClient, makeStore } from "@maroni/state";
 import {
   type PropsWithChildren,
   type ReactNode,
@@ -19,7 +19,7 @@ import {
 } from "react";
 import { Provider } from "react-redux";
 
-import { UmamiTheme } from "../providers/UmamiTheme";
+import { MaroniTheme } from "../providers/MaroniTheme";
 import {
   parseDesktopSearch,
   stringifyDesktopSearch,
@@ -74,7 +74,7 @@ export const dynamicModalContextMock = {
 };
 
 const makeWrapper =
-  (store: UmamiStore, queryClient: QueryClient) =>
+  (store: MaroniStore, queryClient: QueryClient) =>
   ({ children }: PropsWithChildren) => {
     const dynamicModal = useDynamicModal();
 
@@ -93,7 +93,7 @@ const makeWrapper =
 
     return (
       <QueryClientProvider client={queryClient}>
-        <UmamiTheme>
+        <MaroniTheme>
           <Provider store={store}>
             <DynamicModalContext value={dynamicModal}>
               <TestChildrenContext
@@ -108,7 +108,7 @@ const makeWrapper =
               </TestChildrenContext>
             </DynamicModalContext>
           </Provider>
-        </UmamiTheme>
+        </MaroniTheme>
       </QueryClientProvider>
     );
   };
@@ -120,11 +120,11 @@ const customRender = <
 >(
   ui: ReactNode,
   options?: testLib.RenderOptions<Q, Container, BaseElement> & {
-    store?: UmamiStore;
+    store?: MaroniStore;
     queryClient?: QueryClient;
   }
 ): testLib.RenderResult<Q, Container, BaseElement> & {
-  store: UmamiStore;
+  store: MaroniStore;
   queryClient: QueryClient;
 } => {
   const store = options?.store ?? makeStore();
@@ -146,10 +146,10 @@ const customRenderHook = <
 >(
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
-    store?: UmamiStore;
+    store?: MaroniStore;
     queryClient?: QueryClient;
   }
-): testLib.RenderHookResult<Result, Props> & { store: UmamiStore; queryClient: QueryClient } => {
+): testLib.RenderHookResult<Result, Props> & { store: MaroniStore; queryClient: QueryClient } => {
   const store = options?.store ?? makeStore();
   const queryClient = options?.queryClient ?? makeQueryClient();
 

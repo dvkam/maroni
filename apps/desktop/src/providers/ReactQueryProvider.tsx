@@ -5,7 +5,7 @@ import { type PropsWithChildren, useEffect } from "react";
 export const queryClient = makeQueryClient();
 
 const persistence = attachQueryPersistence(queryClient, {
-  storage: createIndexedDBStorage({ dbName: "umami-desktop-query-cache" }),
+  storage: createIndexedDBStorage({ dbName: "maroni-desktop-query-cache" }),
 });
 
 void persistence.hydrate();

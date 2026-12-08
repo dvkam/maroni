@@ -10,7 +10,7 @@ import {
   unstakeFixture,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   makeQueryClient,
   makeStore,
   mergeTokenTransfersData,
@@ -20,7 +20,7 @@ import { MAINNET } from "@maroni/tezos";
 import { OperationTile } from "./OperationTile";
 import { render, screen } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

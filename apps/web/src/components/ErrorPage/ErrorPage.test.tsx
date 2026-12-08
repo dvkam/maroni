@@ -1,12 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 
 import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { ErrorPage } from "./ErrorPage";
 import { act, render, screen, userEvent, within } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

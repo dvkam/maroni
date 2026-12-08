@@ -7,13 +7,13 @@ import {
   mockSocialAccount,
 } from "@maroni/core";
 import type { IDP } from "@maroni/social-auth";
-import { type UmamiStore, addTestAccount, makeQueryClient, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeQueryClient, makeStore } from "@maroni/state";
 import { mockImplicitAddress } from "@maroni/tezos";
 
 import { AddressTileIcon } from "./AddressTileIcon";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

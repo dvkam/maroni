@@ -1,6 +1,6 @@
 import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeStore,
@@ -11,7 +11,7 @@ import { GHOSTNET, MAINNET } from "@maroni/tezos";
 import { Tokens } from "./Tokens";
 import { render, screen, waitFor } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 const account = mockImplicitAccount(0);
 
 beforeEach(() => {

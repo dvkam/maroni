@@ -1,4 +1,4 @@
-import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi } from "@maroni/components";
 import {
   getAccountGroupLabel,
   mockLedgerAccount,
@@ -7,7 +7,7 @@ import {
   mockSocialAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   addTestAccounts,
@@ -28,7 +28,7 @@ import {
 } from "../../testUtils";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();
@@ -192,8 +192,8 @@ describe("<AccountSelectorModal />", () => {
     const { onClose } = dynamicModalContextMock;
     await renderInModal(<AccountSelectorModal />, store);
 
-    installUmamiUi(window);
-    const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+    installMaroniUi(window);
+    const ui = (window as Window & { maroniApi?: MaroniUi }).maroniApi!;
     expect(ui.list().map(item => item.label)).toEqual(
       expect.arrayContaining(
         [mockMnemonicAccount(0), mockLedgerAccount(1), mockSocialAccount(2)].map(

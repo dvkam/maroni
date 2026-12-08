@@ -1595,7 +1595,7 @@ const chakraFn = (
   const Wrapped = forwardRef<HTMLElement, BoxProps>(function ChakraWrapped(props, ref) {
     return <Box as={Component} ref={ref} {...(options?.baseStyle ?? {})} {...props} />;
   });
-  Wrapped.displayName = `umami(${typeof Component === "string" ? Component : "Component"})`;
+  Wrapped.displayName = `maroni(${typeof Component === "string" ? Component : "Component"})`;
   return Wrapped;
 };
 
@@ -1621,7 +1621,7 @@ export const chakra: ChakraFactory = new Proxy(chakraTarget, {
         children
       );
     });
-    StyledTag.displayName = `umami.${prop}`;
+    StyledTag.displayName = `maroni.${prop}`;
     return StyledTag;
   },
 });

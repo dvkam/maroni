@@ -1,5 +1,5 @@
 import { mockContractContact, mockImplicitContact } from "@maroni/core";
-import { type UmamiStore, contactsActions, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, contactsActions, makeStore, networksActions } from "@maroni/state";
 import { GHOSTNET } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
@@ -8,7 +8,7 @@ import { fireEvent, render, renderHook, screen, within } from "../../mocks/testU
 
 type FormFields = { destination: string };
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

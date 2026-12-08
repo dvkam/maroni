@@ -2,7 +2,7 @@ import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockImplicitAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -55,7 +55,7 @@ const MobileProviders = ({
   queryClient = makeQueryClient(),
   children,
 }: {
-  store: UmamiStore;
+  store: MaroniStore;
   queryClient?: QueryClient;
   children: ReactNode;
 }) => (
@@ -93,7 +93,7 @@ const ModalHarness = () => {
 };
 
 describe("Mobile React Native Testing Library UI regression baseline", () => {
-  let store: UmamiStore;
+  let store: MaroniStore;
   let queryClient: QueryClient;
   const account0 = mockMnemonicAccount(0, { label: "Mobile Primary" });
   const recipientAccount = mockImplicitAccount(5);

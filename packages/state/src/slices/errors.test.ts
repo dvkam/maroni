@@ -1,10 +1,10 @@
 import { errorContext1, errorContext2 } from "@maroni/test-utils";
 
 import { errorsSlice } from "./errors";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 const { add } = errorsSlice.actions;
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

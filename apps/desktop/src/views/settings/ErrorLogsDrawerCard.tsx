@@ -53,7 +53,7 @@ const ErrorLogsDrawerBody = () => {
 
         <Box>
           <a
-            download="UmamiErrorLogs.json"
+            download="MaroniErrorLogs.json"
             href={`data:application/json;charset=utf-8,${encodeURIComponent(
               JSON.stringify(errors)
             )}`}

@@ -1,24 +1,24 @@
 import { type Locator, type Page } from "@playwright/test";
 
-import { type UmamiUi } from "../../../packages/components/src/utils/umamiUi";
+import { type MaroniUi } from "../../../packages/components/src/utils/maroniUi";
 
 declare global {
   interface Window {
-    readonly umamiApi: UmamiUi;
+    readonly maroniApi: MaroniUi;
   }
 }
 
-export class UmamiUiDriver {
+export class MaroniUiDriver {
   constructor(private readonly page: Page) {}
 
   async list() {
-    return this.page.evaluate(() => window.umamiApi.list());
+    return this.page.evaluate(() => window.maroniApi.list());
   }
 
   private async target(id: string) {
-    const selector = await this.page.evaluate(control => window.umamiApi.target(control), id);
+    const selector = await this.page.evaluate(control => window.maroniApi.target(control), id);
     if (selector === null) {
-      throw new Error(`Unknown or stale Umami control: ${id}`);
+      throw new Error(`Unknown or stale Maroni control: ${id}`);
     }
     return this.page.locator(selector);
   }
@@ -36,7 +36,7 @@ export class UmamiUiDriver {
     if ((await target.isChecked()) !== checked) {
       await target.press("Space");
       if ((await target.isChecked()) !== checked) {
-        throw new Error(`Could not change checked state for Umami control: ${id}`);
+        throw new Error(`Could not change checked state for Maroni control: ${id}`);
       }
     }
   }

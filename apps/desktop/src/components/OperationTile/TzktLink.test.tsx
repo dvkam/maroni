@@ -1,10 +1,10 @@
-import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
 import { DefaultNetworks } from "@maroni/tezos";
 
 import { TzktLink } from "./TzktLink";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

@@ -2,7 +2,7 @@ import { Modal } from "@maroni/components/ui";
 import { type QueryClient } from "@tanstack/react-query";
 import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -21,7 +21,7 @@ const fixture = (props: SignPageProps) => (
   </Modal>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

@@ -15,7 +15,7 @@ import {
 
 import { restoreRevealedPublicKeyPairs, useRestoreRevealedMnemonicAccounts } from "./mnemonic";
 import { contactsActions, networksActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { addTestAccount, fakeIsAccountRevealed, renderHook } from "../testUtils";
 
 vi.mock("@maroni/tezos", async () => ({
@@ -24,7 +24,7 @@ vi.mock("@maroni/tezos", async () => ({
   generateHash: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

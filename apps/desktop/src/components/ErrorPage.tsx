@@ -45,7 +45,7 @@ export const ErrorPage = () => {
               color={colors.blue}
               fill={colors.blue}
               _hover={{ color: colors.blueL, fill: colors.blueL }}
-              data-umami-control="Refresh"
+              data-maroni-control="Refresh"
               onClick={refresh}
             >
               <Center>

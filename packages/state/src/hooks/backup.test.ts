@@ -18,7 +18,7 @@ import {
 } from "./backup";
 import { VERSION } from "../migrations";
 import { accountsActions } from "../slices";
-import { type UmamiStore, initializePersistence, makePersistedStore, makeStore } from "../store";
+import { type MaroniStore, initializePersistence, makePersistedStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 import { NONCE_NAME, createUserNonce } from "../utils/localEncryptionKey";
 
@@ -49,7 +49,7 @@ const backup = {
   user_requirements_nonce: "123123123",
 };
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });
@@ -247,7 +247,7 @@ describe("useDownloadBackupFile", () => {
 
     downloadBackupFile();
 
-    expect(linkMock.download).toEqual("UmamiBackup_2025-02-28.json");
+    expect(linkMock.download).toEqual("MaroniBackup_2025-02-28.json");
     expect(linkMock.click).toHaveBeenCalledTimes(1);
 
     const href: string = linkMock.href;

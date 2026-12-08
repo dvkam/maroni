@@ -182,7 +182,7 @@ export const AccountTile = ({ account }: { account: Account }) => {
       }}
       cursor="pointer"
       data-testid="account-tile-container"
-      data-umami-control={`Select account: ${account.label} (${pkh})`}
+      data-maroni-control={`Select account: ${account.label} (${pkh})`}
       onClick={() => selectAccount(account)}
       onFocus={handlePrefetch}
       onMouseEnter={handlePrefetch}

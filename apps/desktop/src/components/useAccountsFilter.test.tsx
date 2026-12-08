@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccounts, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccounts, makeStore } from "@maroni/state";
 
 import { useAccountsFilter } from "./useAccountsFilter";
 import {
@@ -35,7 +35,7 @@ const useAccountsSearchParam = () => {
 
 const accounts = [mockMnemonicAccount(0), mockMnemonicAccount(1), mockMnemonicAccount(2)] as const;
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

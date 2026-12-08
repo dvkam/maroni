@@ -1,10 +1,10 @@
-import type * as UmamiTezosModule from "@maroni/tezos";
+import type * as MaroniTezosModule from "@maroni/tezos";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockMnemonicAccount } from "@maroni/core";
 import { type IDP } from "@maroni/social-auth";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -53,7 +53,7 @@ vi.mock("../../store", () => ({
 }));
 
 vi.mock("@maroni/tezos", async () => {
-  const actual = await vi.importActual<typeof UmamiTezosModule>("@maroni/tezos");
+  const actual = await vi.importActual<typeof MaroniTezosModule>("@maroni/tezos");
   return {
     ...actual,
     getPublicKeyPairFromSk: vi.fn().mockResolvedValue({
@@ -240,7 +240,7 @@ describe("mobile auth services", () => {
       );
     };
 
-    const renderWithStore = (store: UmamiStore) =>
+    const renderWithStore = (store: MaroniStore) =>
       render(
         <ToastProvider toast={() => undefined}>
           <QueryClientProvider client={makeQueryClient()}>

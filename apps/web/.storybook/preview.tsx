@@ -2,7 +2,7 @@ import type { Preview, ReactRenderer } from "@storybook/react";
 import type { PartialStoryFn, StoryContext } from "@storybook/types";
 import { dark, light } from "../src/styles/colors";
 import theme from "../src/styles/theme";
-import { UmamiTheme } from "../src/providers/UmamiTheme";
+import { MaroniTheme } from "../src/providers/MaroniTheme";
 import { useColorMode } from "@maroni/components/ui";
 import { useEffect } from "react";
 
@@ -27,9 +27,9 @@ const ThemeToggleSync = ({
 const preview: Preview = {
   decorators: [
     (story, context) => (
-      <UmamiTheme>
+      <MaroniTheme>
         <ThemeToggleSync story={story} context={context} />
-      </UmamiTheme>
+      </MaroniTheme>
     ),
   ],
   globalTypes: {

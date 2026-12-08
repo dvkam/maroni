@@ -12,4 +12,4 @@ export * from "./styleProps";
 export * from "./Tabs";
 export * from "./Toast";
 export * from "./Tooltip";
-export * from "./UmamiUiProvider";
+export * from "./MaroniUiProvider";
