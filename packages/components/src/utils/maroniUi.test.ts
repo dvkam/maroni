@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type UmamiUi, installUmamiUi } from "./umamiUi";
+import { type MaroniUi, installMaroniUi } from "./maroniUi";
 
 declare global {
   interface Window {
-    umamiApi?: UmamiUi;
+    maroniApi?: MaroniUi;
   }
 }
 
-describe("umamiUi", () => {
+describe("maroniUi", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
-    if (!window.umamiApi) {
-      installUmamiUi(window);
+    if (!window.maroniApi) {
+      installMaroniUi(window);
     }
   });
 
@@ -39,7 +39,7 @@ describe("umamiUi", () => {
     const tablist = document.querySelector('[role="tablist"]')!;
     tablist.addEventListener("keydown", onKeyDown);
 
-    const api = window.umamiApi!;
+    const api = window.maroniApi!;
     const controls = api.list();
 
     const inputCtrl = controls.find(c => c.label === "Password");
@@ -104,7 +104,7 @@ describe("umamiUi", () => {
     const link = document.querySelector("a")!;
     link.addEventListener("click", onLinkClick);
 
-    const api = window.umamiApi!;
+    const api = window.maroniApi!;
     const controls = api.list();
 
     const textCtrl = controls.find(c => c.label === "Text field")!;
@@ -151,14 +151,14 @@ describe("umamiUi", () => {
       <span id="public-label">Continue</span>
       <span id="hidden-label" hidden>Hidden label</span>
       <span id="editable-label" contenteditable>Editable label</span>
-      <span id="private-label" data-umami-private>Private label</span>
+      <span id="private-label" data-maroni-private>Private label</span>
       <button>Cancel <span style="display: none">Hidden text</span></button>
       <div hidden><button>Hidden action</button></div>
       <input type="hidden" tabindex="0" aria-label="Hidden field" />
-      <input type="text" data-umami-private data-umami-control="Password" value="test-password" />
+      <input type="text" data-maroni-private data-maroni-control="Password" value="test-password" />
     `;
 
-    const api = window.umamiApi!;
+    const api = window.maroniApi!;
     const controls = api.list();
 
     expect(controls.map(control => control.label).filter(Boolean)).toEqual([
@@ -175,7 +175,7 @@ describe("umamiUi", () => {
   });
 });
 
-const isUmamiUi = (value: unknown): value is UmamiUi =>
+const isMaroniUi = (value: unknown): value is MaroniUi =>
   typeof value === "object" &&
   value !== null &&
   "list" in value &&
@@ -183,10 +183,10 @@ const isUmamiUi = (value: unknown): value is UmamiUi =>
   "target" in value &&
   typeof value.target === "function";
 
-const getUmamiApi = (host: Window): UmamiUi => {
-  const api: unknown = Reflect.get(host, "umamiApi");
-  if (!isUmamiUi(api)) {
-    throw new Error("umamiApi not installed");
+const getMaroniApi = (host: Window): MaroniUi => {
+  const api: unknown = Reflect.get(host, "maroniApi");
+  if (!isMaroniUi(api)) {
+    throw new Error("maroniApi not installed");
   }
   return api;
 };
@@ -198,8 +198,8 @@ const makeCatalog = (label: string) => {
   const button = host.document.createElement("button");
   button.textContent = label;
   host.document.body.append(button);
-  installUmamiUi(host);
-  const ui = getUmamiApi(host);
+  installMaroniUi(host);
+  const ui = getMaroniApi(host);
   return { frame, ui, id: ui.list()[0]!.id };
 };
 
@@ -215,12 +215,12 @@ it("catalogs native, ARIA, and custom controls without returning input values", 
     <div aria-label="Actions" tabindex="-1"></div>
     <span id="label">Choose network</span>
     <div role="option" aria-labelledby="label" aria-disabled="true"></div>
-    <svg data-umami-control="Copy"></svg>
+    <svg data-maroni-control="Copy"></svg>
   `;
   const button = host.document.querySelector("button")!;
 
-  installUmamiUi(host);
-  const ui = getUmamiApi(host);
+  installMaroniUi(host);
+  const ui = getMaroniApi(host);
   const controls = ui.list();
   expect(controls.map(item => [item.role, item.label, item.enabled])).toEqual([
     ["password", "Wallet password", true],
@@ -233,8 +233,8 @@ it("catalogs native, ARIA, and custom controls without returning input values", 
   expect(ui.list()).toEqual(controls);
   expect(ui.target('"] *')).toBeNull();
   expect(Reflect.apply(ui.target, ui, [undefined])).toBeNull();
-  installUmamiUi(host);
-  expect(getUmamiApi(host)).toBe(ui);
+  installMaroniUi(host);
+  expect(getMaroniApi(host)).toBe(ui);
   const id = controls[1]!.id;
   expect(host.document.querySelector(ui.target(id)!)).toBe(button);
   button.remove();
@@ -242,8 +242,24 @@ it("catalogs native, ARIA, and custom controls without returning input values", 
   frame.remove();
 });
 
+it("exposes window.maroniApi as a frozen read-only property", () => {
+  const frame = document.createElement("iframe");
+  document.body.append(frame);
+  const host = frame.contentWindow!;
+
+  installMaroniUi(host);
+  const maroniApi = getMaroniApi(host);
+  expect(Object.isFrozen(maroniApi)).toBe(true);
+  expect(Object.getOwnPropertyDescriptor(host, "maroniApi")).toMatchObject({
+    writable: false,
+    configurable: false,
+  });
+  expect(Object.prototype.hasOwnProperty.call(host, "umamiApi")).toBe(false);
+  frame.remove();
+});
+
 it("cannot resolve a cached control ID in another document", () => {
-  const previous = makeCatalog("Lock Umami");
+  const previous = makeCatalog("Lock Maroni");
   previous.frame.remove();
   const current = makeCatalog("Unlock");
   expect(current.id).not.toBe(previous.id);

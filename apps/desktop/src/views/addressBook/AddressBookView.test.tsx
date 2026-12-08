@@ -1,5 +1,5 @@
 import { type StoredContactInfo, mockImplicitContact } from "@maroni/core";
-import { type UmamiStore, contactsActions, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, contactsActions, makeStore, networksActions } from "@maroni/state";
 import { GHOSTNET } from "@maroni/tezos";
 
 import { AddressBookView } from "./AddressBookView";
@@ -15,7 +15,7 @@ const contacts: Record<string, StoredContactInfo> = {
   [contact1["pkh"]]: contact1,
 };
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

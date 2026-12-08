@@ -2,7 +2,7 @@ import { type QueryClient } from "@tanstack/react-query";
 import { estimate, mockImplicitAccount, mockMultisigAccount } from "@maroni/core";
 import { multisigPendingOpsFixtures } from "@maroni/multisig";
 import {
-  type UmamiStore,
+  type MaroniStore,
   makeQueryClient,
   makeStore,
   setMultisigsData,
@@ -26,7 +26,7 @@ vi.mock("@maroni/tzkt", async () => ({
   getRelatedTokenTransfers: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

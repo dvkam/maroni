@@ -147,7 +147,7 @@ test("renderer JSX handlers have a native, semantic or explicitly cataloged cont
         hasNativeTarget ||
         isUiControl ||
         composedControls.has(tag) ||
-        attributes.has("data-umami-control") ||
+        attributes.has("data-maroni-control") ||
         attributes.has("tabIndex") ||
         (role !== undefined && roleControls.has(role));
       return { attributes, tag, hasTarget };

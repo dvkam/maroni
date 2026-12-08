@@ -10,7 +10,7 @@ import {
   mockMnemonicAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -50,7 +50,7 @@ const fixture = (
   </Modal>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

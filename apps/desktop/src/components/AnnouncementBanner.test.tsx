@@ -1,11 +1,11 @@
-import { type UmamiStore, announcementActions, makeStore } from "@maroni/state";
+import { type MaroniStore, announcementActions, makeStore } from "@maroni/state";
 
 import { AnnouncementBanner } from "./AnnouncementBanner";
 import { act, render, screen, userEvent, waitFor } from "../mocks/testUtils";
 
 const mockedFetch = vi.spyOn(global, "fetch");
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

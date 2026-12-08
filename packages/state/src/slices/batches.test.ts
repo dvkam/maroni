@@ -9,11 +9,11 @@ import {
 import { DefaultNetworks } from "@maroni/tezos";
 
 import { batchesActions } from "./batches";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 
 const { add, clear, removeItem, removeByAccounts } = batchesActions;
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

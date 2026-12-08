@@ -1,6 +1,6 @@
 import { mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeStore,
   useDeriveMnemonicAccount,
@@ -16,7 +16,7 @@ import {
   waitFor,
 } from "../../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 vi.mock("@maroni/state", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),

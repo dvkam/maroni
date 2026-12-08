@@ -8,8 +8,9 @@ extraResources:
 directories:
   buildResources: public
 protocols:
-  name: umami
+  name: maroni
   schemes:
+    - maroni
     - umami
 afterPack: scripts/afterPack.js
 publish:
@@ -48,6 +49,7 @@ linux:
     - rpm
   category: Finance
   mimeTypes:
+    - x-scheme-handler/maroni
     - x-scheme-handler/umami
 deb:
   artifactName: maroni_${version}_${arch}.${ext}

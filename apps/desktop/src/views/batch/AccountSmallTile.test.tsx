@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { mockImplicitAccount, mockMnemonicAccount, rawAccountFixture } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -14,7 +14,7 @@ import { render, screen } from "../../mocks/testUtils";
 
 const account = mockMnemonicAccount(1, { label: "Test account label" });
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

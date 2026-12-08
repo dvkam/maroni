@@ -18,10 +18,10 @@ import {
 } from "./network";
 import { makeQueryClient, setAccountStatesData } from "../queries";
 import { networksActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { act, renderHook } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();

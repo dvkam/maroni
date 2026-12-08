@@ -1,11 +1,11 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiStore, makeQueryClient, makeStore, setLatestBlockData } from "@maroni/state";
+import { type MaroniStore, makeQueryClient, makeStore, setLatestBlockData } from "@maroni/state";
 import { MAINNET } from "@maroni/tezos";
 
 import { OperationStatus } from "./OperationStatus";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

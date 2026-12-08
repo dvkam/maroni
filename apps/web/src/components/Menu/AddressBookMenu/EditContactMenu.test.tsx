@@ -1,6 +1,6 @@
 import { mockImplicitContact } from "@maroni/core";
 import { getNetworksForContracts } from "@maroni/multisig";
-import { type UmamiStore, contactsActions, makeStore, mockToast } from "@maroni/state";
+import { type MaroniStore, contactsActions, makeStore, mockToast } from "@maroni/state";
 import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { EditContactMenu } from "./EditContactMenu";
@@ -14,7 +14,7 @@ vi.mock("@maroni/multisig", async () => ({
 const contact1 = mockImplicitContact(1);
 const contact2 = mockImplicitContact(2);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

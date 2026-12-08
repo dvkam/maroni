@@ -1,6 +1,6 @@
-import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi } from "@maroni/components";
 import { type Contact, mockImplicitContact } from "@maroni/core";
-import { type UmamiStore, contactsActions, makeStore } from "@maroni/state";
+import { type MaroniStore, contactsActions, makeStore } from "@maroni/state";
 import { mockImplicitAddress } from "@maroni/tezos";
 import { FormProvider, useForm } from "react-hook-form";
 
@@ -9,7 +9,7 @@ import { fireEvent, render, screen, within } from "../../testUtils";
 
 type FormFields = { destination: string };
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();
@@ -201,12 +201,12 @@ describe("<AddressAutocomplete />", () => {
       fireEvent.change(input, { target: { value: "123" } });
       expect(screen.queryByTestId("chevron-icon")).not.toBeInTheDocument();
       expect(screen.getByTestId("clear-input-button")).toBeVisible();
-      installUmamiUi(window);
-      const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+      installMaroniUi(window);
+      const ui = (window as Window & { maroniApi?: MaroniUi }).maroniApi!;
       const clear = ui.list().find(item => item.label === "Clear address input");
       expect(clear).toBeDefined();
       expect(screen.getByTestId("clear-input-button")).toHaveAttribute(
-        "data-umami-control-id",
+        "data-maroni-control-id",
         clear?.id
       );
     });

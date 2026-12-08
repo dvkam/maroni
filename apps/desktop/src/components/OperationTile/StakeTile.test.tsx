@@ -1,5 +1,5 @@
 import { mockLedgerAccount, stakeFixture } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
 import { DefaultNetworks, TEZ, formatPkh } from "@maroni/tezos";
 import { type StakeOperation } from "@maroni/tzkt";
 
@@ -7,7 +7,7 @@ import { OperationTileContext, type OperationTileContextType } from "./Operation
 import { StakeTile } from "./StakeTile";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

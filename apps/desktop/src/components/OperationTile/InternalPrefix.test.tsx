@@ -6,12 +6,12 @@ import {
   tokenTransferFixture,
   transactionFixture,
 } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { InternalPrefix } from "./InternalPrefix";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

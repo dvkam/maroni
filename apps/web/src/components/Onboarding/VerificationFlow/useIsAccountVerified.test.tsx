@@ -1,10 +1,10 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { useHasVerifiedAccounts, useIsAccountVerified } from "./useIsAccountVerified";
 import { renderHook } from "../../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

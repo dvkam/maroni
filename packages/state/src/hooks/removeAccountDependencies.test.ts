@@ -18,13 +18,13 @@ import {
   setPendingOperationsData,
 } from "../queries";
 import { batchesActions, beaconActions, multisigsActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { act, addTestAccount, renderHook } from "../testUtils";
 
 // oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

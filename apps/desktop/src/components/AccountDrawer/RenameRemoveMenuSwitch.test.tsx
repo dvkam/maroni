@@ -1,10 +1,10 @@
 import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
-import { type UmamiStore, WalletClient, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, WalletClient, addTestAccount, makeStore } from "@maroni/state";
 
 import { RenameRemoveMenuSwitch } from "./RenameRemoveMenuSwitch";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

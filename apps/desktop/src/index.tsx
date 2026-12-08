@@ -2,7 +2,7 @@
 import "@maroni/components/styles.css";
 import "./index.css";
 
-import { installUmamiUi } from "@maroni/components";
+import { installMaroniUi } from "@maroni/components";
 import { errorsActions } from "@maroni/state";
 import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
@@ -14,7 +14,7 @@ import { PersistGate } from "redux-persist/integration/react";
 import { ErrorPage } from "./components/ErrorPage";
 import { Loader } from "./components/Loader/Loader";
 import { ReactQueryProvider, queryClient } from "./providers/ReactQueryProvider";
-import { UmamiTheme } from "./providers/UmamiTheme";
+import { MaroniTheme } from "./providers/MaroniTheme";
 import { Router } from "./Router";
 import { persistor } from "./utils/persistor";
 import { store } from "./utils/store";
@@ -34,10 +34,10 @@ Object.defineProperty(window, "reduxStore", { value: store });
 Object.defineProperty(window, "queryClient", { value: queryClient });
 
 const root = createRoot(document.getElementById("root") as HTMLElement);
-installUmamiUi(window);
+installMaroniUi(window);
 root.render(
   <StrictMode>
-    <UmamiTheme>
+    <MaroniTheme>
       <Provider store={store}>
         <PersistGate loading=<Loader /> persistor={persistor}>
           <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
@@ -49,6 +49,6 @@ root.render(
           </ErrorBoundary>
         </PersistGate>
       </Provider>
-    </UmamiTheme>
+    </MaroniTheme>
   </StrictMode>
 );

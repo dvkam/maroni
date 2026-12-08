@@ -10,7 +10,7 @@ import {
 import { useGetOperations } from "@maroni/data-polling";
 import { type Multisig, multisigOperationFixture, multisigsFixture } from "@maroni/multisig";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -31,7 +31,7 @@ import { AccountCard } from ".";
 const selectedAccount = mockMnemonicAccount(0);
 const pkh = selectedAccount.address.pkh;
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 vi.mock("@maroni/data-polling");

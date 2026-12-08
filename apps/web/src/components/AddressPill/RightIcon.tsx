@@ -19,7 +19,7 @@ export const RightIcon = memo(
       <Icon
         as={AddContactIcon}
         data-testid="add-contact-icon"
-        data-umami-control="Add contact"
+        data-maroni-control="Add contact"
         onClick={() => openWith(<AddContactModal pkh={pkh} />)}
         {...rest}
       />

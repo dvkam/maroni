@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { mockImplicitAccount, rawAccountFixture } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -14,7 +14,7 @@ import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
 import { AccountBalanceDetails } from "./AccountBalanceDetails";
 import { render, screen } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 const account = mockImplicitAccount(0);
 const stakerAddress = mockImplicitAddress(0).pkh;

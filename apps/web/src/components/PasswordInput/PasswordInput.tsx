@@ -90,8 +90,8 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
           type={showPassword ? "text" : "password"}
           {...registerProps}
           {...rest}
-          data-umami-control={label}
-          data-umami-private
+          data-maroni-control={label}
+          data-maroni-private
         />
         <InputRightElement>
           <IconButton

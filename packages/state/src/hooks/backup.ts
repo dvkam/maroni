@@ -308,7 +308,7 @@ export const useDownloadBackupFile = () => () => {
 
   const currentDate = new Date().toISOString().slice(0, 10);
   link.href = `data:text/json;charset=utf-8,${encodeURIComponent(rawBackup)}`;
-  link.download = `UmamiBackup_${currentDate}.json`;
+  link.download = `MaroniBackup_${currentDate}.json`;
 
   link.click();
 };

@@ -1,4 +1,4 @@
-import { ColorModeScript, UmamiUiProvider, useToast } from "@maroni/components/ui";
+import { ColorModeScript, MaroniUiProvider, useToast } from "@maroni/components/ui";
 import { ToastProvider } from "@maroni/utils";
 import { type PropsWithChildren } from "react";
 import "focus-visible/dist/focus-visible";
@@ -11,11 +11,11 @@ const ToastBridge = ({ children }: PropsWithChildren) => {
   return <ToastProvider toast={toast}>{children}</ToastProvider>;
 };
 
-export const UmamiTheme = ({ children }: PropsWithChildren) => (
-  <UmamiUiProvider appTheme="web" initialColorMode={theme.config.initialColorMode}>
+export const MaroniTheme = ({ children }: PropsWithChildren) => (
+  <MaroniUiProvider appTheme="web" initialColorMode={theme.config.initialColorMode}>
     <ToastBridge>
       <ColorModeScript initialColorMode={theme.config.initialColorMode} />
       {children}
     </ToastBridge>
-  </UmamiUiProvider>
+  </MaroniUiProvider>
 );

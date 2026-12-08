@@ -1,7 +1,7 @@
 import { type Page, expect, test } from "@playwright/test";
 import { InMemorySigner } from "@taquito/signer";
 
-import { UmamiUiDriver } from "./UmamiUi";
+import { MaroniUiDriver } from "./MaroniUi";
 
 const secretKey = async () =>
   InMemorySigner.fromFundraiser(
@@ -10,7 +10,7 @@ const secretKey = async () =>
     "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
   ).secretKey();
 
-const control = async (ui: UmamiUiDriver, label: string | RegExp, role?: string) => {
+const control = async (ui: MaroniUiDriver, label: string | RegExp, role?: string) => {
   const matches = (await ui.list()).filter(
     item =>
       item.visible &&
@@ -21,13 +21,13 @@ const control = async (ui: UmamiUiDriver, label: string | RegExp, role?: string)
   return matches[0]!;
 };
 
-const measure = async (page: Page, ui: UmamiUiDriver, name: string) => {
+const measure = async (page: Page, ui: MaroniUiDriver, name: string) => {
   const cataloged = new Set((await ui.list()).map(item => item.id));
   const ids = await page
     .locator(
-      "a[href],button,input:not([type=hidden]),select,textarea,form,summary,[contenteditable=true],[role=tab],[role=menuitem],[data-umami-control]"
+      "a[href],button,input:not([type=hidden]),select,textarea,form,summary,[contenteditable=true],[role=tab],[role=menuitem],[data-maroni-control]"
     )
-    .evaluateAll(elements => elements.map(item => item.getAttribute("data-umami-control-id")));
+    .evaluateAll(elements => elements.map(item => item.getAttribute("data-maroni-control-id")));
   const registered = ids.filter(id => id !== null && cataloged.has(id)).length;
   console.log(`${name}: ${registered}/${ids.length} cataloged controls`);
   expect(ids.length).toBeGreaterThan(0);
@@ -38,13 +38,13 @@ test("desktop renderer installs the interaction API before wallet initialization
   page,
 }) => {
   await page.goto("http://127.0.0.1:3000");
-  const ui = new UmamiUiDriver(page);
+  const ui = new MaroniUiDriver(page);
   expect(Array.isArray(await ui.list())).toBe(true);
 });
 
 test("web: import a secret key through the tabs and form via the API", async ({ page }) => {
   await page.goto("http://127.0.0.1:4173");
-  const ui = new UmamiUiDriver(page);
+  const ui = new MaroniUiDriver(page);
   await expect(page.getByRole("heading", { name: "Welcome to Maroni" })).toBeVisible();
   await measure(page, ui, "Web welcome");
   await ui.click((await control(ui, "I already have a wallet")).id);
@@ -60,7 +60,7 @@ test("web: import a secret key through the tabs and form via the API", async ({ 
   const next = await control(ui, "Next");
   await ui.press("Enter", next.id);
   await expect(page.getByRole("heading", { name: "Almost there" })).toBeVisible();
-  await expect(ui.click(next.id)).rejects.toThrow("Unknown or stale Umami control");
+  await expect(ui.click(next.id)).rejects.toThrow("Unknown or stale Maroni control");
   await ui.click((await control(ui, "Close")).id);
   await expect(page.getByRole("heading", { name: "Welcome to Maroni" })).toBeVisible();
 });

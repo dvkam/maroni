@@ -1,6 +1,6 @@
 import { Icon, type IconProps } from "@maroni/components/ui";
 
-export const UmamiLogoIcon = (props: IconProps) => (
+export const MaroniLogoIcon = (props: IconProps) => (
   <Icon
     width="30px"
     height="30px"

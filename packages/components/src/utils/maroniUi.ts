@@ -1,6 +1,6 @@
-const controlAttribute = "data-umami-control-id";
+const controlAttribute = "data-maroni-control-id";
 const hiddenSelector = '[hidden],[aria-hidden="true"],[inert],input[type="hidden"]';
-const privateSelector = "[data-umami-private]";
+const privateSelector = "[data-maroni-private]";
 const editableSelector = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
 const controlSelector = [
   "a[href]",
@@ -15,7 +15,7 @@ const controlSelector = [
   "video[controls]",
   '[contenteditable]:not([contenteditable="false"])',
   "[tabindex]",
-  "[data-umami-control]",
+  "[data-maroni-control]",
   ...[
     "button",
     "link",
@@ -38,7 +38,7 @@ const controlSelector = [
   ].map(role => `[role~="${role}"]`),
 ].join(",");
 
-export type UmamiControl = {
+export type MaroniControl = {
   id: string;
   label: string;
   role: string;
@@ -49,8 +49,8 @@ export type UmamiControl = {
   expanded?: boolean;
 };
 
-export type UmamiUi = {
-  list(): UmamiControl[];
+export type MaroniUi = {
+  list(): MaroniControl[];
   target(id: string): string | null;
   invoke(id: string): boolean;
   setValue(id: string, value: string): boolean;
@@ -129,7 +129,7 @@ const getElementLabelText = (isHidden: (element: Element) => boolean, element: E
 };
 
 const getLabel = (isHidden: (element: Element) => boolean, element: Element): string => {
-  const controlLabel = element.getAttribute("data-umami-control");
+  const controlLabel = element.getAttribute("data-maroni-control");
   if ((controlLabel !== null && controlLabel !== "") || element.closest(privateSelector) !== null) {
     return controlLabel ?? "";
   }
@@ -159,7 +159,7 @@ const getLabel = (isHidden: (element: Element) => boolean, element: Element): st
 
   const role = element.getAttribute("role");
   const hasTextLabel =
-    element.matches("a,button,summary,[data-umami-control]") ||
+    element.matches("a,button,summary,[data-maroni-control]") ||
     (role !== null && ["button", "link", "menuitem", "option", "tab"].includes(role));
   return (
     element.getAttribute("title") ??
@@ -174,8 +174,8 @@ const isElementEnabled = (element: Element): boolean =>
 
 const getControlState = (
   element: Element
-): Pick<UmamiControl, "checked" | "selected" | "expanded"> => {
-  const state: Pick<UmamiControl, "checked" | "selected" | "expanded"> = {};
+): Pick<MaroniControl, "checked" | "selected" | "expanded"> => {
+  const state: Pick<MaroniControl, "checked" | "selected" | "expanded"> = {};
   if (element.closest(privateSelector) !== null) {
     return state;
   }
@@ -218,8 +218,8 @@ const setNativeInputValue = (
   }
 };
 
-export const installUmamiUi = (host: Window): void => {
-  if (Object.prototype.hasOwnProperty.call(host, "umamiApi")) {
+export const installMaroniUi = (host: Window): void => {
+  if (Object.prototype.hasOwnProperty.call(host, "maroniApi")) {
     return;
   }
   const { document } = host;
@@ -251,7 +251,7 @@ export const installUmamiUi = (host: Window): void => {
       : null;
   };
 
-  const list = (): UmamiControl[] => {
+  const list = (): MaroniControl[] => {
     const isHidden = createVisibilityCheck(host);
     return [...document.querySelectorAll(controlSelector)]
       .filter(element => !isHidden(element))
@@ -353,13 +353,13 @@ export const installUmamiUi = (host: Window): void => {
     return true;
   };
 
-  Object.defineProperty(host, "umamiApi", {
+  Object.defineProperty(host, "maroniApi", {
     value: Object.freeze({
       list,
       target,
       invoke,
       setValue,
       pressKey,
-    } satisfies UmamiUi),
+    } satisfies MaroniUi),
   });
 };

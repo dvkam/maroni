@@ -1,4 +1,4 @@
-import { type UmamiStore, contactsActions, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, contactsActions, makeStore, networksActions } from "@maroni/state";
 import { GHOSTNET, formatPkh, mockImplicitAddress } from "@maroni/tezos";
 
 import { AddressPillText } from "./AddressPillText";
@@ -6,7 +6,7 @@ import { mockFA2AddressKind } from "./testUtils";
 import { render, screen } from "../../testUtils";
 const { upsert } = contactsActions;
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

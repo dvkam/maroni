@@ -1,6 +1,6 @@
 import { mockContractContact, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   contactsActions,
   makeStore,
@@ -11,7 +11,7 @@ import { MAINNET } from "@maroni/tezos";
 import { RenameAccountModal } from "./RenameAccountModal";
 import { fireEvent, render, screen, waitFor } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

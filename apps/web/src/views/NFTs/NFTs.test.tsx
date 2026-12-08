@@ -2,7 +2,7 @@ import { type QueryClient } from "@tanstack/react-query";
 import { within } from "@testing-library/react";
 import { mockImplicitAccount, mockNFTRaw } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -15,7 +15,7 @@ import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos
 import { NFTs } from "./NFTs";
 import { act, render, screen, userEvent } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 const account = mockImplicitAccount(0);
 beforeEach(() => {

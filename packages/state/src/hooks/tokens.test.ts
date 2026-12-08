@@ -6,10 +6,10 @@ import { DefaultNetworks, mockContractAddress, mockImplicitAddress } from "@maro
 import { useGetToken, useGetTokenType } from "./tokens";
 import { makeQueryClient, mergeTokensData } from "../queries";
 import { networksActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { renderHook } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();

@@ -1,7 +1,7 @@
 import { useColorMode } from "@maroni/components/ui";
 import { mockImplicitAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeStore,
@@ -53,7 +53,7 @@ vi.mock("@maroni/state", async () => ({
   createWalletKit: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 const account = mockImplicitAccount(0);
 const onWalletConnect = vi.fn().mockResolvedValue(undefined);
 
@@ -66,7 +66,7 @@ const PASSWORD = "Password";
 const ERROR_LOGS = "Error logs";
 const SAVE_BACKUP = "Save backup";
 const NETWORK = "Network";
-const LOCK_UMAMI = "Lock Maroni";
+const LOCK_MARONI = "Lock Maroni";
 
 const unverifiedUserMenuItems = [ADD_ACCOUNT, DARK_MODE, SIGN_OUT, PASSWORD, ERROR_LOGS];
 
@@ -103,7 +103,7 @@ describe("<Menu />", () => {
         NETWORK,
         ERROR_LOGS,
         DARK_MODE,
-        LOCK_UMAMI,
+        LOCK_MARONI,
         SIGN_OUT,
       ];
 
@@ -169,7 +169,7 @@ describe("<Menu />", () => {
     it("it clears the session and reload the window when 'Lock Maroni' is clicked", async () => {
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
-      await user.click(getButtonByName(LOCK_UMAMI));
+      await user.click(getButtonByName(LOCK_MARONI));
 
       expect(window.sessionStorage.clear).toHaveBeenCalled();
       expect(window.location.reload).toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe("<Menu />", () => {
       expect(queryButtonByName(SAVE_BACKUP)).not.toBeInTheDocument();
       expect(queryButtonByName(APPS)).not.toBeInTheDocument();
       expect(queryButtonByName(NETWORK)).not.toBeInTheDocument();
-      expect(queryButtonByName(LOCK_UMAMI)).not.toBeInTheDocument();
+      expect(queryButtonByName(LOCK_MARONI)).not.toBeInTheDocument();
     });
 
     it("opens Add account modal when Add account button is clicked", async () => {
@@ -253,7 +253,7 @@ describe("<Menu />", () => {
         expect(getButtonByName(SIGN_OUT)).toBeVisible();
         expect(getButtonByName(PASSWORD)).toBeVisible();
         expect(getButtonByName(ERROR_LOGS)).toBeVisible();
-        expect(getButtonByName(LOCK_UMAMI)).toBeVisible();
+        expect(getButtonByName(LOCK_MARONI)).toBeVisible();
 
         if (isVerifiedSelected) {
           expect(getButtonByName(NETWORK)).toBeVisible();

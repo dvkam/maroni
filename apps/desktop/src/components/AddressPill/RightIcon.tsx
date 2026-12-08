@@ -19,7 +19,7 @@ export const RightIcon = memo(
       return (
         <XMarkIcon
           cursor="pointer"
-          data-umami-control="Remove address"
+          data-maroni-control="Remove address"
           onClick={onRemove}
           {...rest}
         />
@@ -33,7 +33,7 @@ export const RightIcon = memo(
     return (
       <AddContactIcon
         data-testid="add-contact-icon"
-        data-umami-control="Add contact"
+        data-maroni-control="Add contact"
         onClick={() => openWith(<UpsertContactModal contact={{ name: "", pkh }} />)}
         {...rest}
       />

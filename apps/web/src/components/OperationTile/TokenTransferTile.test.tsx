@@ -6,7 +6,7 @@ import {
   transactionFixture,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeStore,
   networksActions,
@@ -32,7 +32,7 @@ const fixture = (tokenTransfer: TokenTransferOperation, operation?: TransactionO
   />
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

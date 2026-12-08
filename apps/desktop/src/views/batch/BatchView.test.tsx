@@ -7,7 +7,7 @@ import {
   mockImplicitAccount,
   mockTezOperation,
 } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore, mockToast } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore, mockToast } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { CustomError } from "@maroni/utils";
 
@@ -19,7 +19,7 @@ vi.mock("@maroni/core", async () => ({
   estimate: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

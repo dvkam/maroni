@@ -2,21 +2,21 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { type PropsWithChildren } from "react";
 
 import { type ColorMode, ColorModeProvider } from "./ColorModeContext";
-import { UmamiToastProvider } from "./Toast";
+import { MaroniToastProvider } from "./Toast";
 
-export type UmamiUiProviderProps = PropsWithChildren<{
+export type MaroniUiProviderProps = PropsWithChildren<{
   initialColorMode?: ColorMode | undefined;
   appTheme?: "web" | "desktop" | "embed" | undefined;
 }>;
 
-export const UmamiUiProvider = ({
+export const MaroniUiProvider = ({
   children,
   initialColorMode = "dark",
   appTheme,
-}: UmamiUiProviderProps) => (
+}: MaroniUiProviderProps) => (
   <ColorModeProvider appTheme={appTheme} initialColorMode={initialColorMode}>
     <BaseTooltip.Provider>
-      <UmamiToastProvider>{children}</UmamiToastProvider>
+      <MaroniToastProvider>{children}</MaroniToastProvider>
     </BaseTooltip.Provider>
   </ColorModeProvider>
 );

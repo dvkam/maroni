@@ -6,7 +6,7 @@ import {
 } from "@ecadlabs/beacon-wallet";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, WalletClient, addTestAccounts, makeStore } from "@maroni/state";
+import { type MaroniStore, WalletClient, addTestAccounts, makeStore } from "@maroni/state";
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
 import { act, renderInModal, screen, userEvent } from "../../testUtils";
@@ -26,7 +26,7 @@ const request: PermissionRequestOutput = {
   version: "2",
 };
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

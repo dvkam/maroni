@@ -1,5 +1,5 @@
 import { mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { mnemonic1 } from "@maroni/test-utils";
 
 import { MasterPassword } from "./MasterPassword";
@@ -19,7 +19,7 @@ const fixture = () => {
   return <MasterPassword account={account} onClose={onClose} />;
 };
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

@@ -11,7 +11,7 @@ import {
   mockMultisigAccount,
 } from "@maroni/core";
 import { type MultisigOperation, multisigPendingOpsFixtures } from "@maroni/multisig";
-import { type UmamiStore, addTestAccount, makeStore, useGetSecretKey } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore, useGetSecretKey } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { MAINNET, makeToolkit, mockImplicitAddress, parseImplicitPkh } from "@maroni/tezos";
 
@@ -37,7 +37,7 @@ vi.mock("@maroni/state", async () => ({
 
 const MOCK_TEZOS_TOOLKIT = {};
 const password = "Qwerty123123!23vcxz";
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

@@ -1,6 +1,6 @@
 import { mockImplicitAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeStore,
@@ -13,7 +13,7 @@ import { BigNumber } from "bignumber.js";
 import { AccountButtons } from "./AccountButtons";
 import { act, render, screen, userEvent, waitFor, within } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 const account = mockImplicitAccount(0);
 
 beforeEach(() => {

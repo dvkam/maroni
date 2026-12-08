@@ -1,8 +1,8 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi } from "@maroni/components";
 import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   contactsActions,
@@ -55,12 +55,12 @@ vi.mock("@maroni/state", async () => {
   };
 });
 
-const getUmamiApi = (): UmamiUi => {
-  installUmamiUi(window);
-  return (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+const getMaroniApi = (): MaroniUi => {
+  installMaroniUi(window);
+  return (window as Window & { maroniApi?: MaroniUi }).maroniApi!;
 };
 
-const queryControlElement = (ui: UmamiUi, label: string): HTMLElement => {
+const queryControlElement = (ui: MaroniUi, label: string): HTMLElement => {
   const control = ui.list().find(item => item.label === label);
   expect(control).toBeDefined();
   const selector = ui.target(control!.id);
@@ -71,7 +71,7 @@ const queryControlElement = (ui: UmamiUi, label: string): HTMLElement => {
 };
 
 describe("Web UI regression baseline", () => {
-  let store: UmamiStore;
+  let store: MaroniStore;
 
   beforeAll(async () => {
     await Promise.all([
@@ -85,8 +85,8 @@ describe("Web UI regression baseline", () => {
     vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
   });
 
-  describe("Welcome screen & onboarding modals (with window.umamiApi)", () => {
-    it("renders welcome screen and drives Import Wallet modal via window.umamiApi", async () => {
+  describe("Welcome screen & onboarding modals (with window.maroniApi)", () => {
+    it("renders welcome screen and drives Import Wallet modal via window.maroniApi", async () => {
       const user = userEvent.setup();
       render(<App />, { store });
 
@@ -94,7 +94,7 @@ describe("Web UI regression baseline", () => {
       expect(screen.getByText("Welcome to Maroni")).toBeVisible();
       expect(screen.getByText("A powerful Tezos wallet")).toBeVisible();
 
-      const ui = getUmamiApi();
+      const ui = getMaroniApi();
       const labels = ui.list().map(item => item.label);
       expect(labels).toEqual(
         expect.arrayContaining(["Create a new wallet", "I already have a wallet"])
@@ -116,11 +116,11 @@ describe("Web UI regression baseline", () => {
       });
     });
 
-    it("opens SetupPassword modal when clicking Create a new wallet via window.umamiApi", async () => {
+    it("opens SetupPassword modal when clicking Create a new wallet via window.maroniApi", async () => {
       const user = userEvent.setup();
       render(<App />, { store });
 
-      const ui = getUmamiApi();
+      const ui = getMaroniApi();
       await user.click(queryControlElement(ui, "Create a new wallet"));
 
       await waitFor(() => {
@@ -175,7 +175,7 @@ describe("Web UI regression baseline", () => {
       expect(screen.getByRole("tab", { name: "Activity" })).toBeVisible();
       expect(screen.getByTestId("account-buttons")).toBeVisible();
 
-      const ui = getUmamiApi();
+      const ui = getMaroniApi();
       await user.click(queryControlElement(ui, "Account Selector"));
 
       await waitFor(() => {
@@ -198,7 +198,7 @@ describe("Web UI regression baseline", () => {
       });
 
       expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
-      const ui = getUmamiApi();
+      const ui = getMaroniApi();
       await user.click(queryControlElement(ui, "Receive"));
 
       await waitFor(() => {
@@ -207,7 +207,7 @@ describe("Web UI regression baseline", () => {
       expect(screen.getByText(account0.address.pkh)).toBeVisible();
     });
 
-    it("drives Menu drawer -> Network menu -> Add new network form validation via window.umamiApi", async () => {
+    it("drives Menu drawer -> Network menu -> Add new network form validation via window.maroniApi", async () => {
       const user = userEvent.setup();
       await act(async () => {
         render(<App />, { store, queryClient });
@@ -215,7 +215,7 @@ describe("Web UI regression baseline", () => {
       });
 
       expect(await screen.findByTestId("signed-in-layout")).toBeVisible();
-      const ui = getUmamiApi();
+      const ui = getMaroniApi();
       await user.click(queryControlElement(ui, "Open menu"));
 
       await waitFor(() => {
@@ -269,7 +269,7 @@ describe("Web UI regression baseline", () => {
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={vi.fn().mockResolvedValue(undefined)} />, store);
 
-      const ui = getUmamiApi();
+      const ui = getMaroniApi();
       await user.click(queryControlElement(ui, "Address book"));
 
       await waitFor(() => {

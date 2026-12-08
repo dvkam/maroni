@@ -9,7 +9,7 @@ import {
   useResetBeaconConnections,
 } from "./beacon";
 import { beaconActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { renderHook } from "../testUtils";
 
 // oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
@@ -21,7 +21,7 @@ const dAppId2 = "test-dAppId-1";
 const pkh1 = mockMnemonicAccount(0).address.pkh;
 const pkh2 = mockSocialAccount(1).address.pkh;
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

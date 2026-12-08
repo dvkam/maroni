@@ -18,7 +18,7 @@ export const CollapseMenuButton = ({ toggle, ...props }: FlexProps & { toggle: (
     _hover={{ background: colors.gray[800] }}
     cursor="pointer"
     data-testid="collapse-menu-button"
-    data-umami-control="Toggle side menu"
+    data-maroni-control="Toggle side menu"
     onClick={toggle}
     {...props}
   >

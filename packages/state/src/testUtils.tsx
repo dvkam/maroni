@@ -5,7 +5,7 @@ import { type PropsWithChildren, act } from "react";
 import { Provider } from "react-redux";
 
 import { makeQueryClient } from "./queries";
-import { type UmamiStore, makeStore } from "./store";
+import { type MaroniStore, makeStore } from "./store";
 
 export { addTestAccount, addTestAccounts, mockToast } from "./testFixtures";
 
@@ -18,10 +18,10 @@ const customRenderHook = <
 >(
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
-    store?: UmamiStore;
+    store?: MaroniStore;
     queryClient?: QueryClient;
   }
-): testLib.RenderHookResult<Result, Props> & { store: UmamiStore; queryClient: QueryClient } => {
+): testLib.RenderHookResult<Result, Props> & { store: MaroniStore; queryClient: QueryClient } => {
   const store = options?.store ?? makeStore();
   const queryClient = options?.queryClient ?? makeQueryClient();
 

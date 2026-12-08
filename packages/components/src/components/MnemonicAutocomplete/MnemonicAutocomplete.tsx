@@ -58,8 +58,8 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
           onBlur: () => setHidden(true),
         })}
         {...inputProps}
-        data-umami-control={inputProps?.placeholder ?? "Seed phrase word"}
-        data-umami-private
+        data-maroni-control={inputProps?.placeholder ?? "Seed phrase word"}
+        data-maroni-private
       />
 
       {showSuggestions && (
@@ -72,8 +72,8 @@ export const MnemonicAutocomplete = <T extends FieldValues, U extends Path<T>>({
               fontSize="sm"
               fontWeight={600}
               data-testid="suggestion"
-              data-umami-control={`Seed phrase suggestion ${index + 1}`}
-              data-umami-private
+              data-maroni-control={`Seed phrase suggestion ${index + 1}`}
+              data-maroni-private
               onClick={() => setValue(fieldName, word)}
               onMouseDown={() => setValue(fieldName, word)}
               paddingX="7px"

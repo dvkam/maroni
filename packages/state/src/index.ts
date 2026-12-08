@@ -3,7 +3,7 @@ export {
   type AppDispatch,
   makeStore,
   makePersistedStore,
-  type UmamiStore,
+  type MaroniStore,
   initializePersistence,
 } from "./store";
 

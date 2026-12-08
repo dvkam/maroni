@@ -27,7 +27,7 @@ import {
   useRestoreFromMnemonic,
 } from "./setAccountData";
 import { accountsActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import {
   act,
   addTestAccount,
@@ -36,7 +36,7 @@ import {
   renderHook,
 } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

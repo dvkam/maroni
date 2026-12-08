@@ -66,7 +66,7 @@ const CopyableText = ({
             stroke: colors.green,
           }}
           cursor="pointer"
-          data-umami-control="Copy text"
+          data-maroni-control="Copy text"
           onClick={() => onClickCopyIcon()}
         />
       )}

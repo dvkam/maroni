@@ -1,5 +1,5 @@
 import { type MnemonicAccount, mockMnemonicAccount, selectRandomElements } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { mnemonic1 } from "@maroni/test-utils";
 
 import { VerifySeedphraseModal } from "./VerifySeedphraseModal";
@@ -12,7 +12,7 @@ vi.mock("@maroni/core", async () => ({
 
 const selectRandomElementsMock = vi.mocked(selectRandomElements);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   const splitted = mnemonic1.split(" ").map((value, index) => ({

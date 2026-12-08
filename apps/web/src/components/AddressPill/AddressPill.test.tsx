@@ -1,5 +1,5 @@
 import { mockImplicitContact } from "@maroni/core";
-import { type UmamiStore, contactsActions, makeStore } from "@maroni/state";
+import { type MaroniStore, contactsActions, makeStore } from "@maroni/state";
 import { parseImplicitPkh } from "@maroni/tezos";
 
 import { AddressPill } from "./AddressPill";
@@ -7,7 +7,7 @@ import { act, render, screen, userEvent } from "../../testUtils";
 
 const contact = mockImplicitContact(1);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

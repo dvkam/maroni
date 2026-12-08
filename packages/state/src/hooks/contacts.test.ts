@@ -19,7 +19,7 @@ import {
 } from "./contacts";
 import { makeQueryClient } from "../queries";
 import { contactsActions, networksActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { addTestAccount, renderHook } from "../testUtils";
 
 const ghostnetContact = mockContractContact(1, "ghostnet", "Ghostnet Contact");
@@ -29,7 +29,7 @@ const contact1 = mockImplicitContact(1);
 const contact2 = mockImplicitContact(2);
 const contact3 = mockImplicitContact(3);
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

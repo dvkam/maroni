@@ -3,12 +3,12 @@ import { mockMnemonicAccount, mockSecretKeyAccount, mockSocialAccount } from "@m
 import { type RawPkh } from "@maroni/tezos";
 
 import { beaconActions } from "./beacon";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 
 // oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

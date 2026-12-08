@@ -6,7 +6,7 @@ import {
   rawAccountFixture,
 } from "@maroni/core";
 import { type IDP } from "@maroni/social-auth";
-import { type UmamiStore, addTestAccount, setAccountStatesData } from "@maroni/state";
+import { type MaroniStore, addTestAccount, setAccountStatesData } from "@maroni/state";
 import { MAINNET } from "@maroni/tezos";
 
 export const mockAccountTypes = [
@@ -29,7 +29,7 @@ export const mockAccount = ({
   accountType,
 }: {
   label: string;
-  store: UmamiStore;
+  store: MaroniStore;
   queryClient?: QueryClient;
   balance: number;
   accountType: MockAccountType;

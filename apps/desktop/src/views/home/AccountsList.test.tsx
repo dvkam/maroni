@@ -9,7 +9,7 @@ import {
 import { type EncryptedData } from "@maroni/crypto";
 import { mockMultisigWithOperations } from "@maroni/multisig";
 import {
-  type UmamiStore,
+  type MaroniStore,
   WalletClient,
   accountsActions,
   addTestAccount,
@@ -26,7 +26,7 @@ const GOOGLE_ACCOUNT_LABEL2 = "my google account 2";
 const MOCK_FINGERPRINT1 = "mockFin1";
 const MOCK_FINGERPRINT2 = "mockFin2";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

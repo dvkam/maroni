@@ -7,7 +7,7 @@ import {
   mockMultisigAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccounts,
   makeQueryClient,
   makeStore,
@@ -32,7 +32,7 @@ import { type FormPagePropsWithSender } from "../utils";
 
 const fixture = (props: FormPagePropsWithSender<FormValues>) => <FormPage {...props} />;
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

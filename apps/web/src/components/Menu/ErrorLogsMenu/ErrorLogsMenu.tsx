@@ -22,7 +22,7 @@ export const ErrorLogsMenu = () => {
                 as={Link}
                 width="auto"
                 padding="0 24px"
-                download="UmamiErrorLogs.json"
+                download="MaroniErrorLogs.json"
                 href={`data:application/json;charset=utf-8,${encodeURIComponent(
                   JSON.stringify(errors)
                 )}`}

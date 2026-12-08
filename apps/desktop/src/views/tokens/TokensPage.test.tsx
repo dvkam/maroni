@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -15,7 +15,7 @@ import { DefaultNetworks, MAINNET, type Network, mockImplicitAddress } from "@ma
 import { TokensPage } from "./TokensPage";
 import { render, screen } from "../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

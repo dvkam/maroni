@@ -1,6 +1,6 @@
 import { mockSocialAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   addTestAccounts,
@@ -20,7 +20,7 @@ import {
 
 const accounts = [mockSocialAccount(0), mockSocialAccount(1)] as const;
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

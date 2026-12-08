@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { mockFA1TokenRaw, mockImplicitContact } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   contactsActions,
   makeQueryClient,
   makeStore,
@@ -15,7 +15,7 @@ import { render, screen } from "../../mocks/testUtils";
 
 const contact = mockImplicitContact(1);
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

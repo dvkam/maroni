@@ -1,5 +1,5 @@
 import { finalizeUnstakeFixture, mockLedgerAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
 import { DefaultNetworks, TEZ } from "@maroni/tezos";
 import { type FinalizeUnstakeOperation } from "@maroni/tzkt";
 
@@ -13,7 +13,7 @@ const fixture = (context: OperationTileContextType, operation: FinalizeUnstakeOp
   </OperationTileContext>
 );
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

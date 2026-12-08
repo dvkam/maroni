@@ -1,10 +1,10 @@
-import { type UmamiStore, errorsActions, makeStore } from "@maroni/state";
+import { type MaroniStore, errorsActions, makeStore } from "@maroni/state";
 import { type ErrorContext } from "@maroni/utils";
 
 import { ErrorLogsMenu } from "./ErrorLogsMenu";
 import { renderInDrawer, screen, userEvent } from "../../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

@@ -31,7 +31,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // Configure electron-log
-log.transports.file.resolvePathFn = () => path.join(app.getPath("userData"), "umami-desktop.log");
+log.transports.file.resolvePathFn = () => path.join(app.getPath("userData"), "maroni-desktop.log");
 
 ipcMain.handle("getBackupData", () => {
   const backupPath = path.normalize(
@@ -297,7 +297,9 @@ function createWindow() {
     } else if (process.platform === "win32" || process.platform === "linux") {
       // Protocol handler for windows & linux
       const argv = process.argv;
-      const index = argv.findIndex(arg => arg.startsWith("umami://"));
+      const index = argv.findIndex(
+        arg => arg.startsWith("umami://") || arg.startsWith("maroni://")
+      );
       if (index !== -1) {
         mainWindow.webContents.send("deeplinkURL", argv[index]);
       }
@@ -352,9 +354,11 @@ function start() {
     log.error(e);
   }
 
-  if (!app.isDefaultProtocolClient("umami")) {
-    // Define custom protocol handler. Deep linking works on packaged versions of the application!
-    app.setAsDefaultProtocolClient("umami");
+  for (const scheme of ["umami", "maroni"]) {
+    if (!app.isDefaultProtocolClient(scheme)) {
+      // Define custom protocol handler. Deep linking works on packaged versions of the application!
+      app.setAsDefaultProtocolClient(scheme);
+    }
   }
 
   // Quit when all windows are closed.
@@ -376,7 +380,9 @@ function start() {
       // argv: An array of the second instance's (command line / deep linked) arguments
       if (process.platform === "win32" || process.platform === "linux") {
         // Protocol handler for windows & linux
-        const index = argv.findIndex(arg => arg.startsWith("umami://"));
+        const index = argv.findIndex(
+          arg => arg.startsWith("umami://") || arg.startsWith("maroni://")
+        );
         if (index !== -1) {
           mainWindow.webContents.send("deeplinkURL", argv[index]);
         }

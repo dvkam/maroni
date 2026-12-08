@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi } from "@maroni/components";
 import {
   mockImplicitAccount,
   mockLedgerAccount,
@@ -9,7 +9,7 @@ import {
   mockSocialAccount,
 } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   addTestAccount,
   makeQueryClient,
   makeStore,
@@ -23,7 +23,7 @@ import { AccountTile } from "./AccountTile";
 import { act, render, screen, userEvent } from "../../mocks/testUtils";
 import { SelectedAccountContext } from "../../views/home/SelectedAccountContext";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {
@@ -47,8 +47,8 @@ describe("<AccountTile />", () => {
       { store }
     );
 
-    installUmamiUi(window);
-    const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+    installMaroniUi(window);
+    const ui = (window as Window & { maroniApi?: MaroniUi }).maroniApi!;
     const tiles = ui.list().filter(item => item.label.startsWith("Select account"));
     expect(tiles.map(item => item.label)).toEqual(
       accounts.map(account => `Select account: Savings (${account.address.pkh})`)

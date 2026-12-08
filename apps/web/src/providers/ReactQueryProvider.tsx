@@ -5,7 +5,7 @@ import { type PropsWithChildren, useEffect } from "react";
 export const queryClient = makeQueryClient();
 
 const persistence = attachQueryPersistence(queryClient, {
-  storage: createIndexedDBStorage({ dbName: "umami-web-query-cache" }),
+  storage: createIndexedDBStorage({ dbName: "maroni-web-query-cache" }),
 });
 
 // Kick off non-blocking async hydration immediately at module load so cached

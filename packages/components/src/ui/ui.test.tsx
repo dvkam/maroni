@@ -54,6 +54,7 @@ import {
   List,
   ListIcon,
   ListItem,
+  MaroniUiProvider,
   Menu,
   MenuButton,
   MenuItem,
@@ -96,7 +97,6 @@ import {
   Thead,
   Tooltip,
   Tr,
-  UmamiUiProvider,
   UnorderedList,
   VStack,
   WarningIcon,
@@ -206,8 +206,8 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(resolveResponsive("plain")).toBe("plain");
     expect(resolveResponsive<string>(undefined)).toBeUndefined();
 
-    expect(resolveColor("white")).toBe("var(--umami-color-white)");
-    expect(resolveColor("gray.500")).toBe("var(--umami-color-gray-500)");
+    expect(resolveColor("white")).toBe("var(--maroni-color-white)");
+    expect(resolveColor("gray.500")).toBe("var(--maroni-color-gray-500)");
     expect(resolveColor("#123456")).toBe("#123456");
     expect(resolveColor(undefined)).toBeUndefined();
 
@@ -288,8 +288,8 @@ describe("Base UI + CSS Modules UI primitives", () => {
     });
 
     expect(hasStyledClass).toBe(true);
-    expect(style.background).toBe("var(--umami-color-white)");
-    expect(style.color).toBe("var(--umami-color-gray-700)");
+    expect(style.background).toBe("var(--maroni-color-white)");
+    expect(style.color).toBe("var(--maroni-color-gray-700)");
     expect(dataAttrs["data-testid"]).toBeUndefined();
     expect(rest["data-testid"]).toBe("styled-box");
     expect(cx("a", false, undefined, "b")).toBe("a b");
@@ -319,7 +319,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
   it("renders layout, typography, form, table, card, alert, and icon primitives", () => {
     const StyledSpan = chakra["span"]!;
     render(
-      <UmamiUiProvider initialColorMode="light">
+      <MaroniUiProvider initialColorMode="light">
         <Box p={2}>
           <Flex gap={2}>
             <Center>Centered</Center>
@@ -419,7 +419,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
           <ArrowBackIcon />
           <StyledSpan>ChakraProxy</StyledSpan>
         </Box>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
 
     expect(screen.getByText("Heading")).toBeInTheDocument();
@@ -438,7 +438,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     const onSwitchChange = vi.fn<(event: React.ChangeEvent<HTMLInputElement>) => void>();
 
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Modal isOpen onClose={onModalClose} size="md">
           <ModalOverlay />
           <ModalContent>
@@ -518,7 +518,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
         </RadioGroup>
 
         <Switch onChange={onSwitchChange} />
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
 
     expect(screen.getByText("Modal Title")).toBeInTheDocument();
@@ -540,9 +540,9 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
   it("supports Toast and Hooks (useDisclosure, useBreakpointValue, useMediaQuery, useOutsideClick, useCheckboxGroup)", () => {
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <ToastTester />
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
 
     fireEvent.click(screen.getByText("Fire Toast"));
@@ -761,7 +761,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
     // Modal direct primitives outside Modal context + inside Modal closed/open
     const { rerender } = render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <ModalOverlay data-testid="standalone-overlay" />
         <ModalContent data-testid="standalone-content">
           <ModalHeader>Direct</ModalHeader>
@@ -769,14 +769,14 @@ describe("Base UI + CSS Modules UI primitives", () => {
           <ModalFooter>Footer</ModalFooter>
           <ModalCloseButton />
         </ModalContent>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     expect(screen.getByTestId("standalone-overlay")).toBeInTheDocument();
     expect(screen.getByTestId("standalone-content")).toBeInTheDocument();
 
     const onCloseModal = vi.fn<() => void>();
     rerender(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Modal isCentered isOpen onClose={onCloseModal} size="lg">
           <ModalOverlay />
           <ModalContent>
@@ -786,14 +786,14 @@ describe("Base UI + CSS Modules UI primitives", () => {
             <ModalFooter>Done</ModalFooter>
           </ModalContent>
         </Modal>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     expect(screen.getByText("Modal Content")).toBeInTheDocument();
 
     // Drawer placements
     const onCloseDrawer = vi.fn<() => void>();
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Drawer isOpen onClose={onCloseDrawer} placement="left" size="md">
           <DrawerOverlay />
           <DrawerContent>
@@ -803,7 +803,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
             <DrawerFooter>Drawer Footer</DrawerFooter>
           </DrawerContent>
         </Drawer>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     expect(screen.getByText("Left Drawer")).toBeInTheDocument();
 
@@ -811,7 +811,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     const onItemClick = vi.fn<() => void>();
     const onMenuClose = vi.fn<() => void>();
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Menu closeOnSelect={false} onClose={onMenuClose}>
           <MenuButton>Toggle Menu</MenuButton>
           <MenuList>
@@ -821,7 +821,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
             </MenuItem>
           </MenuList>
         </Menu>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     fireEvent.click(screen.getByText("Toggle Menu"));
     fireEvent.click(screen.getByText("Stay Open Item"));
@@ -830,7 +830,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     // Popover with hover trigger and placement variants
     const onPopClose = vi.fn<() => void>();
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Popover onClose={onPopClose} placement="top-start" trigger="hover">
           <PopoverTrigger>
             <Button>Hover Pop</Button>
@@ -841,7 +841,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
             <PopoverBody>Pop Body</PopoverBody>
           </PopoverContent>
         </Popover>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     expect(screen.getByText("Hover Pop")).toBeInTheDocument();
 
@@ -849,7 +849,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     const onSwitchChange = vi.fn<(event: React.ChangeEvent<HTMLInputElement>) => void>();
     const onCheckboxChange = vi.fn<(event: React.ChangeEvent<HTMLInputElement>) => void>();
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Checkbox defaultChecked onChange={onCheckboxChange}>
           Uncontrolled CB
         </Checkbox>
@@ -858,7 +858,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
           <Radio value="r1">Radio 1</Radio>
           <Radio value="r2">Radio 2</Radio>
         </RadioGroup>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     fireEvent.click(screen.getByText("Uncontrolled CB"));
     fireEvent.blur(screen.getByText("Uncontrolled CB"));
@@ -896,7 +896,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
     // Tooltip disabled & empty label branches
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Tooltip isDisabled label="Hidden tip">
           <span>No tip</span>
         </Tooltip>
@@ -906,7 +906,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
         <Tooltip label={undefined}>
           <span>Undef tip</span>
         </Tooltip>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     expect(screen.getByText("No tip")).toBeInTheDocument();
     expect(screen.getByText("Empty tip")).toBeInTheDocument();
@@ -914,15 +914,15 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
     // Toast update/close/isActive/render branches
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <ToastBranches />
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     fireEvent.click(screen.getByText("Run Toast Branches"));
 
     // Additional Drawer, Accordion, Tabs, Button, FormControl variants
     render(
-      <UmamiUiProvider>
+      <MaroniUiProvider>
         <Drawer isOpen onClose={onCloseDrawer} placement="bottom" size="full">
           <DrawerOverlay />
           <DrawerContent>
@@ -1008,7 +1008,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
           <span>S2</span>
         </Stack>
         <SlideFade in={false}>HiddenSlide</SlideFade>
-      </UmamiUiProvider>
+      </MaroniUiProvider>
     );
     expect(screen.getByText("Saving")).toBeInTheDocument();
     // Click close buttons & form controls to exercise interactive branches

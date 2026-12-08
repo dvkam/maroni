@@ -109,6 +109,6 @@ export const initializePersistence = (
   return { persistor };
 };
 
-export type UmamiStore = ReturnType<typeof makeStore>;
-export type RootState = ReturnType<UmamiStore["getState"]>;
-export type AppDispatch = UmamiStore["dispatch"];
+export type MaroniStore = ReturnType<typeof makeStore>;
+export type RootState = ReturnType<MaroniStore["getState"]>;
+export type AppDispatch = MaroniStore["dispatch"];

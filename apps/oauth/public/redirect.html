@@ -246,7 +246,7 @@
 
             window.opener.postMessage(message, targetOrigin);
           } else if (instanceParams.redirectToOpener) {
-            // communicate back to umami desktop app through a deeplink
+            // communicate back to maroni/umami desktop app through a deeplink
             const message = {
               channel: "redirect_channel_" + instanceParams.instanceId,
               ...instanceParams,
@@ -255,7 +255,8 @@
               ...error,
             };
             searchParams = new URLSearchParams(message).toString();
-            window.open("umami://auth/" + searchParams, "_self");
+            const scheme = instanceParams.scheme === "maroni" ? "maroni" : "umami";
+            window.open(scheme + "://auth/" + searchParams, "_self");
           } else {
             // communicate via broadcast channel
             bc = new broadcastChannelLib.BroadcastChannel(

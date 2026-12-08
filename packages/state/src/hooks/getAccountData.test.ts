@@ -23,10 +23,10 @@ import {
 } from "./getAccountData";
 import { makeQueryClient, setAccountStatesData, setMultisigsData } from "../queries";
 import { accountsActions } from "../slices";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { act, addTestAccount, addTestAccounts, renderHook, waitFor } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

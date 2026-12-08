@@ -131,7 +131,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
           borderColor={colors.gray[500]}
           borderRadius="4px"
           data-testid={`selected-address-tile-${currentRealValue}`}
-          data-umami-control="Clear address"
+          data-maroni-control="Clear address"
           onClick={clearInput}
           paddingY={0}
         >
@@ -207,7 +207,7 @@ const CrossButton = ({ onClick, ...props }: IconProps) => (
     marginRight="16px"
     cursor="pointer"
     data-testid="clear-input-button"
-    data-umami-control={onClick ? "Clear address input" : undefined}
+    data-maroni-control={onClick ? "Clear address input" : undefined}
     onClick={onClick}
     {...props}
   />

@@ -9,7 +9,7 @@ import {
 
 import { type Network, type TypeOfLogin, type UserData } from "@trilitech-umami/umami-embed";
 
-const USER_DATA_KEY = "umami-embed-user-data";
+const USER_DATA_KEY = "maroni-embed-user-data";
 
 const isUserData = (value: unknown): value is UserData =>
   typeof value === "object" &&

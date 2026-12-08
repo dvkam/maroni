@@ -1,6 +1,6 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as testLib from "@testing-library/react";
-import { type UmamiStore, makeQueryClient, makeStore } from "@maroni/state";
+import { type MaroniStore, makeQueryClient, makeStore } from "@maroni/state";
 import { type PropsWithChildren, type ReactNode, act } from "react";
 import { Provider } from "react-redux";
 
@@ -9,7 +9,7 @@ import { DynamicModalContext, useDynamicModal } from "./components/DynamicDisclo
 export * from "@testing-library/user-event";
 
 const makeWrapper =
-  (store: UmamiStore, queryClient: QueryClient) =>
+  (store: MaroniStore, queryClient: QueryClient) =>
   ({ children }: PropsWithChildren) => {
     const modalDisclosure = useDynamicModal();
 
@@ -32,10 +32,10 @@ const customRenderHook = <
 >(
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
-    store?: UmamiStore;
+    store?: MaroniStore;
     queryClient?: QueryClient;
   }
-): testLib.RenderHookResult<Result, Props> & { store: UmamiStore; queryClient: QueryClient } => {
+): testLib.RenderHookResult<Result, Props> & { store: MaroniStore; queryClient: QueryClient } => {
   const store = options?.store ?? makeStore();
   const queryClient = options?.queryClient ?? makeQueryClient();
 
@@ -53,11 +53,11 @@ const customRender = <
 >(
   ui: ReactNode,
   options?: testLib.RenderOptions<Q, Container, BaseElement> & {
-    store?: UmamiStore;
+    store?: MaroniStore;
     queryClient?: QueryClient;
   }
 ): testLib.RenderResult<Q, Container, BaseElement> & {
-  store: UmamiStore;
+  store: MaroniStore;
   queryClient: QueryClient;
 } => {
   const store = options?.store ?? makeStore();

@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import { estimate, makeAccountOperations, mockImplicitAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -32,7 +32,7 @@ vi.mock("@maroni/core", async () => ({
   estimate: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

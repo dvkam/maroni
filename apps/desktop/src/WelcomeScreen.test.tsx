@@ -1,4 +1,4 @@
-import { type UmamiUi, installUmamiUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi } from "@maroni/components";
 
 import { fireEvent, render, screen } from "./mocks/testUtils";
 import { WelcomeScreen } from "./WelcomeScreen";
@@ -13,20 +13,20 @@ describe("<WelcomeScreen />", () => {
   });
 
   it("catalogs the start button and the terms checkbox it opens", () => {
-    installUmamiUi(window);
-    const ui = (window as Window & { umamiApi?: UmamiUi }).umamiApi!;
+    installMaroniUi(window);
+    const ui = (window as Window & { maroniApi?: MaroniUi }).maroniApi!;
     render(<WelcomeScreen />);
 
     const start = screen.getByRole("button", { name: "Get started" });
     const startControl = ui.list().find(item => item.label === "Get started");
-    expect(start).toHaveAttribute("data-umami-control-id", startControl?.id);
+    expect(start).toHaveAttribute("data-maroni-control-id", startControl?.id);
     expect(ui.target(startControl!.id)).not.toBeNull();
     fireEvent.click(start);
 
     expect(screen.getByRole("heading", { name: "Accept to Continue" })).toBeInTheDocument();
     const checkbox = screen.getByRole("checkbox");
     const checkboxControl = ui.list().find(item => item.role === "checkbox");
-    expect(checkbox).toHaveAttribute("data-umami-control-id", checkboxControl?.id);
+    expect(checkbox).toHaveAttribute("data-maroni-control-id", checkboxControl?.id);
     expect(ui.target(startControl!.id)).toBeNull();
   });
 });

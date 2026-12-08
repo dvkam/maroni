@@ -1,11 +1,11 @@
 import { mockImplicitAccount, mockMnemonicAccount, mockMultisigAccount } from "@maroni/core";
 import { multisigPendingOpsFixtures } from "@maroni/multisig";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { MultisigSignerTile } from "./MultisigSignerTile";
 import { render, screen } from "../../../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

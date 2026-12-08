@@ -4,10 +4,10 @@ import { MAINNET } from "@maroni/tezos";
 
 import { useGetPendingMultisigOperations } from "./multisig";
 import { makeQueryClient, setPendingOperationsData } from "../queries";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 beforeEach(() => {
   store = makeStore();

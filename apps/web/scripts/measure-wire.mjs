@@ -35,7 +35,7 @@ const { entropyToMnemonic } = await import("bip39");
 const seed = entropyToMnemonic(
   createHash("sha256").update("Umami wire benchmark unfunded fixture v1").digest().subarray(0, 16)
 );
-const directory = await mkdtemp(join(tmpdir(), "umami-wire-"));
+const directory = await mkdtemp(join(tmpdir(), "maroni-wire-"));
 const netLogPath = join(directory, "netlog.json");
 
 const endpoint = value => {
@@ -334,9 +334,9 @@ try {
   );
 } catch (error) {
   if (scenarioStep === "fill seed import" || scenarioStep === "submit wallet import") {
-    throw new Error(`Umami benchmark failed: ${scenarioStep}`);
+    throw new Error(`Maroni benchmark failed: ${scenarioStep}`);
   }
-  throw new Error(`Umami benchmark failed: ${scenarioStep}`, { cause: error });
+  throw new Error(`Maroni benchmark failed: ${scenarioStep}`, { cause: error });
 } finally {
   try {
     await browser?.close();

@@ -5,8 +5,9 @@ files:
 directories:
   buildResources: public
 protocols:
-  name: umami
+  name: maroni
   schemes:
+    - maroni
     - umami
 afterPack: scripts/afterPack.js
 mac:

@@ -1,4 +1,4 @@
-import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
 import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
@@ -6,7 +6,7 @@ import { act, fireEvent, renderInDrawer, screen, userEvent, waitFor } from "../.
 
 const customNetwork = { ...SHADOWNET, name: "custom" };
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

@@ -2,9 +2,9 @@ import { mockMultisigAccount } from "@maroni/core";
 import { mockContractAddress } from "@maroni/tezos";
 
 import { multisigsActions } from "./multisigs";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 
-let store: UmamiStore;
+let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
 });

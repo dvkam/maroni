@@ -3,7 +3,7 @@ import { mockMnemonicAccount } from "@maroni/core";
 import { decrypt } from "@maroni/crypto";
 
 import { getCurve, isEncryptedSecretKeyPrefix, restoreFromSecretKey } from "./secretKeyAccount";
-import { type UmamiStore, makeStore } from "../store";
+import { type MaroniStore, makeStore } from "../store";
 import { addTestAccount } from "../testUtils";
 
 const BLS_SECRET_KEY = "BLsk1WMUygAiAwd5FSm5AuBdLzDd3b52JTd5jAVUZN6kzkrYCcjCdW";
@@ -12,7 +12,7 @@ const BLS_PUBLIC_KEY =
 const BLS_PKH = "tz4UrZWfN5KBZizAG3xCbgerWUxryeJXFL6X";
 const MLDSA_SECRET_KEY = b58Encode(new Uint8Array(3872).fill(2), PrefixV2.MLDSA44SecretKey);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

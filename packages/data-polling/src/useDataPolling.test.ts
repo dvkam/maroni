@@ -1,7 +1,7 @@
 import { type QueryClient } from "@tanstack/react-query";
 import {
+  type MaroniStore,
   type PollingStatus,
-  type UmamiStore,
   makeQueryClient,
   makeStore,
   queryKeys,
@@ -46,7 +46,7 @@ const usePollUnstakeRequestsMock = vi.mocked(usePollUnstakeRequests);
 vi.mock("./usePollProtocolSettings");
 const usePollProtocolSettingsMock = vi.mocked(usePollProtocolSettings);
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

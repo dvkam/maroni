@@ -1,6 +1,6 @@
 import { type QueryClient } from "@tanstack/react-query";
 import {
-  type UmamiStore,
+  type MaroniStore,
   makeQueryClient,
   makeStore,
   mergeTokensData,
@@ -13,7 +13,7 @@ import { type RawTzktTokenBalance } from "@maroni/tzkt";
 import { MultisigDecodedOperation } from "./MultisigDecodedOperation";
 import { render, screen } from "../../../../mocks/testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 let queryClient: QueryClient;
 
 beforeEach(() => {

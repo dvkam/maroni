@@ -8,10 +8,10 @@ import {
 import { type EncryptedData } from "@maroni/crypto";
 
 import { accountsActions } from "./accounts";
-import { type UmamiStore, makeStore } from "../../store";
+import { type MaroniStore, makeStore } from "../../store";
 import { addTestAccount } from "../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

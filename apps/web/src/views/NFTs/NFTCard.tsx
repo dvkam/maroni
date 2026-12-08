@@ -21,7 +21,7 @@ export const NFTCard = ({ nft, onClick }: { nft: NFTBalance; onClick?: () => voi
       cursor="pointer"
       data-group
       data-testid="nft-card"
-      data-umami-control={onClick ? (name ?? "Select NFT") : undefined}
+      data-maroni-control={onClick ? (name ?? "Select NFT") : undefined}
       onClick={onClick}
     >
       <CardBody padding="0" background={color("50")} borderRadius="6px">

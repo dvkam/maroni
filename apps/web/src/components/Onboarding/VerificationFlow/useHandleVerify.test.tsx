@@ -1,6 +1,6 @@
 import { mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   accountsActions,
   addTestAccount,
   makeStore,
@@ -18,7 +18,7 @@ vi.mock("@maroni/state", async () => ({
   useGetDecryptedMnemonic: vi.fn(),
 }));
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

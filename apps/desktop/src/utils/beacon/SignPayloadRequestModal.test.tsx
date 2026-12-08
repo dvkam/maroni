@@ -4,7 +4,7 @@ import {
   SigningType,
 } from "@ecadlabs/beacon-wallet";
 import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, WalletClient, accountsActions, makeStore } from "@maroni/state";
+import { type MaroniStore, WalletClient, accountsActions, makeStore } from "@maroni/state";
 import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { SignPayloadRequestModal } from "./SignPayloadRequestModal";
@@ -26,7 +26,7 @@ const request: SignPayloadRequestOutput = {
 
 const account = mockMnemonicAccount(1);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

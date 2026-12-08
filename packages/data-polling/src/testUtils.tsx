@@ -1,6 +1,6 @@
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as testLib from "@testing-library/react";
-import { type UmamiStore, makeQueryClient, makeStore } from "@maroni/state";
+import { type MaroniStore, makeQueryClient, makeStore } from "@maroni/state";
 import { type PropsWithChildren, act } from "react";
 import { Provider } from "react-redux";
 
@@ -13,11 +13,11 @@ const customRenderHook = <
 >(
   render: (initialProps: Props) => Result,
   options?: testLib.RenderHookOptions<Props, Q, Container, BaseElement> & {
-    store?: UmamiStore;
+    store?: MaroniStore;
     queryClient?: QueryClient;
   }
 ): testLib.RenderHookResult<Result, Props> & {
-  store: UmamiStore;
+  store: MaroniStore;
   queryClient: QueryClient;
 } => {
   const queryClient = options?.queryClient ?? makeQueryClient();

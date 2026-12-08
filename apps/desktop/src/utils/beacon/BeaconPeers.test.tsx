@@ -1,7 +1,7 @@
 import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   WalletClient,
   addTestAccounts,
   beaconActions,
@@ -42,7 +42,7 @@ const peersData: [ExtendedPeerInfo, ExtendedPeerInfo, ExtendedPeerInfo] = [
   },
 ];
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

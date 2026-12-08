@@ -1,12 +1,12 @@
 import { mockMnemonicAccount } from "@maroni/core";
-import { type UmamiStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { useHandleVerify } from "./useHandleVerify";
 import { VerificationInfoModal } from "./VerificationInfoModal";
 import { VerifyMessage } from "./VerifyMessage";
 import { dynamicModalContextMock, render, screen, userEvent } from "../../../testUtils";
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 vi.mock("./useHandleVerify.tsx", () => ({
   useHandleVerify: vi.fn(),

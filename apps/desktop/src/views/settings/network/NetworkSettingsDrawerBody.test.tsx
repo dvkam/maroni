@@ -1,4 +1,4 @@
-import { type UmamiStore, makeStore, networksActions } from "@maroni/state";
+import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
 import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { NetworkSettingsDrawerBody } from "./NetworkSettingsDrawerBody";
@@ -6,7 +6,7 @@ import { render, screen, within } from "../../../mocks/testUtils";
 
 describe("<NetworkSettingsDrawerBody />", () => {
   const customNetwork = { ...SHADOWNET, name: "custom" };
-  let store: UmamiStore;
+  let store: MaroniStore;
 
   beforeEach(() => {
     store = makeStore();

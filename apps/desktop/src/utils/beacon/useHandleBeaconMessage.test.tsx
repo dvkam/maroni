@@ -11,7 +11,7 @@ import {
 } from "@ecadlabs/beacon-wallet";
 import { estimate, makeAccountOperations, mockImplicitAccount } from "@maroni/core";
 import {
-  type UmamiStore,
+  type MaroniStore,
   WalletClient,
   addTestAccount,
   makeStore,
@@ -39,7 +39,7 @@ const SENDER_ID = "mockSenderId";
 
 const account = mockImplicitAccount(1);
 
-let store: UmamiStore;
+let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();

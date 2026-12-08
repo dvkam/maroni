@@ -56,7 +56,7 @@ export const ShowSeedphrase = ({
       title="Record Seed Phrase"
     >
       <VStack>
-        <SimpleGrid data-umami-private userSelect="none" columns={3} spacing={2}>
+        <SimpleGrid data-maroni-private userSelect="none" columns={3} spacing={2}>
           {account.mnemonic.split(" ").map((item, index) => (
             <Flex
               key={index}
