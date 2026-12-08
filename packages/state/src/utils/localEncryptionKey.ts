@@ -21,6 +21,16 @@ export const getOrCreateUserNonce = (password?: string): string | null => {
 
 export const getUserNonce = (): string | null => sessionStorage.getItem(NONCE_NAME) ?? "";
 
+export const decryptBackupNonce = (encryptedNonce: string, password: string): string | null => {
+  try {
+    const bytes = Aes.decrypt(encryptedNonce, password);
+    const nonce = bytes.toString(CryptoJsCore.enc.Utf8);
+    return nonce === "" ? null : nonce;
+  } catch {
+    return null;
+  }
+};
+
 export const decryptUserNonce = (password: string): string | null => {
   const encryptedNonce = localStorage.getItem(NONCE_NAME);
   if (!encryptedNonce) {
@@ -28,13 +38,10 @@ export const decryptUserNonce = (password: string): string | null => {
   }
 
   try {
-    const bytes = Aes.decrypt(encryptedNonce, password);
-    const nonce = bytes.toString(CryptoJsCore.enc.Utf8);
-    if (!nonce) {
-      throw new Error("Failed to decrypt nonce");
+    const nonce = decryptBackupNonce(encryptedNonce, password);
+    if (nonce !== null) {
+      sessionStorage.setItem(NONCE_NAME, nonce);
     }
-
-    sessionStorage.setItem(NONCE_NAME, nonce);
     return nonce;
   } catch {
     return null;

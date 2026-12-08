@@ -90,6 +90,20 @@ describe("contactsHooks", () => {
         mainnetContact,
       ]);
     });
+
+    it("keeps unverified contracts in the address book and out of recipient suggestions", () => {
+      const unresolved = { ...mockContractContact(0, "mainnet"), network: undefined };
+      store.dispatch(contactsActions.upsert(unresolved));
+      store.dispatch(networksActions.setCurrent(MAINNET));
+
+      const { result } = renderHook(
+        () => ({ addressBook: useSortedContacts(), recipients: useContactsForSelectedNetwork() }),
+        { store }
+      );
+
+      expect(result.current.addressBook).toContainEqual(unresolved);
+      expect(result.current.recipients).not.toContainEqual(unresolved);
+    });
   });
 
   describe("useAddressExistsInContacts", () => {

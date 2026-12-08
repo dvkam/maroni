@@ -16,6 +16,12 @@ export const contactsSlice = createSlice({
     upsert: (state, { payload }: { payload: StoredContactInfo }) => {
       state[payload.pkh] = payload;
     },
+    rename: (state, { payload }: { payload: Pick<StoredContactInfo, "name" | "pkh"> }) => {
+      const contact = state[payload.pkh];
+      if (contact) {
+        contact.name = payload.name;
+      }
+    },
     remove: (state, { payload }: { payload: string }) => {
       delete state[payload];
     },

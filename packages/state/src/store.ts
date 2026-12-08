@@ -1,5 +1,5 @@
-import { configureStore } from "@reduxjs/toolkit";
-import { type Storage, persistReducer, persistStore } from "redux-persist";
+import { type Middleware, configureStore } from "@reduxjs/toolkit";
+import { REHYDRATE, type Storage, persistReducer, persistStore } from "redux-persist";
 
 import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
@@ -19,31 +19,59 @@ const middleware = {
   },
 };
 
+const observeRehydration = (onRestoreError: ((error: unknown) => void) | undefined): Middleware[] =>
+  onRestoreError === undefined
+    ? []
+    : [
+        () => next => action => {
+          if (
+            typeof action === "object" &&
+            action !== null &&
+            "type" in action &&
+            action.type === REHYDRATE
+          ) {
+            if ("err" in action && action.err !== undefined) {
+              onRestoreError(action.err);
+            }
+            try {
+              return next(action);
+            } catch (error) {
+              onRestoreError(error);
+              return undefined;
+            }
+          }
+          return next(action);
+        },
+      ];
+
 // Create initial store without persistence
-export const makeStore = () => {
+export const makeStore = (onRestoreError?: (error: unknown) => void) => {
   const rootReducer = makeReducer();
 
   return configureStore({
     reducer: rootReducer,
-    middleware: getDefaultMiddleware => getDefaultMiddleware(middleware),
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware(middleware).concat(observeRehydration(onRestoreError)),
   });
 };
 
 // Store with persistence baked in at creation (the desktop v2.3.8 model):
 // rehydrates existing plain-JSON localStorage at boot, no login step
-export const makePersistedStore = (storage?: Storage) =>
+export const makePersistedStore = (storage?: Storage, onRestoreError?: (error: unknown) => void) =>
   configureStore({
     reducer: makePersistedReducer(storage),
-    middleware: getDefaultMiddleware => getDefaultMiddleware(middleware),
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware(middleware).concat(observeRehydration(onRestoreError)),
   });
 
 // Initialize persistence after authentication
 export const initializePersistence = (
   store: ReturnType<typeof makeStore>,
   password: string,
-  storage?: Storage
+  storage?: Storage,
+  onRestoreError?: (error: Error) => void
 ) => {
-  const configs = makePersistConfigs(storage, password);
+  const configs = makePersistConfigs(storage, password, onRestoreError);
   if (!configs) {
     throw new Error("Failed to create persistence configuration");
   }

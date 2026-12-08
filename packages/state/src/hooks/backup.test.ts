@@ -1,9 +1,26 @@
-import { mockLedgerAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
+import {
+  mockContractContact,
+  mockLedgerAccount,
+  mockMnemonicAccount,
+  mockSocialAccount,
+} from "@maroni/core";
+import * as multisig from "@maroni/multisig";
+import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 import MockDate from "mockdate";
+import { persistStore } from "redux-persist";
 
-import { useDownloadBackupFile, useRestoreBackup } from "./backup";
-import { type UmamiStore, makeStore } from "../store";
-import { act, addTestAccounts, renderHook } from "../testUtils";
+import {
+  parseBackupFile,
+  prepareDesktopBackup,
+  prepareWebBackup,
+  reloadWithBackup,
+  useDownloadBackupFile,
+} from "./backup";
+import { VERSION } from "../migrations";
+import { accountsActions } from "../slices";
+import { type UmamiStore, initializePersistence, makePersistedStore, makeStore } from "../store";
+import { addTestAccounts, renderHook } from "../testUtils";
+import { NONCE_NAME, createUserNonce } from "../utils/localEncryptionKey";
 
 const invalidBackup = {
   invalid: "backup",
@@ -38,39 +55,161 @@ beforeEach(() => {
 });
 
 describe("<RestoreBackupFile />", () => {
-  it("shows error for wrong backup file format", () => {
-    const {
-      result: { current: restoreBackup },
-    } = renderHook(() => useRestoreBackup(), { store });
-
-    expect(() => restoreBackup(invalidBackup)).toThrow("Invalid backup file.");
-    expect(() => restoreBackup(null)).toThrow("Invalid backup file.");
-    expect(() =>
-      restoreBackup({
-        "persist:accounts": 123,
-        "persist:root": "{}",
-        user_requirements_nonce: "1",
-      })
-    ).toThrow("Invalid backup file.");
+  it("shows error for wrong backup file format", async () => {
+    await expect(prepareDesktopBackup(JSON.stringify(invalidBackup))).rejects.toThrow(
+      "Invalid backup file."
+    );
+    await expect(prepareDesktopBackup("null")).rejects.toThrow("Invalid backup file.");
+    await expect(
+      prepareDesktopBackup(
+        JSON.stringify({
+          "persist:accounts": 123,
+          "persist:root": "{}",
+          user_requirements_nonce: "1",
+        })
+      )
+    ).rejects.toThrow("Invalid backup file.");
   });
 
   describe("correctly restores backup", () => {
-    it("restores from a backup file", () => {
-      const {
-        result: { current: restoreBackup },
-      } = renderHook(() => useRestoreBackup(), { store });
-
-      act(() => restoreBackup(backup));
+    it("prepares and restores a historical backup file", async () => {
+      const staged = await prepareDesktopBackup(JSON.stringify(backup));
+      await reloadWithBackup(staged, null);
 
       expect(localStorage.setItem).toHaveBeenCalledWith(
         "persist:accounts",
-        backup["persist:accounts"]
+        staged["persist:accounts"]
       );
-      expect(localStorage.setItem).toHaveBeenCalledWith("persist:root", backup["persist:root"]);
+      expect(localStorage.setItem).toHaveBeenCalledWith("persist:root", staged["persist:root"]);
       expect(localStorage.setItem).toHaveBeenCalledWith(
         "user_requirements_nonce",
         backup.user_requirements_nonce
       );
+      expect(window.location.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the historical account JSON when root settings and the nonce are absent", () => {
+      const { backup: parsed, defaultAccount } = parseBackupFile(
+        JSON.stringify({ "persist:accounts": backup["persist:accounts"] })
+      );
+
+      expect(parsed).toEqual({
+        "persist:accounts": backup["persist:accounts"],
+        "persist:root": null,
+        user_requirements_nonce: null,
+      });
+      expect(defaultAccount).toEqual({ type: "mnemonic", seedFingerPrint: "5fd091e1" });
+    });
+
+    it("restores older desktop backups when a saved contact indexer is unreachable", async () => {
+      const account = mockLedgerAccount(0);
+      const retired = { ...MAINNET, name: "retired", tzktApiUrl: "https://retired.invalid" };
+      const confirmed = mockContractContact(1, MAINNET.name);
+      const unresolved = { ...mockContractContact(2, retired.name), network: undefined };
+      const contacts = {
+        [confirmed.pkh]: { ...confirmed, network: undefined },
+        [unresolved.pkh]: unresolved,
+      };
+      const lookup = vi
+        .spyOn(multisig, "getNetworksForContracts")
+        .mockImplementation(async networks => {
+          if (networks.some(network => network.name === retired.name)) {
+            throw new Error("Indexer is offline");
+          }
+          return Promise.resolve(new Map([[confirmed.pkh, MAINNET.name]]));
+        });
+      const exported = {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([account]),
+          _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+        }),
+        "persist:root": JSON.stringify({
+          contacts: JSON.stringify(contacts),
+          assets: "{}",
+          networks: JSON.stringify({
+            current: MAINNET,
+            available: [MAINNET, retired, ...EtherlinkMichelsonNetworks],
+          }),
+          _persist: JSON.stringify({ version: 5, rehydrated: true }),
+        }),
+      };
+
+      try {
+        const staged = await prepareDesktopBackup(JSON.stringify(exported));
+        expect(lookup.mock.calls.map(([networks]) => networks)).toEqual([[MAINNET], [retired]]);
+        await reloadWithBackup(staged, null);
+        const nextStore = makePersistedStore();
+        const nextPersistor = persistStore(nextStore);
+        try {
+          await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+          expect(nextStore.getState().accounts.items).toEqual([account]);
+          expect(nextStore.getState().contacts).toEqual({
+            [confirmed.pkh]: confirmed,
+            [unresolved.pkh]: unresolved,
+          });
+        } finally {
+          nextPersistor.pause();
+        }
+      } finally {
+        lookup.mockRestore();
+      }
+    });
+
+    it("prepares an encrypted web export that rehydrates at the next startup", async () => {
+      const key = "test persistence key";
+      const nonce = createUserNonce(key);
+      const account = mockMnemonicAccount(0);
+      const { persistor } = initializePersistence(store, nonce);
+      await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+      store.dispatch(accountsActions.addAccount(account));
+      store.dispatch(accountsActions.setDefaultAccount());
+      const defaultAccount = store.getState().accounts.defaultAccount;
+      await persistor.flush();
+      persistor.pause();
+      const serializedAccounts = localStorage.getItem("persist:accounts");
+      expect(serializedAccounts).not.toBeNull();
+      const exported = {
+        "persist:accounts": serializedAccounts ?? "",
+        "persist:root": localStorage.getItem("persist:root"),
+        user_requirements_nonce: localStorage.getItem(NONCE_NAME),
+      };
+
+      await expect(
+        prepareWebBackup(
+          { ...exported, "persist:root": JSON.stringify({ contacts: '"unreadable ciphertext"' }) },
+          key
+        )
+      ).rejects.toThrow("Invalid backup file.");
+
+      const staged = await prepareWebBackup(exported, key);
+      await reloadWithBackup(staged.backup, persistor);
+      const nextStore = makeStore();
+      const { persistor: nextPersistor } = initializePersistence(nextStore, staged.nonce);
+      try {
+        await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+        expect(nextStore.getState().accounts.items).toEqual([account]);
+        expect(nextStore.getState().accounts.defaultAccount).toEqual(defaultAccount);
+      } finally {
+        nextPersistor.pause();
+      }
+    });
+
+    it("restores the original wallet and resumes persistence when reload fails", async () => {
+      localStorage.setItem("persist:accounts", "original accounts");
+      localStorage.setItem("persist:root", "original settings");
+      localStorage.setItem("user_requirements_nonce", "original nonce");
+      const persistor = { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() };
+
+      await expect(
+        reloadWithBackup(backup, persistor, () => {
+          throw new Error("Reload failed");
+        })
+      ).rejects.toThrow("Reload failed");
+
+      expect(persistor.persist).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
+      expect(localStorage.getItem("persist:root")).toBe("original settings");
+      expect(localStorage.getItem("user_requirements_nonce")).toBe("original nonce");
     });
   });
 });

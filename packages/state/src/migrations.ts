@@ -1,4 +1,5 @@
-import { type Network, SHADOWNET } from "@maroni/tezos";
+import { withTimeout } from "@maroni/core";
+import { type Network, SHADOWNET, isEtherlinkMichelson } from "@maroni/tezos";
 import { produce } from "immer";
 import { type PersistedState } from "redux-persist";
 
@@ -8,6 +9,7 @@ import { announcementInitialState as announcementsInitialState } from "./slices/
 const identity = <T>(value: T): T => value;
 
 export const VERSION = 12;
+const LEGACY_CONTACT_LOOKUP_TIMEOUT_MS = 2_000;
 
 type MigrationNetwork = Network & { buyTezUrl?: string; rpcUrl: string };
 type MigrationContact = { pkh: string; network?: string | undefined; [key: string]: unknown };
@@ -164,18 +166,37 @@ export const mainStoreMigrations: MigrationManifest = {
       .filter(contact => isValidImplicitPkh(contact.pkh))
       .map(contact => [contact.pkh, { ...contact, network: undefined }]);
 
-    const contractPkhs = Object.values(mainState.contacts)
-      .filter(contact => isValidContractPkh(contact.pkh))
-      .map(contact => contact.pkh);
-
-    const { getNetworksForContracts } = await import("@maroni/multisig");
-    const contractsWithNetworks = await getNetworksForContracts(
-      mainState.networks.available,
-      contractPkhs
+    const contracts = Object.values(mainState.contacts).filter(contact =>
+      isValidContractPkh(contact.pkh)
     );
-    const contractAccounts: [string, MigrationContact][] = [...contractsWithNetworks.entries()].map(
-      ([pkh, network]) => [pkh, { pkh, ...mainState.contacts[pkh], network }]
-    );
+    const contractsWithNetworks = new Map<string, string>();
+    if (contracts.length > 0) {
+      const contractPkhs = contracts.map(contact => contact.pkh);
+      const { getNetworksForContracts } = await import("@maroni/multisig");
+      // Retired indexers must not delay wallet recovery or discard the contacts.
+      const l1Networks = mainState.networks.available.filter(
+        network => !isEtherlinkMichelson(network)
+      );
+      const lookups = await Promise.allSettled(
+        l1Networks.map(async network =>
+          withTimeout(
+            async () => getNetworksForContracts([network], contractPkhs),
+            LEGACY_CONTACT_LOOKUP_TIMEOUT_MS
+          )
+        )
+      );
+      for (const lookup of lookups) {
+        if (lookup.status === "fulfilled") {
+          for (const [pkh, network] of lookup.value) {
+            contractsWithNetworks.set(pkh, network);
+          }
+        }
+      }
+    }
+    const contractAccounts: [string, MigrationContact][] = contracts.map(contact => [
+      contact.pkh,
+      { ...contact, network: contractsWithNetworks.get(contact.pkh) },
+    ]);
 
     return produce(mainState, draft => {
       draft.contacts = Object.fromEntries([...implicitAccounts, ...contractAccounts]);

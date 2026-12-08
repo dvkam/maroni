@@ -1,6 +1,7 @@
 import { Box, Flex, Table, TableContainer, Tbody, Td, Text, Tr } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
-import { type Contact } from "@maroni/core";
+import { type StoredContactInfo } from "@maroni/core";
+import { isValidContractPkh } from "@maroni/tezos";
 
 import { CopyableAddress } from "../../components/CopyableText";
 import { DeleteContactModal } from "../../components/DeleteContactModal";
@@ -10,7 +11,7 @@ import { FormPage } from "../../components/SendFlow/Tez/FormPage";
 import { UpsertContactModal } from "../../components/UpsertContactModal";
 import colors from "../../style/colors";
 
-export const ContactTable = ({ contacts }: { contacts: Contact[] }) => {
+export const ContactTable = ({ contacts }: { contacts: StoredContactInfo[] }) => {
   const { openWith } = useDynamicModalContext();
   return (
     <Box overflow="auto" background={colors.gray[900]} borderRadius="8px" paddingX="30px">
@@ -19,6 +20,8 @@ export const ContactTable = ({ contacts }: { contacts: Contact[] }) => {
           <Tbody>
             {contacts.map((contact, i) => {
               const rowBorderColor = i === contacts.length - 1 ? "transparent" : colors.gray[700];
+              const isNetworkUnverified =
+                contact.network === undefined && isValidContractPkh(contact.pkh);
               return (
                 <Tr key={contact.pkh} data-testid="contact-row">
                   <Td borderColor={rowBorderColor} data-testid="contact-row-name" paddingX="0">
@@ -32,6 +35,11 @@ export const ContactTable = ({ contacts }: { contacts: Contact[] }) => {
                         >
                           {contact.name}
                         </Text>
+                        {isNetworkUnverified && (
+                          <Text color={colors.gray[400]} size="xs">
+                            Network unverified
+                          </Text>
+                        )}
                       </Box>
                       <CopyableAddress
                         justifyContent="space-between"
@@ -44,16 +52,18 @@ export const ContactTable = ({ contacts }: { contacts: Contact[] }) => {
                   </Td>
                   <Td borderColor={rowBorderColor} paddingX="0">
                     <Flex justifyContent="end">
-                      <SendButton
-                        marginRight="20px"
-                        onClick={() =>
-                          openWith(
-                            <FormPage
-                              form={{ sender: "", recipient: contact.pkh, prettyAmount: "" }}
-                            />
-                          )
-                        }
-                      />
+                      {!isNetworkUnverified && (
+                        <SendButton
+                          marginRight="20px"
+                          onClick={() =>
+                            openWith(
+                              <FormPage
+                                form={{ sender: "", recipient: contact.pkh, prettyAmount: "" }}
+                              />
+                            )
+                          }
+                        />
+                      )}
                       <RenameRemoveMenu
                         onRemove={() => openWith(<DeleteContactModal contact={contact} />)}
                         onRename={() => openWith(<UpsertContactModal contact={contact} />)}

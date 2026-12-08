@@ -3,7 +3,7 @@ import { type EncryptedData, decrypt } from "@maroni/crypto";
 import { type IDP } from "@maroni/social-auth";
 import { CustomError } from "@maroni/utils";
 
-import { type AccountsBackup } from "./backup";
+import { type BackupCredentials, type BackupLoginAccount } from "./backup";
 import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
 
@@ -44,13 +44,13 @@ export const clearSessionKey = () => {
 };
 
 const useLoginWithPassword = (
-  defaultAccount: ImplicitAccount | null,
-  setupPersistence: (key: string) => void
+  defaultAccount: BackupLoginAccount | null,
+  setupPersistence: (key: string) => void | Promise<void>
 ) => {
   const { isLoading, handleAsyncActionUnsafe } = useAsyncActionHandler();
 
   // login function throws an error so the caller needs to handle it or wrap it in handleAsyncAction
-  const login = async (accounts: AccountsBackup, data: { password: string }) =>
+  const login = async (accounts: BackupCredentials, data: { password: string }) =>
     handleAsyncActionUnsafe(async () => {
       if (defaultAccount?.type === "mnemonic") {
         const mnemonic = parseEncryptedRecord(accounts.seedPhrases)[defaultAccount.seedFingerPrint];
@@ -59,7 +59,7 @@ const useLoginWithPassword = (
         }
 
         const result = await decrypt(mnemonic, data.password);
-        setupPersistence(result);
+        await setupPersistence(result);
       } else if (defaultAccount?.type === "secret_key") {
         const secretKey = parseEncryptedRecord(accounts.secretKeys)[defaultAccount.address.pkh];
         if (!secretKey) {
@@ -67,7 +67,7 @@ const useLoginWithPassword = (
         }
 
         const result = await decrypt(secretKey, data.password);
-        setupPersistence(result);
+        await setupPersistence(result);
       }
     });
 
@@ -75,8 +75,8 @@ const useLoginWithPassword = (
 };
 
 const useLoginWithSocial = (
-  defaultAccount: ImplicitAccount | null,
-  setupPersistence: (key: string) => void
+  defaultAccount: Extract<BackupLoginAccount, { type: "social" }> | null,
+  setupPersistence: (key: string) => void | Promise<void>
 ) => {
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
@@ -99,7 +99,7 @@ const useLoginWithSocial = (
           );
         }
 
-        setupPersistence(secretKey);
+        await setupPersistence(secretKey);
       },
       { title: "Social login failed" }
     );
@@ -107,25 +107,24 @@ const useLoginWithSocial = (
   return { isLoading, login };
 };
 
-type PasswordLoginFn = (accounts: AccountsBackup, data: { password: string }) => Promise<void>;
+type PasswordLoginFn = (accounts: BackupCredentials, data: { password: string }) => Promise<void>;
 type SocialLoginFn = () => Promise<void>;
 
 type LoginFn<T> = T extends SocialAccount ? SocialLoginFn : PasswordLoginFn;
 
 export const useLoginToWallet = (
-  defaultAccount: ImplicitAccount | null,
-  setupPersistence: (key: string) => void
+  defaultAccount: BackupLoginAccount | null,
+  setupPersistence: (key: string) => void | Promise<void>
 ) => {
   const { isLoading: isLoadingWithPassword, login: loginWithPassword } = useLoginWithPassword(
     defaultAccount,
     setupPersistence
   );
+  const isSocialAccount = defaultAccount?.type === "social";
   const { isLoading: isLoadingWithSocial, login: loginWithSocial } = useLoginWithSocial(
-    defaultAccount,
+    isSocialAccount ? defaultAccount : null,
     setupPersistence
   );
-
-  const isSocialAccount = defaultAccount?.type === "social";
 
   function handleLogin<T extends ImplicitAccount>(): LoginFn<T>;
   function handleLogin(): SocialLoginFn | PasswordLoginFn {

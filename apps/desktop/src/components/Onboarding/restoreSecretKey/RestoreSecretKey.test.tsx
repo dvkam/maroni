@@ -72,13 +72,15 @@ describe("<RestoreSecretKey />", () => {
 
     await act(() => user.click(screen.getByTestId("restore-continue-button")));
 
-    expect(goToStepMock).toHaveBeenCalledWith({
-      type: "nameAccount",
-      account: {
-        type: "secret_key",
-        secretKey: UNENCRYPTED_SECRET_KEY,
-      },
-    });
+    await waitFor(() =>
+      expect(goToStepMock).toHaveBeenCalledWith({
+        type: "nameAccount",
+        account: {
+          type: "secret_key",
+          secretKey: UNENCRYPTED_SECRET_KEY,
+        },
+      })
+    );
   });
 
   it("shows an error when the password is invalid", async () => {
@@ -93,6 +95,7 @@ describe("<RestoreSecretKey />", () => {
 
     await act(() => user.click(screen.getByTestId("restore-continue-button")));
 
+    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));
     expect(mockToast).toHaveBeenCalledWith({
       description: "Key-password pair is invalid",
       status: "error",
@@ -110,6 +113,7 @@ describe("<RestoreSecretKey />", () => {
 
     await act(() => user.click(screen.getByTestId("restore-continue-button")));
 
+    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));
     expect(mockToast).toHaveBeenCalledWith({
       description: "Invalid secret key: checksum doesn't match",
       status: "error",
@@ -127,6 +131,7 @@ describe("<RestoreSecretKey />", () => {
 
     await act(() => user.click(screen.getByTestId("restore-continue-button")));
 
+    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));
     expect(mockToast).toHaveBeenCalledWith({
       description: "Invalid secret key: checksum doesn't match",
       status: "error",

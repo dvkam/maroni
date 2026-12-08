@@ -1,22 +1,41 @@
-import { RestoreBackupFile } from "./RestoreBackupFile";
-import { fireEvent, render, screen, waitFor } from "../../../mocks/testUtils";
+import { mockLedgerAccount } from "@maroni/core";
+import { VERSION, makePersistedStore } from "@maroni/state";
+import { fileUploadMock } from "@maroni/test-utils";
+import { persistStore } from "redux-persist";
 
-vi.mock("@maroni/state", async () => ({
-  ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
-  useRestoreBackup: vi.fn(),
+import { RestoreBackupFile } from "./RestoreBackupFile";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
+import { persistor } from "../../../utils/persistor";
+
+vi.mock("../../../utils/persistor", () => ({
+  persistor: { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() },
 }));
 
+const originalLocation = window.location;
+const reload = vi.fn();
+
+beforeAll(() => {
+  Object.defineProperty(window, "location", { configurable: true, value: { reload } });
+});
+afterAll(() => {
+  Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+});
+
+const uploadAndImport = async (items: unknown[]) => {
+  const user = userEvent.setup();
+  const file = fileUploadMock({
+    "persist:accounts": JSON.stringify({
+      items: JSON.stringify(items),
+      _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+    }),
+    "persist:root": null,
+    user_requirements_nonce: null,
+  });
+  await act(() => user.upload(screen.getByLabelText("Upload File"), file));
+  await act(() => user.click(screen.getByRole("button", { name: "Import Wallet" })));
+};
+
 describe("<RestoreBackupFile />", () => {
-  // const uploadBackupFile = async (json: any, user: UserEvent, password?: string) => {
-  //   const file = fileUploadMock(json);
-
-  //   await act(() => user.upload(screen.getByLabelText("Upload File"), file));
-  //   if (password) {
-  //     await act(async () => await user.type(screen.getByTestId("password-input"), password));
-  //   }
-  //   await act(() => user.click(screen.getByRole("button", { name: "Import Wallet" })));
-  // };
-
   it("requires a backup file", async () => {
     render(<RestoreBackupFile />);
 
@@ -27,35 +46,38 @@ describe("<RestoreBackupFile />", () => {
     );
   });
 
-  // TODO: add tests for the desktop backup implementation
-  // it("shows error for wrong backup file format", async () => {
-  //   vi
-  //     .mocked(useRestoreBackup)
-  //     .mockImplementation(() =>
-  //       vi.fn(() => Promise.reject(new CustomError("Invalid backup file.")))
-  //     );
-  //   const user = userEvent.setup();
+  it("drains persistence and starts with the restored Ledger account after reload", async () => {
+    const account = mockLedgerAccount(0);
+    render(<RestoreBackupFile />);
 
-  //   render(<RestoreBackupFile />);
+    await uploadAndImport([account]);
 
-  //   await uploadBackupFile({ foo: "bar" }, user);
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(persistor.pause).toHaveBeenCalledBefore(vi.mocked(persistor.flush));
+    expect(persistor.flush).toHaveBeenCalledBefore(reload);
+    const nextStore = makePersistedStore();
+    const nextPersistor = persistStore(nextStore);
+    try {
+      await waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+      expect(nextStore.getState().accounts.items).toEqual([account]);
+    } finally {
+      nextPersistor.pause();
+    }
+  });
 
-  //   expect(mockToast).toHaveBeenCalledWith({
-  //     description: "Invalid backup file.",
-  //     status: "error",
-  //     isClosable: true,
-  //   });
-  // });
+  it("rejects malformed accounts without changing the saved wallet or restarting", async () => {
+    localStorage.setItem("persist:accounts", "original accounts");
+    localStorage.setItem("persist:root", "original settings");
+    render(<RestoreBackupFile />);
 
-  // it("calls useRestoreBackup hook", async () => {
-  //   const mockRestoreBackupFile = vi.fn();
-  //   vi.mocked(useRestoreBackup).mockImplementation(() => mockRestoreBackupFile);
-  //   const user = userEvent.setup();
+    await uploadAndImport([null]);
 
-  //   render(<RestoreBackupFile />);
-
-  //   await uploadBackupFile(umamiBackup, user, "password");
-
-  //   expect(mockRestoreBackupFile).toHaveBeenCalledWith(umamiBackup, "password", expect.any(Object));
-  // });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Import Wallet" })).toBeEnabled()
+    );
+    expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
+    expect(localStorage.getItem("persist:root")).toBe("original settings");
+    expect(persistor.pause).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
+  });
 });

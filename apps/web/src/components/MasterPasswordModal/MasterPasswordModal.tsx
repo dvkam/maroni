@@ -10,7 +10,7 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { useMultiForm } from "@maroni/components";
-import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
+import { type BackupLoginAccount } from "@maroni/state";
 import { FormProvider } from "react-hook-form";
 
 import { LockIcon } from "../../assets/icons";
@@ -23,7 +23,7 @@ import { PasswordInput } from "../PasswordInput";
 type MasterPasswordModalProps = {
   onSubmit: (password?: string) => Promise<void> | void;
   isLoading?: boolean;
-  defaultAccount?: ImplicitAccount | null;
+  defaultAccount?: BackupLoginAccount | null;
 };
 
 export const MasterPasswordModal = ({
@@ -49,7 +49,7 @@ export const MasterPasswordModal = ({
     if (defaultAccount?.type === "social") {
       return (
         <LoginButton
-          idp={(defaultAccount as SocialAccount).idp}
+          idp={defaultAccount.idp}
           isLoading={Boolean(isLoading)}
           onSubmit={handleSubmit}
           prefix="Confirm with"

@@ -94,7 +94,11 @@ export const makePersistedReducer = (storage_?: Storage) => {
   return persistReducer(rootPersistConfig, rootReducer);
 };
 
-export const makePersistConfigs = (storage_: Storage | undefined, password?: string) => {
+export const makePersistConfigs = (
+  storage_: Storage | undefined,
+  password?: string,
+  onRestoreError?: (error: Error) => void
+) => {
   const storage = storage_ ?? getTestStorage() ?? createLocalStorage();
 
   if (!password) {
@@ -111,9 +115,11 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
       encryptTransform(
         {
           secretKey: password,
-          onError: error => {
-            console.error("Error encrypting root state:", error);
-          },
+          onError:
+            onRestoreError ??
+            (error => {
+              console.error("Error encrypting root state:", error);
+            }),
         },
         { whitelist: ["contacts", "batches", "multisigs", "networks"] }
       ),
@@ -130,9 +136,11 @@ export const makePersistConfigs = (storage_: Storage | undefined, password?: str
       encryptTransform(
         {
           secretKey: password,
-          onError: error => {
-            console.error("Error encrypting accounts state:", error);
-          },
+          onError:
+            onRestoreError ??
+            (error => {
+              console.error("Error encrypting accounts state:", error);
+            }),
         },
         { blacklist: ["defaultAccount", "seedPhrases", "secretKeys"] }
       ),
