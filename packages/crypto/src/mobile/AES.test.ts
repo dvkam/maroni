@@ -54,9 +54,9 @@ const password = "password";
 const DECRYPTION_ERROR_MESSAGE = "Error decrypting data: Invalid password";
 // Each key derivation is 600k PBKDF2 iterations and a reload re-imports the module graph; on
 // CI runners that exceeds the package's 10 s default.
-const SLOW = 30_000;
+vi.setConfig({ hookTimeout: 30_000, testTimeout: 30_000 });
 
-describe("mobile AES", { timeout: SLOW }, () => {
+describe("mobile AES", () => {
   let aes: MobileAES;
   let encrypted: EncryptedData;
 
@@ -68,7 +68,7 @@ describe("mobile AES", { timeout: SLOW }, () => {
     }
     aes = await loadAES();
     encrypted = await aes.encrypt(mnemonic1, password);
-  }, SLOW);
+  });
 
   beforeEach(() => {
     disk.clear();
