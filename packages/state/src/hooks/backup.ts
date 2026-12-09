@@ -125,7 +125,8 @@ const isRestorableAccount = (value: unknown): boolean => {
   if (!isRecord(value)) {
     return false;
   }
-  const { address, type, label, pk, curve, derivationPath, seedFingerPrint, idp } = value;
+  const { address, type, label, pk, curve, derivationPath, seedFingerPrint, idp, backedUpAt } =
+    value;
   if (
     !isRecord(address) ||
     address["type"] !== "implicit" ||
@@ -147,7 +148,8 @@ const isRestorableAccount = (value: unknown): boolean => {
     case "ledger":
       return isSignerCurve(curve) && typeof derivationPath === "string";
     case "social":
-      return isIdp(idp);
+      // backedUpAt is optional: backups made before key backup existed do not have it.
+      return isIdp(idp) && (backedUpAt === undefined || typeof backedUpAt === "string");
     case "secret_key":
       return isSignerCurve(curve) || curve === "bls" || curve === "mldsa44";
     default:
