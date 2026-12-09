@@ -1,10 +1,20 @@
 import { type SocialAccount, mockSocialAccount } from "@maroni/core";
 import { forIDP } from "@maroni/social-auth";
-import { type MaroniStore, addTestAccount, makeStore, mockToast } from "@maroni/state";
+import {
+  type MaroniStore,
+  accountsActions,
+  addTestAccount,
+  makeStore,
+  mockToast,
+} from "@maroni/state";
 import { getPublicKeyPairFromSk } from "@maroni/tezos";
 
-import { REVEAL_TIMEOUT_MS, SocialKeyBackupModal } from "./SocialKeyBackupModal";
-import { act, fireEvent, renderInModal, screen, userEvent, waitFor, within } from "../../testUtils";
+import {
+  REVEAL_TIMEOUT_MS,
+  SIGN_IN_TIMEOUT_MS,
+  SocialKeyBackupModal,
+} from "./SocialKeyBackupModal";
+import { act, fireEvent, renderInModal, screen, userEvent, waitFor } from "../../testUtils";
 
 vi.mock("@maroni/social-auth", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -340,19 +350,81 @@ describe("<SocialKeyBackupModal />", () => {
       await screen.findByText("Secret key for dana.k@example.com");
     });
 
-    it("treats a sign-in that never returns as a blocked window", async () => {
+    it("gives a slow sign-in two minutes, then says it did not finish in time", async () => {
       signInReturns(new Promise(() => {}));
       await renderFlow();
       vi.useFakeTimers();
 
       fireEvent.click(continueButton());
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(60_000);
+        await vi.advanceTimersByTimeAsync(SIGN_IN_TIMEOUT_MS - 1);
+      });
+      expect(screen.getByText("Checking your sign-in")).toBeVisible();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
       });
 
+      expect(SIGN_IN_TIMEOUT_MS).toBe(120_000);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Google sign-in didn't finish in time. If no Google window opened, allow pop-ups for Maroni, then try again."
+      );
+      expect(screen.queryByText(/Your browser blocked the Google window/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("while the sign-in is running", () => {
+    it("explains where to finish and lets the user cancel; a late result is ignored", async () => {
+      const user = userEvent.setup();
+      let finish: (value: ReturnType<typeof credentials>) => void = () => {};
+      signInReturns(new Promise(resolve => (finish = resolve)));
+      await renderFlow();
+
+      await act(() => user.click(continueButton()));
       expect(
-        within(screen.getByRole("alert")).getByText(/blocked the Google window/)
+        screen.getByText(
+          "Finish in the Google window. Don't see one? Your browser may have blocked it."
+        )
       ).toBeVisible();
+
+      await act(() => user.click(screen.getByRole("button", { name: "Cancel" })));
+
+      expect(screen.getByText("Keep a copy that doesn't depend on Google")).toBeVisible();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(continueButton()).toHaveFocus();
+
+      await act(async () => {
+        finish(credentials(KEY));
+        await Promise.resolve();
+      });
+      // Give the ignored result time to be derived and dropped.
+      await act(async () => {
+        await getPublicKeyPairFromSk(KEY);
+      });
+
+      expect(screen.queryByText("Secret key for dana.k@example.com")).not.toBeInTheDocument();
+      expect(screen.getByText("Keep a copy that doesn't depend on Google")).toBeVisible();
+      expect(isKeyInDom()).toBe(false);
+      expect(JSON.stringify(store.getState())).not.toContain(KEY);
+    });
+  });
+
+  describe("when the wallet session ends", () => {
+    it("drops a revealed key and returns to the intro", async () => {
+      const user = userEvent.setup();
+      store.dispatch(accountsActions.setCurrent(account.address.pkh));
+      await signInAndReveal();
+      await act(() => user.click(screen.getByRole("button", { name: /Reveal key/ })));
+      expect(isKeyInDom()).toBe(true);
+
+      act(() => {
+        store.dispatch(accountsActions.setCurrent(undefined));
+      });
+
+      expect(isKeyInDom()).toBe(false);
+      expect(screen.queryByText("Secret key for dana.k@example.com")).not.toBeInTheDocument();
+      expect(screen.getByText("Keep a copy that doesn't depend on Google")).toBeVisible();
+      expect(store.getState().accounts.items[0]).not.toHaveProperty("backedUpAt");
     });
   });
 });

@@ -12,7 +12,7 @@ import {
 import { useDynamicModalContext } from "@maroni/components";
 import { type SocialAccount, withTimeout } from "@maroni/core";
 import type { forIDP } from "@maroni/social-auth";
-import { useSetSocialAccountBackedUp } from "@maroni/state";
+import { useHandleSession, useSetSocialAccountBackedUp } from "@maroni/state";
 import { formatPkh, getPublicKeyPairFromSk } from "@maroni/tezos";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -43,8 +43,8 @@ import { ModalCloseButton } from "../CloseButton";
 
 /** How long the key stays readable after "Reveal key": long enough to copy it onto paper. */
 export const REVEAL_TIMEOUT_MS = 60_000;
-/** Same limit as social onboarding. */
-export const SIGN_IN_TIMEOUT_MS = 60_000;
+/** Twice the onboarding limit: re-confirming with 2FA in the provider window can take a while. */
+export const SIGN_IN_TIMEOUT_MS = 120_000;
 /** Same as the seed phrase copy button. */
 export const CLIPBOARD_CLEAR_MS = 30_000;
 const COPIED_LABEL_MS = 2_000;
@@ -57,7 +57,7 @@ const DECOY = "Rk8wQetY3nVbpL6sHdXm2cJfaZ9gUoNq4hWiCe7rTyBv5uKjGs1xMwEa3Lp9";
 const groupsOf6 = (value: string) => value.match(/.{1,6}/g) ?? [];
 
 type Step = "intro" | "checking" | "mismatch" | "reveal" | "done";
-type SignInProblem = "blocked" | "closed" | "failed";
+type SignInProblem = "blocked" | "closed" | "timedOut" | "failed";
 
 const stageOf = (step: Step) => (step === "intro" ? 1 : step === "done" ? 3 : 2);
 
@@ -85,7 +85,10 @@ const scheduleClipboardClear = () => {
 
 const classifySignInError = (error: unknown): SignInProblem => {
   const message = error instanceof Error ? error.message : "";
-  if (message === SIGN_IN_TIMED_OUT || /block/i.test(message)) {
+  if (message === SIGN_IN_TIMED_OUT) {
+    return "timedOut";
+  }
+  if (/block/i.test(message)) {
     return "blocked";
   }
   return /clos/i.test(message) ? "closed" : "failed";
@@ -101,7 +104,7 @@ type SocialKeyBackupModalProps = {
  *
  * The key lives only in this component's state during the reveal step. It is never dispatched,
  * persisted, logged, reported or put into an attribute, and it is in the DOM only while revealed.
- * Finish, back, close and unmount drop it.
+ * Finish, back, close, unmount and the end of the wallet session drop it.
  */
 export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => {
   const colors = useBackupColors();
@@ -110,6 +113,7 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
   const provider = getProviderCopy(account.idp);
   const identity = getAccountIdentity(account.label);
   const errorId = useId();
+  const { isSessionActive } = useHandleSession();
 
   const [step, setStep] = useState<Step>("intro");
   const [hasMoved, setHasMoved] = useState(false);
@@ -126,6 +130,7 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
   const savedRef = useRef<HTMLInputElement>(null);
+  const wasSessionActive = useRef(isSessionActive);
 
   const goTo = (next: Step) => {
     setHasMoved(true);
@@ -140,6 +145,21 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
       attempts.current++;
     };
   }, []);
+
+  // Lock and session expiry reload the page today, which discards the key with everything else.
+  // The modal provider sits above the session switch, so if the session ever ends without a
+  // reload, drop the key here too.
+  useEffect(() => {
+    if (wasSessionActive.current && !isSessionActive) {
+      attempt.current++;
+      setSecretKey(null);
+      setIsRevealed(false);
+      setProblem(null);
+      setHasMoved(true);
+      setStep("intro");
+    }
+    wasSessionActive.current = isSessionActive;
+  }, [isSessionActive]);
 
   // On each step change, move focus to the step's heading so it is announced and focus is not
   // left on a button that no longer exists. A failed sign-in returns focus to Continue instead.
@@ -213,6 +233,13 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
         goTo("intro");
       }
     }
+  };
+
+  // Leaves a sign-in that is taking too long; its result, if it still arrives, is ignored.
+  const cancelSignIn = () => {
+    attempt.current++;
+    setProblem(null);
+    goTo("intro");
   };
 
   const toggleReveal = () => {
@@ -336,9 +363,11 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
                   </Box>
                   {problem === "blocked"
                     ? `Your browser blocked the ${provider.name} window. Allow pop-ups for Maroni, then try again.`
-                    : problem === "closed"
-                      ? `${provider.signIn} was closed. Try again when you're ready.`
-                      : `${provider.signIn} didn't finish. Try again when you're ready.`}
+                    : problem === "timedOut"
+                      ? `${provider.signIn} didn't finish in time. If no ${provider.name} window opened, allow pop-ups for Maroni, then try again.`
+                      : problem === "closed"
+                        ? `${provider.signIn} was closed. Try again when you're ready.`
+                        : `${provider.signIn} didn't finish. Try again when you're ready.`}
                 </Flex>
               )}
               <Button
@@ -393,7 +422,23 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
                   {formatPkh(account.address.pkh)}
                 </Text>
               </Text>
+              <Text color={colors.muted} lineHeight="1.45" size="sm">
+                Finish in the {provider.name} window. Don't see one? Your browser may have blocked
+                it.
+              </Text>
             </Flex>
+            <Button
+              className={`${styles["press"]} ${styles["focusRing"]}`}
+              minHeight="44px"
+              padding="0 16px"
+              color={colors.muted}
+              fontSize="14px"
+              fontWeight="600"
+              onClick={cancelSignIn}
+              variant="unstyled"
+            >
+              Cancel
+            </Button>
           </Step>
         )}
 
