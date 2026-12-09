@@ -4,6 +4,9 @@
   "private": true,
   "description": "Maroni Tezos web wallet",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "audit": "pnpm audit --exclude @toruslabs/customauth",
     "build": "vite build",
