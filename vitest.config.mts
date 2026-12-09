@@ -1,7 +1,8 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { defaultClientConditions, defaultServerConditions } from "vite";
 import svgr from "vite-plugin-svgr";
 import { defineConfig } from "vitest/config";
 
@@ -32,14 +33,35 @@ const timeouts: Record<string, number> = {
 
 process.env.DEBUG_PRINT_LIMIT ||= "40000";
 
+// Tests load workspace packages from their source, never from `dist`, so a build that is stale or
+// missing cannot be what gets tested. Each export that names a `@maroni/source` file is aliased
+// to it. An alias leaves the resolution of third-party packages as it was, which adding the
+// `@maroni/source` export condition would not.
+const packagesDir = fileURLToPath(new URL("./packages/", import.meta.url));
+const sourceAliases = readdirSync(packagesDir).flatMap(dir => {
+  const manifestPath = resolve(packagesDir, dir, "package.json");
+  if (!existsSync(manifestPath)) {
+    return [];
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+    name: string;
+    exports?: Record<string, string | Record<string, string>>;
+  };
+  return Object.entries(manifest.exports ?? {}).flatMap(([subpath, target]) => {
+    const source = typeof target === "string" ? undefined : target["@maroni/source"];
+    if (!source) {
+      return [];
+    }
+    const id = `${manifest.name}${subpath.slice(1)}`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return [{ find: new RegExp(`^${id}$`), replacement: resolve(packagesDir, dir, source) }];
+  });
+});
+
 export default defineConfig({
   plugins: [svgr({ include: "**/*.svg", svgrOptions: { titleProp: true } })],
-  // Tests load workspace packages from their source, never from `dist`, so a build that is stale
-  // or missing cannot be what gets tested.
-  ssr: { resolve: { conditions: ["@maroni/source", ...defaultServerConditions] } },
   resolve: {
-    conditions: ["@maroni/source", ...defaultClientConditions],
     alias: [
+      ...sourceAliases,
       {
         find: /^@ecadlabs\/beacon-wallet$/,
         replacement: require.resolve("@ecadlabs/beacon-wallet"),
