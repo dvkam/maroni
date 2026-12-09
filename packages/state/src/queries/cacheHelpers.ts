@@ -97,7 +97,12 @@ export const setAccountSignalsData = (
   network: Pick<Network, "name">,
   signals: AccountSignals
 ) => {
-  queryClient.setQueryData<AccountSignals>(queryKeys.accountSignals(network), signals);
+  const queryKey = queryKeys.accountSignals(network);
+  // Nothing observes this entry (readers only subscribe to the cache), so without this it would be
+  // garbage-collected after the default 5 minutes and briefly look like "no signal" until the next
+  // accounts response rebuilt it. Not persisted: it is not in PERSISTABLE_QUERY_KEYS.
+  queryClient.setQueryDefaults(queryKey, { gcTime: Infinity });
+  queryClient.setQueryData<AccountSignals>(queryKey, signals);
 };
 
 export const setLatestBlockData = (

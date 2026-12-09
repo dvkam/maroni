@@ -11,6 +11,7 @@ import {
   refetchAllPolling,
   removeAccountsFromCache,
   removePendingOperationsFromCache,
+  setAccountSignalsData,
   setAccountStatesData,
   setBakersData,
   setConversionRateData,
@@ -349,5 +350,23 @@ describe("deriveAccountSignals", () => {
     expect(
       deriveAccountSignals([a], [omit(row(a), "unstakedBalance")]).hasUnstaked
     ).toBeUndefined();
+  });
+});
+
+describe("account signals cache entry", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is not garbage-collected while nothing observes it", async () => {
+    vi.useFakeTimers();
+    const queryClient = makeQueryClient();
+    const signals = { addressesKey: "a", tokens: "a:1:2", hasUnstaked: false };
+    setAccountSignalsData(queryClient, MAINNET, signals);
+
+    // well past the default 5 minute gcTime; nothing but the cache subscribes to this entry
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+    expect(queryClient.getQueryData(queryKeys.accountSignals(MAINNET))).toEqual(signals);
   });
 });
