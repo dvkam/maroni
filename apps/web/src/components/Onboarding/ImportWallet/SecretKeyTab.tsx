@@ -18,6 +18,8 @@ import { SetupPassword } from "../SetupPassword";
 
 type FormValues = { secretKey: string; secretKeyPassword: string };
 
+const removeWhitespace = (value: string) => value.replace(/\s+/g, "");
+
 export const SecretKeyTab = () => {
   const { handleAsyncAction } = useAsyncActionHandler();
   const form = useMultiForm<FormValues>({
@@ -57,8 +59,10 @@ export const SecretKeyTab = () => {
               fontSize="18px"
               {...register("secretKey", {
                 required: "Secret key is required",
+                // Keys copied by hand are often written in groups or across lines.
+                setValueAs: (value: string) => removeWhitespace(value),
                 onChange: event =>
-                  setIsEncrypted(isEncryptedSecretKeyPrefix(event.target.value.trim())),
+                  setIsEncrypted(isEncryptedSecretKeyPrefix(removeWhitespace(event.target.value))),
               })}
               _focusVisible={{
                 outline: "none",
