@@ -8,23 +8,32 @@ import { nodePolyfills } from "vite-plugin-node-polyfills";
 import sri from "vite-plugin-sri";
 import svgr from "vite-plugin-svgr";
 
-const dedupeBnJs = (): Plugin => {
+// Hoisting leaves byte-identical copies of some packages nested under several dependants (for
+// example one bignumber.js 10.0.2 per @taquito package). Point every importer at one copy.
+const dedupedPackages = new Map([
+  ["bn.js", "lib/bn.js"],
+  ["bignumber.js", "dist/bignumber.mjs"],
+]);
+
+const dedupeIdenticalPackages = (): Plugin => {
   const canonical = new Map<string, string>();
   const resolvedIds = new Map<string, string>();
 
   return {
-    name: "dedupe-identical-bn-js",
+    name: "dedupe-identical-packages",
     apply: "build",
     enforce: "pre",
     async resolveId(source, importer, options) {
-      if (source !== "bn.js") return;
+      const entryFile = dedupedPackages.get(source);
+      if (!entryFile) return;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      if (!resolved || resolved.external || !resolved.id.endsWith("/bn.js/lib/bn.js")) return;
+      const suffix = `/node_modules/${source}/${entryFile}`;
+      if (!resolved || resolved.external || !resolved.id.endsWith(suffix)) return;
       const { id } = resolved;
       if (!resolvedIds.has(id)) {
         const key = createHash("sha256")
           .update(readFileSync(id))
-          .update(readFileSync(resolve(id, "../../package.json")))
+          .update(readFileSync(resolve(id.slice(0, -entryFile.length), "package.json")))
           .digest("hex");
         if (!canonical.has(key)) canonical.set(key, id);
         resolvedIds.set(id, canonical.get(key)!);
@@ -40,7 +49,7 @@ export default defineConfig({
     conditions: ["@maroni/source", ...defaultClientConditions],
   },
   plugins: [
-    dedupeBnJs(),
+    dedupeIdenticalPackages(),
     react({ compiler: true }),
     svgr({
       include: "**/*.svg",
