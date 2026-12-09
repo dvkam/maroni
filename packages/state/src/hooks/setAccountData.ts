@@ -215,6 +215,20 @@ export const useRestoreSocial = () => {
 };
 
 /**
+ * Records that the user saved a social account's secret key outside the wallet.
+ * Only the time is stored, never the key.
+ */
+export const useSetSocialAccountBackedUp = () => {
+  const dispatch = useAppDispatch();
+
+  return useCallback(
+    (pkh: string, backedUpAt: Date = new Date()) =>
+      dispatch(accountsActions.setBackedUpAt({ pkh, backedUpAt: backedUpAt.toISOString() })),
+    [dispatch]
+  );
+};
+
+/**
  * Hook for removing all accounts from mnemonic group by a given fingerprint.
  *
  * Also removes accounts' dependencies and obsolete multisigs.

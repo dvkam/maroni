@@ -153,6 +153,16 @@ export const accountsSlice = createSlice({
         account.isVerified = isVerified;
       }
     },
+    // Use useSetSocialAccountBackedUp from hooks/setAccountData.
+    setBackedUpAt: (
+      state,
+      { payload: { pkh, backedUpAt } }: { payload: { pkh: RawPkh; backedUpAt: string } }
+    ) => {
+      const account = state.items.find(item => item.address.pkh === pkh);
+      if (account?.type === "social") {
+        account.backedUpAt = backedUpAt;
+      }
+    },
     setPassword: (state, { payload }: { payload: string }) => {
       state.password = payload;
     },

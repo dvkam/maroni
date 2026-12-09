@@ -13,6 +13,11 @@ export type SocialAccount = {
   idp: IDP;
   address: ImplicitAddress;
   pk: string;
+  /**
+   * When the user confirmed saving this account's secret key outside the wallet (ISO 8601).
+   * Absent until they do. The key itself is never stored.
+   */
+  backedUpAt?: string | undefined;
 };
 
 export type MnemonicAccount = {
