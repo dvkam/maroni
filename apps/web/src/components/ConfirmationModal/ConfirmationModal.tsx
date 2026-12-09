@@ -8,14 +8,18 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-  Text,
+  Spinner,
 } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
-import sanitizeHtml from "sanitize-html";
+import { Suspense, lazy } from "react";
 
 import { useColor } from "../../styles/useColor";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
+
+const SanitizedText = lazy(() =>
+  import("./SanitizedText").then(m => ({ default: m.SanitizedText }))
+);
 
 type ConfirmationModalProps = {
   title: string;
@@ -56,16 +60,18 @@ export const ConfirmationModal = ({
       {description && (
         <ModalBody>
           <Center>
-            <Text
-              width="full"
-              maxWidth="410px"
-              color={color("700")}
-              fontWeight="400"
-              textAlign="center"
-              whiteSpace="pre-line"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(description) }}
-              size="md"
-            />
+            <Suspense fallback=<Spinner />>
+              <SanitizedText
+                width="full"
+                maxWidth="410px"
+                color={color("700")}
+                fontWeight="400"
+                textAlign="center"
+                whiteSpace="pre-line"
+                html={description}
+                size="md"
+              />
+            </Suspense>
           </Center>
         </ModalBody>
       )}

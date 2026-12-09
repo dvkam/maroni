@@ -45,10 +45,13 @@ describe("<RemoveAccountModal />", () => {
 
     await waitFor(() => expect(screen.getByText("Remove account")).toBeVisible());
     expect(
-      screen.getByText(text =>
-        text.includes(
-          "Are you sure you want to remove this account? You will need to manually import it again."
-        )
+      await screen.findByText(
+        text =>
+          text.includes(
+            "Are you sure you want to remove this account? You will need to manually import it again."
+          ),
+        {},
+        { timeout: 5000 }
       )
     ).toBeVisible();
     expect(screen.getByText("Remove")).toBeVisible();
@@ -62,8 +65,10 @@ describe("<RemoveAccountModal />", () => {
     await waitFor(() => expect(screen.getByText("Remove account")).toBeVisible());
     expect(screen.getByText("Remove & off-board")).toBeVisible();
     expect(
-      screen.getByText(text =>
-        text.includes("Removing your default account will off-board you from Umami")
+      await screen.findByText(
+        text => text.includes("Removing your default account will off-board you from Umami"),
+        {},
+        { timeout: 5000 }
       )
     ).toBeVisible();
   });
