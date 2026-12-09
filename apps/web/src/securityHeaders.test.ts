@@ -79,12 +79,15 @@ describe("web security headers (apps/web/vercel.json)", () => {
       "content-security-policy",
       "permissions-policy",
       "referrer-policy",
+      "strict-transport-security",
       "x-content-type-options",
       "x-frame-options",
     ]);
     expect(headers.get("x-content-type-options")).toBe("nosniff");
     expect(headers.get("x-frame-options")).toBe("DENY");
     expect(headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+    const maxAge = /^max-age=(\d+)/.exec(headers.get("strict-transport-security") ?? "")?.[1];
+    expect(Number(maxAge)).toBeGreaterThanOrEqual(31536000);
   });
 
   it("enforces the CSP rather than only reporting it", () => {

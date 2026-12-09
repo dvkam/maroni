@@ -25,6 +25,10 @@
         {
           "key": "Permissions-Policy",
           "value": "usb=(self), clipboard-read=(self), clipboard-write=(self), fullscreen=(self), camera=(), microphone=(), geolocation=(), payment=(), hid=(), serial=(), midi=(), display-capture=(), browsing-topics=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000"
         }
       ]
     }
