@@ -5,10 +5,12 @@
     "public/redirect.html"
   ],
   "scripts": {
+    "build:deploy": "node scripts/build.mjs",
     "check-types": "node -e \"\"",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
-    "lint:ci": "node -e \"\""
+    "lint:ci": "node -e \"\"",
+    "test": "node --test scripts/build.test.mjs"
   },
   "devDependencies": {
     "depcheck": "^1.4.7",

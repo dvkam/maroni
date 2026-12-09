@@ -595,49 +595,59 @@ function checkWorkspaceDescriptions() {
 
 function checkOAuthRedirectOrigins() {
   const html = read("apps/oauth/public/redirect.html");
-  const start = html.indexOf("const ALLOWED_EXACT_ORIGINS");
+  // The allowed origins are deploy configuration (apps/oauth/scripts/build.mjs); the source page
+  // ships none, and no host this fork does not control may come back.
+  assert(
+    html.includes("const ALLOWED_EXACT_ORIGINS = new Set([]);"),
+    "apps/oauth/public/redirect.html must ship an empty ALLOWED_EXACT_ORIGINS"
+  );
+  const upstreamHosts = html.match(/[\w.-]*(?:umami|trili)[\w.-]*\.[a-z]{2,}\b/gi) ?? [];
+  assert.deepEqual(upstreamHosts, [], "OAuth redirect page must not name upstream hosts");
+  const start = html.indexOf("const getTargetOrigin");
   const end = html.indexOf("const targetOrigin = getTargetOrigin();");
   assert(
     start !== -1 && end !== -1 && end > start,
-    "apps/oauth/public/redirect.html must define ALLOWED_EXACT_ORIGINS and getTargetOrigin"
+    "apps/oauth/public/redirect.html must define getTargetOrigin"
   );
   const snippet = html.slice(start, end);
   assert(
-    !/maroni-embed-iframe/.test(snippet),
-    "OAuth redirect allowlist must not contain unclaimed maroni-embed-iframe hostnames"
+    !/-git-\.\*|RegExp|\/\^/.test(snippet),
+    "OAuth redirect allowlist must be exact origins, not patterns"
   );
-  assert(
-    !/-git-\.\*/.test(snippet),
-    "OAuth redirect allowlist must not contain wildcard -git-.* regexes"
-  );
-  const evaluate = candidate =>
+  const evaluate = (candidate, origins) =>
     runInNewContext(
       `${snippet}\ngetTargetOrigin();`,
-      { URL, instanceParams: { redirectToOpener: candidate } },
+      {
+        URL,
+        ALLOWED_EXACT_ORIGINS: new Set(origins),
+        instanceParams: { redirectToOpener: candidate },
+      },
       { filename: "apps/oauth/public/redirect.html", timeout: 1000 }
     );
-  for (const allowed of [
-    "https://umami-v2-web.vercel.app",
-    "https://umami-embed-iframe.vercel.app",
-    "https://umami-embed-iframe-ghostnet.vercel.app",
-    "https://dev.umamiwallet.com",
-    "http://localhost:5173",
-    "http://127.0.0.1:3000",
-  ]) {
-    assert.equal(evaluate(allowed), allowed, `Expected OAuth redirect to allow ${allowed}`);
+  const configured = ["https://wallet.example", "http://localhost:5173"];
+  for (const allowed of configured) {
+    assert.equal(
+      evaluate(allowed, configured),
+      allowed,
+      `Expected OAuth redirect to allow ${allowed}`
+    );
+    assert.equal(evaluate(allowed, []), null, `Unconfigured OAuth redirect allowed ${allowed}`);
   }
   for (const rejected of [
-    "https://maroni-embed-iframe.vercel.app",
-    "https://maroni-embed-iframe-ghostnet.vercel.app",
-    "https://evil.com/?https://umami-v2-web.vercel.app",
-    "https://umami-v2-web-git-evil.attacker.com/.vercel.app",
-    "https://umami-v2-web.vercel.app.evil.com",
-    "https://user:pass@umami-v2-web.vercel.app",
+    "https://evil.com/?https://wallet.example",
+    "https://wallet-git-evil.attacker.com/.wallet.example",
+    "https://wallet.example.evil.com",
+    "https://user:pass@wallet.example",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
     "http://localhost.evil.com",
-    "http://localhost:99999",
     "javascript:alert(1)",
   ]) {
-    assert.equal(evaluate(rejected), null, `Expected OAuth redirect to reject ${rejected}`);
+    assert.equal(
+      evaluate(rejected, configured),
+      null,
+      `Expected OAuth redirect to reject ${rejected}`
+    );
   }
 }
 

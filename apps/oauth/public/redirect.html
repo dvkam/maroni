@@ -115,6 +115,9 @@
       <h1 class="title content" id="closeText" style="display: none">
         You can close this window now
       </h1>
+      <h1 class="title content" id="notConfigured" style="display: none">
+        This sign-in page has no allowed origins configured, so it cannot complete sign-in.
+      </h1>
     </div>
     <script
       src="https://scripts.toruswallet.io/broadcastChannel_8_0_1.js"
@@ -177,9 +180,16 @@
         // type: 'localstorage', // (optional) enforce a type, oneOf['native', 'idb', 'localstorage', 'node'
         webWorkerSupport: false, // (optional) set this to false if you know that your channel will never be used in a WebWorker (increase performance)
       };
+      // Exact origins of the web apps this page may hand OAuth results to. Filled in at deploy time
+      // by scripts/build.mjs from MARONI_OAUTH_ALLOWED_ORIGINS; left empty, the page refuses all.
+      const ALLOWED_EXACT_ORIGINS = new Set([]);
       var instanceParams = {};
       var preopenInstanceId = new URL(window.location.href).searchParams.get("preopenInstanceId");
-      if (!preopenInstanceId) {
+      if (ALLOWED_EXACT_ORIGINS.size === 0) {
+        console.error("redirect.html: no allowed origins configured; refusing to continue");
+        document.getElementById("spinner").style.display = "none";
+        document.getElementById("notConfigured").style.display = "block";
+      } else if (!preopenInstanceId) {
         document.getElementById("message").style.visibility = "visible";
         // in general oauth redirect
         try {
@@ -216,14 +226,6 @@
             console.error(e);
           }
 
-          const ALLOWED_EXACT_ORIGINS = new Set([
-            "https://umami-v2-web.vercel.app",
-            "https://umami-embed-iframe.vercel.app",
-            "https://umami-embed-iframe-ghostnet.vercel.app",
-            "https://dev.umamiwallet.com",
-          ]);
-          const LOCAL_DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:[0-9]{1,5})?$/;
-
           const getTargetOrigin = () => {
             if (typeof instanceParams.redirectToOpener !== "string") {
               return null;
@@ -242,13 +244,6 @@
 
             if (ALLOWED_EXACT_ORIGINS.has(parsed.origin)) {
               return parsed.origin;
-            }
-
-            if (LOCAL_DEV_ORIGIN_RE.test(parsed.origin)) {
-              const port = parsed.port === "" ? 80 : Number(parsed.port);
-              if (port >= 1 && port <= 65535) {
-                return parsed.origin;
-              }
             }
 
             return null;
