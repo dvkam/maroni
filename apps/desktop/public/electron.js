@@ -417,7 +417,7 @@ function start() {
   // Send event to UI when app update is ready to be installed.
   // If the update installation won't be triggered by the user, it will be applied the next time the app starts.
   autoUpdater.on("update-downloaded", event => {
-    log.info(`Umami update ${event.version} downloaded and ready to be installed`);
+    log.info(`Maroni update ${event.version} downloaded and ready to be installed`);
     if (mainWindow) {
       mainWindow.webContents.send("app-update-downloaded");
     }
