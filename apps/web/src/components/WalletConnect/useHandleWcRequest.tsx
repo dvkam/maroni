@@ -21,7 +21,7 @@ import { formatJsonRpcError, formatJsonRpcResult } from "@walletconnect/jsonrpc-
 import { type SessionTypes, type SignClientTypes, type Verify } from "@walletconnect/types";
 
 import { store } from "../../utils/store";
-import { SignPayloadRequestModal } from "../common/SignPayloadRequestModal";
+import { LazySignPayloadRequestModal } from "../common/LazySignPayloadRequestModal";
 import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
 import {
   type SdkSignPageProps,
@@ -180,7 +180,7 @@ export const useHandleWcRequest = () => {
             requestId: { sdkType: "walletconnect", id: id, topic },
           };
 
-          modal = <SignPayloadRequestModal opts={signPayloadProps} />;
+          modal = <LazySignPayloadRequestModal opts={signPayloadProps} />;
           onClose = () => {
             handleUserRejected();
           };

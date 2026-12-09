@@ -1,6 +1,7 @@
 import { SigningType } from "@ecadlabs/beacon-wallet";
 
-import { decodeBeaconPayload, getSigningTypeFromPayload } from "./decodeBeaconPayload";
+import { decodeBeaconPayload } from "./decodeBeaconPayload";
+import { getSigningTypeFromPayload } from "./signingType";
 
 describe("decodeBeaconPayload", () => {
   const emptyPayload = "";
