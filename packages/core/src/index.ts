@@ -7,6 +7,8 @@ export type * from "./Delegate";
 export * from "./estimate";
 export * from "./execute";
 export * from "./helpers";
+export * from "./lambda";
+export * from "./selectRandomElements";
 export * from "./withTimeout";
 export * from "./Operation";
 export * from "./testUtils";
