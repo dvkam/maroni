@@ -19,7 +19,6 @@ import {
   type SecretKeyAccount,
   type SocialAccount,
 } from "@maroni/core";
-import * as Auth from "@maroni/social-auth";
 import {
   useAsyncActionHandler,
   useGetProtocolSettings,
@@ -28,7 +27,11 @@ import {
 } from "@maroni/state";
 import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
+import { useEffect } from "react";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
+
+// Social sign-in (Torus) is large and only social accounts need it, so it is loaded on demand.
+const loadSocialAuth = () => import("@maroni/social-auth");
 
 export const SignButton = ({
   signer,
@@ -72,6 +75,13 @@ export const SignButton = ({
   const { isLoading: internalIsLoading, handleAsyncAction } = useAsyncActionHandler();
   const isLoading = internalIsLoading || externalIsLoading;
 
+  useEffect(() => {
+    // Fetch the chunk ahead of the click so the sign-in popup opens promptly.
+    if (signer.type === "social") {
+      void loadSocialAuth().catch(() => undefined);
+    }
+  }, [signer.type]);
+
   const onMnemonicSign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
       const secretKey = await getSecretKey(signer as MnemonicAccount, password);
@@ -86,7 +96,8 @@ export const SignButton = ({
 
   const onSocialSign = async () =>
     handleAsyncAction(async () => {
-      const { secretKey } = await Auth.forIDP((signer as SocialAccount).idp).getCredentials();
+      const { forIDP } = await loadSocialAuth();
+      const { secretKey } = await forIDP((signer as SocialAccount).idp).getCredentials();
       return onSubmit(await makeToolkit({ type: "social", secretKey, network }));
     });
 
