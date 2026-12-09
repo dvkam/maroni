@@ -27,6 +27,10 @@ import {
   waitFor,
 } from "../../testUtils";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
+import { SocialKeyBackupModal } from "../SocialKeyBackup";
+
+// Opening the key backup loads sign-in code; keep the real provider SDK out of this test.
+vi.mock("@maroni/social-auth", () => ({ forIDP: vi.fn() }));
 
 let store: MaroniStore;
 
@@ -207,6 +211,44 @@ describe("<AccountSelectorModal />", () => {
 
     expect(store.getState().accounts.current).toBe(mockMnemonicAccount(0).address.pkh);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  describe("social key backup status", () => {
+    const social = mockSocialAccount(2);
+
+    it("shows the amber reminder only under a social account without a backup", async () => {
+      const user = userEvent.setup();
+      const { openWith } = dynamicModalContextMock;
+      await renderInModal(<AccountSelectorModal />, store);
+      const current = store.getState().accounts.current;
+
+      const reminders = screen.getAllByRole("button", { name: /^Back up secret key for / });
+      expect(reminders).toHaveLength(1);
+      expect(reminders[0]).toHaveAccessibleName(`Back up secret key for ${social.label}`);
+      expect(screen.queryByRole("img", { name: "Key backed up" })).not.toBeInTheDocument();
+
+      await act(() => user.click(reminders[0]!));
+
+      expect(openWith).toHaveBeenCalledWith(<SocialKeyBackupModal account={social} />);
+      // The reminder does not select the account.
+      expect(store.getState().accounts.current).toBe(current);
+      expect(current).not.toBe(social.address.pkh);
+    });
+
+    it("shows a shield instead once the key is backed up", async () => {
+      store.dispatch(
+        accountsActions.setBackedUpAt({
+          pkh: social.address.pkh,
+          backedUpAt: "2026-12-09T10:00:00.000Z",
+        })
+      );
+      await renderInModal(<AccountSelectorModal />, store);
+
+      expect(screen.getByRole("img", { name: "Key backed up" })).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: /^Back up secret key for / })
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe("when account is not verified", () => {

@@ -14,12 +14,14 @@ import { RenameAccountPage } from "./RenameAccountModal";
 import {
   EditIcon,
   ExternalLinkIcon,
+  KeyIcon,
   SearchIcon,
   ThreeDotsIcon,
   TrashIcon,
 } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { ActionsDropdown } from "../ActionsDropdown";
+import { SocialKeyBackupModal, needsKeyBackup } from "../SocialKeyBackup";
 
 type AccountSelectorPopoverProps = {
   account: Account;
@@ -56,6 +58,20 @@ export const AccountSelectorPopover = ({ account }: AccountSelectorPopoverProps)
           Rename
         </Text>
       </Button>
+      {account.type !== "multisig" && needsKeyBackup(account) && (
+        <Button
+          onClick={e => {
+            e.stopPropagation();
+            return openWith(<SocialKeyBackupModal account={account} />);
+          }}
+          variant="dropdownOption"
+        >
+          <KeyIcon width="24px" height="24px" />
+          <Text color={color("900")} fontWeight="600">
+            Back up secret key
+          </Text>
+        </Button>
+      )}
       {account.type !== "mnemonic" && account.type !== "multisig" && (
         <Button
           onClick={e => {

@@ -29,7 +29,7 @@ import {
 } from "@maroni/state";
 import { prettyTezAmount } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import { AccountSelectorPopover } from "./AccountSelectorPopover";
@@ -46,6 +46,7 @@ import {
 } from "./RemoveAccountModal";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { useIsAccountVerified } from "../Onboarding/VerificationFlow";
+import { BackUpKeyLine, KeyBackedUpBadge, isKeyBackedUp, needsKeyBackup } from "../SocialKeyBackup";
 
 export const AccountSelectorModal = () => {
   const implicitAccounts = useImplicitAccounts();
@@ -203,14 +204,21 @@ export const AccountSelectorModal = () => {
                 };
 
                 return (
-                  <AccountTile key={address} account={account} onClick={onClick}>
-                    <Flex justifyContent="center" flexDirection="column" gap="2px">
-                      {isVerified && <AccountSelectorPopover account={account} />}
-                      <Text color={color("700")} size="sm">
-                        {balance ? prettyTezAmount(balance) : "\u00A0"}
-                      </Text>
-                    </Flex>
-                  </AccountTile>
+                  <Fragment key={address}>
+                    <AccountTile
+                      account={account}
+                      nameAdornment={isKeyBackedUp(account) && <KeyBackedUpBadge />}
+                      onClick={onClick}
+                    >
+                      <Flex justifyContent="center" flexDirection="column" gap="2px">
+                        {isVerified && <AccountSelectorPopover account={account} />}
+                        <Text color={color("700")} size="sm">
+                          {balance ? prettyTezAmount(balance) : "\u00A0"}
+                        </Text>
+                      </Flex>
+                    </AccountTile>
+                    {isVerified && needsKeyBackup(account) && <BackUpKeyLine account={account} />}
+                  </Fragment>
                 );
               })}
             </Flex>
