@@ -1,4 +1,4 @@
-appId: com.trilitech.umami
+appId: io.github.dvkam.maroni
 productName: Maroni
 files:
   - build/**
