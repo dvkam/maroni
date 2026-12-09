@@ -53,4 +53,4 @@ jobs:
 
       - name: Run affected CI checks (PR)
         if: github.event_name == 'pull_request'
-        run: node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" -- check-types lint:ci format:ci check-circular-deps
+        run: node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" -- check-types lint:ci format:ci check-circular-deps

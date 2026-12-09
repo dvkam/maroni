@@ -37,7 +37,7 @@ jobs:
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             run="true"
           else
-            run=$(node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" --check-package @maroni/desktop)
+            run=$(node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" --check-package @maroni/desktop)
           fi
           if [ "$run" != "true" ] && [ "$run" != "false" ]; then
             echo "Unexpected affected result: '$run'" >&2

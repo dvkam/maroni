@@ -52,8 +52,8 @@ jobs:
       - name: Build and test affected packages (PR)
         if: github.event_name == 'pull_request'
         run: |
-          node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" -- build
-          node scripts/ci-affected.mjs --base "origin/${{ github.base_ref }}" -- test
+          node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" -- build
+          node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" -- test
 
       - name: Upload coverage reports
         if: always()
