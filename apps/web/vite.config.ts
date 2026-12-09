@@ -34,12 +34,50 @@ const dedupeBnJs = (): Plugin => {
   };
 };
 
+// These libraries only `require("crypto")` as a fallback for runtimes without Web Crypto
+// (`crypto.getRandomValues`), which never applies in the browsers this app supports. If it did, each
+// of them throws instead of falling back to an insecure source. Bundling the branch anyway pulls in
+// the whole `crypto` polyfill (crypto-browserify, browserify-sign, asn1.js, public-encrypt, ...),
+// which otherwise landed in the entry chunk because of crypto-js.
+const nodeCryptoFallbacks = [
+  {
+    file: /[\\/]node_modules[\\/]crypto-js[\\/]core\.js$/,
+    fallback: "crypto = require('crypto');",
+    replacement: "crypto = undefined;",
+  },
+  {
+    file: /[\\/]node_modules[\\/](?:.+[\\/])?@stablelib[\\/]random[\\/]lib[\\/]source[\\/]node\.js$/,
+    fallback: 'const nodeCrypto = require("crypto");',
+    replacement: "const nodeCrypto = undefined;",
+  },
+  {
+    file: /[\\/]node_modules[\\/]brorand[\\/]index\.js$/,
+    fallback: "var crypto = require('crypto');",
+    replacement: "var crypto = {};",
+  },
+];
+
+const dropNodeCryptoFallbacks = (): Plugin => ({
+  name: "drop-node-crypto-fallbacks",
+  apply: "build",
+  enforce: "pre",
+  transform(code, id) {
+    const entry = nodeCryptoFallbacks.find(({ file }) => file.test(id));
+    if (!entry) return;
+    if (!code.includes(entry.fallback)) {
+      this.error(`${id} no longer contains ${entry.fallback}; update drop-node-crypto-fallbacks`);
+    }
+    return { code: code.replace(entry.fallback, entry.replacement), map: null };
+  },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig({
   resolve: {
     conditions: ["@maroni/source", ...defaultClientConditions],
   },
   plugins: [
+    dropNodeCryptoFallbacks(),
     dedupeBnJs(),
     react({ compiler: true }),
     svgr({
