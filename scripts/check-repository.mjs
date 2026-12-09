@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
@@ -641,6 +641,103 @@ function checkOAuthRedirectOrigins() {
   }
 }
 
+const pnpmBuiltins = new Set([
+  "add",
+  "audit",
+  "dlx",
+  "exec",
+  "install",
+  "outdated",
+  "remove",
+  "run",
+  "update",
+  "why",
+]);
+
+// Markdown goes stale silently. Everything it names that this script can look up has to exist:
+// linked files, repository paths, pnpm scripts, workspaces, Turbo tasks and tool versions.
+function checkMarkdownReferences() {
+  const { engines, packageManager, scripts: rootScripts } = json("package.json");
+  const pnpmPin = /^pnpm@(\d+\.\d+\.\d+)/.exec(packageManager)?.[1];
+  const nodeRange = versionRange(engines.node);
+  const turboTasks = json("turbo.json").tasks;
+  const workspaces = new Map();
+  for (const dir of ["apps", "packages"]) {
+    for (const entry of readdirSync(resolve(root, dir), { withFileTypes: true })) {
+      const file = `${dir}/${entry.name}/package.json`;
+      if (!entry.isDirectory() || !existsSync(resolve(root, file))) continue;
+      const { name, scripts } = json(file);
+      workspaces.set(name, scripts ?? {});
+    }
+  }
+  const isPlaceholder = value => /[<>*{}$]/.test(value);
+  const problems = [];
+  const files = git("ls-files", "-z", "--", "*.md", "*.mdx").split("\0").filter(Boolean);
+  const generated = /(?:^|\/)(?:build|coverage|dist|node_modules)(?:\/|$)/;
+  for (const file of files) {
+    let fenced = false;
+    for (const [index, line] of read(file).split(/\r?\n/).entries()) {
+      const fail = message => problems.push(`${file}:${index + 1}: ${message}`);
+      if (/^\s*```/.test(line)) {
+        fenced = !fenced;
+        continue;
+      }
+      // Commands count only where they are written as code, so prose such as "pnpm records" is left alone.
+      const code = fenced
+        ? line
+        : [...line.matchAll(/`([^`]+)`/g)].map(([, span]) => span).join("\n");
+      const exists = (target, from = ".") => existsSync(resolve(root, from, target));
+
+      const links = [
+        ...line.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g),
+        ...line.matchAll(/\b(?:src|srcset|href)="([^"\s#]+)"/g),
+      ];
+      for (const [, target] of links) {
+        if (/^[a-z][a-z0-9+.-]*:/i.test(target)) continue;
+        if (!exists(target, dirname(file))) fail(`link to missing file ${target}`);
+      }
+
+      const paths = line.matchAll(/`((?:\.github|apps|docs|packages|scripts|tools)\/[^`\s]*)`/g);
+      for (const [, reference] of paths) {
+        const path = reference.replace(/:\d+(?::\d+)?$/, "");
+        if (isPlaceholder(path) || generated.test(path)) continue;
+        if (!exists(path)) fail(`missing path ${path}`);
+      }
+
+      for (const [, name] of code.matchAll(/--filter[= ]"?(@maroni\/[^\s"`^.]+)/g)) {
+        if (!isPlaceholder(name) && !workspaces.has(name)) fail(`unknown workspace ${name}`);
+      }
+      for (const [, task] of code.matchAll(/\bturbo (?:run )?([a-z][\w:-]*)/g)) {
+        if (!Object.hasOwn(turboTasks, task)) fail(`unknown Turbo task ${task}`);
+      }
+      for (const [, filter, run, script] of code.matchAll(
+        /\bpnpm (?:--filter[= ]"?(@maroni\/[^\s"`]+)"? )?(run )?([a-z][\w:-]*)(?![\w.]*\.[a-z])/g
+      )) {
+        if (filter && isPlaceholder(filter)) continue;
+        if (!run && pnpmBuiltins.has(script)) continue;
+        const scripts = filter ? workspaces.get(filter) : rootScripts;
+        if (scripts && !Object.hasOwn(scripts, script)) {
+          fail(`${filter ?? "the root package"} has no script ${script}`);
+        }
+      }
+
+      for (const [, version] of line.matchAll(/\bpnpm@?[ ]?(\d+\.\d+\.\d+)\b/g)) {
+        if (version !== pnpmPin) fail(`pnpm ${version} is not the pinned ${pnpmPin}`);
+      }
+      for (const [, version] of line.matchAll(/\bNode(?:\.js)? v?(\d+(?:\.\d+){0,2})\b/g)) {
+        if (!containsRange(nodeRange, versionRange(version))) {
+          fail(`Node ${version} does not satisfy engines.node ${engines.node}`);
+        }
+      }
+    }
+  }
+  assert.equal(
+    problems.length,
+    0,
+    `Markdown names things that do not exist (${problems.length}):\n${problems.join("\n")}`
+  );
+}
+
 for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
   ["OAuth redirect exact origins", checkOAuthRedirectOrigins],
@@ -648,6 +745,7 @@ for (const [name, check] of [
   ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],
   ["Workspace package descriptions", checkWorkspaceDescriptions],
+  ["Markdown references", checkMarkdownReferences],
   ["New TODO/FIXME task references", checkTodoReferences],
 ]) {
   try {
