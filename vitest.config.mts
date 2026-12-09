@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import { basename, resolve } from "node:path";
 
+import { defaultClientConditions, defaultServerConditions } from "vite";
 import svgr from "vite-plugin-svgr";
 import { defineConfig } from "vitest/config";
 
@@ -33,7 +34,11 @@ process.env.DEBUG_PRINT_LIMIT ||= "40000";
 
 export default defineConfig({
   plugins: [svgr({ include: "**/*.svg", svgrOptions: { titleProp: true } })],
+  // Tests load workspace packages from their source, never from `dist`, so a build that is stale
+  // or missing cannot be what gets tested.
+  ssr: { resolve: { conditions: ["@maroni/source", ...defaultServerConditions] } },
   resolve: {
+    conditions: ["@maroni/source", ...defaultClientConditions],
     alias: [
       {
         find: /^@ecadlabs\/beacon-wallet$/,
