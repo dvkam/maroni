@@ -7,6 +7,8 @@
 // VITE_MARONI_OAUTH_BASE_URL: the directory that serves apps/oauth's redirect.html, ending in "/".
 // VITE_MARONI_WEB3AUTH_CLIENT_ID: the Web3Auth client id whose dashboard lists that host and the
 // wallet origins. The verifiers named in the IDP classes must belong to the same project.
+import { viteEnv } from "./viteEnv";
+
 export const DEFAULT_OAUTH_BASE_URL = "https://auth.umamiwallet.com/";
 export const DEFAULT_WEB3_AUTH_CLIENT_ID =
   "BBQoFIabI50S1-0QsGHGTM4qID_FDjja0ZxIxKPyFqc0El--M-EG0c2giaBYVTVVE6RC9WCUzCJyW24aJrR_Lzc";
@@ -64,4 +66,4 @@ export const resolveSocialAuthConfig = (
   return { baseUrl: checkBaseUrl(baseUrl), web3AuthClientId };
 };
 
-export const socialAuthConfig = (): SocialAuthConfig => resolveSocialAuthConfig(import.meta.env);
+export const socialAuthConfig = (): SocialAuthConfig => resolveSocialAuthConfig(viteEnv());
