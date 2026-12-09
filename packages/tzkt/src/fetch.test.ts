@@ -125,7 +125,7 @@ describe("tezos utils fetch", () => {
 
       expect(fetch).toHaveBeenCalledWith(
         `${network.tzktApiUrl}/v1/accounts?address.in=tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h%2Ctz1UZFB9kGauB6F5c2gfJo4hVcvrD8MeJ3Vf` +
-          "&select.fields=address%2Cbalance%2Cdelegate%2CstakedBalance%2CunstakedBalance%2CrollupBonds%2CsmartRollupBonds"
+          "&select.fields=address%2Cbalance%2Cdelegate%2CstakedBalance%2CunstakedBalance%2CrollupBonds%2CsmartRollupBonds%2CtokenBalancesCount%2CtokenTransfersCount"
       );
     });
 

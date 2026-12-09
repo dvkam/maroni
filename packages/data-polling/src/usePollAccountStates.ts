@@ -1,6 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  deriveAccountSignals,
   queryKeys,
+  setAccountSignalsData,
   transformAccountStates,
   useAllAccounts,
   useSelectedNetwork,
@@ -12,6 +14,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
 
 export const usePollAccountStates = () => {
+  const queryClient = useQueryClient();
   const handleError = useReactQueryErrorHandler();
   const network = useSelectedNetwork();
   const addresses = useAllAccounts().map(account => account.address.pkh);
@@ -26,10 +29,12 @@ export const usePollAccountStates = () => {
     queryKey: queryKeys.accountStates(network),
     queryFn: async () => {
       const requestedKey = addressesKey;
-      const result = transformAccountStates((await getAccounts(addresses, network)).flat());
+      const accounts = (await getAccounts(addresses, network)).flat();
+      const result = transformAccountStates(accounts);
       if (latestAddressesKeyRef.current !== requestedKey) {
         throw new Error("Stale account states response discarded");
       }
+      setAccountSignalsData(queryClient, network, deriveAccountSignals(addresses, accounts));
       return result;
     },
     networkMode: "online",

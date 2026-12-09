@@ -17,6 +17,7 @@ import {
 
 import { isPollingQueryKey, queryKeys } from "./queryKeys";
 import {
+  type AccountSignals,
   type AccountStatesMap,
   type AccountTokenBalancesMap,
   type AccountUnstakeRequestsMap,
@@ -89,6 +90,14 @@ export const setUnstakeRequestsData = (
     queryKeys.unstakeRequests(network),
     transformUnstakeRequests(rawRequests)
   );
+};
+
+export const setAccountSignalsData = (
+  queryClient: QueryClient,
+  network: Pick<Network, "name">,
+  signals: AccountSignals
+) => {
+  queryClient.setQueryData<AccountSignals>(queryKeys.accountSignals(network), signals);
 };
 
 export const setLatestBlockData = (

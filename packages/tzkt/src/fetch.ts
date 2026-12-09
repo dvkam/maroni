@@ -105,7 +105,7 @@ export const getAccounts = async (pkhs: string[], network: Network): Promise<Raw
       `${requireTzktApiUrl(network)}/v1/accounts?${new URLSearchParams({
         ["address.in"]: pkhs.join(","),
         ["select.fields"]:
-          "address,balance,delegate,stakedBalance,unstakedBalance,rollupBonds,smartRollupBonds",
+          "address,balance,delegate,stakedBalance,unstakedBalance,rollupBonds,smartRollupBonds,tokenBalancesCount,tokenTransfersCount",
       })}`
     );
     return data.filter(isRawTzktAccount);

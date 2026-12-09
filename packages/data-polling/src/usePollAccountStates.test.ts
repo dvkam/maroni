@@ -62,3 +62,28 @@ describe("usePollAccountStates", () => {
     });
   });
 });
+
+describe("usePollAccountStates signals", () => {
+  it("publishes what the accounts response says about tokens and unstaked tez", async () => {
+    const queryClient = makeQueryClient();
+    vi.mocked(getAccounts).mockResolvedValue([
+      rawAccountFixture({
+        address: mockImplicitAddress(0).pkh,
+        unstakedBalance: 5,
+        tokenBalancesCount: 2,
+        tokenTransfersCount: 7,
+      }),
+    ]);
+
+    renderHook(() => usePollAccountStates(), { store: makeStore(), queryClient });
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.accountSignals(MAINNET))).toBeDefined()
+    );
+    expect(queryClient.getQueryData(queryKeys.accountSignals(MAINNET))).toEqual({
+      addressesKey: "",
+      tokens: `${mockImplicitAddress(0).pkh}:2:7`,
+      hasUnstaked: true,
+    });
+  });
+});
