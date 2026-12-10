@@ -1,13 +1,10 @@
-import { type MaroniUi, installMaroniUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi, useAppForm } from "@maroni/components";
 import { type Contact, mockImplicitContact } from "@maroni/core";
 import { type MaroniStore, contactsActions, makeStore } from "@maroni/state";
 import { mockImplicitAddress } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { AddressAutocomplete } from "./AddressAutocomplete";
 import { fireEvent, render, screen, within } from "../../testUtils";
-
-type FormFields = { destination: string };
 
 let store: MaroniStore;
 
@@ -28,10 +25,10 @@ const TestComponent = ({
   label?: string;
   keepValid?: boolean;
 }) => {
-  const form = useForm<FormFields>({ defaultValues: { destination: defaultDestination } });
+  const form = useAppForm({ defaultValues: { destination: defaultDestination } });
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <AddressAutocomplete
         allowUnknown={allowUnknown}
         contacts={contacts}
@@ -39,7 +36,7 @@ const TestComponent = ({
         {...(keepValid !== undefined ? { keepValid } : {})}
         label={label}
       />
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

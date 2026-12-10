@@ -1,5 +1,5 @@
 import { Box } from "@maroni/components/ui";
-import { FormProvider, useForm } from "react-hook-form";
+import { useAppForm, useFormSelector } from "@maroni/components";
 
 import { RadioButtons } from "./RadioButtons";
 import { act, render, screen, userEvent } from "../../testUtils";
@@ -13,19 +13,20 @@ const TestComponent = ({
   defaultValue: string;
   onSelect?: (value: string) => void;
 }) => {
-  const form = useForm({ mode: "onBlur", defaultValues: { value: defaultValue } });
+  const form = useAppForm({ defaultValues: { value: defaultValue } });
+  const currentValue = useFormSelector(form.store, state => state.values.value);
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <form>
         <RadioButtons
           inputName="value"
           {...(onSelect !== undefined ? { onSelect } : {})}
           options={options}
         />
-        <Box data-testid="current-value">{form.watch("value")}</Box>
+        <Box data-testid="current-value">{currentValue}</Box>
       </form>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 describe("<RadioButtons />", () => {

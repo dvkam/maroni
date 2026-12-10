@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { type ActionLike, createEmptyAction } from "./actionCreator";
 
 export type WalletConnectInfo = {
   peerListUpdatedToggle: boolean;
@@ -9,21 +9,33 @@ export type State = WalletConnectInfo;
 
 export const wcInitialState: State = { peerListUpdatedToggle: false };
 
+export const wcActions = {
+  reset: createEmptyAction("walletconnect/reset"),
+  togglePeerListUpdated: createEmptyAction("walletconnect/togglePeerListUpdated"),
+};
+
 /**
  * Stores connection info between dApps and accounts.
  *
  * dApps are identified by topic (a unique string id generated from dApp public key).
  */
-export const wcSlice = createSlice({
-  name: "walletconnect",
-  initialState: wcInitialState,
-  reducers: {
-    reset: () => wcInitialState,
+const wcReducer = (state: State = wcInitialState, action: ActionLike): State => {
+  if (wcActions.reset.match(action)) {
+    return wcInitialState;
+  }
 
-    togglePeerListUpdated: state => {
-      state.peerListUpdatedToggle = !state.peerListUpdatedToggle;
-    },
-  },
-});
+  if (wcActions.togglePeerListUpdated.match(action)) {
+    return {
+      ...state,
+      peerListUpdatedToggle: !state.peerListUpdatedToggle,
+    };
+  }
 
-export const wcActions = wcSlice.actions;
+  return state;
+};
+
+export const wcSlice = {
+  name: "walletconnect" as const,
+  reducer: wcReducer,
+  actions: wcActions,
+};

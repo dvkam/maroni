@@ -1,17 +1,19 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   queryKeys,
+  setLatestBlockData,
   transformAccountStates,
   useAllAccounts,
   useSelectedNetwork,
 } from "@maroni/state";
 import { BLOCK_TIME } from "@maroni/tezos";
-import { getAccounts } from "@maroni/tzkt";
+import { getAccountsWithLevel, getLatestBlock } from "@maroni/tzkt";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
 
 export const usePollAccountStates = () => {
+  const queryClient = useQueryClient();
   const handleError = useReactQueryErrorHandler();
   const network = useSelectedNetwork();
   const addresses = useAllAccounts().map(account => account.address.pkh);
@@ -26,9 +28,20 @@ export const usePollAccountStates = () => {
     queryKey: queryKeys.accountStates(network),
     queryFn: async () => {
       const requestedKey = addressesKey;
-      const result = transformAccountStates((await getAccounts(addresses, network)).flat());
+      const { accounts, level } = await getAccountsWithLevel(addresses, network);
+      const result = transformAccountStates(accounts.flat());
       if (latestAddressesKeyRef.current !== requestedKey) {
         throw new Error("Stale account states response discarded");
+      }
+      if (level !== undefined) {
+        // The block level rides along with every TzKT response, so there is no need to poll
+        // /v1/blocks separately.
+        setLatestBlockData(queryClient, network, { level });
+      } else {
+        // A TzKT deployment that doesn't expose the level header: ask for the block instead.
+        void getLatestBlock(network)
+          .then(block => setLatestBlockData(queryClient, network, block))
+          .catch(() => {});
       }
       return result;
     },

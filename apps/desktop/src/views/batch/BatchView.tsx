@@ -1,5 +1,4 @@
 import { Box, Button, Divider, Flex, IconButton, Text } from "@maroni/components/ui";
-import { nanoid } from "@reduxjs/toolkit";
 import type { OperationContentsAndResult } from "@taquito/rpc";
 import { TezosOperationError } from "@taquito/taquito";
 import { useDynamicModalContext } from "@maroni/components";
@@ -187,7 +186,7 @@ export const BatchView = ({ operations: accountOperations }: { operations: Accou
           const estimationResult = operationsEstimationResults.at(index);
 
           return (
-            <Box key={nanoid()} data-testid="operation">
+            <Box key={crypto.randomUUID()} data-testid="operation">
               <Flex flexDirection="column" height={estimationResult ? "80px" : "50px"}>
                 <Flex>
                   <OperationView operation={operation} />

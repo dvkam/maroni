@@ -11,7 +11,7 @@ import {
 } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { type Account } from "@maroni/core";
-import { useForm } from "react-hook-form";
+import { useState } from "react";
 
 import { FormPage } from "./FormPage";
 import { StubIcon as WarningIcon } from "../../../assets/icons";
@@ -19,13 +19,8 @@ import { useColor } from "../../../styles/useColor";
 
 export const NoticeModal = ({ account }: { account: Account }) => {
   const { openWith } = useDynamicModalContext();
-  const { setValue, watch } = useForm<{ consent: boolean }>({
-    mode: "onBlur",
-    defaultValues: { consent: false },
-  });
+  const [consent, setConsent] = useState(false);
   const color = useColor();
-
-  const isConsentGiven = !watch("consent");
 
   return (
     <ModalContent>
@@ -53,7 +48,8 @@ export const NoticeModal = ({ account }: { account: Account }) => {
             fontWeight={600}
             background={color("600")}
             borderRadius="8px"
-            onChange={event => setValue("consent", event.target.checked)}
+            isChecked={consent}
+            onChange={event => setConsent(event.target.checked)}
             paddingX="50px"
             paddingY="25px"
           >
@@ -62,7 +58,7 @@ export const NoticeModal = ({ account }: { account: Account }) => {
 
           <Button
             width="100%"
-            isDisabled={isConsentGiven}
+            isDisabled={!consent}
             onClick={() => openWith(<FormPage sender={account} />)}
             size="lg"
           >

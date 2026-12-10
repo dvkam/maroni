@@ -1,6 +1,5 @@
 import {
   FormControl,
-  FormErrorMessage,
   FormLabel,
   Input,
   InputGroup,
@@ -9,15 +8,16 @@ import {
   ModalContent,
   ModalFooter,
 } from "@maroni/components/ui";
+import { type AnyFieldApi, useAppForm, useFormSelector } from "@maroni/components";
 import { type TezTransfer } from "@maroni/core";
 import { useGetAccountBalanceDetails } from "@maroni/state";
 import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { useColor } from "../../../styles/useColor";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { AddressTile } from "../../AddressTile";
+import { FormFieldControl } from "../../form/FormFieldControl";
 import { FormPageHeader } from "../FormPageHeader";
 import {
   useAddToBatchFormAction,
@@ -38,8 +38,34 @@ export type FormValues = {
   prettyAmount: string;
 };
 
-export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
+const AmountField = ({ field, isLoading }: { field: AnyFieldApi; isLoading: boolean }) => {
   const color = useColor();
+  const raw = useFormSelector(field.store, state => state.value);
+  const value = typeof raw === "string" ? raw : "";
+
+  return (
+    <FormFieldControl errorTestId="amount-error" name="prettyAmount">
+      <FormLabel>Amount</FormLabel>
+      <InputGroup>
+        <Input
+          isDisabled={isLoading}
+          name={field.name}
+          onBlur={field.handleBlur}
+          onChange={event => field.handleChange(event.target.value)}
+          placeholder="0.000000"
+          step={getSmallestUnit(TEZ_DECIMALS)}
+          type="number"
+          value={value}
+        />
+        <InputRightElement marginRight="16px" color={color("400")} fontSize="16px">
+          {TEZ}
+        </InputRightElement>
+      </InputGroup>
+    </FormFieldControl>
+  );
+};
+
+export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
   const openSignPage = useOpenSignPageFormAction({
     SignPage,
     signPageExtraData: undefined,
@@ -55,20 +81,24 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues(props),
+  const form = useAppForm({
+    defaultValues: {
+      sender: "",
+      recipient: "",
+      prettyAmount: "",
+      ...formDefaultValues(props),
+    } as FormValues,
+    onSubmit: async ({ value }) => {
+      await onSingleSubmit(value);
+    },
   });
-
-  const {
-    formState: { errors },
-    register,
-    handleSubmit,
-  } = form;
 
   const { spendableBalance } = useGetAccountBalanceDetails(props.sender?.address.pkh ?? "");
 
-  const handleValidateAmount = (value: string) => {
+  const validateAmount = ({ value }: { value: string }) => {
+    if (!value) {
+      return "Amount is required";
+    }
     const validationMessage = makeValidateDecimals(TEZ_DECIMALS)(value);
 
     if (typeof validationMessage === "string") {
@@ -81,58 +111,45 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
       return "Insufficient funds";
     }
 
-    return true;
+    return undefined;
   };
+
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form onSubmit={handleSubmit(onSingleSubmit)}>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <FormPageHeader />
           <ModalBody gap="24px">
             {props.sender && (
-              <FormControl data-testid="available-balance" isInvalid={!!errors.sender}>
+              <FormControl data-testid="available-balance">
                 <FormLabel>From</FormLabel>
                 <AddressTile address={props.sender.address} hideBalance={false} />
               </FormControl>
             )}
-            <FormControl isInvalid={!!errors.prettyAmount}>
-              <FormLabel>Amount</FormLabel>
-              <InputGroup>
-                <Input
-                  isDisabled={isLoading}
-                  step={getSmallestUnit(TEZ_DECIMALS)}
-                  type="number"
-                  {...register("prettyAmount", {
-                    required: "Amount is required",
-                    validate: handleValidateAmount,
-                  })}
-                  placeholder="0.000000"
-                />
-                <InputRightElement marginRight="16px" color={color("400")} fontSize="16px">
-                  {TEZ}
-                </InputRightElement>
-              </InputGroup>
-              {errors.prettyAmount && (
-                <FormErrorMessage data-testid="amount-error">
-                  {errors.prettyAmount.message}
-                </FormErrorMessage>
-              )}
-            </FormControl>
-            <FormControl isInvalid={!!errors.recipient}>
+            <form.Field
+              name="prettyAmount"
+              validators={{
+                onMount: validateAmount,
+                onChange: validateAmount,
+              }}
+            >
+              {field => <AmountField field={field} isLoading={isLoading} />}
+            </form.Field>
+            <FormFieldControl errorTestId="recipient-error" name="recipient">
               <KnownAccountsAutocomplete allowUnknown inputName="recipient" label="To" />
-              {errors.recipient && (
-                <FormErrorMessage data-testid="recipient-error">
-                  {errors.recipient.message}
-                </FormErrorMessage>
-              )}
-            </FormControl>
+            </FormFieldControl>
           </ModalBody>
           <ModalFooter>
             <FormSubmitButton isLoading={isLoading} />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

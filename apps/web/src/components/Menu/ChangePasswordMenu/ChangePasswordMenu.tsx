@@ -1,4 +1,5 @@
-import { Button, Divider, VStack } from "@maroni/components/ui";
+import { Divider, VStack } from "@maroni/components/ui";
+import { useAppForm } from "@maroni/components";
 import {
   accountsActions,
   changeMnemonicPassword,
@@ -7,8 +8,6 @@ import {
   useAsyncActionHandler,
 } from "@maroni/state";
 import { useCustomToast } from "@maroni/utils";
-import { useEffect } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { PasswordInput } from "../../PasswordInput";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
@@ -20,41 +19,43 @@ type ChangePasswordMenuValues = {
 };
 
 export const ChangePasswordMenu = () => {
-  const form = useForm<ChangePasswordMenuValues>({ mode: "all" });
   const toast = useCustomToast();
   const dispatch = useAppDispatch();
   const accounts = useAppSelector(state => state.accounts);
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
-  const {
-    handleSubmit,
-    formState: { isValid },
-    getValues,
-    reset,
-    trigger,
-    watch,
-  } = form;
-  const newPassword = watch("newPassword");
-
-  useEffect(() => {
-    void trigger("newPasswordConfirmation"); // Revalidate confirmation field when newPassword changes
-  }, [newPassword, trigger]);
 
   const onSubmit = ({ currentPassword, newPassword }: ChangePasswordMenuValues) =>
     handleAsyncAction(async () => {
-      await dispatch(changeMnemonicPassword({ currentPassword, newPassword })).unwrap();
+      await dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
 
       if (accounts.password) {
         dispatch(accountsActions.setPassword(newPassword));
       }
 
       toast({ description: "Password updated", status: "success" });
-      reset();
+      form.reset();
     });
 
+  const form = useAppForm({
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      newPasswordConfirmation: "",
+    },
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
+
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <DrawerContentWrapper title="Change password">
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <VStack gap="30px" marginTop="40px" spacing="0">
             <PasswordInput
               data-testid="current-password"
@@ -69,36 +70,37 @@ export const ChangePasswordMenu = () => {
               inputName="newPassword"
               isStrengthCheckEnabled
               label="New password"
+              listenTo={["currentPassword"]}
               placeholder="New password"
               required="New password is required"
               validate={(val: string) =>
-                getValues("currentPassword") !== val || "Cannot be the same as old password"
+                form.getFieldValue("currentPassword") !== val ||
+                "Cannot be the same as old password"
               }
             />
             <PasswordInput
               data-testid="new-password-confirmation"
               inputName="newPasswordConfirmation"
               label="Confirm password"
+              listenTo={["newPassword"]}
               placeholder="Confirm new password"
               required="Confirmation is required"
               validate={(val: string) =>
-                getValues("newPassword") === val || "Your new passwords do not match"
+                form.getFieldValue("newPassword") === val || "Your new passwords do not match"
               }
             />
           </VStack>
-          <Button
+          <form.FormSubmitButton
             width="full"
             marginTop="30px"
-            isDisabled={!isValid}
             isLoading={isLoading}
             size="lg"
-            type="submit"
             variant="primary"
           >
             Update password
-          </Button>
+          </form.FormSubmitButton>
         </form>
       </DrawerContentWrapper>
-    </FormProvider>
+    </form.AppForm>
   );
 };

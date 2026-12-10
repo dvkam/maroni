@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 
 import { clearPersistor, persistor, setupPersistor } from "../utils/persistor";
+import { clearQueryCacheOfLockedWallet } from "../utils/queryCache";
 import { restoreSessionExpiry } from "../utils/sessionExpiry";
 import { store } from "../utils/store";
 
@@ -18,6 +19,7 @@ const ReduxStoreContent = ({ children }: PropsWithChildren) => {
 
   if (!nonce) {
     clearPersistor();
+    clearQueryCacheOfLockedWallet();
     return <>{children}</>;
   }
   if (!persistor) {

@@ -1,7 +1,5 @@
 import {
   Center,
-  FormControl,
-  FormErrorMessage,
   FormLabel,
   Heading,
   Input,
@@ -13,13 +11,14 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@maroni/components/ui";
+import { type AnyFieldApi, useAppForm, useFormSelector } from "@maroni/components";
 import { type Unstake } from "@maroni/core";
 import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { TezTile } from "../../AssetTiles/TezTile";
+import { FormFieldControl } from "../../form/FormFieldControl";
 import {
   useAddToBatchFormAction,
   useHandleOnSubmitFormActions,
@@ -36,6 +35,30 @@ import {
 type FormValues = {
   sender: RawPkh;
   prettyAmount: string;
+};
+
+const UnstakeAmountField = ({ field, isLoading }: { field: AnyFieldApi; isLoading: boolean }) => {
+  const raw = useFormSelector(field.store, state => state.value);
+  const value = typeof raw === "string" ? raw : "";
+
+  return (
+    <FormFieldControl marginTop="24px" errorTestId="amount-error" name="prettyAmount">
+      <FormLabel>Enter amount</FormLabel>
+      <InputGroup>
+        <Input
+          isDisabled={isLoading}
+          name={field.name}
+          onBlur={field.handleBlur}
+          onChange={event => field.handleChange(event.target.value)}
+          placeholder="0.000000"
+          step={getSmallestUnit(TEZ_DECIMALS)}
+          type="number"
+          value={value}
+        />
+        <InputRightElement>{TEZ}</InputRightElement>
+      </InputGroup>
+    </FormFieldControl>
+  );
 };
 
 // TODO: test
@@ -57,20 +80,37 @@ export const FormPage = (props: FormPageProps<FormValues> & { stakedBalance: num
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues(props),
+  const form = useAppForm({
+    defaultValues: {
+      sender: "",
+      prettyAmount: "",
+      ...formDefaultValues(props),
+    } as FormValues,
+    onSubmit: async ({ value }) => {
+      await onSingleSubmit(value);
+    },
   });
-  const {
-    formState: { errors },
-    register,
-    handleSubmit,
-  } = form;
+
+  const validateUnstakeAmount = ({ value }: { value: string }) => {
+    if (!value) {
+      return "Amount is required";
+    }
+    if (tezToMutez(value).gt(BigNumber(stakedBalance))) {
+      return "Amount must be less than or equal to the staked balance";
+    }
+    const decimalCheck = makeValidateDecimals(TEZ_DECIMALS)(value);
+    return typeof decimalCheck === "string" ? decimalCheck : undefined;
+  };
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form onSubmit={handleSubmit(onSingleSubmit)}>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <ModalHeader marginBottom="32px">
             <Center>
               <Heading>Select amount</Heading>
@@ -81,39 +121,22 @@ export const FormPage = (props: FormPageProps<FormValues> & { stakedBalance: num
             <FormLabel>Stake amount</FormLabel>
             <TezTile mutezAmount={stakedBalance} />
 
-            <FormControl marginTop="24px" isInvalid={!!errors.prettyAmount}>
-              <FormLabel>Enter amount</FormLabel>
-              <InputGroup>
-                <Input
-                  isDisabled={isLoading}
-                  step={getSmallestUnit(TEZ_DECIMALS)}
-                  type="number"
-                  {...register("prettyAmount", {
-                    required: "Amount is required",
-                    validate: value => {
-                      if (tezToMutez(value).gt(BigNumber(stakedBalance))) {
-                        return "Amount must be less than or equal to the staked balance";
-                      }
-                      return makeValidateDecimals(TEZ_DECIMALS)(value);
-                    },
-                  })}
-                  placeholder="0.000000"
-                />
-                <InputRightElement>{TEZ}</InputRightElement>
-              </InputGroup>
-              {errors.prettyAmount && (
-                <FormErrorMessage data-testid="amount-error">
-                  {errors.prettyAmount.message}
-                </FormErrorMessage>
-              )}
-            </FormControl>
+            <form.Field
+              name="prettyAmount"
+              validators={{
+                onMount: validateUnstakeAmount,
+                onChange: validateUnstakeAmount,
+              }}
+            >
+              {field => <UnstakeAmountField field={field} isLoading={isLoading} />}
+            </form.Field>
           </ModalBody>
           <ModalFooter>
             <FormSubmitButton isLoading={isLoading} />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 
