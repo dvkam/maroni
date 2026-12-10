@@ -147,7 +147,8 @@ export const deriveAccountSignals = (
           ({ address, tokenBalancesCount, tokenTransfersCount }) =>
             `${address}:${tokenBalancesCount}:${tokenTransfersCount}`
         )
-        .toSorted()
+        // oxlint-disable-next-line unicorn/no-array-sort -- map() made a copy; toSorted() is unconfirmed on mobile
+        .sort()
         .join(",")
     : undefined;
 
