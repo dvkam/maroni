@@ -4,12 +4,13 @@ import {
   operationsGetByHash,
   operationsGetDelegations,
   operationsGetOriginations,
+  operationsGetReveals,
   operationsGetTransactions,
   quotesGetLast,
   tokensGetTokenBalances,
   tokensGetTokenTransfers,
 } from "@tzkt/sdk-api";
-import { DefaultNetworks, mockImplicitAddress } from "@maroni/tezos";
+import { DefaultNetworks, EtherlinkMichelsonNetworks, mockImplicitAddress } from "@maroni/tezos";
 
 import {
   getAccounts,
@@ -18,9 +19,11 @@ import {
   getCombinedOperations,
   getDelegations,
   getLatestBlock,
+  getOperationStreamPage,
   getOperationsByHash,
   getOriginations,
   getRelatedTokenTransfers,
+  getReveals,
   getStakingOperations,
   getTezosPriceInUSD,
   getTokenBalances,
@@ -33,6 +36,7 @@ vi.mock("@tzkt/sdk-api", () => ({
   operationsGetTransactions: vi.fn(),
   operationsGetDelegations: vi.fn(),
   operationsGetOriginations: vi.fn(),
+  operationsGetReveals: vi.fn(),
   tokensGetTokenTransfers: vi.fn(),
   quotesGetLast: vi.fn(),
   blocksGet: vi.fn(),
@@ -78,11 +82,39 @@ describe("tezos utils fetch", () => {
         expect(tokensGetTokenTransfers).toHaveBeenCalledWith(
           {
             transactionId: { in: ["1,2,3"] },
+            limit: 10000,
           },
           {
             baseUrl: network.tzktApiUrl,
           }
         );
+      });
+
+      it("chunks more than 100 transaction IDs into <= 100-ID batches with limit >= 1000 and forwards signal", async () => {
+        const controller = new AbortController();
+        const ids = Array.from({ length: 250 }, (_, index) => index + 1);
+        vi.mocked(tokensGetTokenTransfers)
+          .mockResolvedValueOnce([{ id: 1001, transactionId: 1 }])
+          .mockResolvedValueOnce([{ id: 1002, transactionId: 101 }])
+          .mockResolvedValueOnce([{ id: 1003, transactionId: 201 }]);
+
+        const result = await getRelatedTokenTransfers(ids, network, controller.signal);
+
+        expect(result.map(row => row.id)).toEqual([1001, 1002, 1003]);
+        expect(tokensGetTokenTransfers).toHaveBeenCalledTimes(3);
+        const batches = vi.mocked(tokensGetTokenTransfers).mock.calls.map(([query, opts]) => ({
+          ids: String(query?.transactionId?.in?.[0]).split(","),
+          limit: query?.limit,
+          opts,
+        }));
+        expect(batches.map(batch => batch.ids.length)).toEqual([100, 100, 50]);
+        for (const batch of batches) {
+          expect(batch.limit).toBeGreaterThanOrEqual(1000);
+          expect(batch.opts).toEqual({
+            baseUrl: network.tzktApiUrl,
+            signal: controller.signal,
+          });
+        }
       });
     });
 
@@ -660,6 +692,215 @@ describe("tezos utils fetch", () => {
           );
         });
       });
+
+      it("forwards fromTimestamp, toTimestamp, and signal to every sub-query including staking", async () => {
+        const controller = new AbortController();
+        const fromTimestamp = "2026-01-01T00:00:00Z";
+        const toTimestamp = "2026-12-31T23:59:59Z";
+        const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(new Response("[]"));
+
+        await getCombinedOperations([mockImplicitAddress(0).pkh], network, {
+          fromTimestamp,
+          toTimestamp,
+          signal: controller.signal,
+        });
+
+        for (const fn of [
+          operationsGetTransactions,
+          operationsGetDelegations,
+          operationsGetOriginations,
+          tokensGetTokenTransfers,
+        ]) {
+          expect(fn).toHaveBeenCalledWith(
+            expect.objectContaining({
+              timestamp: { ge: fromTimestamp, le: toTimestamp },
+            }),
+            { baseUrl: network.tzktApiUrl, signal: controller.signal }
+          );
+        }
+
+        expect(fetchSpy).toHaveBeenCalledWith(
+          `${network.tzktApiUrl}/v1/operations/staking?limit=100` +
+            `&sender.in=${mockImplicitAddress(0).pkh}&sort.desc=id` +
+            `&timestamp.ge=${encodeURIComponent(fromTimestamp)}` +
+            `&timestamp.le=${encodeURIComponent(toTimestamp)}`,
+          { signal: controller.signal }
+        );
+      });
+    });
+
+    describe("getReveals", () => {
+      it("forwards sender, timestamp bounds, lastId, limit, sort, and signal", async () => {
+        const controller = new AbortController();
+        const fromTimestamp = "2026-01-01T00:00:00Z";
+        const toTimestamp = "2026-06-01T00:00:00Z";
+        vi.mocked(operationsGetReveals).mockResolvedValue([
+          { id: 42, type: "reveal", bakerFee: 1000 },
+        ]);
+
+        const reveals = await getReveals([mockImplicitAddress(0).pkh], network, {
+          fromTimestamp,
+          toTimestamp,
+          lastId: 99,
+          limit: 50,
+          sort: { desc: "id" },
+          signal: controller.signal,
+        });
+
+        expect(operationsGetReveals).toHaveBeenCalledWith(
+          {
+            sender: { in: [mockImplicitAddress(0).pkh] },
+            offset: { cr: 99 },
+            limit: 50,
+            sort: { desc: "id" },
+            timestamp: { ge: fromTimestamp, le: toTimestamp },
+          },
+          { baseUrl: network.tzktApiUrl, signal: controller.signal }
+        );
+        expect(reveals).toEqual([{ id: 42, bakerFee: 1000, type: "reveal" }]);
+      });
+    });
+
+    describe("getOperationStreamPage", () => {
+      beforeEach(() => {
+        vi.mocked(operationsGetTransactions).mockResolvedValue([]);
+        vi.mocked(operationsGetDelegations).mockResolvedValue([]);
+        vi.mocked(operationsGetOriginations).mockResolvedValue([]);
+        vi.mocked(operationsGetReveals).mockResolvedValue([]);
+        vi.mocked(tokensGetTokenTransfers).mockResolvedValue([]);
+      });
+
+      it("merges all 5 /v1/operations/* endpoints without mixing token transfers and tracks busy-vs-sparse pagination", async () => {
+        const controller = new AbortController();
+        const fromTimestamp = "2026-01-01T00:00:00Z";
+        const toTimestamp = "2026-12-31T23:59:59Z";
+        const fetchSpy = vi
+          .spyOn(global, "fetch")
+          .mockResolvedValueOnce(
+            new Response(JSON.stringify([{ id: 95, action: "stake", amount: 500 }]))
+          )
+          .mockResolvedValueOnce(new Response("[]"));
+
+        // Page 1: busy transactions (full at limit=3) + sparse reveal with older ID (10)
+        vi.mocked(operationsGetTransactions)
+          .mockResolvedValueOnce([
+            { id: 100, type: "transaction" },
+            { id: 98, type: "transaction" },
+            { id: 90, type: "transaction" },
+          ])
+          .mockResolvedValueOnce([{ id: 50, type: "transaction" }]);
+        vi.mocked(operationsGetDelegations)
+          .mockResolvedValueOnce([{ id: 97, type: "delegation" }])
+          .mockResolvedValueOnce([]);
+        vi.mocked(operationsGetOriginations)
+          .mockResolvedValueOnce([{ id: 85, type: "origination" }])
+          .mockResolvedValueOnce([]);
+        vi.mocked(operationsGetReveals)
+          .mockResolvedValueOnce([{ id: 10, type: "reveal", bakerFee: 1000 }])
+          .mockResolvedValueOnce([{ id: 10, type: "reveal", bakerFee: 1000 }]);
+
+        const page1 = await getOperationStreamPage([mockImplicitAddress(0).pkh], network, {
+          limit: 3,
+          fromTimestamp,
+          toTimestamp,
+          signal: controller.signal,
+        });
+
+        expect(tokensGetTokenTransfers).not.toHaveBeenCalled();
+        expect(page1.operations.map(op => [op.id, op.type])).toEqual([
+          [100, "transaction"],
+          [98, "transaction"],
+          [97, "delegation"],
+        ]);
+        expect(page1.nextOpLastId).toBe(97);
+        expect(page1.hasMore).toBe(true);
+        expect(fetchSpy).toHaveBeenCalledWith(
+          expect.stringContaining("timestamp.ge=2026-01-01T00%3A00%3A00Z"),
+          { signal: controller.signal }
+        );
+
+        // Page 2 advances cursor to nextOpLastId=97 and retrieves remaining older operations
+        const page2 = await getOperationStreamPage([mockImplicitAddress(0).pkh], network, {
+          limit: 3,
+          opLastId: page1.nextOpLastId,
+          fromTimestamp,
+          toTimestamp,
+          signal: controller.signal,
+        });
+
+        expect(operationsGetReveals).toHaveBeenLastCalledWith(
+          expect.objectContaining({ offset: { cr: 97 }, limit: 3 }),
+          { baseUrl: network.tzktApiUrl, signal: controller.signal }
+        );
+        expect(page2.operations.map(op => [op.id, op.type])).toEqual([
+          [50, "transaction"],
+          [10, "reveal"],
+        ]);
+        expect(page2.nextOpLastId).toBe(10);
+        expect(page2.hasMore).toBe(false);
+      });
+
+      it("keeps hasMore true when sparse endpoint batches together exceed limit", async () => {
+        vi.spyOn(global, "fetch").mockResolvedValue(new Response("[]"));
+        vi.mocked(operationsGetTransactions).mockResolvedValue([
+          { id: 100, type: "transaction" },
+          { id: 80, type: "transaction" },
+        ]);
+        vi.mocked(operationsGetDelegations).mockResolvedValue([
+          { id: 90, type: "delegation" },
+          { id: 70, type: "delegation" },
+        ]);
+
+        const page = await getOperationStreamPage([mockImplicitAddress(0).pkh], network, {
+          limit: 3,
+        });
+
+        expect(page.operations.map(op => op.id)).toEqual([100, 90, 80]);
+        expect(page.nextOpLastId).toBe(80);
+        expect(page.hasMore).toBe(true);
+      });
+
+      it("returns hasMore false and undefined nextOpLastId on an empty page", async () => {
+        vi.spyOn(global, "fetch").mockResolvedValue(new Response("[]"));
+
+        const page = await getOperationStreamPage([mockImplicitAddress(0).pkh], network, {
+          limit: 3,
+        });
+
+        expect(page).toEqual({ operations: [], nextOpLastId: undefined, hasMore: false });
+      });
+    });
+  });
+
+  describe("on Etherlink Michelson", () => {
+    const etherlinkNetwork = EtherlinkMichelsonNetworks[0]!;
+    const address = mockImplicitAddress(0).pkh;
+
+    it("rejects export and operation queries without making network calls", async () => {
+      const fetchSpy = vi.spyOn(global, "fetch");
+
+      await expect(getCombinedOperations([address], etherlinkNetwork)).rejects.toThrow(
+        "TzKT is unavailable on Etherlink Michelson."
+      );
+      await expect(
+        getStakingOperations([address], etherlinkNetwork, { limit: 10, sort: { desc: "id" } })
+      ).rejects.toThrow("TzKT is unavailable on Etherlink Michelson.");
+      await expect(getReveals([address], etherlinkNetwork)).rejects.toThrow(
+        "TzKT is unavailable on Etherlink Michelson."
+      );
+      await expect(getOperationStreamPage([address], etherlinkNetwork)).rejects.toThrow(
+        "TzKT is unavailable on Etherlink Michelson."
+      );
+      await expect(getRelatedTokenTransfers([1, 2], etherlinkNetwork)).rejects.toThrow(
+        "TzKT is unavailable on Etherlink Michelson."
+      );
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(operationsGetTransactions).not.toHaveBeenCalled();
+      expect(operationsGetDelegations).not.toHaveBeenCalled();
+      expect(operationsGetOriginations).not.toHaveBeenCalled();
+      expect(operationsGetReveals).not.toHaveBeenCalled();
+      expect(tokensGetTokenTransfers).not.toHaveBeenCalled();
     });
   });
 });
