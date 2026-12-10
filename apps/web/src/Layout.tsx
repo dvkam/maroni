@@ -18,7 +18,6 @@ import { useIsAccountVerified } from "./components/Onboarding/VerificationFlow";
 import { SecurityWarningModal } from "./components/SecurityWarningModal";
 import { Sidebar } from "./components/Sidebar";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
-import { preloadWebRoute } from "./routePreloaders";
 
 export const Layout = () => {
   useDataPolling();
@@ -34,10 +33,9 @@ export const Layout = () => {
       return;
     }
 
+    // Tab views are not preloaded here: the tabs preload their route on hover/focus/touch
+    // (routePreloaders + the router's "intent" preloading), so nobody downloads views they never open.
     const warmRoutes = () => {
-      preloadWebRoute("/activity");
-      preloadWebRoute("/earn");
-      preloadWebRoute("/nfts");
       if (isVerified) {
         prefetchOperations([currentUser]);
       }

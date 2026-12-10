@@ -34,12 +34,42 @@ const dedupeBnJs = (): Plugin => {
   };
 };
 
+const OMITTED_BIP39_WORDLIST = "\0omitted-bip39-wordlist";
+
+// bip39 tries to require every wordlist in try/catch and documents that bundles may drop the ones
+// they don't need. The app only accepts English mnemonics (validateMnemonic's default wordlist and
+// the autocomplete's "EN" list), so the other nine lists are replaced by a module that throws.
+const englishOnlyBip39 = (): Plugin => ({
+  name: "english-only-bip39-wordlists",
+  apply: "build",
+  enforce: "pre",
+  resolveId(source, importer) {
+    if (
+      importer &&
+      /[\\/]bip39[\\/]src[\\/]_wordlists\.js$/.test(importer) &&
+      /^\.\/wordlists\/(?!english\.json$)[\w-]+\.json$/.test(source)
+    ) {
+      // One module per wordlist: a shared module would throw only on its first require.
+      // (The id must not end in ".json", or the JSON plugin would try to parse it.)
+      return `${OMITTED_BIP39_WORDLIST}:${source.slice("./wordlists/".length, -".json".length)}`;
+    }
+    return null;
+  },
+  load(id) {
+    if (id.startsWith(`${OMITTED_BIP39_WORDLIST}:`)) {
+      return 'throw new Error("This bip39 wordlist is not bundled");';
+    }
+    return null;
+  },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig({
   resolve: {
     conditions: ["@maroni/source", ...defaultClientConditions],
   },
   plugins: [
+    englishOnlyBip39(),
     dedupeBnJs(),
     react({ compiler: true }),
     svgr({

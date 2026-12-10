@@ -5,7 +5,6 @@ import { useEffect } from "react";
 
 import { usePollAccountStates } from "./usePollAccountStates";
 import { usePollBakers } from "./usePollBakers";
-import { usePollBlock } from "./usePollBlock";
 import { usePollConversionRate } from "./usePollConversionRate";
 import { usePollMultisigs } from "./usePollMultisigs";
 import { usePollPendingOperations } from "./usePollPendingOperations";
@@ -19,7 +18,6 @@ export const useDataPolling = () => {
   const pollers = [
     usePollAccountStates(),
     usePollBakers(),
-    usePollBlock(),
     usePollConversionRate(),
     usePollMultisigs(),
     usePollPendingOperations(),

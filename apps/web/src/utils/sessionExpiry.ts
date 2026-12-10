@@ -32,6 +32,7 @@ const expireSession = async () => {
 const checkExpiry = () => {
   if (!sessionStorage.getItem(NONCE_NAME)) {
     clearSession();
+    clearQueryCacheOfLockedWallet();
   } else if (remainingTime() <= 0) {
     void expireSession();
   } else {

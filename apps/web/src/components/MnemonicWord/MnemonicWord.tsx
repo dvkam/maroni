@@ -1,6 +1,5 @@
 import { GridItem, type GridItemProps, Text, type TextProps } from "@maroni/components/ui";
-import { MnemonicAutocomplete } from "@maroni/components";
-import { type ComponentProps } from "react";
+import { type ReactNode } from "react";
 
 import { useColor } from "../../styles/useColor";
 
@@ -8,16 +7,16 @@ type MnemonicWordProps = {
   index: number;
   word?: string;
   indexProps?: TextProps;
-  autocompleteProps?: ComponentProps<typeof MnemonicAutocomplete>;
   isHidden?: boolean;
+  children?: ReactNode;
 } & GridItemProps;
 
 export const MnemonicWord = ({
   index,
   word,
-  autocompleteProps,
   indexProps,
   isHidden,
+  children,
   ...props
 }: MnemonicWordProps) => {
   const color = useColor();
@@ -38,7 +37,7 @@ export const MnemonicWord = ({
       >
         {String(index + 1).padStart(2, "0")}.
       </Text>
-      {autocompleteProps && <MnemonicAutocomplete {...autocompleteProps} />}
+      {children}
       {word && (
         <Text
           data-maroni-private

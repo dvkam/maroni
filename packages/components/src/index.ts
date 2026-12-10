@@ -4,6 +4,8 @@ export * from "./components";
 export * from "./utils/maroniUi";
 export * from "./ui/index";
 export {
+  type AnyFieldApi,
+  type AnyFormApi,
   type FieldErrorMeta,
   type FieldErrorState,
   FormFieldError,

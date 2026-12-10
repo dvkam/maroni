@@ -1,6 +1,7 @@
-import { createSlice } from "@reduxjs/toolkit";
 import { type MultisigAccount } from "@maroni/core";
 import { type RawPkh } from "@maroni/tezos";
+
+import { type ActionLike, createEmptyAction, createPayloadAction } from "./actionCreator";
 
 type State = {
   /**
@@ -12,35 +13,64 @@ type State = {
 
 export const multisigsInitialState: State = { labelsMap: {} };
 
-export const multisigsSlice = createSlice({
-  name: "multisigs",
-  initialState: multisigsInitialState,
-  reducers: {
-    reset: () => multisigsInitialState,
-    addMultisigLabel: (
-      state,
-      { payload: { pkh, label } }: { payload: { pkh: RawPkh; label: string } }
-    ) => {
-      state.labelsMap[pkh] = label;
-    },
-    // Do not call this directly, use the RenameAccount thunk
-    setName: (state, { payload }: { payload: { newName: string; account: MultisigAccount } }) => {
-      const {
-        account: {
-          address: { pkh },
-        },
-        newName,
-      } = payload;
+export const multisigsActions = {
+  reset: createEmptyAction("multisigs/reset"),
+  addMultisigLabel: createPayloadAction<{ pkh: RawPkh; label: string }>(
+    "multisigs/addMultisigLabel"
+  ),
+  // Do not call this directly, use the RenameAccount thunk
+  setName: createPayloadAction<{ newName: string; account: MultisigAccount }>("multisigs/setName"),
+  removeMultisigsData: createPayloadAction<RawPkh[]>("multisigs/removeMultisigsData"),
+};
 
-      state.labelsMap[pkh] = newName;
-    },
-    removeMultisigsData: (state, { payload: addresses }: { payload: RawPkh[] }) => {
-      const addressesSet = new Set(addresses);
-      state.labelsMap = Object.fromEntries(
+const multisigsReducer = (state: State = multisigsInitialState, action: ActionLike): State => {
+  if (multisigsActions.reset.match(action)) {
+    return multisigsInitialState;
+  }
+
+  if (multisigsActions.addMultisigLabel.match(action)) {
+    const { pkh, label } = action.payload;
+    return {
+      ...state,
+      labelsMap: {
+        ...state.labelsMap,
+        [pkh]: label,
+      },
+    };
+  }
+
+  if (multisigsActions.setName.match(action)) {
+    const {
+      account: {
+        address: { pkh },
+      },
+      newName,
+    } = action.payload;
+
+    return {
+      ...state,
+      labelsMap: {
+        ...state.labelsMap,
+        [pkh]: newName,
+      },
+    };
+  }
+
+  if (multisigsActions.removeMultisigsData.match(action)) {
+    const addressesSet = new Set(action.payload);
+    return {
+      ...state,
+      labelsMap: Object.fromEntries(
         Object.entries(state.labelsMap).filter(([pkh]) => !addressesSet.has(pkh))
-      );
-    },
-  },
-});
+      ),
+    };
+  }
 
-export const multisigsActions = multisigsSlice.actions;
+  return state;
+};
+
+export const multisigsSlice = {
+  name: "multisigs" as const,
+  reducer: multisigsReducer,
+  actions: multisigsActions,
+};

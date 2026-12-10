@@ -21,7 +21,6 @@ import {
 import { type ExecuteParams, type Network, type RawPkh } from "@maroni/tezos";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 import {
   ActivityIndicator,
   Alert,
@@ -30,6 +29,8 @@ import {
   TouchableOpacity,
   type TouchableOpacityProps,
 } from "react-native";
+
+import { useAppForm, useFormSelector } from "../form";
 
 import { useModal } from "../../providers/ModalProvider";
 import { colors, fontSizes, fontWeights, radii, spacing } from "../../theme";
@@ -149,20 +150,20 @@ export const useSignPageHelpers = (
   // const { openWith } = useDynamicModalContext();
   const { hideModal } = useModal();
 
-  const form = useForm<{
-    sender: string;
-    signer: string;
-    executeParams: ExecuteParams[];
-  }>({
-    mode: "onBlur",
+  const form = useAppForm({
     defaultValues: {
       signer: operations.signer.address.pkh,
       sender: operations.sender.address.pkh,
       executeParams: operations.estimates,
+    } as {
+      sender: RawPkh;
+      signer: RawPkh;
+      executeParams: ExecuteParams[];
     },
   });
 
-  const signer = form.watch("signer");
+  const signer = useFormSelector(form.store, state => state.values.signer);
+  const executeParams = useFormSelector(form.store, state => state.values.executeParams);
 
   // if it fails then the sign button must be disabled
   // and the user is supposed to either come back to the form and amend it
@@ -177,7 +178,7 @@ export const useSignPageHelpers = (
           },
           network
         );
-        form.setValue("executeParams", newOperations.estimates);
+        form.setFieldValue("executeParams", newOperations.estimates);
         setOperations(newOperations);
         setEstimationFailed(false);
       },
@@ -190,7 +191,7 @@ export const useSignPageHelpers = (
   const onSign = async (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(async () => {
       const operation = await executeOperations(
-        { ...operations, estimates: form.watch("executeParams") },
+        { ...operations, estimates: form.getFieldValue("executeParams") },
         tezosToolkit
       );
       // await openWith(<SuccessStep hash={operation.opHash} />);
@@ -215,7 +216,7 @@ export const useSignPageHelpers = (
     });
 
   return {
-    fee: totalFee(form.watch("executeParams")),
+    fee: totalFee(executeParams),
     estimationFailed,
     operations,
     isLoading,

@@ -12,7 +12,6 @@ import {
   useBreakpointValue,
 } from "@maroni/components/ui";
 import { type EstimatedAccountOperations, type FA2Transfer, type NFTBalance } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { NFTTile } from "./NFTTile";
 import { useColor } from "../../../styles/useColor";
@@ -25,7 +24,7 @@ import { useSignPageHelpers } from "../utils";
 export const SignPage = (props: { nft: NFTBalance; operations: EstimatedAccountOperations }) => {
   const { operations: initialOperations, nft } = props;
 
-  const { fee, operations, estimationFailed, isLoading, form, signer, onSign } =
+  const { fee, operations, estimationFailed, isValid, isLoading, form, signer, onSign } =
     useSignPageHelpers(initialOperations);
   const color = useColor();
   const hideBalance = useBreakpointValue({ base: true, md: false });
@@ -33,7 +32,7 @@ export const SignPage = (props: { nft: NFTBalance; operations: EstimatedAccountO
   const { recipient, amount } = operations.operations[0] as FA2Transfer;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
         <form>
           <SignPageHeader />
@@ -66,6 +65,7 @@ export const SignPage = (props: { nft: NFTBalance; operations: EstimatedAccountO
             <SignButton
               isDisabled={estimationFailed}
               isLoading={isLoading}
+              isOuterFormValid={isValid}
               onSubmit={onSign}
               signer={signer}
               text="Confirm"
@@ -73,6 +73,6 @@ export const SignPage = (props: { nft: NFTBalance; operations: EstimatedAccountO
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
