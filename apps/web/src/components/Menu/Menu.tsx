@@ -1,6 +1,7 @@
 import { Switch, useColorMode } from "@maroni/components/ui";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@maroni/components";
 import { useDownloadBackupFile } from "@maroni/state";
+import { useRef, useState } from "react";
 
 import { AddressBookMenu } from "./AddressBookMenu/AddressBookMenu";
 import { AppsMenu } from "./AppsMenu/AppsMenu";
@@ -38,7 +39,15 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   const colorModeSwitchLabel = "Dark mode";
   const ColorModeSwitchIcon = () => (isDarkColorMode ? <MoonIcon /> : <SunIcon />);
 
+  const [isLocking, setIsLocking] = useState(false);
+  const lockingRef = useRef(false);
+
   const handleLockOut = async () => {
+    if (lockingRef.current) {
+      return;
+    }
+    lockingRef.current = true;
+    setIsLocking(true);
     sessionStorage.clear();
     await clearQueryCacheBeforeLeaving().catch(() => {});
     window.location.reload();
@@ -88,6 +97,7 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   const lock = {
     label: "Lock Maroni",
     icon: <LockIcon />,
+    isDisabled: isLocking,
     onClick: handleLockOut,
   };
 

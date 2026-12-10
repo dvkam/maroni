@@ -16,12 +16,13 @@ import {
   useAsyncActionHandler,
   useLoginToWallet,
 } from "@maroni/state";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
 import { PasswordInput } from "../../components/PasswordInput";
 import { useColor } from "../../styles/useColor";
+import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { setupPersistence } from "../../utils/store";
 
 const getInitialAccounts = (): AccountsBackup | null => {
@@ -53,6 +54,18 @@ export const SessionLogin = () => {
 
   const [loginError, setLoginError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const resettingRef = useRef(false);
+
+  const handleResetWallet = async () => {
+    if (resettingRef.current) {
+      return;
+    }
+    resettingRef.current = true;
+    setIsResetting(true);
+    await clearQueryCacheBeforeLeaving().catch(() => {});
+    clearStorageWithReload();
+  };
 
   const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, setupPersistence);
   const { handleAsyncAction } = useAsyncActionHandler();
@@ -181,6 +194,7 @@ export const SessionLogin = () => {
               <Flex gap="10px" width="full">
                 <Button
                   flex={1}
+                  isDisabled={isResetting}
                   onClick={() => setConfirmingReset(false)}
                   size="sm"
                   type="button"
@@ -190,7 +204,9 @@ export const SessionLogin = () => {
                 </Button>
                 <Button
                   flex={1}
-                  onClick={clearStorageWithReload}
+                  isDisabled={isResetting}
+                  isLoading={isResetting}
+                  onClick={() => void handleResetWallet()}
                   size="sm"
                   type="button"
                   variant="alert"
