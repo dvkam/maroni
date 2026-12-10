@@ -1,4 +1,10 @@
 import {
+  PasswordStrengthBar,
+  useFieldContext,
+  useFormSelector,
+  validatePasswordStrength,
+} from "@maroni/components";
+import {
   Button,
   FormLabel,
   Input,
@@ -6,56 +12,70 @@ import {
   type InputProps,
   InputRightElement,
 } from "@maroni/components/ui";
-import { usePasswordValidation } from "@maroni/components";
 import { useState } from "react";
-import { type FieldValues, type Path, useFormContext } from "react-hook-form";
 
 import { EyeIcon, EyeSlashIcon } from "../assets/icons";
-import colors from "../style/colors";
 
-// <T extends FieldValues> is needed to be compatible with the useForm's type parameter (FormData)
-// <U extends Path<T>> makes sure that we can pass in only valid inputName that exists in FormData
-type PasswordInputProps<T extends FieldValues, U extends Path<T>> = {
-  inputName: U;
+export type PasswordValidationOptions = {
+  required?: string | false;
+  validate?: (val: string) => string | boolean | undefined;
+};
+
+// A weak password makes the field invalid without a message of its own:
+// the strength checklist under the field already says which rule failed.
+const STRENGTH_FAILED = { strengthFailed: true } as const;
+
+export type PasswordFieldError = string | typeof STRENGTH_FAILED;
+
+export const validatePassword = (
+  value: string,
+  { required = "Password is required", validate }: PasswordValidationOptions = {}
+): string | undefined => {
+  if (required !== false && value.length === 0) {
+    return required;
+  }
+
+  if (validate) {
+    const validationResult = validate(value);
+    if (typeof validationResult === "string") {
+      return validationResult;
+    }
+    if (validationResult === false) {
+      return "Invalid password";
+    }
+  }
+
+  return undefined;
+};
+
+export const validateStrongPassword = (
+  value: string,
+  options: PasswordValidationOptions = {}
+): PasswordFieldError | undefined => {
+  const error = validatePassword(value, options);
+  if (error !== undefined) {
+    return error;
+  }
+
+  return validatePasswordStrength(value).error === undefined ? undefined : STRENGTH_FAILED;
+};
+
+type PasswordInputProps = {
   label?: string;
   placeholder?: string;
   isStrengthCheckEnabled?: boolean;
-  required?: string | boolean;
-  validate?: (val: string) => string | boolean;
-} & InputProps;
+} & Omit<InputProps, "value" | "onChange" | "onBlur" | "name" | "type">;
 
-// TODO: add an error message and make it nested under FormControl
-export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
-  inputName,
+export const PasswordInput = ({
   label = "Password",
   placeholder = "Enter your password",
-  required = "Password is required",
   isStrengthCheckEnabled = false,
-  validate,
   ...rest
-}: PasswordInputProps<T, U>) => {
-  const { register } = useFormContext<T>();
+}: PasswordInputProps) => {
+  const field = useFieldContext<string>();
+  const value = useFormSelector(field.store, state => state.value);
+  const isDirty = useFormSelector(field.store, state => state.meta.isDirty);
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const { validatePasswordStrength, PasswordStrengthBar } = usePasswordValidation({
-    color: colors.gray[500],
-    inputName,
-  });
-
-  const handleValidate = (val: string) => {
-    if (validate) {
-      const validationResult = validate(val);
-
-      if (isStrengthCheckEnabled && validationResult === true) {
-        return validatePasswordStrength(val);
-      }
-
-      return validationResult;
-    } else if (isStrengthCheckEnabled) {
-      return validatePasswordStrength(val);
-    }
-
-    return undefined;
-  };
 
   return (
     <>
@@ -64,12 +84,12 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
         <Input
           aria-label={label}
           autoComplete="off"
+          name={field.name}
+          onBlur={() => field.handleBlur()}
+          onChange={event => field.handleChange(event.target.value)}
           placeholder={placeholder}
           type={showPassword ? "text" : "password"}
-          {...register(inputName, {
-            required,
-            validate: handleValidate,
-          })}
+          value={value}
           {...rest}
           data-maroni-control={label}
           data-maroni-private
@@ -89,7 +109,7 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
           </Button>
         </InputRightElement>
       </InputGroup>
-      {isStrengthCheckEnabled && PasswordStrengthBar}
+      {isStrengthCheckEnabled && <PasswordStrengthBar isDirty={isDirty} value={value} />}
     </>
   );
 };

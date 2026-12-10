@@ -12,7 +12,6 @@ import {
   ModalFooter,
 } from "@maroni/components/ui";
 import { type ContractCall } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
@@ -36,9 +35,9 @@ export const ContractCallSignPage = ({ operation, message }: BeaconSignPageProps
   const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <Header message={message} mode="single" operation={operation} />
           <ModalBody>
             <TezTile mutezAmount={mutezAmount} />
@@ -70,16 +69,21 @@ export const ContractCallSignPage = ({ operation, message }: BeaconSignPageProps
             <AdvancedSettingsAccordion />
           </ModalBody>
           <ModalFooter padding="16px 0 0 0">
-            <SignButton
-              isLoading={isSigning}
-              network={network}
-              onSubmit={onSign}
-              signer={operation.signer}
-              text={headerText(operation.type, "single")}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isLoading={isSigning}
+                  isOuterFormValid={canSubmit}
+                  network={network}
+                  onSubmit={onSign}
+                  signer={operation.signer}
+                  text={headerText(operation.type, "single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
