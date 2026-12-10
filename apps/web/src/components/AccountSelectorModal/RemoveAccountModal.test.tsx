@@ -1,12 +1,15 @@
-import { mockLedgerAccount, mockSocialAccount } from "@maroni/core";
+import { mockLedgerAccount, mockSocialAccount, rawAccountFixture } from "@maroni/core";
 import {
   type MaroniStore,
   accountsActions,
   addTestAccount,
   addTestAccounts,
+  makeQueryClient,
   makeStore,
+  setAccountStatesData,
   useRemoveAccount,
 } from "@maroni/state";
+import { MAINNET, formatPkh } from "@maroni/tezos";
 
 import { RemoveAccountModal } from "./RemoveAccountModal";
 import {
@@ -158,6 +161,27 @@ describe("<RemoveAccountModal />", () => {
       expect(screen.getByTestId("account-name")).toHaveAttribute("title", long);
       // The name is the email already, so the line under it does not repeat it.
       expect(screen.getByTestId("account-description")).toHaveAttribute("title", "Google");
+    });
+
+    it("shows address and balance as separate items that wrap whole, balance not in mono", async () => {
+      const queryClient = makeQueryClient();
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({ address: social.address.pkh, balance: 152340000 }),
+      ]);
+      await renderInModal(<RemoveAccountModal account={social} />, store, undefined, queryClient);
+
+      const address = await screen.findByTestId("account-summary-address");
+      const balance = screen.getByTestId("account-summary-balance");
+      expect(address).toHaveTextContent(formatPkh(social.address.pkh));
+      expect(balance).toHaveTextContent("152.340000 XTZ");
+      // No separator to dangle at a line end: the two are siblings in a wrapping row.
+      expect(address.textContent).not.toContain("·");
+      expect(balance.textContent).not.toContain("·");
+      expect(address.parentElement).toBe(balance.parentElement);
+      expect(address.parentElement).toHaveStyle({ flexWrap: "wrap" });
+      expect(address.className).toMatch(/mono/);
+      expect(balance.className).not.toMatch(/mono/);
+      expect(balance.className).toMatch(/tabular/);
     });
 
     it("names a renamed account once and its sign-in once", async () => {

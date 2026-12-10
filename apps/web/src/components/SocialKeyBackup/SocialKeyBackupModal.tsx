@@ -20,6 +20,7 @@ import {
 import { formatPkh, getPublicKeyPairFromSk } from "@maroni/tezos";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import { AccountSummary } from "./AccountSummary";
 import {
   AlertIcon,
   CheckIcon,
@@ -40,8 +41,6 @@ import {
   RedditIcon,
   TwitterIcon,
 } from "../../assets/icons";
-import { AccountTileWrapper } from "../AccountTile";
-import { AccountTileIcon } from "../AccountTile/AccountTileIcon";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
 
@@ -794,36 +793,6 @@ const IconSwap = ({
     </span>
   </span>
 );
-
-const AccountSummary = ({ account }: { account: SocialAccount }) => {
-  const colors = useBackupColors();
-  const provider = account.idp === "email" ? "Email sign-in" : getProviderCopy(account.idp).name;
-
-  return (
-    <Flex
-      alignItems="center"
-      gap="12px"
-      padding="12px 14px"
-      background={colors.chip}
-      borderRadius="22px"
-    >
-      <AccountTileWrapper flexShrink={0}>
-        <AccountTileIcon account={account} />
-      </AccountTileWrapper>
-      <Flex flex="1" flexDirection="column" gap="2px" minWidth={0}>
-        <Text fontWeight="600" overflowWrap="anywhere" size="md">
-          {account.label}
-        </Text>
-        <Text color={colors.muted} size="sm">
-          {provider} ·{" "}
-          <Text as="span" className={styles["mono"]} fontSize="12px">
-            {formatPkh(account.address.pkh)}
-          </Text>
-        </Text>
-      </Flex>
-    </Flex>
-  );
-};
 
 const Point = ({
   icon,

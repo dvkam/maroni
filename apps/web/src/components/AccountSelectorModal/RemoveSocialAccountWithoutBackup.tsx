@@ -10,14 +10,13 @@ import {
 } from "@maroni/components/ui";
 import { type SocialAccount } from "@maroni/core";
 import { useGetAccountBalance } from "@maroni/state";
-import { formatPkh, prettyTezAmount } from "@maroni/tezos";
+import { prettyTezAmount } from "@maroni/tezos";
 import { useEffect, useId, useRef } from "react";
 
-import { AccountDescription, AccountTileWrapper } from "../AccountTile";
-import { AccountTileIcon } from "../AccountTile/AccountTileIcon";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
 import {
+  AccountSummary,
   ShieldAlertIcon,
   getProviderCopy,
   keyBackupStyles as styles,
@@ -67,57 +66,7 @@ export const RemoveSocialAccountWithoutBackup = ({
         <ModalCloseButton />
       </ModalHeader>
       <ModalBody gap="18px">
-        <Flex
-          alignItems="center"
-          gap="12px"
-          padding="12px 14px"
-          background={colors.chip}
-          borderRadius="22px"
-        >
-          <AccountTileWrapper>
-            <AccountTileIcon account={account} />
-          </AccountTileWrapper>
-          <Flex flex="1" flexDirection="column" gap="2px" minWidth={0}>
-            <Text
-              overflow="hidden"
-              fontWeight="600"
-              whiteSpace="nowrap"
-              textOverflow="ellipsis"
-              data-testid="account-name"
-              size="md"
-              title={account.label}
-            >
-              {account.label}
-            </Text>
-            <AccountDescription color={colors.muted} account={account} />
-            {/* On phones the name needs the width, so balance and address go below it. */}
-            <Text
-              className={styles["mono"]}
-              display={{ base: "block", md: "none" }}
-              color={colors.muted}
-              fontSize="12px"
-            >
-              {formatPkh(account.address.pkh)}
-              {balance && ` · ${prettyTezAmount(balance)}`}
-            </Text>
-          </Flex>
-          <Flex
-            alignItems="flex-end"
-            flexDirection="column"
-            flexShrink={0}
-            gap="2px"
-            display={{ base: "none", md: "flex" }}
-          >
-            {balance && (
-              <Text className={styles["tabular"]} fontWeight="600" size="md">
-                {prettyTezAmount(balance)}
-              </Text>
-            )}
-            <Text className={styles["mono"]} color={colors.muted} fontSize="12px">
-              {formatPkh(account.address.pkh)}
-            </Text>
-          </Flex>
-        </Flex>
+        <AccountSummary account={account} showBalance />
 
         <Flex flexDirection="column" gap="8px">
           <Heading

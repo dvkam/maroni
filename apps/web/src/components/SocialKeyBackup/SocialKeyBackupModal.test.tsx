@@ -7,14 +7,14 @@ import {
   makeStore,
   mockToast,
 } from "@maroni/state";
-import { getPublicKeyPairFromSk } from "@maroni/tezos";
+import { formatPkh, getPublicKeyPairFromSk } from "@maroni/tezos";
 
 import {
   REVEAL_TIMEOUT_MS,
   SIGN_IN_TIMEOUT_MS,
   SocialKeyBackupModal,
 } from "./SocialKeyBackupModal";
-import { act, fireEvent, renderInModal, screen, userEvent, waitFor } from "../../testUtils";
+import { act, fireEvent, renderInModal, screen, userEvent, waitFor, within } from "../../testUtils";
 
 vi.mock("@maroni/social-auth", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -287,6 +287,23 @@ describe("<SocialKeyBackupModal />", () => {
 
   describe("for an account renamed before its sign-in was stored", () => {
     const renamedAccount = () => ({ ...account, label: "Main", signInIdentity: undefined });
+
+    it("names the account in the shared summary tile: avatar, name, sign-in, address", async () => {
+      const renamed = { ...account, label: "Main" };
+      await renderInModal(<SocialKeyBackupModal account={renamed} />, store);
+
+      const summary = within(screen.getByTestId("account-summary"));
+      expect(summary.getByTestId("account-avatar")).toBeInTheDocument();
+      expect(summary.getByTestId("provider-badge")).toBeInTheDocument();
+      expect(summary.getByTestId("account-name")).toHaveTextContent("Main");
+      expect(summary.getByTestId("account-description")).toHaveTextContent(
+        "Google · dana.k@example.com"
+      );
+      expect(summary.getByTestId("account-summary-address")).toHaveTextContent(
+        formatPkh(account.address.pkh)
+      );
+      expect(summary.queryByTestId("account-summary-balance")).not.toBeInTheDocument();
+    });
 
     it("does not guess which account to choose", async () => {
       await renderInModal(<SocialKeyBackupModal account={renamedAccount()} />, store);

@@ -1,3 +1,4 @@
+export { AccountSummary } from "./AccountSummary";
 export { SocialKeyBackupModal } from "./SocialKeyBackupModal";
 export {
   BackUpKeyLine,
