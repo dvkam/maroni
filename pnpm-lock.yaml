@@ -998,9 +998,6 @@ importers:
       redux-persist:
         specifier: ^6.0.0
         version: 6.0.0(patch_hash=9b5fce4acdb8fd703bb13d887ba2808a2ee244d72a0334477150498ac0fb5022)(react@19.3.1)(redux@5.0.1)
-      sanitize-html:
-        specifier: ^2.14.0
-        version: 2.14.0
       zod:
         specifier: ^3.24.1
         version: 3.24.1
