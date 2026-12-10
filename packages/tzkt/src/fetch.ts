@@ -35,7 +35,16 @@ import { withRateLimit } from "./withRateLimit";
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-export const fetchTzktArray = async (url: string): Promise<unknown[]> => {
+// Every TzKT response carries the level the indexer has synced to and exposes it to browsers
+// through CORS, so a poll that already fetches data also tells us the latest block for free.
+const readTzktLevel = (response: Response): number | undefined => {
+  const level = Number(response.headers.get("Tzkt-Level"));
+  return Number.isSafeInteger(level) && level > 0 ? level : undefined;
+};
+
+export const fetchTzktArrayWithLevel = async (
+  url: string
+): Promise<{ rows: unknown[]; level: number | undefined }> => {
   const response = await fetch(url);
   if (!response.ok) {
     throw Object.assign(new Error(`TzKT request failed with status ${response.status}`), {
@@ -48,8 +57,11 @@ export const fetchTzktArray = async (url: string): Promise<unknown[]> => {
     throw new Error("Expected a list in the TzKT response");
   }
   const rows: unknown[] = data;
-  return rows;
+  return { rows, level: readTzktLevel(response) };
 };
+
+export const fetchTzktArray = async (url: string): Promise<unknown[]> =>
+  (await fetchTzktArrayWithLevel(url)).rows;
 
 const hasNumericId = (value: unknown): value is { id: number } =>
   isRecord(value) && typeof value["id"] === "number";
@@ -99,17 +111,23 @@ const isRawUnstakeRequestItem = (value: unknown): value is RawUnstakeRequestItem
     value["status"] === "finalizable" ||
     value["status"] === "finalized");
 
-export const getAccounts = async (pkhs: string[], network: Network): Promise<RawTzktAccount[]> =>
+export const getAccountsWithLevel = async (
+  pkhs: string[],
+  network: Network
+): Promise<{ accounts: RawTzktAccount[]; level: number | undefined }> =>
   withRateLimit(async () => {
-    const data = await fetchTzktArray(
+    const { rows, level } = await fetchTzktArrayWithLevel(
       `${requireTzktApiUrl(network)}/v1/accounts?${new URLSearchParams({
         ["address.in"]: pkhs.join(","),
         ["select.fields"]:
           "address,balance,delegate,stakedBalance,unstakedBalance,rollupBonds,smartRollupBonds,tokenBalancesCount,tokenTransfersCount",
       })}`
     );
-    return data.filter(isRawTzktAccount);
+    return { accounts: rows.filter(isRawTzktAccount), level };
   });
+
+export const getAccounts = async (pkhs: string[], network: Network): Promise<RawTzktAccount[]> =>
+  (await getAccountsWithLevel(pkhs, network)).accounts;
 
 export const getTokenBalances = async (
   pkhs: string[],

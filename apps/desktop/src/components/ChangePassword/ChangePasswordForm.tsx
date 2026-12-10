@@ -45,7 +45,7 @@ export const ChangePasswordForm = () => {
     }
 
     return handleAsyncAction(async () => {
-      await dispatch(changeMnemonicPassword({ currentPassword, newPassword })).unwrap();
+      await dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
       toast({ description: "Password updated", status: "success" });
       onClose();
     });

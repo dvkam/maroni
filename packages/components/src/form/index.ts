@@ -1,4 +1,8 @@
-export { useSelector as useFormSelector } from "@tanstack/react-form";
+export {
+  type AnyFieldApi,
+  type AnyFormApi,
+  useSelector as useFormSelector,
+} from "@tanstack/react-form";
 
 export {
   extendForm,

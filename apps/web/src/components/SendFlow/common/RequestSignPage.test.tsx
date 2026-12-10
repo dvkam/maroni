@@ -16,6 +16,7 @@ import {
   mockDelegationOperation,
   mockFinalizeUnstakeOperation,
   mockImplicitAccount,
+  mockLedgerAccount,
   mockStakeOperation,
   mockTezOperation,
   mockUndelegationOperation,
@@ -203,21 +204,63 @@ describe("<SingleSignPage />", () => {
     dynamicModalContextMock.openWith.mockClear();
   };
 
-  it("Beacon: handles operation and responds", async () => {
-    vi.spyOn(WalletClient, "respond").mockResolvedValue();
+  // One test per operation type: rendering and signing all eight in a single test
+  // ran into the time limit on slow CI runners.
+  it.each(Object.keys(mockedOperations))(
+    "Beacon: handles %s operation and responds",
+    async key => {
+      vi.spyOn(WalletClient, "respond").mockResolvedValue();
 
-    for (const key in mockedOperations) {
       await testOperation(key, "beacon");
-    }
-  }, 10000);
+    },
+    10000
+  );
 
-  it("WalletConnect: handles valid operation and responds", async () => {
-    for (const key in mockedOperations) {
+  it.each(Object.keys(mockedOperations))(
+    "WalletConnect: handles valid %s operation and responds",
+    async key => {
       vi.mocked(useValidateWcRequest).mockImplementation(() => () => true);
+
       await testOperation(key, "walletconnect");
-      vi.mocked(useValidateWcRequest).mockClear();
-    }
-  }, 10000);
+    },
+    10000
+  );
+
+  it("disables confirmation for Ledger signer when gas limit is cleared and re-enables when restored", async () => {
+    const ledgerAccount = mockLedgerAccount(0);
+    const ledgerOperation: EstimatedAccountOperations = {
+      type: "implicit",
+      sender: ledgerAccount,
+      signer: ledgerAccount,
+      operations: [mockTezOperation(0)],
+      estimates: [executeParams({ fee: 123 })],
+    };
+
+    await renderInModal(
+      <SingleSignPage
+        headerProps={{
+          network: GHOSTNET,
+          appName: message.appMetadata.name,
+          appIcon: message.appMetadata.icon,
+          requestId: { sdkType: "beacon", id: message.id },
+        }}
+        operation={ledgerOperation}
+      />,
+      store
+    );
+
+    const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+    await waitFor(() => expect(signButton).toBeEnabled());
+
+    await act(() => user.click(screen.getByRole("button", { name: "Advanced" })));
+    const gasLimitInput = screen.getByLabelText("Gas limit");
+
+    await act(() => user.clear(gasLimitInput));
+    await waitFor(() => expect(signButton).toBeDisabled());
+
+    await act(() => user.type(gasLimitInput, "1500"));
+    await waitFor(() => expect(signButton).toBeEnabled());
+  });
 });
 
 describe("batch handling", () => {

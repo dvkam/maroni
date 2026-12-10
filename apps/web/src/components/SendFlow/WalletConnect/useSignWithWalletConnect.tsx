@@ -9,9 +9,9 @@ import {
   useValidateWcRequest,
   walletKit,
 } from "@maroni/state";
+import { type ExecuteParams } from "@maroni/tezos";
 import { getErrorContext } from "@maroni/utils";
 import { formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
-import { useForm } from "react-hook-form";
 
 import { SuccessStep } from "../SuccessStep";
 import { type CalculatedSignProps, type SdkSignPageProps } from "../utils";
@@ -19,13 +19,13 @@ import { type CalculatedSignProps, type SdkSignPageProps } from "../utils";
 export const useSignWithWalletConnect = ({
   operation,
   headerProps,
-}: SdkSignPageProps): CalculatedSignProps => {
+  executeParams = operation.estimates,
+}: SdkSignPageProps & { executeParams?: ExecuteParams[] }): CalculatedSignProps => {
   const { isLoading: isSigning, handleAsyncAction } = useAsyncActionHandler();
   const { openWith, goBack } = useDynamicModalContext();
   const validateWcRequest = useValidateWcRequest();
   const queryClient = useQueryClient();
 
-  const form = useForm({ defaultValues: { executeParams: operation.estimates } });
   const requestId = headerProps.requestId;
 
   if (requestId.sdkType !== "walletconnect") {
@@ -42,7 +42,7 @@ export const useSignWithWalletConnect = ({
       async () => {
         validateWcRequest("request", requestId.id, WcScenarioType.APPROVE, goBack);
 
-        const executedOperations = { ...operation, estimates: form.watch("executeParams") };
+        const executedOperations = { ...operation, estimates: executeParams };
         const { opHash } = await executeOperations(executedOperations, tezosToolkit);
         applyOptimisticOperations(queryClient, headerProps.network, executedOperations, opHash);
 
@@ -71,7 +71,7 @@ export const useSignWithWalletConnect = ({
     );
 
   return {
-    fee: totalFee(form.watch("executeParams")),
+    fee: totalFee(executeParams),
     isSigning,
     onSign,
     network: headerProps.network,

@@ -81,11 +81,13 @@ export const useRemoveBeaconPeer = () => {
 };
 
 export const useRemoveBeaconPeerBySenderId = () => {
-  const { peers } = useBeaconPeers();
   const removePeer = useRemoveBeaconPeer();
 
-  return async (senderId: string) =>
-    Promise.all(peers.filter(peerInfo => senderId === peerInfo.senderId).map(removePeer));
+  // Reads the stored peers at removal time: the cached list can still be the empty initial data.
+  return async (senderId: string) => {
+    const peers: ExtendedPeerInfo[] = await WalletClient.getPeers();
+    return Promise.all(peers.filter(peerInfo => senderId === peerInfo.senderId).map(removePeer));
+  };
 };
 
 export const useRemoveBeaconPeersByAccounts = () => {

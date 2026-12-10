@@ -3,8 +3,6 @@ import {
   Button,
   Card,
   Divider,
-  FormControl,
-  FormErrorMessage,
   HStack,
   Icon,
   ModalBody,
@@ -15,7 +13,7 @@ import {
 } from "@maroni/components/ui";
 import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
-import { useDynamicModalContext } from "@maroni/components";
+import { useAppForm, useDynamicModalContext, useFormSelector } from "@maroni/components";
 import {
   WcScenarioType,
   useAsyncActionHandler,
@@ -27,10 +25,10 @@ import {
 import { WalletConnectError, WcErrorCode } from "@maroni/utils";
 import { type SessionTypes, type Verify } from "@walletconnect/types";
 import { buildApprovedNamespaces, getSdkError } from "@walletconnect/utils";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { AlertTriangleIcon, CheckmarkIcon, CloseIcon } from "../../assets/icons";
 import { OwnedImplicitAccountsAutocomplete } from "../AddressAutocomplete";
+import { FormFieldControl } from "../form/FormFieldControl";
 import { ProjectInfoCard } from "./ProjectInfoCard";
 import { VerifyInfobox } from "./VerifyInfobox";
 import { useColor } from "../../styles/useColor";
@@ -54,17 +52,14 @@ export const SessionProposalModal = ({
   const isScam = verifyContext.verified.isScam;
   const validationStatus = verifyContext.verified.validation;
 
-  const form = useForm<{ address: string }>({
-    mode: "onBlur",
+  const form = useAppForm({
+    defaultValues: { address: "" },
   });
-  const {
-    getValues,
-    formState: { errors, isValid },
-  } = form;
+  const isValid = useFormSelector(form.store, state => state.canSubmit && state.isValid);
 
   const onApprove = () =>
     handleAsyncAction(async () => {
-      const account = getAccount(getValues("address"));
+      const account = getAccount(form.getFieldValue("address"));
       validateWcRequest("session proposal", proposal.id, WcScenarioType.APPROVE, goBack);
       // prepare the list of accounts and networks to approve
       const namespaces = buildApprovedNamespaces({
@@ -113,7 +108,7 @@ export const SessionProposalModal = ({
     });
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
         <ModalBody>
           <Card>
@@ -155,14 +150,13 @@ export const SessionProposalModal = ({
             </VStack>
 
             <Box marginTop="8px">
-              <FormControl marginTop="24px" isInvalid={!!errors.address}>
+              <FormFieldControl marginTop="24px" name="address">
                 <OwnedImplicitAccountsAutocomplete
                   allowUnknown={false}
                   inputName="address"
                   label="Select Account"
                 />
-                {errors.address && <FormErrorMessage>{errors.address.message}</FormErrorMessage>}
-              </FormControl>
+              </FormFieldControl>
               <Text marginTop="16px" color={color("500")}>
                 Network:
               </Text>
@@ -187,6 +181,6 @@ export const SessionProposalModal = ({
           </Button>
         </ModalFooter>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

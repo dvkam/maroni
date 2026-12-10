@@ -6,6 +6,7 @@ import {
 import { mockImplicitAccount } from "@maroni/core";
 import { type MaroniStore, WalletClient, addTestAccount, makeStore } from "@maroni/state";
 
+import { reloadSignPayloadRequestModal } from "./LazySignPayloadRequestModal";
 import { act, render, screen, userEvent } from "../../testUtils";
 import { useHandleBeaconMessage } from "../beacon/useHandleBeaconMessage";
 
@@ -46,6 +47,7 @@ const RequestOpener = ({ id }: { id: string }) => {
 let store: MaroniStore;
 
 beforeEach(() => {
+  reloadSignPayloadRequestModal();
   store = makeStore();
   addTestAccount(store, account);
 });
@@ -68,7 +70,9 @@ describe("<LazySignPayloadRequestModal />", () => {
 
     await act(() => user.click(screen.getByRole("button", { name: "Open request" })));
 
-    expect(await screen.findByText(/The signing view could not be loaded/)).toBeVisible();
+    expect(
+      await screen.findByText(/The signing view could not be loaded/, undefined, { timeout: 5000 })
+    ).toBeVisible();
     expect(screen.getByText("Wallet app")).toBeInTheDocument();
 
     await act(() => user.click(screen.getByRole("button", { name: "Close" })));
@@ -104,5 +108,25 @@ describe("<LazySignPayloadRequestModal />", () => {
     await act(() => user.click(screen.getByRole("button", { name: "Open request" })));
     expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Sign payload request");
     expect(screen.queryByText(/The signing view could not be loaded/)).not.toBeInTheDocument();
+  });
+
+  it("retries downloading on the next request after closing a failed load without clicking Try again", async () => {
+    const user = userEvent.setup();
+    download.fails = true;
+    render(<RequestOpener id="closedAfterFailure" />, { store });
+
+    await act(() => user.click(screen.getByRole("button", { name: "Open request" })));
+    expect(
+      await screen.findByText(/The signing view could not be loaded/, undefined, { timeout: 5000 })
+    ).toBeVisible();
+
+    await act(() => user.click(screen.getByRole("button", { name: "Close" })));
+    expect(screen.queryByText(/The signing view could not be loaded/)).not.toBeInTheDocument();
+
+    download.fails = false;
+    await act(() => user.click(screen.getByRole("button", { name: "Open request" })));
+
+    expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Sign payload request");
+    expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
   });
 });

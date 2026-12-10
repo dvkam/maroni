@@ -2,12 +2,12 @@ import { CustomError } from "@maroni/utils";
 import { validateMnemonic } from "bip39";
 import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
-import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { MnemonicGrid } from "./components/MnemonicGrid";
+import { MNEMONIC_SIZE, MnemonicGrid, createEmptyMnemonic } from "./components/MnemonicGrid";
 import { MnemonicPasswordModal } from "./components/MnemonicPasswordModal";
+import { useAppForm } from "../../components/form";
 import { useModal } from "../../providers/ModalProvider";
 import {
   ArrowLeftCircle,
@@ -21,28 +21,21 @@ import {
 } from "../../theme";
 import { ButtonLabel, PrimaryButton, PrimaryButtonLabel } from "../Onboarding/onboardingStyles";
 
-type FormValues = {
-  mnemonic: { val: string }[];
-};
-
-const MNEMONIC_SIZE = 24;
-
 export const SeedPhrase = () => {
   const router = useRouter();
   const { showModal } = useModal();
-  const form = useForm<FormValues>({
-    mode: "onBlur",
+  const form = useAppForm({
     defaultValues: {
-      mnemonic: Array(MNEMONIC_SIZE).fill({ val: "" }),
+      mnemonic: createEmptyMnemonic(),
     },
-  });
-
-  const { handleSubmit } = form;
-
-  const { fields, update } = useFieldArray({
-    control: form.control,
-    name: "mnemonic",
-    rules: { required: true, minLength: 12, maxLength: 24 },
+    onSubmit: ({ value: { mnemonic } }) => {
+      if (!validateMnemonic(mnemonic.map(({ val }) => val).join(" "))) {
+        throw new CustomError("Invalid Mnemonic");
+      }
+      showModal(<MnemonicPasswordModal mnemonic={mnemonic} />, {
+        snapPoints: [40],
+      });
+    },
   });
 
   const pasteMnemonic = async () => {
@@ -53,22 +46,13 @@ export const SeedPhrase = () => {
       throw new CustomError(`the mnemonic must be ${MNEMONIC_SIZE} words long`);
     }
 
-    words.forEach((word, i) => update(i, { val: word }));
+    words.forEach((word, i) => form.setFieldValue(`mnemonic[${i}].val`, word));
   };
 
-  const onSubmit = ({ mnemonic }: FormValues) => {
-    if (!validateMnemonic(mnemonic.map(({ val }) => val).join(" "))) {
-      throw new CustomError("Invalid Mnemonic");
-    }
-    showModal(<MnemonicPasswordModal mnemonic={mnemonic} />, {
-      snapPoints: [40],
-    });
-  };
-
-  const clearAll = () => form.setValue("mnemonic", Array(MNEMONIC_SIZE).fill({ val: "" }));
+  const clearAll = () => form.setFieldValue("mnemonic", createEmptyMnemonic());
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
           <TouchableOpacity accessibilityRole="button" onPress={() => router.back()}>
@@ -83,7 +67,7 @@ export const SeedPhrase = () => {
             </Text>
           </View>
           <View style={styles.gridWrapper}>
-            <MnemonicGrid fields={fields} />
+            <MnemonicGrid form={form} />
           </View>
           <View style={styles.footer}>
             <View style={styles.secondaryActions}>
@@ -104,13 +88,13 @@ export const SeedPhrase = () => {
                 <ButtonLabel>Clear</ButtonLabel>
               </TouchableOpacity>
             </View>
-            <PrimaryButton onPress={() => void handleSubmit(onSubmit)()}>
+            <PrimaryButton onPress={() => void form.handleSubmit()}>
               <PrimaryButtonLabel>Import</PrimaryButtonLabel>
             </PrimaryButton>
           </View>
         </View>
       </SafeAreaView>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

@@ -1,99 +1,179 @@
+import { FormLabel, Input, VStack } from "@maroni/components/ui";
 import {
-  Button,
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
-  Input,
-  VStack,
-} from "@maroni/components/ui";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { getNetworkValidationScheme, useDynamicDrawerContext } from "@maroni/components";
+  getNetworkValidationScheme,
+  useAppForm,
+  useDynamicDrawerContext,
+} from "@maroni/components";
 import { networksActions, useAppDispatch, useAvailableNetworks } from "@maroni/state";
 import { type Network } from "@maroni/tezos";
-import { useForm } from "react-hook-form";
 
+import { FormFieldControl } from "../../form/FormFieldControl";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
 type EditNetworkMenuProps = {
   network?: Network;
 };
 
+type NetworkFormValues = {
+  name: string;
+  rpcUrl: string;
+  tzktApiUrl: string;
+  tzktExplorerUrl: string;
+  buyTezUrl: string;
+};
+
 const removeTrailingSlashes = (url: string) => url.replace(/\/+$/g, "");
+
+const normalizeNetworkValues = (values: NetworkFormValues): NetworkFormValues => ({
+  ...values,
+  rpcUrl: removeTrailingSlashes(values.rpcUrl),
+  tzktApiUrl: removeTrailingSlashes(values.tzktApiUrl),
+  tzktExplorerUrl: removeTrailingSlashes(values.tzktExplorerUrl),
+});
 
 export const EditNetworkMenu = ({ network }: EditNetworkMenuProps) => {
   const { goBack } = useDynamicDrawerContext();
   const dispatch = useAppDispatch();
   const availableNetworks = useAvailableNetworks();
+  const schema = getNetworkValidationScheme(availableNetworks, network);
 
-  const {
-    formState: { errors, isValid },
-    register,
-    handleSubmit,
-  } = useForm<Network>({
-    mode: "onBlur",
-    ...(network !== undefined ? { defaultValues: network } : {}),
-    resolver: zodResolver(getNetworkValidationScheme(availableNetworks, network)),
-  });
+  const validateNetwork = ({ value }: { value: NetworkFormValues }) => {
+    const result = schema.safeParse(normalizeNetworkValues(value));
+    if (result.success) {
+      return undefined;
+    }
 
-  const onSubmit = (network: Network) => {
-    dispatch(networksActions.upsertNetwork(network));
-    goBack();
+    const fields: Partial<Record<keyof NetworkFormValues, string>> = {};
+    for (const issue of result.error.issues) {
+      const key = issue.path[0];
+      if (
+        typeof key === "string" &&
+        key in value &&
+        fields[key as keyof NetworkFormValues] === undefined
+      ) {
+        fields[key as keyof NetworkFormValues] = issue.message;
+      }
+    }
+    return { fields };
   };
+
+  const form = useAppForm({
+    defaultValues: {
+      name: network?.name ?? "",
+      rpcUrl: network?.rpcUrl ?? "",
+      tzktApiUrl: network?.tzktApiUrl ?? "",
+      tzktExplorerUrl: network?.tzktExplorerUrl ?? "",
+      buyTezUrl: network?.buyTezUrl ?? "",
+    },
+    validators: {
+      onMount: validateNetwork,
+      onChange: validateNetwork,
+    },
+    onSubmit: ({ value }) => {
+      const normalized = normalizeNetworkValues(value);
+      dispatch(
+        networksActions.upsertNetwork({
+          ...(network?.kind === "tezos-l1" ? { kind: network.kind } : {}),
+          name: network?.name ?? normalized.name,
+          rpcUrl: normalized.rpcUrl,
+          tzktApiUrl: normalized.tzktApiUrl,
+          tzktExplorerUrl: normalized.tzktExplorerUrl,
+          buyTezUrl: normalized.buyTezUrl,
+        })
+      );
+      goBack();
+    },
+  });
 
   return (
     <DrawerContentWrapper title={`${network ? "Edit" : "Add"} network`}>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <VStack gap="30px" marginTop="40px" spacing="0">
-          {!network && (
-            <FormControl isInvalid={!!errors.name}>
-              <FormLabel>Name</FormLabel>
-              <Input placeholder="mainnet" {...register("name")} />
-              {errors.name && <FormErrorMessage>{errors.name.message}</FormErrorMessage>}
-            </FormControl>
-          )}
-          <FormControl isInvalid={!!errors.rpcUrl}>
-            <FormLabel>RPC URL</FormLabel>
-            <Input
-              placeholder="https://prod.tcinfra.net/rpc/mainnet"
-              {...register("rpcUrl", {
-                setValueAs: removeTrailingSlashes,
-              })}
-            />
-            {errors.rpcUrl && <FormErrorMessage>{errors.rpcUrl.message}</FormErrorMessage>}
-          </FormControl>
-          <FormControl isInvalid={!!errors.tzktApiUrl}>
-            <FormLabel>Tzkt API URL</FormLabel>
-            <Input
-              placeholder="https://api.ghostnet.tzkt.io"
-              {...register("tzktApiUrl", {
-                setValueAs: removeTrailingSlashes,
-              })}
-            />
-            {errors.tzktApiUrl && <FormErrorMessage>{errors.tzktApiUrl.message}</FormErrorMessage>}
-          </FormControl>
-          <FormControl isInvalid={!!errors.tzktExplorerUrl}>
-            <FormLabel>Tzkt Explorer URL</FormLabel>
-            <Input
-              placeholder="https://ghostnet.tzkt.io"
-              {...register("tzktExplorerUrl", {
-                setValueAs: removeTrailingSlashes,
-              })}
-            />
-            {errors.tzktExplorerUrl && (
-              <FormErrorMessage>{errors.tzktExplorerUrl.message}</FormErrorMessage>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          <VStack gap="30px" marginTop="40px" spacing="0">
+            {!network && (
+              <FormFieldControl name="name">
+                <FormLabel>Name</FormLabel>
+                <form.Field name="name">
+                  {field => (
+                    <Input
+                      name={field.name}
+                      onBlur={field.handleBlur}
+                      onChange={event => field.handleChange(event.target.value)}
+                      placeholder="mainnet"
+                      value={field.state.value}
+                    />
+                  )}
+                </form.Field>
+              </FormFieldControl>
             )}
-          </FormControl>
+            <FormFieldControl name="rpcUrl">
+              <FormLabel>RPC URL</FormLabel>
+              <form.Field name="rpcUrl">
+                {field => (
+                  <Input
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={event => field.handleChange(event.target.value)}
+                    placeholder="https://prod.tcinfra.net/rpc/mainnet"
+                    value={field.state.value}
+                  />
+                )}
+              </form.Field>
+            </FormFieldControl>
+            <FormFieldControl name="tzktApiUrl">
+              <FormLabel>Tzkt API URL</FormLabel>
+              <form.Field name="tzktApiUrl">
+                {field => (
+                  <Input
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={event => field.handleChange(event.target.value)}
+                    placeholder="https://api.ghostnet.tzkt.io"
+                    value={field.state.value}
+                  />
+                )}
+              </form.Field>
+            </FormFieldControl>
+            <FormFieldControl name="tzktExplorerUrl">
+              <FormLabel>Tzkt Explorer URL</FormLabel>
+              <form.Field name="tzktExplorerUrl">
+                {field => (
+                  <Input
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={event => field.handleChange(event.target.value)}
+                    placeholder="https://ghostnet.tzkt.io"
+                    value={field.state.value}
+                  />
+                )}
+              </form.Field>
+            </FormFieldControl>
 
-          <FormControl isInvalid={!!errors.buyTezUrl}>
-            <FormLabel>Buy tez URL</FormLabel>
-            <Input placeholder="https://faucet.ghostnet.teztnets.com" {...register("buyTezUrl")} />
-            {errors.buyTezUrl && <FormErrorMessage>{errors.buyTezUrl.message}</FormErrorMessage>}
-          </FormControl>
-        </VStack>
-        <Button width="100%" marginTop="30px" isDisabled={!isValid} type="submit" variant="primary">
-          {network ? "Save changes" : "Add network"}
-        </Button>
-      </form>
+            <FormFieldControl name="buyTezUrl">
+              <FormLabel>Buy tez URL</FormLabel>
+              <form.Field name="buyTezUrl">
+                {field => (
+                  <Input
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={event => field.handleChange(event.target.value)}
+                    placeholder="https://faucet.ghostnet.teztnets.com"
+                    value={field.state.value}
+                  />
+                )}
+              </form.Field>
+            </FormFieldControl>
+          </VStack>
+          <form.FormSubmitButton width="100%" marginTop="30px" variant="primary">
+            {network ? "Save changes" : "Add network"}
+          </form.FormSubmitButton>
+        </form>
+      </form.AppForm>
     </DrawerContentWrapper>
   );
 };

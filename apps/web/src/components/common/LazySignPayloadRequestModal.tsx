@@ -26,7 +26,7 @@ const loadSignPayloadRequestModal = () =>
 // React.lazy keeps a failed import for good, so retrying needs a new lazy component. Later requests
 // use the latest one.
 let latestSignPayloadRequestModal = loadSignPayloadRequestModal();
-const reloadSignPayloadRequestModal = () => {
+export const reloadSignPayloadRequestModal = () => {
   latestSignPayloadRequestModal = loadSignPayloadRequestModal();
   return latestSignPayloadRequestModal;
 };
@@ -49,7 +49,12 @@ export const LazySignPayloadRequestModal = (
           }}
         />
       )}
-      onError={error => getLogger().error(error.message, { error })}
+      onError={error => {
+        // Replace the cached React.lazy wrapper so closing the dialog without retrying
+        // does not leave future signing requests stuck on this rejected import.
+        reloadSignPayloadRequestModal();
+        getLogger().error(error.message, { error });
+      }}
     >
       <Suspense
         fallback={

@@ -1,25 +1,29 @@
 import { Button, type ButtonProps } from "@maroni/components/ui";
-import { type FieldValues, type Path, type PathValue, useFormContext } from "react-hook-form";
+import { type AnyFieldApi, useFormSelector } from "@maroni/components";
 
 import { useColor } from "../../styles/useColor";
+import { useDynamicFormContext } from "../form/useDynamicFormContext";
 
-export const RadioButtons = <T extends FieldValues, U extends Path<T>, V extends PathValue<T, U>>({
-  options,
-  inputName,
-  onSelect,
-  ...props
-}: {
+type RadioButtonsFieldProps<V extends string | number> = {
+  field: AnyFieldApi;
   options: V[];
-  inputName: U;
-  onSelect?: (value: V) => void;
-} & Omit<ButtonProps, "onSelect">) => {
-  const form = useFormContext<T>();
+  onSelect?: ((value: V) => void) | undefined;
+  buttonProps: Omit<ButtonProps, "onSelect">;
+};
+
+const RadioButtonsField = <V extends string | number>({
+  field,
+  options,
+  onSelect,
+  buttonProps,
+}: RadioButtonsFieldProps<V>) => {
   const color = useColor();
+  const currentValue = useFormSelector(field.store, state => state.value);
 
   return (
     <>
       {options.map(option => {
-        const isSelected = form.watch(inputName) === option;
+        const isSelected = currentValue === option;
 
         return (
           <Button
@@ -30,15 +34,45 @@ export const RadioButtons = <T extends FieldValues, U extends Path<T>, V extends
             data-testid={isSelected ? "radio-button-selected" : undefined}
             onClick={() => {
               onSelect?.(option);
-              form.setValue(inputName, option);
+              field.handleChange(option);
             }}
             variant={isSelected ? "solid" : "outline"}
-            {...props}
+            {...buttonProps}
           >
             {option}
           </Button>
         );
       })}
     </>
+  );
+};
+
+export const RadioButtons = <
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+  V extends string | number = string,
+>({
+  options,
+  inputName,
+  onSelect,
+  ...props
+}: {
+  options: V[];
+  inputName: U;
+  onSelect?: (value: V) => void;
+} & Omit<ButtonProps, "onSelect">) => {
+  const form = useDynamicFormContext();
+
+  return (
+    <form.Field name={inputName}>
+      {field => (
+        <RadioButtonsField
+          buttonProps={props}
+          field={field}
+          onSelect={onSelect}
+          options={options}
+        />
+      )}
+    </form.Field>
   );
 };
