@@ -13,8 +13,8 @@ import {
   useGetSecretKey,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
-import { useCustomToast } from "@maroni/utils";
+import { type Network, getPublicKeyPairFromSk, isTz5Address, makeToolkit } from "@maroni/tezos";
+import { CustomError, useCustomToast } from "@maroni/utils";
 import { Controller, FormProvider, useForm, useFormContext } from "react-hook-form";
 import {
   ActivityIndicator,
@@ -85,6 +85,12 @@ export const SignButton = ({
   const onSocialSign = async () =>
     handleAsyncAction(async () => {
       const { secretKey } = await forIDP((signer as SocialAccount).idp).getCredentials();
+      const { pkh } = await getPublicKeyPairFromSk(secretKey);
+      if (pkh !== signer.address.pkh) {
+        throw new CustomError(
+          "You signed in with a different account. Sign in with the one this wallet account belongs to."
+        );
+      }
       return onSubmit(await makeToolkit({ type: "social", secretKey, network }));
     });
 

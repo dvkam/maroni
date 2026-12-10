@@ -21,6 +21,7 @@ import {
   SunIcon,
   UserPlusIcon,
 } from "../../assets/icons";
+import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { useHasVerifiedAccounts, useIsAccountVerified } from "../Onboarding/VerificationFlow";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
@@ -37,8 +38,9 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   const colorModeSwitchLabel = "Dark mode";
   const ColorModeSwitchIcon = () => (isDarkColorMode ? <MoonIcon /> : <SunIcon />);
 
-  const handleLockOut = () => {
+  const handleLockOut = async () => {
     sessionStorage.clear();
+    await clearQueryCacheBeforeLeaving().catch(() => {});
     window.location.reload();
   };
 
