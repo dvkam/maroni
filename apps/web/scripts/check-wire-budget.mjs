@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { appendFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { dirname, resolve } from "node:path";
@@ -59,6 +59,27 @@ async function waitForServer(url, timeoutMs = 30000) {
 }
 
 const formatKiB = bytes => `${(bytes / 1024).toFixed(1)} KiB (${bytes.toLocaleString("en-US")} B)`;
+
+async function assertNoDevtoolsBridge(assetsDir) {
+  const entries = await readdir(assetsDir);
+  const offenders = [];
+  for (const entry of entries) {
+    if (!entry.endsWith(".js")) {
+      continue;
+    }
+    const content = await readFile(resolve(assetsDir, entry), "utf8");
+    if (content.includes("tanstack-dispatch-event")) {
+      offenders.push(entry);
+    }
+  }
+  if (offenders.length > 0) {
+    throw new Error(
+      `Production bundle must not contain tanstack-dispatch-event devtools bridge: ${offenders.join(", ")}`
+    );
+  }
+}
+
+await assertNoDevtoolsBridge(resolve(webDir, "dist/assets"));
 
 const budgetConfig = JSON.parse(await readFile(resolve(values.budget), "utf8"));
 const idleMs = values["idle-ms"] !== undefined ? Number(values["idle-ms"]) : budgetConfig.idleMs;

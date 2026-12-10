@@ -1,6 +1,6 @@
-import { type PartialTezosOperation, TezosOperationType } from "@ecadlabs/beacon-wallet";
+import { type PartialTezosOperation } from "@ecadlabs/beacon-wallet";
 import { isValidImplicitPkh, parseImplicitPkh, parsePkh } from "@maroni/tezos";
-import { WalletConnectError, WcErrorCode } from "@maroni/utils";
+import { TezosOperationType, WalletConnectError, WcErrorCode } from "@maroni/utils";
 
 import { type ImplicitAccount } from "./Account";
 import { type ImplicitOperations } from "./AccountOperations";

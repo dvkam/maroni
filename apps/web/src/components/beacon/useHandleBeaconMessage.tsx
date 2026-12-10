@@ -1,6 +1,4 @@
 import {
-  BeaconErrorType,
-  BeaconMessageType,
   type Network as BeaconNetwork,
   type WalletRequestOutputMessage,
 } from "@ecadlabs/beacon-wallet";
@@ -16,10 +14,16 @@ import {
   useRemoveBeaconPeerBySenderId,
 } from "@maroni/state";
 import { type Network, isEtherlinkMichelson } from "@maroni/tezos";
-import { BeaconError, CustomError, getErrorContext } from "@maroni/utils";
+import {
+  BeaconError,
+  BeaconErrorType,
+  BeaconMessageType,
+  CustomError,
+  getErrorContext,
+} from "@maroni/utils";
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
-import { SignPayloadRequestModal } from "../common/SignPayloadRequestModal";
+import { LazySignPayloadRequestModal } from "../common/LazySignPayloadRequestModal";
 import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
 import {
   type SdkSignPageProps,
@@ -129,7 +133,7 @@ export const useHandleBeaconMessage = () => {
               signingType: message.signingType,
               requestId: { sdkType: "beacon", id: message.id },
             };
-            modal = <SignPayloadRequestModal opts={signPayloadProps} />;
+            modal = <LazySignPayloadRequestModal opts={signPayloadProps} />;
             onClose = async () => {
               await respondWithError(message.id, BeaconErrorType.ABORTED_ERROR);
             };

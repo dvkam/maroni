@@ -18,7 +18,7 @@ import { JsValueWrap } from "./imported/JsValueWrap";
 import { getErrorContext } from "./imported/utils/getErrorContext";
 import { withTimeout } from "./imported/utils/withTimeout";
 import { sendOperationErrorResponse, sendResponse, toTezosNetwork } from "./utils";
-import { makeToolkit, prettyTezAmount } from "@maroni/tezos";
+import { getPublicKeyPairFromSk, makeToolkit, prettyTezAmount } from "@maroni/tezos";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useColor } from "./imported/style/useColor";
 import { executeOperations, totalFee } from "@maroni/core";
@@ -38,10 +38,17 @@ export const OperationModalContent = () => {
   const onClick = async () => {
     setIsLoading(true);
     try {
+      const expectedPkh = estimatedOperations!.signer.address.pkh;
       const { secretKey } = await withTimeout(
         async () => Auth.forIDP(getUserData()!.typeOfLogin).getCredentials(),
         SIGN_TIMEOUT
       );
+      const { pkh } = await getPublicKeyPairFromSk(secretKey);
+      if (pkh !== expectedPkh) {
+        throw new Error(
+          "You signed in with a different account. Sign in with the one this wallet account belongs to."
+        );
+      }
       const toolkit = await makeToolkit({
         type: "social",
         secretKey,
