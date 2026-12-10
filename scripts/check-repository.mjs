@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
@@ -645,6 +645,272 @@ function checkOAuthRedirectOrigins() {
   }
 }
 
+// Commands pnpm runs itself, with their aliases, so `pnpm <name>` does not name a package script.
+// `test` and `start` are left out on purpose: they run the package's own script.
+const pnpmBuiltins = new Set([
+  "add",
+  "approve-builds",
+  "audit",
+  "bin",
+  "c",
+  "cat-file",
+  "cat-index",
+  "config",
+  "create",
+  "dedupe",
+  "deploy",
+  "dlx",
+  "doctor",
+  "env",
+  "exec",
+  "fetch",
+  "find-hash",
+  "i",
+  "ignored-builds",
+  "import",
+  "init",
+  "install",
+  "install-test",
+  "it",
+  "la",
+  "licenses",
+  "link",
+  "list",
+  "ll",
+  "ln",
+  "ls",
+  "outdated",
+  "pack",
+  "patch",
+  "patch-commit",
+  "patch-remove",
+  "prune",
+  "publish",
+  "rb",
+  "rebuild",
+  "remove",
+  "rm",
+  "root",
+  "run",
+  "self-update",
+  "server",
+  "setup",
+  "store",
+  "un",
+  "uninstall",
+  "unlink",
+  "up",
+  "update",
+  "upgrade",
+  "why",
+]);
+
+// Turbo subcommands that do not name tasks.
+const turboSubcommands = new Set([
+  "bin",
+  "boundaries",
+  "completion",
+  "daemon",
+  "devtools",
+  "docs",
+  "gen",
+  "generate",
+  "info",
+  "link",
+  "login",
+  "logout",
+  "ls",
+  "prune",
+  "query",
+  "scan",
+  "telemetry",
+  "unlink",
+]);
+
+// Turbo options whose value can follow as a separate word, as in `--filter @maroni/web`.
+const turboOptionsWithValue = new Set([
+  "--cache",
+  "--cache-dir",
+  "--cache-workers",
+  "--concurrency",
+  "--cwd",
+  "--env-mode",
+  "--filter",
+  "--global-deps",
+  "--log-order",
+  "--log-prefix",
+  "--output-logs",
+  "--profile",
+  "--ui",
+  "-F",
+]);
+
+// The tasks in the arguments of one `turbo` command: every word after `run` or `watch` (or after
+// `turbo` itself when the subcommand is left out) that is not an option or an option's value.
+function turboTasksIn(args) {
+  const tasks = [];
+  let subcommand;
+  const words = args.trim().split(/\s+/).filter(Boolean);
+  for (let index = 0; index < words.length; index++) {
+    const word = words[index].replace(/^["']|["']$/g, "");
+    if (word === "--") break;
+    if (word.startsWith("-")) {
+      if (turboOptionsWithValue.has(word)) index++;
+      continue;
+    }
+    if (subcommand === undefined) {
+      subcommand = word;
+      if (turboSubcommands.has(word)) return [];
+      if (word === "run" || word === "watch") continue;
+    }
+    tasks.push(word);
+  }
+  return tasks;
+}
+
+// Markdown goes stale silently. Everything it names that this script can look up has to exist:
+// linked files, repository paths, pnpm scripts, workspaces, Turbo tasks and tool versions.
+function checkMarkdownReferences() {
+  const { engines, packageManager, scripts: rootScripts } = json("package.json");
+  const pnpmPin = /^pnpm@(\d+\.\d+\.\d+)/.exec(packageManager)?.[1];
+  const nodeRange = versionRange(engines.node);
+  const turboTasks = json("turbo.json").tasks;
+  // `pnpm <name>` also runs a binary from node_modules/.bin when there is no script of that name.
+  const binaries = dir => {
+    const bin = resolve(root, dir, "node_modules/.bin");
+    return new Set(existsSync(bin) ? readdirSync(bin) : []);
+  };
+  const rootBinaries = binaries(".");
+  const workspaces = new Map();
+  const workspaceBinaries = new Map();
+  for (const dir of ["apps", "packages"]) {
+    for (const entry of readdirSync(resolve(root, dir), { withFileTypes: true })) {
+      const file = `${dir}/${entry.name}/package.json`;
+      if (!entry.isDirectory() || !existsSync(resolve(root, file))) continue;
+      const { name, scripts } = json(file);
+      workspaces.set(name, scripts ?? {});
+      workspaceBinaries.set(name, binaries(`${dir}/${entry.name}`));
+    }
+  }
+  const isPlaceholder = value => /[<>*{}$]/.test(value);
+  const problems = [];
+  const files = git("ls-files", "-z", "--", "*.md", "*.mdx").split("\0").filter(Boolean);
+  const generated = /(?:^|\/)(?:build|coverage|dist|node_modules)(?:\/|$)/;
+  // Lines with a known outcome, checked first as if they were a markdown file, so the parsing
+  // cannot drift into rejecting valid references or missing typos.
+  const samples = [
+    ["[readme](/README.md)", []],
+    ["[gone](/docs/gone.md)", ["link to missing file /docs/gone.md"]],
+    ["`pnpm tsc --noEmit`", []],
+    ["`pnpm vitest run`", []],
+    ["`pnpm turbo run build`", []],
+    ["`pnpm i`", []],
+    ["`pnpm list`", []],
+    ["`pnpm tset`", ["the root package has no script tset"]],
+    ["`turbo watch build`", []],
+    ["`turbo watch tset`", ["unknown Turbo task tset"]],
+    ["`turbo prune @maroni/web`", []],
+    ["`turbo run build test`", []],
+    ["`turbo run build tset`", ["unknown Turbo task tset"]],
+    ["`turbo run build --filter @maroni/web`", []],
+    ["`turbo --filter=@maroni/web buidl`", ["unknown Turbo task buidl"]],
+    ["`turbo run @maroni/web#build`", []],
+    ["`turbo run @maroni/web#biuld`", ["unknown Turbo task @maroni/web#biuld"]],
+  ];
+  const sampleFile = "docs/markdown-check-samples.md";
+  const sources = [
+    [sampleFile, samples.map(([line]) => line).join("\n")],
+    ...files.map(file => [file, read(file)]),
+  ];
+  for (const [file, text] of sources) {
+    let fenced = false;
+    for (const [index, line] of text.split(/\r?\n/).entries()) {
+      const fail = message => problems.push(`${file}:${index + 1}: ${message}`);
+      if (/^\s*```/.test(line)) {
+        fenced = !fenced;
+        continue;
+      }
+      // Commands count only where they are written as code, so prose such as "pnpm records" is left alone.
+      const code = fenced
+        ? line
+        : [...line.matchAll(/`([^`]+)`/g)].map(([, span]) => span).join("\n");
+      const exists = (target, from = ".") => existsSync(resolve(root, from, target));
+
+      const links = [
+        ...line.matchAll(/\]\(([^)\s#]+)(?:#[^)]*)?\)/g),
+        ...line.matchAll(/\b(?:src|srcset|href)="([^"\s#]+)"/g),
+      ];
+      for (const [, target] of links) {
+        if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(target)) continue;
+        // A leading slash means the repository root, as it does on GitHub.
+        const fromRoot = target.startsWith("/");
+        if (!exists(fromRoot ? target.slice(1) : target, fromRoot ? "." : dirname(file))) {
+          fail(`link to missing file ${target}`);
+        }
+      }
+
+      const paths = line.matchAll(/`((?:\.github|apps|docs|packages|scripts|tools)\/[^`\s]*)`/g);
+      for (const [, reference] of paths) {
+        const path = reference.replace(/:\d+(?::\d+)?$/, "");
+        if (isPlaceholder(path) || generated.test(path)) continue;
+        if (!exists(path)) fail(`missing path ${path}`);
+      }
+
+      for (const [, name] of code.matchAll(/--filter[= ]"?(@maroni\/[^\s"`^.]+)/g)) {
+        if (!isPlaceholder(name) && !workspaces.has(name)) fail(`unknown workspace ${name}`);
+      }
+      for (const [, args] of code.matchAll(/\bturbo ([^\n;&|)]*)/g)) {
+        for (const task of turboTasksIn(args)) {
+          if (isPlaceholder(task)) continue;
+          // `pkg#task` names a task of one workspace.
+          const name = task.slice(task.indexOf("#") + 1);
+          if (!Object.hasOwn(turboTasks, task) && !Object.hasOwn(turboTasks, name)) {
+            fail(`unknown Turbo task ${task}`);
+          }
+        }
+      }
+      for (const [, filter, run, script] of code.matchAll(
+        /\bpnpm (?:--filter[= ]"?(@maroni\/[^\s"`]+)"? )?(run )?([a-z][\w:-]*)(?![\w.]*\.[a-z])/g
+      )) {
+        if (filter && isPlaceholder(filter)) continue;
+        if (!run && pnpmBuiltins.has(script)) continue;
+        if (!run && (rootBinaries.has(script) || workspaceBinaries.get(filter)?.has(script))) {
+          continue;
+        }
+        const scripts = filter ? workspaces.get(filter) : rootScripts;
+        if (scripts && !Object.hasOwn(scripts, script)) {
+          fail(`${filter ?? "the root package"} has no script ${script}`);
+        }
+      }
+
+      for (const [, version] of line.matchAll(/\bpnpm@?[ ]?(\d+\.\d+\.\d+)\b/g)) {
+        if (version !== pnpmPin) fail(`pnpm ${version} is not the pinned ${pnpmPin}`);
+      }
+      for (const [, version] of line.matchAll(/\bNode(?:\.js)? v?(\d+(?:\.\d+){0,2})\b/g)) {
+        if (!containsRange(nodeRange, versionRange(version))) {
+          fail(`Node ${version} does not satisfy engines.node ${engines.node}`);
+        }
+      }
+    }
+  }
+  const isSample = problem => problem.startsWith(`${sampleFile}:`);
+  const expected = samples.flatMap(([, messages], index) =>
+    messages.map(message => `${sampleFile}:${index + 1}: ${message}`)
+  );
+  const found = problems.filter(isSample);
+  const misread = [
+    ...expected.filter(problem => !found.includes(problem)).map(problem => `missed ${problem}`),
+    ...found.filter(problem => !expected.includes(problem)).map(problem => `wrong ${problem}`),
+  ];
+  assert.equal(misread.length, 0, `The check misreads its sample lines:\n${misread.join("\n")}`);
+  const stale = problems.filter(problem => !isSample(problem));
+  assert.equal(
+    stale.length,
+    0,
+    `Markdown names things that do not exist (${stale.length}):\n${stale.join("\n")}`
+  );
+}
+
 for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
   ["OAuth redirect exact origins", checkOAuthRedirectOrigins],
@@ -652,6 +918,7 @@ for (const [name, check] of [
   ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],
   ["Workspace package descriptions", checkWorkspaceDescriptions],
+  ["Markdown references", checkMarkdownReferences],
   ["New TODO/FIXME task references", checkTodoReferences],
 ]) {
   try {
