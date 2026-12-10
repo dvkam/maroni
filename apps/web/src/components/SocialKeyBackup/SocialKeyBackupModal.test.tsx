@@ -63,6 +63,7 @@ beforeAll(async () => {
   const { pk, pkh } = await getPublicKeyPairFromSk(KEY);
   account = {
     ...mockSocialAccount(0, "dana.k@example.com"),
+    signInIdentity: "dana.k@example.com",
     pk,
     address: { type: "implicit", pkh },
   };
@@ -281,6 +282,48 @@ describe("<SocialKeyBackupModal />", () => {
       expect(screen.queryByText("Secret key for dana.k@example.com")).not.toBeInTheDocument();
       expect(isKeyInDom()).toBe(false);
       expect(JSON.stringify(store.getState())).not.toContain(KEY);
+    });
+  });
+
+  describe("for an account renamed before its sign-in was stored", () => {
+    const renamedAccount = () => ({ ...account, label: "Main", signInIdentity: undefined });
+
+    it("does not guess which account to choose", async () => {
+      await renderInModal(<SocialKeyBackupModal account={renamedAccount()} />, store);
+
+      expect(
+        screen.getByText(
+          "A Google window opens. Choose the Google account that opened this wallet."
+        )
+      ).toBeVisible();
+    });
+
+    it("records who signed in once the sign-in opens this account, and nothing else", async () => {
+      const user = userEvent.setup();
+      store = makeStore();
+      addTestAccount(store, renamedAccount());
+      await renderInModal(<SocialKeyBackupModal account={renamedAccount()} />, store);
+
+      await act(() => user.click(continueButton()));
+      await screen.findByText("Secret key for Main");
+
+      expect(store.getState().accounts.items).toEqual([
+        { ...renamedAccount(), signInIdentity: "dana.k@example.com" },
+      ]);
+      expect(JSON.stringify(store.getState())).not.toContain(KEY);
+    });
+
+    it("records nothing when the sign-in opens another account", async () => {
+      const user = userEvent.setup();
+      store = makeStore();
+      addTestAccount(store, renamedAccount());
+      signInReturns(Promise.resolve(credentials(OTHER_KEY, "other@example.com")));
+      await renderInModal(<SocialKeyBackupModal account={renamedAccount()} />, store);
+
+      await act(() => user.click(continueButton()));
+      await screen.findByRole("heading", { name: "That's a different Google account" });
+
+      expect(store.getState().accounts.items).toEqual([renamedAccount()]);
     });
   });
 

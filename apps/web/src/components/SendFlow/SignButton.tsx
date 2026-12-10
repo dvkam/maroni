@@ -24,9 +24,10 @@ import {
   useAsyncActionHandler,
   useGetProtocolSettings,
   useGetSecretKey,
+  useRefreshSignInIdentity,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
+import { type Network, getPublicKeyPairFromSk, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { FormProvider, useForm, useFormContext } from "react-hook-form";
 
@@ -68,6 +69,7 @@ export const SignButton = ({
     isDisabled || isTz5BroadcastDisabled || !isPasswordValid || !isOuterFormValid;
 
   const getSecretKey = useGetSecretKey();
+  const refreshSignInIdentity = useRefreshSignInIdentity();
   const toast = useCustomToast();
   const { isLoading: internalIsLoading, handleAsyncAction } = useAsyncActionHandler();
   const isLoading = internalIsLoading || externalIsLoading;
@@ -86,7 +88,10 @@ export const SignButton = ({
 
   const onSocialSign = async () =>
     handleAsyncAction(async () => {
-      const { secretKey } = await Auth.forIDP((signer as SocialAccount).idp).getCredentials();
+      const socialSigner = signer as SocialAccount;
+      const { secretKey, email, name } = await Auth.forIDP(socialSigner.idp).getCredentials();
+      const { pkh } = await getPublicKeyPairFromSk(secretKey);
+      refreshSignInIdentity(socialSigner, { pkh, email, name });
       return onSubmit(await makeToolkit({ type: "social", secretKey, network }));
     });
 

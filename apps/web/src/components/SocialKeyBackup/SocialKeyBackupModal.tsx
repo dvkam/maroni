@@ -12,7 +12,11 @@ import {
 import { useDynamicModalContext } from "@maroni/components";
 import { type SocialAccount, withTimeout } from "@maroni/core";
 import type { forIDP } from "@maroni/social-auth";
-import { useHandleSession, useSetSocialAccountBackedUp } from "@maroni/state";
+import {
+  useHandleSession,
+  useRefreshSignInIdentity,
+  useSetSocialAccountBackedUp,
+} from "@maroni/state";
 import { formatPkh, getPublicKeyPairFromSk } from "@maroni/tezos";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
@@ -26,7 +30,7 @@ import {
   ShieldCheckIcon,
   UnlinkIcon,
 } from "./icons";
-import { getAccountIdentity, getProviderCopy } from "./providers";
+import { getProviderCopy } from "./providers";
 import styles from "./SocialKeyBackup.module.css";
 import { useBackupColors } from "./useBackupColors";
 import {
@@ -111,7 +115,8 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
   const { goBack, onClose, hasPrevious } = useDynamicModalContext();
   const setBackedUp = useSetSocialAccountBackedUp();
   const provider = getProviderCopy(account.idp);
-  const identity = getAccountIdentity(account.label);
+  const refreshSignInIdentity = useRefreshSignInIdentity();
+  const identity = account.signInIdentity;
   const errorId = useId();
   const { isSessionActive } = useHandleSession();
 
@@ -220,6 +225,7 @@ export const SocialKeyBackupModal = ({ account }: SocialKeyBackupModalProps) => 
         return;
       }
       setSignedInAs(email || name || undefined);
+      refreshSignInIdentity(account, { pkh, email, name });
       if (pkh !== account.address.pkh) {
         goTo("mismatch");
         return;

@@ -1,5 +1,5 @@
 import { useDynamicModalContext } from "@maroni/components";
-import { withTimeout } from "@maroni/core";
+import { getSignInIdentity, withTimeout } from "@maroni/core";
 import { type IDP } from "@maroni/social-auth";
 import { useAsyncActionHandler, useRestoreSocial } from "@maroni/state";
 import { useCustomToast } from "@maroni/utils";
@@ -41,7 +41,7 @@ export const useOnboardWithSocial = (idp: IDP, onAuth?: () => void) => {
             LOGIN_TIMEOUT
           );
           const { pk, pkh } = await getPublicKeyPairFromSk(secretKey);
-          restoreSocial(pk, pkh, email || name || id, idp);
+          restoreSocial(pk, pkh, email || name || id, idp, getSignInIdentity({ email, name }));
 
           // Initialize persistence with the secret key
           setupPersistence(secretKey);
