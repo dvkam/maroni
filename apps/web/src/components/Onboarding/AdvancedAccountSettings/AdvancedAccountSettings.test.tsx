@@ -1,27 +1,34 @@
 import { Button } from "@maroni/components/ui";
+import { useAppForm } from "@maroni/components";
 import { type Curves } from "@taquito/signer";
 import { defaultDerivationPathTemplate } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { AdvancedAccountSettings, CURVES } from "./AdvancedAccountSettings";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../testUtils";
 
 const TestComponent = ({ onSubmit }: { onSubmit: () => void }) => {
-  const form = useForm<{ derivationPath: string; curve: Curves }>({
-    mode: "onBlur",
+  const form = useAppForm({
     defaultValues: {
       derivationPath: defaultDerivationPathTemplate,
-      curve: "ed25519",
+      curve: "ed25519" as Curves,
+    },
+    onSubmit: () => {
+      onSubmit();
     },
   });
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+    <form.AppForm>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
         <AdvancedAccountSettings />
         <Button type="submit">Submit</Button>
       </form>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

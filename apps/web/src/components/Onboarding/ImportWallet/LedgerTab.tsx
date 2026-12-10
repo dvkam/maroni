@@ -1,6 +1,6 @@
 import { Button, Flex, Heading, Link, ListItem, OrderedList, Text } from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
-import { useDynamicModalContext, useMultiForm } from "@maroni/components";
+import { useAppForm, useDynamicModalContext, useMultiFormStore } from "@maroni/components";
 import {
   useAsyncActionHandler,
   useGetNextAvailableAccountLabels,
@@ -12,7 +12,6 @@ import {
   makeDerivationPath,
   parseImplicitPkh,
 } from "@maroni/tezos";
-import { FormProvider } from "react-hook-form";
 
 import { useColor } from "../../../styles/useColor";
 import { trackOnboardingEvent } from "../../../utils/analytics";
@@ -28,13 +27,7 @@ export const LedgerTab = () => {
   const restoreLedger = useRestoreLedger();
   const { onClose } = useDynamicModalContext();
   const getNextAvailableAccountLabels = useGetNextAvailableAccountLabels();
-  const form = useMultiForm<FormFields>({
-    mode: "onBlur",
-    defaultValues: {
-      derivationPath: defaultDerivationPathTemplate,
-      curve: "ed25519",
-    },
-  });
+  const draft = useMultiFormStore();
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
 
   const onSubmit = ({ derivationPath: derivationPathTemplate, curve }: FormFields) =>
@@ -56,9 +49,25 @@ export const LedgerTab = () => {
       return onClose();
     });
 
+  const form = useAppForm({
+    defaultValues: draft.mergeDefaults<FormFields>({
+      derivationPath: defaultDerivationPathTemplate,
+      curve: "ed25519",
+    }),
+    onSubmit: async ({ value }) => {
+      draft.commit(value);
+      await onSubmit(value);
+    },
+  });
+
   return (
-    <FormProvider {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+    <form.AppForm>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
         <Flex flexDirection="column" gap="30px">
           <OrderedList marginLeft="0" listStyleType="none" spacing="12px" variant="explanation">
             <ListItem>
@@ -128,6 +137,6 @@ export const LedgerTab = () => {
           </Button>
         </Flex>
       </form>
-    </FormProvider>
+    </form.AppForm>
   );
 };

@@ -1,12 +1,5 @@
-import {
-  Button,
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
-  Input,
-  VStack,
-} from "@maroni/components/ui";
-import { useDynamicDrawerContext } from "@maroni/components";
+import { FormLabel, Input, VStack } from "@maroni/components/ui";
+import { useAppForm, useDynamicDrawerContext } from "@maroni/components";
 import { type Contact } from "@maroni/core";
 import { getNetworksForContracts } from "@maroni/multisig";
 import {
@@ -20,8 +13,8 @@ import {
 import { isValidContractPkh } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { type FC } from "react";
-import { useForm } from "react-hook-form";
 
+import { FormFieldControl } from "../../form/FormFieldControl";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 
 /**
@@ -69,65 +62,104 @@ export const EditContactMenu: FC<{
     });
   };
 
-  const {
-    handleSubmit,
-    formState: { isValid, errors },
-    register,
-  } = useForm<Contact>({
-    mode: "onBlur",
-    ...(contact !== undefined ? { defaultValues: contact } : {}),
-  });
-
   const validatePkh = useValidateNewContactPkh();
   const validateName = useValidateName(contact?.name);
 
+  const form = useAppForm({
+    defaultValues: {
+      name: contact?.name ?? "",
+      pkh: contact?.pkh ?? "",
+    },
+    onSubmit: async ({ value }) => {
+      await onSubmitContact({ name: value.name.trim(), pkh: value.pkh });
+    },
+  });
+
+  const validateContactName = ({ value }: { value: string }) => {
+    if (!value) {
+      return "Name is required";
+    }
+    const result = validateName(value);
+    return typeof result === "string" ? result : undefined;
+  };
+
+  const validateContactPkh = ({ value }: { value: string }) => {
+    if (isEdit) {
+      return undefined;
+    }
+    if (!value) {
+      return "Address is required";
+    }
+    const result = validatePkh(value);
+    return typeof result === "string" ? result : undefined;
+  };
+
   return (
     <DrawerContentWrapper title={isEdit ? "Edit contact" : "Add contact"}>
-      <form onSubmit={handleSubmit(({ name, pkh }) => onSubmitContact({ name: name.trim(), pkh }))}>
-        <VStack gap="30px" marginTop="40px" spacing="0">
-          <FormControl isInvalid={!!errors.name}>
-            <FormLabel>Name</FormLabel>
-            <Input
-              type="text"
-              {...register("name", {
-                required: "Name is required",
-                validate: validateName,
-              })}
-              placeholder="Contact's name"
-            />
-            {errors.name && (
-              <FormErrorMessage data-testid="name-error">{errors.name.message}</FormErrorMessage>
-            )}
-          </FormControl>
-          <FormControl isInvalid={!!errors.pkh}>
-            <FormLabel>Address</FormLabel>
-            <Input
-              type="text"
-              {...register("pkh", {
-                required: "Address is required",
-                validate: isEdit ? () => true : validatePkh,
-              })}
-              disabled={isEdit}
-              placeholder="Contact's tz address"
-              {...(isEdit ? { variant: "filled" } : {})}
-            />
-            {errors.pkh && (
-              <FormErrorMessage data-testid="address-error">{errors.pkh.message}</FormErrorMessage>
-            )}
-          </FormControl>
-        </VStack>
-        <Button
-          width="full"
-          marginTop="30px"
-          data-testid="confirmation-button"
-          isDisabled={!isValid}
-          size="lg"
-          type="submit"
-          variant="primary"
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
         >
-          {isEdit ? "Update" : "Add to address book"}
-        </Button>
-      </form>
+          <VStack gap="30px" marginTop="40px" spacing="0">
+            <FormFieldControl errorTestId="name-error" name="name">
+              <FormLabel>Name</FormLabel>
+              <form.Field
+                name="name"
+                validators={{
+                  onMount: validateContactName,
+                  onChange: validateContactName,
+                }}
+              >
+                {field => (
+                  <Input
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={event => field.handleChange(event.target.value)}
+                    placeholder="Contact's name"
+                    type="text"
+                    value={field.state.value}
+                  />
+                )}
+              </form.Field>
+            </FormFieldControl>
+            <FormFieldControl errorTestId="address-error" name="pkh">
+              <FormLabel>Address</FormLabel>
+              <form.Field
+                name="pkh"
+                validators={{
+                  onMount: validateContactPkh,
+                  onChange: validateContactPkh,
+                }}
+              >
+                {field => (
+                  <Input
+                    disabled={isEdit}
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={event => field.handleChange(event.target.value)}
+                    placeholder="Contact's tz address"
+                    type="text"
+                    value={field.state.value}
+                    {...(isEdit ? { variant: "filled" } : {})}
+                  />
+                )}
+              </form.Field>
+            </FormFieldControl>
+          </VStack>
+          <form.FormSubmitButton
+            width="full"
+            marginTop="30px"
+            data-testid="confirmation-button"
+            size="lg"
+            variant="primary"
+          >
+            {isEdit ? "Update" : "Add to address book"}
+          </form.FormSubmitButton>
+        </form>
+      </form.AppForm>
     </DrawerContentWrapper>
   );
 };

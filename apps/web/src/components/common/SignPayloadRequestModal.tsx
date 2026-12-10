@@ -19,7 +19,6 @@ import { WalletClient, WcScenarioType, useValidateWcRequest, walletKit } from "@
 import { BeaconMessageType, useCustomToast } from "@maroni/utils";
 import { formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { CodeSandboxIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
@@ -32,7 +31,6 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
   const { goBack } = useDynamicModalContext();
   const validateWcRequest = useValidateWcRequest();
   const toast = useCustomToast();
-  const form = useForm();
   const color = useColor();
   const [showRaw, setShowRaw] = useState(false);
 
@@ -66,77 +64,75 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
   };
 
   return (
-    <FormProvider {...form}>
-      <ModalContent>
-        <SignPageHeader title="Sign payload request">
-          <Flex
-            alignItems="center"
-            marginTop="16px"
-            padding="15px"
-            borderRadius="4px"
-            backgroundColor={color("100")}
-          >
-            <AspectRatio width="30px" marginRight="12px" ratio={1}>
-              <Image
-                borderRadius="4px"
-                objectFit="cover"
-                fallback=<CodeSandboxIcon width="36px" height="36px" />
-                {...(opts.appIcon !== undefined ? { src: opts.appIcon } : {})}
-              />
-            </AspectRatio>
-            <Heading data-testid="app-name" size="sm">
-              {opts.appName}
-            </Heading>
-          </Flex>
-        </SignPageHeader>
+    <ModalContent>
+      <SignPageHeader title="Sign payload request">
+        <Flex
+          alignItems="center"
+          marginTop="16px"
+          padding="15px"
+          borderRadius="4px"
+          backgroundColor={color("100")}
+        >
+          <AspectRatio width="30px" marginRight="12px" ratio={1}>
+            <Image
+              borderRadius="4px"
+              objectFit="cover"
+              fallback=<CodeSandboxIcon width="36px" height="36px" />
+              {...(opts.appIcon !== undefined ? { src: opts.appIcon } : {})}
+            />
+          </AspectRatio>
+          <Heading data-testid="app-name" size="sm">
+            {opts.appName}
+          </Heading>
+        </Flex>
+      </SignPageHeader>
 
-        {opts.requestId.sdkType === "walletconnect" ? (
-          <VerifyInfobox
-            isScam={opts.isScam ?? false}
-            validationStatus={opts.validationStatus ?? "UNKNOWN"}
-          />
-        ) : null}
+      {opts.requestId.sdkType === "walletconnect" ? (
+        <VerifyInfobox
+          isScam={opts.isScam ?? false}
+          validationStatus={opts.validationStatus ?? "UNKNOWN"}
+        />
+      ) : null}
 
-        <ModalBody>
-          <Flex justifyContent="space-between" marginBottom="12px">
-            <Heading size="l">Payload</Heading>
+      <ModalBody>
+        <Flex justifyContent="space-between" marginBottom="12px">
+          <Heading size="l">Payload</Heading>
 
-            {!parsingError && (
-              <Flex alignItems="center" gap="4px">
-                <Text>Raw</Text>
-                <Switch onChange={() => setShowRaw(val => !val)} />
-              </Flex>
-            )}
-          </Flex>
-
-          <Box
-            overflowY="auto"
-            maxHeight="300px"
-            padding="15px"
-            border="1px solid"
-            borderColor={color("300")}
-            borderRadius="4px"
-            backgroundColor={color("100")}
-          >
-            <Text color={color("600")} size="md">
-              {showRaw ? opts.payload : parsedPayload.trim()}
-            </Text>
-          </Box>
-
-          {parsingError && (
-            <Flex alignItems="center" gap="4px" marginTop="4px">
-              <WarningIcon width="15px" height="15px" />
-              <Text color="red" size="xs">
-                Raw payload. Parsing failed.
-              </Text>
+          {!parsingError && (
+            <Flex alignItems="center" gap="4px">
+              <Text>Raw</Text>
+              <Switch onChange={() => setShowRaw(val => !val)} />
             </Flex>
           )}
-        </ModalBody>
+        </Flex>
 
-        <ModalFooter justifyContent="center" display="flex" padding="16px 0 0 0">
-          <SignButton isOffChainSign onSubmit={sign} signer={opts.signer} text="Sign" />
-        </ModalFooter>
-      </ModalContent>
-    </FormProvider>
+        <Box
+          overflowY="auto"
+          maxHeight="300px"
+          padding="15px"
+          border="1px solid"
+          borderColor={color("300")}
+          borderRadius="4px"
+          backgroundColor={color("100")}
+        >
+          <Text color={color("600")} size="md">
+            {showRaw ? opts.payload : parsedPayload.trim()}
+          </Text>
+        </Box>
+
+        {parsingError && (
+          <Flex alignItems="center" gap="4px" marginTop="4px">
+            <WarningIcon width="15px" height="15px" />
+            <Text color="red" size="xs">
+              Raw payload. Parsing failed.
+            </Text>
+          </Flex>
+        )}
+      </ModalBody>
+
+      <ModalFooter justifyContent="center" display="flex" padding="16px 0 0 0">
+        <SignButton isOffChainSign onSubmit={sign} signer={opts.signer} text="Sign" />
+      </ModalFooter>
+    </ModalContent>
   );
 };

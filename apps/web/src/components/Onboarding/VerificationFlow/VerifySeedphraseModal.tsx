@@ -3,7 +3,6 @@ import {
   Center,
   Flex,
   FormControl,
-  FormErrorMessage,
   Heading,
   Icon,
   ModalBody,
@@ -12,11 +11,17 @@ import {
   ModalHeader,
   Text,
 } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
+import {
+  FormFieldError,
+  FormSubmitButton,
+  MnemonicWordField,
+  useAppForm,
+  useDynamicModalContext,
+  useFieldError,
+} from "@maroni/components";
 import { selectRandomElements } from "@maroni/core";
 import { accountsActions, useAppDispatch, useCurrentAccount } from "@maroni/state";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { KeyIcon } from "../../../assets/icons";
 import { IS_DEV } from "../../../env";
@@ -29,26 +34,43 @@ type VerifySeedphraseModalProps = {
   seedPhrase: string;
 };
 
+const VerifyWordSlot = ({ index }: { index: number }) => {
+  const { isVisible } = useFieldError();
+
+  return (
+    <FormControl isInvalid={isVisible}>
+      <MnemonicWord
+        index={index}
+        indexProps={{
+          fontSize: { base: "12px", md: "18px" },
+        }}
+      >
+        <MnemonicWordField
+          inputProps={{
+            variant: "mnemonic",
+            placeholder: `word #${index + 1}`,
+            fontSize: { base: "12px", md: "18px" },
+            paddingLeft: { base: "31px", md: "46px" },
+            height: "48px",
+          }}
+          listProps={{
+            marginTop: "6px",
+          }}
+        />
+      </MnemonicWord>
+      <FormFieldError fontSize={{ base: "12px", md: "16px" }} />
+    </FormControl>
+  );
+};
+
 export const VerifySeedphraseModal = ({ seedPhrase }: VerifySeedphraseModalProps) => {
   const color = useColor();
   const dispatch = useAppDispatch();
   const currentAccount = useCurrentAccount()!;
   const { onClose } = useDynamicModalContext();
-  const form = useForm({
-    mode: "onBlur",
-    defaultValues: {
-      word1: "",
-      word2: "",
-      word3: "",
-    },
-  });
-  const {
-    handleSubmit,
-    formState: { errors, isValid },
-  } = form;
 
   const seedphraseArray = seedPhrase.split(" ");
-  const [randomElements] = useState(selectRandomElements(seedphraseArray, 3));
+  const [randomElements] = useState(() => selectRandomElements(seedphraseArray, 3));
 
   const onSubmit = () => {
     dispatch(
@@ -63,6 +85,15 @@ export const VerifySeedphraseModal = ({ seedPhrase }: VerifySeedphraseModalProps
     onClose();
   };
 
+  const form = useAppForm({
+    defaultValues: Object.fromEntries(
+      randomElements.map(({ index }) => [`word${index + 1}`, ""])
+    ) as Record<string, string>,
+    onSubmit: () => {
+      onSubmit();
+    },
+  });
+
   return (
     <ModalContent>
       <ModalHeader>
@@ -76,8 +107,13 @@ export const VerifySeedphraseModal = ({ seedPhrase }: VerifySeedphraseModalProps
           </Text>
         </Center>
       </ModalHeader>
-      <FormProvider {...form}>
-        <form onSubmit={handleSubmit(onSubmit)}>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <ModalBody>
             <Flex
               flexDirection={{ base: "column", md: "row" }}
@@ -87,49 +123,35 @@ export const VerifySeedphraseModal = ({ seedPhrase }: VerifySeedphraseModalProps
             >
               {randomElements.map(({ index, value }) => {
                 const inputName = `word${index + 1}`;
-                const error = errors[inputName as keyof typeof errors];
+                const validateWord = ({ value: entered }: { value: string }) => {
+                  if (!entered) {
+                    return "Required";
+                  }
+                  if (entered !== value) {
+                    return "Word doesn't match";
+                  }
+                  return undefined;
+                };
 
                 return (
-                  <FormControl key={index} isInvalid={!!error}>
-                    <MnemonicWord
-                      autocompleteProps={{
-                        inputName,
-                        inputProps: {
-                          variant: "mnemonic",
-                          placeholder: `word #${index + 1}`,
-                          fontSize: { base: "12px", md: "18px" },
-                          paddingLeft: { base: "31px", md: "46px" },
-                          height: "48px",
-                        },
-                        listProps: {
-                          marginTop: "6px",
-                        },
-                        validate: _value => {
-                          if (_value !== value) {
-                            return "Word doesn't match";
-                          }
-                          return undefined;
-                        },
-                      }}
-                      index={index}
-                      indexProps={{
-                        fontSize: { base: "12px", md: "18px" },
-                      }}
-                    />
-                    {error?.message && (
-                      <FormErrorMessage fontSize={{ base: "12px", md: "16px" }}>
-                        {error.message}
-                      </FormErrorMessage>
-                    )}
-                  </FormControl>
+                  <form.AppField
+                    key={index}
+                    name={inputName}
+                    validators={{
+                      onMount: validateWord,
+                      onChange: validateWord,
+                    }}
+                  >
+                    {() => <VerifyWordSlot index={index} />}
+                  </form.AppField>
                 );
               })}
             </Flex>
           </ModalBody>
           <ModalFooter flexDirection="column">
-            <Button width="full" isDisabled={!isValid} type="submit" variant="primary">
+            <FormSubmitButton width="full" variant="primary">
               Verify
-            </Button>
+            </FormSubmitButton>
 
             {IS_DEV && (
               <Button width="100%" marginTop="12px" onClick={onSubmit} variant="secondary">
@@ -138,7 +160,7 @@ export const VerifySeedphraseModal = ({ seedPhrase }: VerifySeedphraseModalProps
             )}
           </ModalFooter>
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContent>
   );
 };

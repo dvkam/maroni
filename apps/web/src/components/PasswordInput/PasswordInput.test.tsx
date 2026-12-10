@@ -1,22 +1,20 @@
-import { FormProvider, useForm } from "react-hook-form";
+import { useAppForm } from "@maroni/components";
 
 import { PasswordInput } from "./PasswordInput";
-import { act, render, renderHook, screen, userEvent } from "../../testUtils";
+import { act, render, screen, userEvent } from "../../testUtils";
 
-type FormFields = { destination: string };
-
-const fixture = () => {
-  const view = renderHook(() => useForm<FormFields>({ defaultValues: { destination: "" } }));
+const Fixture = () => {
+  const form = useAppForm({ defaultValues: { password: "" } });
   return (
-    <FormProvider {...view.result.current}>
+    <form.AppForm>
       <PasswordInput inputName="password" />
-    </FormProvider>
+    </form.AppForm>
   );
 };
 
 describe("<PasswordInput/>", () => {
   it("hides password by default", () => {
-    render(fixture());
+    render(<Fixture />);
 
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
     expect(screen.getByTestId("eye-icon")).toBeInTheDocument();
@@ -24,7 +22,7 @@ describe("<PasswordInput/>", () => {
 
   it("shows password on click icon", async () => {
     const user = userEvent.setup();
-    render(fixture());
+    render(<Fixture />);
 
     await act(() => user.click(screen.getByTestId("eye-icon")));
 
@@ -34,7 +32,7 @@ describe("<PasswordInput/>", () => {
 
   it("shows and hide password on click icon", async () => {
     const user = userEvent.setup();
-    render(fixture());
+    render(<Fixture />);
 
     await act(() => user.click(screen.getByTestId("eye-icon")));
 

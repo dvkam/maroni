@@ -8,73 +8,73 @@ import {
   type InputProps,
   InputRightElement,
 } from "@maroni/components/ui";
-import { usePasswordValidation } from "@maroni/components";
+import {
+  type AnyFieldApi,
+  PasswordStrengthBar,
+  getFieldErrorMessage,
+  useFormSelector,
+  validatePasswordStrength,
+} from "@maroni/components";
 import { useState } from "react";
-import { type FieldValues, type Path, useFormContext } from "react-hook-form";
 
 import { EyeIcon, EyeOffIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
+import { useDynamicFormContext } from "../form/useDynamicFormContext";
 
-// <T extends FieldValues> is needed to be compatible with the useForm's type parameter (FormData)
-// <U extends Path<T>> makes sure that we can pass in only valid inputName that exists in FormData
-type PasswordInputProps<T extends FieldValues, U extends Path<T>> = {
+export type PasswordInputProps<
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+> = {
   inputName: U;
   label?: string;
   placeholder?: string;
   required?: string | boolean;
   isStrengthCheckEnabled?: boolean;
-  validate?: (val: string) => string | boolean;
+  listenTo?: string[];
+  validate?: (val: string) => string | boolean | undefined;
 } & InputProps & {
     "data-testid"?: string;
   };
 
-export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
-  inputName,
-  label = "Password",
-  placeholder = "Enter your password",
-  required = "Password is required",
-  isStrengthCheckEnabled = false,
-  validate,
-  ...rest
-}: PasswordInputProps<T, U>) => {
-  const form = useFormContext<T>();
-  const {
-    register,
-    formState: { errors },
-  } = form;
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-  const { validatePasswordStrength, PasswordStrengthBar } = usePasswordValidation({
-    inputName,
-  });
+const STRENGTH_FAILED = { strengthFailed: true } as const;
 
+type PasswordFieldViewProps = {
+  field: AnyFieldApi;
+  label: string;
+  placeholder: string;
+  isStrengthCheckEnabled: boolean;
+  inputProps: InputProps & { "data-testid"?: string };
+};
+
+const PasswordFieldView = ({
+  field,
+  label,
+  placeholder,
+  isStrengthCheckEnabled,
+  inputProps,
+}: PasswordFieldViewProps) => {
+  const form = useDynamicFormContext();
+  const [showPassword, setShowPassword] = useState(false);
   const color = useColor();
 
-  const error = errors[inputName];
-  const errorMessage = error?.message as string;
+  const rawValue = useFormSelector(field.store, state => state.value);
+  const value = typeof rawValue === "string" ? rawValue : "";
+  const isDirty = useFormSelector(field.store, state => state.meta.isDirty);
+  const isTouched = useFormSelector(
+    field.store,
+    state => state.meta.isTouched || state.meta.isBlurred
+  );
+  const hasErrors = useFormSelector(field.store, state => state.meta.errors.length > 0);
+  const errorMessage = useFormSelector(field.store, state =>
+    getFieldErrorMessage(state.meta.errors)
+  );
+  const hasSubmitted = useFormSelector(form.store, state => state.submissionAttempts > 0);
 
-  const handleValidate = (val: string) => {
-    if (validate) {
-      const validationResult = validate(val);
-
-      if (isStrengthCheckEnabled && validationResult === true) {
-        return validatePasswordStrength(val);
-      }
-
-      return validationResult;
-    } else if (isStrengthCheckEnabled) {
-      return validatePasswordStrength(val);
-    }
-
-    return undefined;
-  };
-
-  const registerProps = register(inputName, {
-    required,
-    validate: handleValidate,
-  });
+  const showError = (isTouched || hasSubmitted) && hasErrors;
+  const { onChange, onBlur, ...restInputProps } = inputProps;
 
   return (
-    <FormControl isInvalid={!!error}>
+    <FormControl isInvalid={showError}>
       <FormLabel>{label}</FormLabel>
       <InputGroup marginTop="12px">
         <Input
@@ -86,10 +86,19 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
           }}
           aria-label={label}
           autoComplete="off"
+          name={field.name}
           placeholder={placeholder}
           type={showPassword ? "text" : "password"}
-          {...registerProps}
-          {...rest}
+          value={value}
+          {...restInputProps}
+          onBlur={event => {
+            field.handleBlur();
+            onBlur?.(event);
+          }}
+          onChange={event => {
+            field.handleChange(event.target.value);
+            onChange?.(event);
+          }}
           data-maroni-control={label}
           data-maroni-private
         />
@@ -110,13 +119,74 @@ export const PasswordInput = <T extends FieldValues, U extends Path<T>>({
           />
         </InputRightElement>
       </InputGroup>
-      {error?.message && (
-        <FormErrorMessage data-testid={`${rest["data-testid"]}-error`}>
+      {showError && errorMessage !== undefined && (
+        <FormErrorMessage data-testid={`${restInputProps["data-testid"]}-error`}>
           {errorMessage}
         </FormErrorMessage>
       )}
-      {isStrengthCheckEnabled && PasswordStrengthBar}
+      {isStrengthCheckEnabled && <PasswordStrengthBar isDirty={isDirty} value={value} />}
     </FormControl>
+  );
+};
+
+export const PasswordInput = <
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+>({
+  inputName,
+  label = "Password",
+  placeholder = "Enter your password",
+  required = "Password is required",
+  isStrengthCheckEnabled = false,
+  listenTo,
+  validate,
+  ...rest
+}: PasswordInputProps<T, U>) => {
+  const form = useDynamicFormContext();
+
+  const validateValue = ({ value: raw }: { value: unknown }): unknown => {
+    const val = typeof raw === "string" ? raw : "";
+
+    if (required !== false && val.length === 0) {
+      return typeof required === "string" ? required : "Password is required";
+    }
+
+    if (validate) {
+      const validationResult = validate(val);
+      if (typeof validationResult === "string") {
+        return validationResult;
+      }
+      if (validationResult === false) {
+        return "Invalid password";
+      }
+    }
+
+    if (isStrengthCheckEnabled && validatePasswordStrength(val).error !== undefined) {
+      return STRENGTH_FAILED;
+    }
+
+    return undefined;
+  };
+
+  return (
+    <form.Field
+      name={inputName}
+      validators={{
+        ...(listenTo !== undefined ? { onChangeListenTo: listenTo } : {}),
+        onMount: validateValue,
+        onChange: validateValue,
+      }}
+    >
+      {field => (
+        <PasswordFieldView
+          field={field}
+          inputProps={rest}
+          isStrengthCheckEnabled={isStrengthCheckEnabled}
+          label={label}
+          placeholder={placeholder}
+        />
+      )}
+    </form.Field>
   );
 };
 
