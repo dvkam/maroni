@@ -112,6 +112,9 @@ export type RawTzktAccount = {
   rollupBonds: number;
   smartRollupBonds: number;
   delegate: TzktAlias | null;
+  // total number of token balances / token transfers TzKT has recorded for the account
+  tokenBalancesCount?: number;
+  tokenTransfersCount?: number;
 };
 
 export type TzktUnstakeRequest = {

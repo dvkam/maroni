@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  deriveAccountSignals,
   queryKeys,
+  setAccountSignalsData,
   setLatestBlockData,
   transformAccountStates,
   useAllAccounts,
@@ -28,11 +30,13 @@ export const usePollAccountStates = () => {
     queryKey: queryKeys.accountStates(network),
     queryFn: async () => {
       const requestedKey = addressesKey;
-      const { accounts, level } = await getAccountsWithLevel(addresses, network);
-      const result = transformAccountStates(accounts.flat());
+      const { accounts: accountPages, level } = await getAccountsWithLevel(addresses, network);
+      const accounts = accountPages.flat();
+      const result = transformAccountStates(accounts);
       if (latestAddressesKeyRef.current !== requestedKey) {
         throw new Error("Stale account states response discarded");
       }
+      setAccountSignalsData(queryClient, network, deriveAccountSignals(addresses, accounts));
       if (level !== undefined) {
         // The block level rides along with every TzKT response, so there is no need to poll
         // /v1/blocks separately.
