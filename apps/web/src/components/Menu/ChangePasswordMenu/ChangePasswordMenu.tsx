@@ -26,7 +26,7 @@ export const ChangePasswordMenu = () => {
 
   const onSubmit = ({ currentPassword, newPassword }: ChangePasswordMenuValues) =>
     handleAsyncAction(async () => {
-      await dispatch(changeMnemonicPassword({ currentPassword, newPassword })).unwrap();
+      await dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
 
       if (accounts.password) {
         dispatch(accountsActions.setPassword(newPassword));

@@ -49,14 +49,12 @@ beforeEach(async () => {
 });
 
 describe("changeMnemonicPassword", () => {
-  it("should update password", async () => {
-    const action = await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
-    expect(action.type).toEqual("accounts/changeMnemonicPassword/fulfilled");
-    if (!changeMnemonicPassword.fulfilled.match(action)) {
-      throw new Error("Expected fulfilled action");
-    }
+  it("should update password and persist new encrypted mnemonics to store", async () => {
+    const { newEncryptedMnemonics } = await store.dispatch(
+      changeMnemonicPassword({ currentPassword, newPassword })
+    );
 
-    const { newEncryptedMnemonics } = action.payload;
+    expect(store.getState().accounts.seedPhrases).toEqual(newEncryptedMnemonics);
 
     // For mnemonic1
     const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1]!;
@@ -69,13 +67,9 @@ describe("changeMnemonicPassword", () => {
   });
 
   it("should throw with old password", async () => {
-    const action = await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
-
-    expect(action.type).toEqual("accounts/changeMnemonicPassword/fulfilled");
-    if (!changeMnemonicPassword.fulfilled.match(action)) {
-      throw new Error("Expected fulfilled action");
-    }
-    const { newEncryptedMnemonics } = action.payload;
+    const { newEncryptedMnemonics } = await store.dispatch(
+      changeMnemonicPassword({ currentPassword, newPassword })
+    );
 
     // For mnemonic1
     const encryptedMnemonic1 = newEncryptedMnemonics[fingerPrint1]!;
@@ -87,5 +81,15 @@ describe("changeMnemonicPassword", () => {
     await expect(decrypt(encryptedMnemonic2, currentPassword)).rejects.toThrow(
       "Error decrypting data"
     );
+  });
+
+  it("rejects without mutating seedPhrases when currentPassword is wrong", async () => {
+    const previousSeedPhrases = store.getState().accounts.seedPhrases;
+
+    await expect(
+      store.dispatch(changeMnemonicPassword({ currentPassword: "wrongPassword", newPassword }))
+    ).rejects.toThrow("Error decrypting data");
+
+    expect(store.getState().accounts.seedPhrases).toBe(previousSeedPhrases);
   });
 });
