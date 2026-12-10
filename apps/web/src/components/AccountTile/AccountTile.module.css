@@ -1,0 +1,44 @@
+/*
+ * Account rows. The row answers a press with a slight scale and a pointer with a tint; nothing
+ * else moves. Only transform animates; the tint is a colour change and uses `ease`.
+ */
+.row {
+  touch-action: manipulation;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease;
+}
+
+/* Not while one of the row's own buttons is pressed. */
+.row:active:not(:has(button:active)) {
+  transform: scale(0.99);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover {
+    background-color: var(--maroni-color-gray-100);
+  }
+}
+
+/* Grows a short control to a 44 px tall hit area without moving it. */
+.tallHitArea {
+  position: relative;
+}
+
+.tallHitArea::before {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No movement; a press dims instead. */
+  .row {
+    transition: background-color 150ms ease;
+  }
+
+  .row:active:not(:has(button:active)) {
+    transform: none;
+    opacity: 0.8;
+  }
+}

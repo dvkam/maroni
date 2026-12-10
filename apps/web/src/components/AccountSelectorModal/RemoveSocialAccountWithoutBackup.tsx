@@ -13,13 +13,12 @@ import { useGetAccountBalance } from "@maroni/state";
 import { formatPkh, prettyTezAmount } from "@maroni/tezos";
 import { useEffect, useId, useRef } from "react";
 
-import { AccountTileWrapper } from "../AccountTile";
+import { AccountDescription, AccountTileWrapper } from "../AccountTile";
 import { AccountTileIcon } from "../AccountTile/AccountTileIcon";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
 import {
   ShieldAlertIcon,
-  getAccountIdentity,
   getProviderCopy,
   keyBackupStyles as styles,
   useBackupColors,
@@ -46,8 +45,13 @@ export const RemoveSocialAccountWithoutBackup = ({
   const openKeyBackup = useOpenKeyBackup();
   const getBalance = useGetAccountBalance();
   const provider = getProviderCopy(account.idp);
-  const identity = getAccountIdentity(account.label);
+  const identity = account.signInIdentity;
   const balance = getBalance(account.address.pkh);
+  // Each of the name and the identity is said once: an unrenamed account's name is its email.
+  const subject = identity === account.label ? "it" : account.label;
+  const signIn = identity
+    ? `signing in with ${provider.name} as ${identity}`
+    : `signing in with the ${provider.account} that opened it`;
   const titleId = useId();
   const descriptionId = useId();
   const backUpRef = useRef<HTMLButtonElement>(null);
@@ -70,25 +74,49 @@ export const RemoveSocialAccountWithoutBackup = ({
           background={colors.chip}
           borderRadius="22px"
         >
-          <AccountTileWrapper flexShrink={0}>
+          <AccountTileWrapper>
             <AccountTileIcon account={account} />
           </AccountTileWrapper>
           <Flex flex="1" flexDirection="column" gap="2px" minWidth={0}>
-            <Text fontWeight="600" overflowWrap="anywhere" size="md">
+            <Text
+              overflow="hidden"
+              fontWeight="600"
+              whiteSpace="nowrap"
+              textOverflow="ellipsis"
+              data-testid="account-name"
+              size="md"
+              title={account.label}
+            >
               {account.label}
             </Text>
-            <Text color={colors.muted} size="sm">
-              {account.idp === "email" ? "Email sign-in" : provider.name} ·{" "}
-              <Text as="span" className={styles["mono"]} fontSize="12px">
-                {formatPkh(account.address.pkh)}
-              </Text>
+            <AccountDescription color={colors.muted} account={account} />
+            {/* On phones the name needs the width, so balance and address go below it. */}
+            <Text
+              className={styles["mono"]}
+              display={{ base: "block", md: "none" }}
+              color={colors.muted}
+              fontSize="12px"
+            >
+              {formatPkh(account.address.pkh)}
+              {balance && ` · ${prettyTezAmount(balance)}`}
             </Text>
           </Flex>
-          {balance && (
-            <Text className={styles["tabular"]} flexShrink={0} fontWeight="600" size="md">
-              {prettyTezAmount(balance)}
+          <Flex
+            alignItems="flex-end"
+            flexDirection="column"
+            flexShrink={0}
+            gap="2px"
+            display={{ base: "none", md: "flex" }}
+          >
+            {balance && (
+              <Text className={styles["tabular"]} fontWeight="600" size="md">
+                {prettyTezAmount(balance)}
+              </Text>
+            )}
+            <Text className={styles["mono"]} color={colors.muted} fontSize="12px">
+              {formatPkh(account.address.pkh)}
             </Text>
-          )}
+          </Flex>
         </Flex>
 
         <Flex flexDirection="column" gap="8px">
@@ -98,9 +126,8 @@ export const RemoveSocialAccountWithoutBackup = ({
             as="h3"
             fontSize="20px"
             lineHeight="1.3"
-            overflowWrap="anywhere"
           >
-            Remove {account.label} without a backup?
+            Remove this account without a backup?
           </Heading>
           <Text
             id={descriptionId}
@@ -109,11 +136,8 @@ export const RemoveSocialAccountWithoutBackup = ({
             overflowWrap="anywhere"
             size="sm"
           >
-            Maroni keeps no copy of this account's secret key. Once{" "}
-            {identity === account.label ? "it" : account.label} is removed, signing in with{" "}
-            {provider.name}
-            {identity ? ` as ${identity}` : ""} is the only way back to{" "}
-            {balance ? `its ${prettyTezAmount(balance)}` : "it"}.
+            Maroni keeps no copy of this account's secret key. Once {subject} is removed, {signIn}{" "}
+            is the only way back to {balance ? `its ${prettyTezAmount(balance)}` : "it"}.
           </Text>
         </Flex>
 

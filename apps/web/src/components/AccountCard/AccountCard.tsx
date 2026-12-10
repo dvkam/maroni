@@ -9,6 +9,7 @@ import { SelectorIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { AccountSelectorModal } from "../AccountSelectorModal";
 import { AccountTile } from "../AccountTile";
+import { CopyAddressButton } from "../CopyAddressButton";
 
 export const AccountCard = () => {
   const color = useColor();
@@ -31,6 +32,7 @@ export const AccountCard = () => {
         background={color("100")}
         account={currentAccount}
         id="account-tile"
+        details=<CopyAddressButton address={currentAccount.address.pkh} />
         onClick={() =>
           openWith(<AccountSelectorModal />, { canBeOverridden: true, closeOnOverlayClick: true })
         }

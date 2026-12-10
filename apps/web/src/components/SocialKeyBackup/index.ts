@@ -7,7 +7,7 @@ export {
   useLatestAccount,
   useOpenKeyBackup,
 } from "./KeyBackupStatus";
-export { getAccountIdentity, getProviderCopy } from "./providers";
+export { getProviderCopy } from "./providers";
 export { useBackupColors } from "./useBackupColors";
 export * from "./icons";
 export { default as keyBackupStyles } from "./SocialKeyBackup.module.css";
