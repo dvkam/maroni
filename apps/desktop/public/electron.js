@@ -1,5 +1,15 @@
 // Module to control the application lifecycle and the native browser window.
-const { app, BrowserWindow, shell, net, ipcMain, protocol, clipboard } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  shell,
+  net,
+  ipcMain,
+  protocol,
+  clipboard,
+  dialog,
+  safeStorage,
+} = require("electron");
 const path = require("path");
 const url = require("url");
 const process = require("process");
@@ -7,16 +17,13 @@ const { autoUpdater } = require("electron-updater");
 const { Level } = require("level");
 const log = require("electron-log");
 const fs = require("fs");
+const { registerTzelNative } = require("./tzel-native.js");
 
 const APP_PROTOCOL = "app";
 const APP_HOST = "assets";
 
 const appURL = app.isPackaged
-  ? url.format({
-      pathname: `${APP_HOST}/index.html`,
-      protocol: `${APP_PROTOCOL}:`,
-      slashes: true,
-    })
+  ? `${APP_PROTOCOL}://${APP_HOST}/index.html`
   : "http://localhost:3000";
 
 protocol.registerSchemesAsPrivileged([
@@ -431,6 +438,7 @@ function start() {
   // is ready to create the browser windows.
   // Some APIs can only be used after this event occurs.
   app.whenReady().then(async () => {
+    registerTzelNative({ app, ipcMain, dialog, safeStorage, getWindow: () => mainWindow, appURL });
     // Execute createBackupFromPrevDB at the beginning
     try {
       await createBackupFromPrevDB();

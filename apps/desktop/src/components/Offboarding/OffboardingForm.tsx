@@ -27,14 +27,30 @@ export const OffboardingForm = () => {
     mode: "onBlur",
   });
   const {
+    clearErrors,
     register,
     handleSubmit,
-    formState: { isValid, errors },
+    setError,
+    formState: { isValid, isSubmitting, errors },
     getValues,
   } = form;
 
-  const onSubmit = () => {
+  const onSubmit = async () => {
     if (!getValues("check") || getValues("confirmationCode") !== CONFIRMATION_CODE) {
+      return;
+    }
+    clearErrors("root");
+    let cleared: boolean | undefined;
+    try {
+      cleared = await window.tzelWallet?.clearLocalWallet();
+    } catch (error) {
+      setError("root", {
+        message:
+          error instanceof Error ? error.message : "Could not remove local TzEL wallet data.",
+      });
+      return;
+    }
+    if (cleared === false) {
       return;
     }
     return logout(persistor);
@@ -91,6 +107,11 @@ export const OffboardingForm = () => {
                 <FormErrorMessage>{errors.confirmationCode.message}</FormErrorMessage>
               )}
             </FormControl>
+            {errors.root && (
+              <FormControl isInvalid>
+                <FormErrorMessage>{errors.root.message}</FormErrorMessage>
+              </FormControl>
+            )}
           </ModalBody>
         </Box>
 
@@ -98,7 +119,8 @@ export const OffboardingForm = () => {
           <Button
             width="100%"
             marginBottom="8px"
-            isDisabled={!isValid}
+            isDisabled={!isValid || isSubmitting}
+            isLoading={isSubmitting}
             size="lg"
             type="submit"
             variant="warning"

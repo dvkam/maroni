@@ -1,0 +1,160 @@
+.maroni-tzel-card {
+  --tzel-surface: #14161a;
+  --tzel-elevated: #20232a;
+  --tzel-border: #525864;
+  --tzel-text: #f5f7fa;
+
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--tzel-border);
+  border-radius: 12px;
+  background: var(--tzel-surface);
+  color: var(--tzel-text);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.maroni-tzel-card :where(h3, h4, p, ul) {
+  margin: 0;
+}
+
+.maroni-tzel-card a {
+  color: #d3c7ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.maroni-tzel-title {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.maroni-tzel-banner,
+.maroni-tzel-error {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #9a6f2e;
+  background: #2e241a;
+  color: #ffe4a8;
+}
+
+.maroni-tzel-error {
+  border-color: #9e5058;
+  background: #321e25;
+  color: #ffced2;
+}
+
+.maroni-tzel-stack,
+.maroni-tzel-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.maroni-tzel-field {
+  font-weight: 600;
+}
+
+.maroni-tzel-list {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.maroni-tzel-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--tzel-border);
+  border-radius: 6px;
+}
+
+.maroni-tzel-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.maroni-tzel-card fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--tzel-border);
+  border-radius: 6px;
+}
+
+.maroni-tzel-input,
+.maroni-tzel-button {
+  min-height: 36px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--tzel-border);
+  border-radius: 6px;
+  background: var(--tzel-elevated);
+  color: var(--tzel-text);
+  font: inherit;
+}
+
+.maroni-tzel-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.maroni-tzel-input[type="file"]::file-selector-button {
+  margin-right: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--tzel-border);
+  border-radius: 4px;
+  background: var(--tzel-surface);
+  color: var(--tzel-text);
+  font: inherit;
+}
+
+.maroni-tzel-button {
+  justify-self: start;
+  max-width: 100%;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.maroni-tzel-button:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+.maroni-tzel-button--primary {
+  border-color: #a895fb;
+  background: #d3c7ff;
+  color: #211743;
+}
+
+.maroni-tzel-button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+
+.maroni-tzel-card :focus-visible {
+  outline: 2px solid #d3c7ff;
+  outline-offset: 2px;
+}
+
+.maroni-tzel-balance {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.maroni-tzel-details {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.maroni-tzel-details dd {
+  margin: 0 0 8px;
+}

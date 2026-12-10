@@ -77,6 +77,7 @@ async function checkDesktopWindow() {
         autoUpdater: { checkForUpdates: noop, checkForUpdatesAndNotify: noop, on: noop },
       },
       "electron-log": { transports: { file: {} }, error: noop },
+      "./tzel-native.js": { registerTzelNative: noop },
       fs: { existsSync: () => false },
       level: {},
       path: require("node:path"),

@@ -4,6 +4,7 @@ export * from "./batches";
 export * from "./beacon";
 export * from "./contacts";
 export * from "./errors";
+export * from "./labs";
 export * from "./multisigs";
 export * from "./networks";
 export * from "./WalletConnect";

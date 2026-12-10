@@ -52,6 +52,7 @@
     "@maroni/test-utils": "workspace:^",
     "@maroni/tezos": "workspace:^",
     "@maroni/typescript-config": "workspace:^",
+    "@maroni/tzel": "workspace:^",
     "@maroni/tzkt": "workspace:^",
     "@maroni/utils": "workspace:^",
     "@reduxjs/toolkit": "^2.5.0",

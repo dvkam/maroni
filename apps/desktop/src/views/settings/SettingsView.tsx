@@ -4,6 +4,7 @@ import { type PropsWithChildren } from "react";
 
 import { DAppsDrawerCard } from "./DAppsDrawerCard";
 import { ErrorLogsDrawerCard } from "./ErrorLogsDrawerCard";
+import { LabsDrawerCard } from "./LabsDrawerCard";
 import { NetworkSettingsDrawerCard } from "./network/NetworkSettingsDrawerCard";
 import { DownloadIcon } from "../../assets/icons";
 import { ChangePasswordForm } from "../../components/ChangePassword/ChangePasswordForm";
@@ -57,6 +58,7 @@ const AdvancedSection = () => {
   return (
     <SectionContainer title="Advanced Settings">
       <DAppsDrawerCard />
+      <LabsDrawerCard />
       <SettingsCardWithDrawerIcon
         left="Off-board Wallet"
         isSelected={false}

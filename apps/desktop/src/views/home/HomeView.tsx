@@ -3,6 +3,7 @@ import { Box, Flex } from "@maroni/components/ui";
 import { AccountListHeader } from "./AccountListHeader";
 import { AccountListWithDrawer } from "./AccountListWithDrawer";
 import { TopBar } from "../../components/TopBar";
+import { TzelVaultGate } from "../../components/TzelVault/TzelVaultGate";
 
 export const HomeView = () => (
   <Flex flexDirection="column" height="100%">
@@ -13,6 +14,7 @@ export const HomeView = () => (
         <Box flex={1} overflow="hidden" borderRadius="8px">
           <AccountListWithDrawer />
         </Box>
+        <TzelVaultGate />
       </Flex>
     </Flex>
   </Flex>
