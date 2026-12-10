@@ -7,6 +7,7 @@
     "dev": "vite dev",
     "preview": "vite preview",
     "test": "vitest run --config ../../vitest.config.mts",
+    "test:browser": "playwright test",
     "check-types": "node ../../node_modules/typescript/bin/tsc",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@maroni/typescript-config": "workspace:^",
+    "@playwright/test": "^1.49.1",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "6.6.3",
     "@testing-library/react": "16.1.0",

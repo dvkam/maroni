@@ -122,10 +122,12 @@ export const createIndexedDBStorage = (options?: IndexedDBStorageOptions): Async
       return new Promise<void>(resolve => {
         try {
           const tx = db.transaction(storeName, "readwrite");
-          const store = tx.objectStore(storeName);
-          const req = store.delete(key);
-          req.onsuccess = () => resolve();
-          req.addEventListener("error", () => resolve());
+          // Wait for the commit, not just the request: callers reload the page right after
+          // clearing and an uncommitted delete would leave the entry on disk.
+          tx.addEventListener("complete", () => resolve());
+          // A failed request aborts the transaction, so this also covers request errors
+          tx.addEventListener("abort", () => resolve());
+          tx.objectStore(storeName).delete(key);
         } catch {
           resolve();
         }

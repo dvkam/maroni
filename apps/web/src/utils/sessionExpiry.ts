@@ -1,5 +1,7 @@
 import { NONCE_NAME } from "@maroni/state";
 
+import { clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet } from "./queryCache";
+
 const SESSION_DURATION = 30 * 60 * 1000;
 const SESSION_EXPIRY = "sessionExpiresAt";
 let timeout: number | undefined;
@@ -21,12 +23,17 @@ const clearSession = () => {
   sessionStorage.removeItem(NONCE_NAME);
 };
 
+const expireSession = async () => {
+  clearSession();
+  await clearQueryCacheBeforeLeaving().catch(() => {});
+  window.location.replace("/");
+};
+
 const checkExpiry = () => {
   if (!sessionStorage.getItem(NONCE_NAME)) {
     clearSession();
   } else if (remainingTime() <= 0) {
-    clearSession();
-    window.location.replace("/");
+    void expireSession();
   } else {
     scheduleExpiry();
   }
@@ -71,6 +78,7 @@ export const reloadWithSession = (nonce: string) => {
 export const restoreSessionExpiry = () => {
   if (remainingTime() <= 0) {
     clearSession();
+    clearQueryCacheOfLockedWallet();
     return false;
   }
   scheduleExpiry();

@@ -2,7 +2,15 @@ import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
 import { MAINNET, SHADOWNET } from "@maroni/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
-import { act, fireEvent, renderInDrawer, screen, userEvent, waitFor } from "../../../testUtils";
+import {
+  type UserEvent,
+  act,
+  fireEvent,
+  renderInDrawer,
+  screen,
+  userEvent,
+  waitFor,
+} from "../../../testUtils";
 
 const customNetwork = { ...SHADOWNET, name: "custom" };
 
@@ -87,19 +95,30 @@ describe("<EditNetworkMenu />", () => {
       { label: "Buy tez URL", required: false },
     ];
 
+    // Tabbing out of the last field ("Buy tez URL") lands on the drawer's focus-trap guard, which
+    // moves focus to the Close button one animation frame later. Wait for that move: otherwise it
+    // can land in the middle of the next `user.type` and send the rest of the keystrokes to the
+    // Close button, leaving a truncated URL in the field.
+    const tabOut = async (user: UserEvent) => {
+      await user.tab();
+      await waitFor(() => {
+        expect(document.activeElement).not.toHaveAttribute("data-base-ui-focus-guard");
+      });
+    };
+
     it.each(urlFields)("validates $label field", async ({ label, required }) => {
       const user = userEvent.setup();
       await renderInDrawer(<EditNetworkMenu />, store);
 
       await user.type(screen.getByLabelText(label), "invalid-url");
-      await user.tab();
+      await tabOut(user);
 
       await waitFor(() => {
         expect(screen.getByText(`Enter a valid ${label}`)).toBeVisible();
       });
 
       await user.clear(screen.getByLabelText(label));
-      await user.tab();
+      await tabOut(user);
 
       if (required) {
         await waitFor(() => {
@@ -107,12 +126,14 @@ describe("<EditNetworkMenu />", () => {
         });
       } else {
         await waitFor(() => {
-          expect(screen.queryByText(`${label} is required`)).not.toBeInTheDocument();
+          expect(screen.queryByText(`Enter a valid ${label}`)).not.toBeInTheDocument();
         });
+        expect(screen.queryByText(`${label} is required`)).not.toBeInTheDocument();
       }
 
       await user.type(screen.getByLabelText(label), "https://valid-url.com");
-      await user.tab();
+      expect(screen.getByLabelText(label)).toHaveValue("https://valid-url.com");
+      await tabOut(user);
 
       await waitFor(() => {
         expect(screen.queryByText(`Enter a valid ${label}`)).not.toBeInTheDocument();
