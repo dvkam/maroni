@@ -387,6 +387,16 @@ async function fileExists(file) {
   }
 }
 
+async function pathExists(file) {
+  try {
+    await fs.lstat(file);
+    return true;
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
 async function syncDirectory(directory) {
   if (process.platform === "win32") return;
   const handle = await fs.open(directory, "r");
@@ -904,14 +914,27 @@ function createTzelNative({
         const { stdout } = await run(["--wallet", NATIVE_WALLET, "export-view"], { directory });
         await replaceFile(file, parseViewMaterial(stdout));
       }),
-    clearLocalWallet: () =>
+    clearLocalWallet: confirm =>
       exclusive(async () => {
+        if (!(await pathExists(root))) return true;
+        try {
+          await confirm(
+            "Delete local TzEL wallet data",
+            "This permanently deletes local TzEL signing state on this computer. There is no spend-key backup, so any Shadownet testnet funds in this wallet will become unrecoverable."
+          );
+        } catch (error) {
+          if (error instanceof TzelNativeError && error.message === "TzEL action canceled.") {
+            return false;
+          }
+          throw error;
+        }
         await fs.rm(root, { recursive: true, force: true });
         try {
           await syncDirectory(userData);
         } catch (error) {
           if (error.code !== "ENOENT") throw error;
         }
+        return true;
       }),
   };
 }
@@ -978,9 +1001,10 @@ function registerTzelNative({ app, ipcMain, dialog, safeStorage, getWindow, appU
             return result.filePath;
           });
         }
-        if (["initialize", "receive", "sync", "exportViewStatus"].includes(method))
+        if (
+          ["initialize", "receive", "sync", "exportViewStatus", "clearLocalWallet"].includes(method)
+        )
           return await native[method](confirm);
-        if (method === "clearLocalWallet") return await native.clearLocalWallet();
         return await native[method](input, confirm);
       } catch (error) {
         if (error instanceof TzelNativeError) throw error;

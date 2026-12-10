@@ -40,13 +40,17 @@ export const OffboardingForm = () => {
       return;
     }
     clearErrors("root");
+    let cleared: boolean | undefined;
     try {
-      await window.tzelWallet?.clearLocalWallet();
+      cleared = await window.tzelWallet?.clearLocalWallet();
     } catch (error) {
       setError("root", {
         message:
           error instanceof Error ? error.message : "Could not remove local TzEL wallet data.",
       });
+      return;
+    }
+    if (cleared === false) {
       return;
     }
     return logout(persistor);

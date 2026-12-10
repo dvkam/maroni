@@ -15,7 +15,7 @@ const bridgeWith = (state: TzelNativeStatus): TzelNativeBridge => ({
   prepareDeposit: vi.fn(),
   exportViewStatus: vi.fn(),
   exportViewMaterial: vi.fn().mockResolvedValue(undefined),
-  clearLocalWallet: vi.fn().mockResolvedValue(undefined),
+  clearLocalWallet: vi.fn().mockResolvedValue(true),
   send: vi.fn().mockResolvedValue({ state: "pending", submissionId: "sub-test" }),
   unshield: vi.fn(),
   submissionStatus: vi.fn().mockResolvedValue({ state: "submitted", submissionId: "sub-test" }),
@@ -51,6 +51,36 @@ describe("desktop TzEL wallet", () => {
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Create receiving address" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Review transaction" })).toBeNull();
+  });
+
+  it("warns that there is no spend-key backup before displaying a receiving address", async () => {
+    const paymentAddress = {
+      d_j: "12".repeat(32),
+      auth_root: "34".repeat(32),
+      auth_pub_seed: "56".repeat(32),
+      nk_tag: "78".repeat(32),
+      ek_d: "90".repeat(1184),
+      ek_v: "ab".repeat(1184),
+    };
+    const bridge = bridgeWith({ state: "ready", submissionAvailable: false });
+    bridge.receive = vi.fn().mockResolvedValue({ index: 0, address: paymentAddress });
+    vi.stubGlobal("tzelWallet", bridge);
+
+    render(<TzelWallet />);
+
+    const warning = await screen.findByTestId("tzel-no-spend-backup-warning");
+    expect(warning).toBeVisible();
+    expect(warning).toHaveTextContent(/no spend-key backup/i);
+    expect(warning).toHaveTextContent(/device loss or offboarding/i);
+    expect(warning).toHaveTextContent(/unrecoverable/i);
+
+    fireEvent.click(screen.getByRole("button", { name: "Create receiving address" }));
+
+    const addressInput = await screen.findByLabelText("Receiving address JSON");
+    expect(addressInput).toHaveValue(JSON.stringify(paymentAddress));
+    expect(
+      warning.compareDocumentPosition(addressInput) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it("sends upstream payment address JSON to the native wallet and follows the submission", async () => {

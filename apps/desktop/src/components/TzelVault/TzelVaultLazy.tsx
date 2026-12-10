@@ -130,6 +130,10 @@ const NativeWalletControls = ({
           ))}
         </ul>
       )}
+      <p className="maroni-tzel-banner" data-testid="tzel-no-spend-backup-warning" role="note">
+        No spend-key backup is available. Device loss or offboarding makes testnet funds sent to a
+        receiving address unrecoverable.
+      </p>
       <button
         className="maroni-tzel-button"
         data-umami-control="Create TzEL Receiving Address"

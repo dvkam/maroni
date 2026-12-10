@@ -30,7 +30,7 @@ describe("OffboardingForm", () => {
     const events: string[] = [];
     const clearLocalWallet = vi.fn(() => {
       events.push("clearLocalWallet");
-      return Promise.resolve();
+      return Promise.resolve(true);
     });
     vi.mocked(logout).mockImplementationOnce(() => {
       events.push("logout");
@@ -73,5 +73,25 @@ describe("OffboardingForm", () => {
 
     expect(await screen.findByText("The native TzEL wallet is already working.")).toBeVisible();
     expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("aborts logout cleanly if the native TzEL wipe confirmation is canceled", async () => {
+    const clearLocalWallet = vi.fn().mockResolvedValue(false);
+    vi.stubGlobal("tzelWallet", { clearLocalWallet });
+
+    renderForm();
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    const input = screen.getByPlaceholderText("Enter code word to confirm");
+    fireEvent.change(input, { target: { value: "wasabi" } });
+    fireEvent.blur(input);
+
+    const confirmButton = screen.getByRole("button", { name: "Confirm" });
+    await waitFor(() => expect(confirmButton).toBeEnabled());
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => expect(clearLocalWallet).toHaveBeenCalledOnce());
+    expect(logout).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Could not remove local TzEL wallet data/)).not.toBeInTheDocument();
   });
 });

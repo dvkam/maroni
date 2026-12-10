@@ -314,14 +314,15 @@ describe("TzEL native wallet boundary", () => {
     }
   });
 
-  it("wipes the local native wallet directory and device marker during offboarding and succeeds when none exist", async () => {
+  it("requires native confirmation before wiping local wallet data and returns cleanly when canceled or absent", async () => {
     const { userData, native, confirm } = await fixture();
     try {
       const walletDir = join(userData, "tzel-native", "wallet");
       const markerFile = join(userData, "tzel-native", "original-device");
 
-      // Idempotent before any native wallet is created.
-      await expect(native.clearLocalWallet()).resolves.toBeUndefined();
+      // Idempotent without prompting before any native wallet is created.
+      await expect(native.clearLocalWallet(confirm)).resolves.toBe(true);
+      expect(confirm).not.toHaveBeenCalled();
 
       await native.initialize(confirm);
       expect((await stat(walletDir)).isDirectory()).toBe(true);
@@ -330,13 +331,16 @@ describe("TzEL native wallet boundary", () => {
       const handlers = new Map<string, (event: object) => Promise<unknown>>();
       const frame = { url: "app://assets/index.html#/settings" };
       const contents = { mainFrame: frame };
+      const dialog = {
+        showMessageBox: vi.fn(() => Promise.resolve({ response: 0 })),
+      };
       registerTzelNative({
         app: { getPath: () => userData },
         ipcMain: {
           handle: (name: string, handler: (event: object) => Promise<unknown>) =>
             handlers.set(name, handler),
         },
-        dialog: { showMessageBox: vi.fn() },
+        dialog,
         safeStorage: keychain,
         getWindow: () => ({ webContents: contents }),
         appURL: "app://assets/index.html",
@@ -344,18 +348,32 @@ describe("TzEL native wallet boundary", () => {
 
       const clearLocalWallet = handlers.get("tzel-native:clearLocalWallet");
       expect(clearLocalWallet).toBeDefined();
-      await expect(
-        clearLocalWallet?.({ sender: contents, senderFrame: frame })
-      ).resolves.toBeUndefined();
+
+      // Canceling the native OS dialog returns false and leaves wallet files intact.
+      await expect(clearLocalWallet?.({ sender: contents, senderFrame: frame })).resolves.toBe(
+        false
+      );
+      expect(dialog.showMessageBox).toHaveBeenCalledTimes(1);
+      expect((await stat(walletDir)).isDirectory()).toBe(true);
+      expect((await stat(markerFile)).isFile()).toBe(true);
+      expect(await native.status()).toMatchObject({ state: "ready" });
+
+      // Confirming wipes the local native wallet directory and device marker.
+      dialog.showMessageBox.mockResolvedValueOnce({ response: 1 });
+      await expect(clearLocalWallet?.({ sender: contents, senderFrame: frame })).resolves.toBe(
+        true
+      );
+      expect(dialog.showMessageBox).toHaveBeenCalledTimes(2);
 
       await expect(stat(walletDir)).rejects.toMatchObject({ code: "ENOENT" });
       await expect(stat(markerFile)).rejects.toMatchObject({ code: "ENOENT" });
       expect(await native.status()).toEqual({ state: "uninitialized" });
 
-      // Idempotent when called again after wipe.
-      await expect(
-        clearLocalWallet?.({ sender: contents, senderFrame: frame })
-      ).resolves.toBeUndefined();
+      // Idempotent without prompting again once already wiped.
+      await expect(clearLocalWallet?.({ sender: contents, senderFrame: frame })).resolves.toBe(
+        true
+      );
+      expect(dialog.showMessageBox).toHaveBeenCalledTimes(2);
     } finally {
       await rm(userData, { force: true, recursive: true });
     }

@@ -49,5 +49,5 @@ export type TzelNativeBridge = {
   submissionStatus(input: { submissionId: string }): Promise<TzelNativeSubmission>;
   exportViewStatus(): Promise<string>;
   exportViewMaterial(): Promise<void>;
-  clearLocalWallet(): Promise<void>;
+  clearLocalWallet(): Promise<boolean>;
 };
