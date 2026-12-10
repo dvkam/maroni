@@ -22,6 +22,7 @@ import {
   screen,
   userEvent,
   waitFor,
+  within,
 } from "../../../mocks/testUtils";
 
 const MULTISIG_NAME = "Multisig Account Name";
@@ -189,6 +190,43 @@ describe("SelectApproversFormPage", () => {
       expect(screen.getByTestId("signer-1-error")).toHaveTextContent("Duplicate approver");
       expect(screen.getByTestId("signer-1-error")).toHaveTextContent("Duplicate approver");
       expect(screen.getByTestId("signer-1-error")).toHaveTextContent("Duplicate approver");
+    });
+
+    it("clears the duplicate error once the other approver changes", async () => {
+      const user = userEvent.setup();
+      render(fixture(), { store });
+
+      await act(() => user.click(screen.getByRole("button", { name: "+ Add Approver" })));
+      await act(() =>
+        user.type(screen.getByLabelText("Select 1st approver"), mockImplicitAddress(1).pkh)
+      );
+      await act(() => user.type(screen.getByLabelText("2nd approver"), mockImplicitAddress(1).pkh));
+      expect(screen.getByTestId("signer-1-error")).toHaveTextContent("Duplicate approver");
+
+      await act(() =>
+        user.click(
+          within(screen.getByTestId("signer-input-0")).getByTestId("clear-selected-button")
+        )
+      );
+
+      await waitFor(() => expect(screen.queryByTestId("signer-1-error")).not.toBeInTheDocument());
+    });
+
+    it("keeps the text typed into a row when the row above it is removed", async () => {
+      const user = userEvent.setup();
+      render(fixture(), { store });
+
+      await act(() => user.click(screen.getByRole("button", { name: "+ Add Approver" })));
+      await act(() =>
+        user.type(screen.getByLabelText("Select 1st approver"), mockImplicitAddress(1).pkh)
+      );
+      await act(() => user.type(screen.getByLabelText("2nd approver"), "tz1unfinished"));
+
+      await act(() => user.click(screen.getByTestId("remove-signer-0")));
+
+      expect(screen.getAllByTestId(/^address-autocomplete-signers/)).toHaveLength(1);
+      expect(screen.getByLabelText("Select 1st approver")).toHaveValue("tz1unfinished");
+      expect(screen.getByTestId("real-address-input-signers.0.val")).toHaveValue("");
     });
   });
 

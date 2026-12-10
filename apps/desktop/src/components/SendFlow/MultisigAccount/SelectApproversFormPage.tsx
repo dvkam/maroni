@@ -13,6 +13,7 @@ import { type ImplicitAccount } from "@maroni/core";
 import { contract, makeStorageJSON } from "@maroni/multisig";
 import { isValidImplicitPkh, parsePkh } from "@maroni/tezos";
 import ordinal from "ordinal";
+import { useRef, useState } from "react";
 
 import { type FormValues } from "./FormValues";
 import { SignTransactionFormPage } from "./SignTransactionFormPage";
@@ -60,6 +61,14 @@ export const SelectApproversFormPage = (
 
   const currentValues = useFormSelector(form.store, state => state.values);
   const signersCount = currentValues.signers.length;
+
+  // Each approver row keeps the text typed into it, so a row needs a key that stays with it
+  // when another row is removed. The position in the list would hand that text to a neighbour.
+  const nextRowKey = useRef(signersCount);
+  const [rowKeys, setRowKeys] = useState(() => currentValues.signers.map((_, index) => index));
+  const signerFieldNames = currentValues.signers.map(
+    (_, index) => `signers[${index}].val` as const
+  );
 
   const openSignPage = useOpenSignPageFormAction({
     SignPage: SignTransactionFormPage,
@@ -127,10 +136,15 @@ export const SelectApproversFormPage = (
                     const inputWidth = inputSize === "short" ? "368px" : "100%";
                     return (
                       <form.AppField
-                        key={index}
+                        key={rowKeys[index] ?? `position-${index}`}
                         name={`signers[${index}].val`}
                         validators={{
-                          onChangeListenTo: ["signers"],
+                          // The duplicate check depends on every other row, so re-run it
+                          // when one of them changes, not only when a row is added or removed.
+                          onChangeListenTo: [
+                            "signers",
+                            ...signerFieldNames.filter((_, other) => other !== index),
+                          ],
                           onMount: validateSigner,
                           onChange: validateSigner,
                         }}
@@ -164,7 +178,10 @@ export const SelectApproversFormPage = (
                                   stroke={colors.gray[300]}
                                 />
                                 isRound
-                                onClick={() => signersField.removeValue(index)}
+                                onClick={() => {
+                                  signersField.removeValue(index);
+                                  setRowKeys(keys => keys.filter((_, at) => at !== index));
+                                }}
                                 size="xs"
                                 variant="tertiary"
                               />
@@ -177,7 +194,12 @@ export const SelectApproversFormPage = (
                   })}
                   <Button
                     paddingLeft={0}
-                    onClick={() => signersField.pushValue({ val: "" })}
+                    onClick={() => {
+                      const rowKey = nextRowKey.current;
+                      nextRowKey.current += 1;
+                      signersField.pushValue({ val: "" });
+                      setRowKeys(keys => [...keys, rowKey]);
+                    }}
                     type="button"
                     variant="specialCTA"
                   >
