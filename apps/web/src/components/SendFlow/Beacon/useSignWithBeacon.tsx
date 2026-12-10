@@ -1,14 +1,10 @@
-import {
-  BeaconErrorType,
-  BeaconMessageType,
-  type OperationResponseInput,
-} from "@ecadlabs/beacon-wallet";
+import { type OperationResponseInput } from "@ecadlabs/beacon-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@maroni/components";
 import { executeOperations, totalFee } from "@maroni/core";
 import { WalletClient, applyOptimisticOperations, useAsyncActionHandler } from "@maroni/state";
-import { getErrorContext } from "@maroni/utils";
+import { BeaconErrorType, BeaconMessageType, getErrorContext } from "@maroni/utils";
 import { useForm } from "react-hook-form";
 
 import { SuccessStep } from "../SuccessStep";

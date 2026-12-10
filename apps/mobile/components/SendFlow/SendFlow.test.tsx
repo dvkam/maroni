@@ -24,7 +24,7 @@ import {
   makeStore,
   useGetSecretKey,
 } from "@maroni/state";
-import { MAINNET, makeToolkit } from "@maroni/tezos";
+import { MAINNET, getPublicKeyPairFromSk, makeToolkit, parseImplicitPkh } from "@maroni/tezos";
 import { ToastProvider } from "@maroni/utils";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";
@@ -113,6 +113,24 @@ const Wrapper = ({ store, children }: { store: MaroniStore; children: ReactNode 
 const OuterFormWrapper = ({ children }: { children: ReactNode }) => {
   const form = useForm({ mode: "onBlur" });
   return <FormProvider {...form}>{children}</FormProvider>;
+};
+
+const SOCIAL_SECRET_KEY =
+  "edskRk1hRPhBCsGRDfqRBKDY5ecPKLfBhQDC4MvmWwa8i8dXUiGEyWJ7vUDjFo1k59PHfRrQKSEM9ieJNH3FbqrrDFg18ZZorh";
+const OTHER_SOCIAL_SECRET_KEY =
+  "edskRicpWcBughiZrP7jDEXse7gMSwa1HG6CEEHZa9y6eBYfpoAii3BqFdemgfpehhbGjxgkPpECxqcCQReGNLsAsh46TwGDEA";
+
+const mockSocialCredentials = (secretKey: string) =>
+  mockForIDPGetCredentials.mockResolvedValueOnce({
+    secretKey,
+    name: "Social User",
+    id: "social-1",
+    email: "social@example.com",
+  });
+
+const socialSignerFor = async (secretKey: string) => {
+  const { pkh } = await getPublicKeyPairFromSk(secretKey);
+  return { ...mockSocialAccount(2), address: parseImplicitPkh(pkh) };
 };
 
 describe("SendFlow utilities, hooks, and components", () => {
@@ -244,11 +262,13 @@ describe("SendFlow utilities, hooks, and components", () => {
     });
 
     it("signs with social account via IDP credentials", async () => {
+      const signer = await socialSignerFor(SOCIAL_SECRET_KEY);
+      mockSocialCredentials(SOCIAL_SECRET_KEY);
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
           <OuterFormWrapper>
-            <SignButton onSubmit={onSubmit} signer={socialAccount} />
+            <SignButton onSubmit={onSubmit} signer={signer} />
           </OuterFormWrapper>
         </Wrapper>
       );
@@ -259,11 +279,38 @@ describe("SendFlow utilities, hooks, and components", () => {
         expect(mockForIDPGetCredentials).toHaveBeenCalledTimes(1);
         expect(makeToolkit).toHaveBeenCalledWith({
           type: "social",
-          secretKey: "edskSocialKey",
+          secretKey: SOCIAL_SECRET_KEY,
           network: MAINNET,
         });
         expect(onSubmit).toHaveBeenCalledTimes(1);
       });
+    });
+
+    it("does not sign when the user signs in with a different social account", async () => {
+      const signer = await socialSignerFor(SOCIAL_SECRET_KEY);
+      mockSocialCredentials(OTHER_SOCIAL_SECRET_KEY);
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const { getByText } = await render(
+        <Wrapper store={store}>
+          <OuterFormWrapper>
+            <SignButton onSubmit={onSubmit} signer={signer} />
+          </OuterFormWrapper>
+        </Wrapper>
+      );
+
+      await fireEvent.press(getByText("Confirm Transaction"));
+
+      await waitFor(() =>
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            status: "error",
+            description:
+              "You signed in with a different account. Sign in with the one this wallet account belongs to.",
+          })
+        )
+      );
+      expect(makeToolkit).not.toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
     });
 
     it("signs with ledger account and closes the ledger info toast", async () => {
