@@ -61,6 +61,19 @@ export class MaroniUiDriver {
     }
   }
 
+  /** Presses on the empty page, outside every control: dismisses popovers, menus and overlays. */
+  async pressOutside() {
+    return this.page.evaluate(() => window.maroniApi.press());
+  }
+
+  /** Scrolls a control into view, or to `top` pixels inside it; a null id scrolls the page. */
+  async scroll(id: string | null, top?: number) {
+    return this.page.evaluate(([control, to]) => window.maroniApi.scroll(control, to), [
+      id,
+      top,
+    ] as const);
+  }
+
   get pointer() {
     return this.page.mouse;
   }

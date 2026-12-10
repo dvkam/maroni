@@ -1,6 +1,7 @@
 import { useDynamicModalContext } from "@maroni/components";
 import { type LedgerAccount, type SecretKeyAccount, type SocialAccount } from "@maroni/core";
 import { logout, useAppSelector, useRemoveAccount } from "@maroni/state";
+import { type ReactNode } from "react";
 
 import { persistor } from "../../utils/persistor";
 import { ConfirmationModal } from "../ConfirmationModal";
@@ -13,18 +14,24 @@ export const handleRemoveDefaultAccount = async () => {
   persistor && (await logout(persistor));
 };
 
-export const getRemoveDefaultAccountDescription = (type: string): string => {
+export const getRemoveDefaultAccountDescription = (type: string): ReactNode => {
   const isMnemonic = type.toLowerCase().includes("seedphrase");
-  let description =
-    "Removing your default account will off-board you from Umami.\n\n" +
-    "This will remove all personal data (including saved contacts, password and accounts) from your device. \n\n" +
-    "Backup your data before proceeding.";
-  description =
-    description +
-    (isMnemonic
-      ? "\n\n<b>Make sure your mnemonic phrase is securely saved. Losing this phrase could result in permanent loss of access to your data.</b>"
-      : "");
-  return description;
+  return (
+    <>
+      {"Removing your default account will off-board you from Umami.\n\n" +
+        "This will remove all personal data (including saved contacts, password and accounts) from your device. \n\n" +
+        "Backup your data before proceeding."}
+      {isMnemonic && (
+        <>
+          {"\n\n"}
+          <b>
+            Make sure your mnemonic phrase is securely saved. Losing this phrase could result in
+            permanent loss of access to your data.
+          </b>
+        </>
+      )}
+    </>
+  );
 };
 
 export const RemoveAccountModal = ({ account }: RemoveAccountModalProps) => {
@@ -33,7 +40,7 @@ export const RemoveAccountModal = ({ account }: RemoveAccountModalProps) => {
   );
   const { goBack, onClose } = useDynamicModalContext();
   const removeAccount = useRemoveAccount();
-  let description =
+  let description: ReactNode =
     "Are you sure you want to remove this account? You will need to manually import it again.";
   let buttonLabel = "Remove";
 

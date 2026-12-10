@@ -306,15 +306,6 @@ function createWindow() {
     }
   });
 
-  mainWindow.webContents.setWindowOpenHandler(details => {
-    if (details.url.startsWith("https://") || details.url.startsWith("mailto:")) {
-      shell.openExternal(details.url);
-      return { action: "deny" };
-    } else {
-      return { action: "allow" };
-    }
-  });
-
   // Emitted when the window is closed.
   mainWindow.on("closed", () => {
     // Dereference the window object, usually you would store windows
@@ -324,7 +315,51 @@ function createWindow() {
   });
 }
 
+const {
+  appOriginOf,
+  decideWindowOpen,
+  isNavigationAllowed,
+  schemeForLog,
+} = require("./navigationPolicy");
+
+const appOrigin = appOriginOf(appURL);
+
+// Deny by default for every webContents the app creates (see navigationPolicy.js):
+// no new Electron windows, no top-level navigation or redirect away from the app's origin, no <webview>.
+function applyNavigationPolicy(contents) {
+  contents.setWindowOpenHandler(({ url }) => {
+    const { action, openExternal } = decideWindowOpen(url);
+    if (openExternal) {
+      shell.openExternal(openExternal).catch(err => log.error("Failed to open external link", err));
+    } else {
+      log.warn(`Blocked window.open to a ${schemeForLog(url)} URL`);
+    }
+    return { action };
+  });
+
+  contents.on("will-navigate", event => {
+    if (!isNavigationAllowed(event.url, appOrigin)) {
+      event.preventDefault();
+      log.warn(`Blocked navigation to a ${schemeForLog(event.url)} URL`);
+    }
+  });
+
+  contents.on("will-redirect", event => {
+    if (event.isMainFrame && !isNavigationAllowed(event.url, appOrigin)) {
+      event.preventDefault();
+      log.warn(`Blocked redirect to a ${schemeForLog(event.url)} URL`);
+    }
+  });
+
+  contents.on("will-attach-webview", event => {
+    event.preventDefault();
+    log.warn("Blocked <webview> attachment");
+  });
+}
+
 function start() {
+  app.on("web-contents-created", (_event, contents) => applyNavigationPolicy(contents));
+
   app.on("open-url", (_event, url) => {
     if (mainWindow) {
       mainWindow.webContents.send("deeplinkURL", url);

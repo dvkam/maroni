@@ -52,7 +52,7 @@ export const OperationView = ({ operation }: { operation: Operation }) => {
                 }
                 openDelay={300}
               >
-                <Link data-testid="link" href={tokenUri(token, network)}>
+                <Link data-testid="link" href={tokenUri(token, network)} isExternal>
                   {tokenNameSafe(token)}
                 </Link>
               </Tooltip>
@@ -65,7 +65,7 @@ export const OperationView = ({ operation }: { operation: Operation }) => {
         <Flex gap="8px">
           <OutgoingArrow />
           <Heading size="sm">
-            <Link data-testid="link" href={token ? tokenUri(token, network) : undefined}>
+            <Link data-testid="link" href={token ? tokenUri(token, network) : undefined} isExternal>
               {tokenTitle(token, operation.amount)}
             </Link>
           </Heading>
