@@ -59,7 +59,8 @@ export const makePersistedReducer = (storage_?: Storage) => {
     key: "root",
     version: VERSION,
     storage,
-    blacklist: ["accounts", "session"],
+    // errors holds raw error messages and response bodies: keep it in memory only
+    blacklist: ["accounts", "errors", "session"],
     migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
   };
 
@@ -109,7 +110,8 @@ export const makePersistConfigs = (
     key: "root",
     version: VERSION,
     storage,
-    blacklist: ["accounts", "announcement", "session"],
+    // errors holds raw error messages and response bodies: keep it in memory only
+    blacklist: ["accounts", "announcement", "errors", "session"],
     migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
     transforms: [
       encryptTransform(
