@@ -26,9 +26,12 @@ export const accountsInitialState: AccountsState = {
 
 export const accountsActions = {
   reset: createEmptyAction("accounts/reset"),
-  // Only update the mnemonic in the store if the password change was successful. The account remains unchanged.
-  setSeedPhrases:
-    createPayloadAction<Record<string, EncryptedData | undefined>>("accounts/setSeedPhrases"),
+  // Replaces everything stored under the master password in one step, so a password change
+  // can never leave some of it under the old password. The accounts remain unchanged.
+  setEncryptedSecrets: createPayloadAction<{
+    seedPhrases: Record<string, EncryptedData | undefined>;
+    secretKeys: Record<RawPkh, EncryptedData | undefined>;
+  }>("accounts/setEncryptedSecrets"),
   // Use useRemoveMnemonic from hooks/setAccountData.
   removeMnemonicAndAccounts: createPayloadAction<{ fingerPrint: string }>(
     "accounts/removeMnemonicAndAccounts"
@@ -86,10 +89,11 @@ const accountsReducer = (
     return accountsInitialState;
   }
 
-  if (accountsActions.setSeedPhrases.match(action)) {
+  if (accountsActions.setEncryptedSecrets.match(action)) {
     return {
       ...state,
-      seedPhrases: action.payload,
+      seedPhrases: action.payload.seedPhrases,
+      secretKeys: action.payload.secretKeys,
     };
   }
 
