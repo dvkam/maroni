@@ -99,4 +99,24 @@ describe("mobile store persistence", () => {
     await waitForRehydration(secondRun);
     expect(secondRun.default.getState().accounts.items).toEqual([]);
   });
+
+  it("restores an account imported after a logout", async () => {
+    const removed = mockMnemonicAccount(0, { label: "Removed" });
+    const imported = mockMnemonicAccount(1, { label: "Imported" });
+    const firstRun = await coldStart();
+    await waitForRehydration(firstRun);
+    addTestAccount(firstRun.default, removed);
+    await firstRun.persistor.flush();
+
+    // The logout in services/auth/useOnboardingAuth.ts: useResetState dispatches RESET_ALL,
+    // then the persistor is purged.
+    firstRun.default.dispatch({ type: "RESET_ALL" });
+    await firstRun.persistor.purge();
+    addTestAccount(firstRun.default, imported);
+    await firstRun.persistor.flush();
+
+    const secondRun = await coldStart();
+    await waitForRehydration(secondRun);
+    expect(secondRun.default.getState().accounts.items).toEqual([imported]);
+  });
 });

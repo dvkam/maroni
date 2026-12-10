@@ -86,7 +86,11 @@ export const makePersistedReducer = (storage_?: Storage) => {
 
   const rootReducer = (state: Parameters<typeof appReducer>[0], action: Action) => {
     if (action.type === "RESET_ALL") {
-      state = undefined;
+      // Reset the accounts through their persisted reducer so they keep the redux-persist
+      // marker: without it redux-persist stops writing the slice, and an account added after
+      // the reset would be lost on restart.
+      const { accounts } = appReducer(state, accountsSlice.actions.reset());
+      return { ...appReducer(undefined, action), accounts };
     }
     return appReducer(state, action);
   };

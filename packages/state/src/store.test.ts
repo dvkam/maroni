@@ -56,3 +56,39 @@ test.each([
     persistor.pause();
   }
 });
+
+const startPersistedStore = async (storage: WebStorage) => {
+  const store = makePersistedStore(storage);
+  const persistor = persistStore(store);
+  await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+  return { store, persistor };
+};
+
+describe("RESET_ALL on a persisted store", () => {
+  test.each([
+    { name: "and a purge (mobile logout)", purge: true },
+    { name: "alone", purge: false },
+  ])("keeps persisting accounts added after a reset $name", async ({ purge }) => {
+    const storage = makeStorage(new Map());
+    const removed = mockMnemonicAccount(0);
+    const imported = mockMnemonicAccount(1);
+    const first = await startPersistedStore(storage);
+    first.store.dispatch(accountsSlice.actions.addAccount(removed));
+    await first.persistor.flush();
+
+    first.store.dispatch({ type: "RESET_ALL" });
+    if (purge) {
+      await first.persistor.purge();
+    }
+    first.store.dispatch(accountsSlice.actions.addAccount(imported));
+    await first.persistor.flush();
+    first.persistor.pause();
+
+    const next = await startPersistedStore(storage);
+    try {
+      expect(next.store.getState().accounts.items).toEqual([imported]);
+    } finally {
+      next.persistor.pause();
+    }
+  });
+});
