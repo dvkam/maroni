@@ -8,7 +8,13 @@ import {
   Input,
   Text,
 } from "@maroni/components/ui";
-import { useDynamicModalContext, useMultiForm } from "@maroni/components";
+import {
+  getFieldErrorMessage,
+  useAppForm,
+  useDynamicModalContext,
+  useFormSelector,
+  useMultiFormStore,
+} from "@maroni/components";
 import { type SocialAccount } from "@maroni/core";
 import {
   parseBackupFile,
@@ -18,7 +24,6 @@ import {
   useLoginToWallet,
 } from "@maroni/state";
 import { useEffect, useState } from "react";
-import { Controller, FormProvider, useWatch } from "react-hook-form";
 
 import { CheckmarkIcon, CloseIcon, FileUploadIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
@@ -29,28 +34,47 @@ import { MasterPasswordModal } from "../../MasterPasswordModal";
 
 type BackupRead = { file: File; parsed: ReturnType<typeof parseBackupFile> | null };
 
+type BackupFormValues = {
+  file: FileList | null;
+};
+
 export const ImportBackupTab = () => {
   const color = useColor();
   const [backupRead, setBackupRead] = useState<BackupRead | null>(null);
 
   const { openWith } = useDynamicModalContext();
   const { handleAsyncAction } = useAsyncActionHandler();
+  const draft = useMultiFormStore();
 
-  const form = useMultiForm<{
-    file?: FileList;
-  }>({
-    mode: "all",
+  const form = useAppForm({
+    defaultValues: draft.mergeDefaults<BackupFormValues>({
+      file: null,
+    }),
+    onSubmit: async ({ value }) => {
+      if (parsedBackup === null) {
+        return;
+      }
+      draft.commit(value);
+      await openWith(
+        <MasterPasswordModal
+          defaultAccount={defaultAccount}
+          isLoading={isLoading}
+          onSubmit={onSubmit}
+        />
+      );
+    },
   });
-  const {
-    formState: { errors },
-    handleSubmit,
-  } = form;
 
-  const file = useWatch({ control: form.control, name: "file" })?.[0];
+  const fileList = useFormSelector(form.store, state => state.values.file);
+  const file = fileList?.[0];
+  const fieldError = useFormSelector(form.store, state =>
+    getFieldErrorMessage(state.fieldMeta.file?.errors ?? [])
+  );
+
   const selectedRead = backupRead?.file === file ? backupRead : null;
   const parsedBackup = selectedRead?.parsed ?? null;
   const uploadError = selectedRead?.parsed === null ? "Invalid backup file." : undefined;
-  const fileError = errors.file?.message ?? uploadError;
+  const fileError = fieldError ?? uploadError;
   const defaultAccount = parsedBackup?.defaultAccount ?? null;
 
   const restoreAuthenticatedBackup = async (key: string) => {
@@ -103,20 +127,12 @@ export const ImportBackupTab = () => {
     });
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <form
-        onSubmit={handleSubmit(async () => {
-          if (parsedBackup === null) {
-            return;
-          }
-          await openWith(
-            <MasterPasswordModal
-              defaultAccount={defaultAccount}
-              isLoading={isLoading}
-              onSubmit={onSubmit}
-            />
-          );
-        })}
+        onSubmit={event => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
       >
         <Flex flexDirection="column" gap="24px">
           <FormControl
@@ -143,7 +159,7 @@ export const ImportBackupTab = () => {
                   borderRadius="0"
                   onClick={() => {
                     setBackupRead(null);
-                    form.setValue("file", undefined);
+                    form.setFieldValue("file", null);
                   }}
                   rightIcon=<Icon as={CloseIcon} color={color("400")} />
                 >
@@ -168,22 +184,20 @@ export const ImportBackupTab = () => {
               </Button>
             )}
 
-            <Controller
-              control={form.control}
-              name="file"
-              render={({ field: { onChange, value } }) => (
+            <form.Field name="file">
+              {field => (
                 <Input
-                  key={value ? "has-file" : "no-file"}
+                  key={fileList !== null ? "has-file" : "no-file"}
                   display="none"
                   accept=".json,application/JSON"
                   data-testid="file-input"
                   id="backup-file-input"
-                  onChange={e => onChange(e.target.files)}
+                  onChange={event => field.handleChange(event.target.files)}
                   type="file"
                   variant="unstyled"
                 />
               )}
-            />
+            </form.Field>
             {fileError !== undefined && <FormErrorMessage>{fileError}</FormErrorMessage>}
           </FormControl>
           <Button width="full" isDisabled={parsedBackup === null} type="submit" variant="primary">
@@ -191,6 +205,6 @@ export const ImportBackupTab = () => {
           </Button>
         </Flex>
       </form>
-    </FormProvider>
+    </form.AppForm>
   );
 };

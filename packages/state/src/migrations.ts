@@ -1,6 +1,11 @@
 import { withTimeout } from "@maroni/core";
-import { type Network, SHADOWNET, isEtherlinkMichelson } from "@maroni/tezos";
-import { produce } from "immer";
+import {
+  type Network,
+  SHADOWNET,
+  isEtherlinkMichelson,
+  isValidContractPkh,
+  isValidImplicitPkh,
+} from "@maroni/tezos";
 import { type PersistedState } from "redux-persist";
 
 import { type MigrationManifest, type MigrationState } from "./createAsyncMigrate";
@@ -120,11 +125,10 @@ const asAccountsState = (state: MigrationState): AccountsMigrationState => {
   return state;
 };
 
-const fixMainnetRpc = (network: Migration11Network) => {
-  if (network.name === "mainnet" && network.rpcUrl?.includes("ecadinfra")) {
-    network.rpcUrl = "https://rpc.tzbeta.net";
-  }
-};
+const fixMainnetRpc = (network: Migration11Network): Migration11Network =>
+  network.name === "mainnet" && network.rpcUrl?.includes("ecadinfra")
+    ? { ...network, rpcUrl: "https://rpc.tzbeta.net" }
+    : network;
 
 const isOfficialShadownet = (network: Migration11Network) =>
   network.rpcUrl === SHADOWNET.rpcUrl &&
@@ -132,36 +136,69 @@ const isOfficialShadownet = (network: Migration11Network) =>
   network.tzktExplorerUrl === SHADOWNET.tzktExplorerUrl &&
   network.buyTezUrl === SHADOWNET.buyTezUrl;
 
+const migrateNetworkRpc = (network: MigrationNetwork): MigrationNetwork => {
+  if (network.name === "mainnet") {
+    return { ...network, rpcUrl: "https://mainnet.tezos.ecadinfra.com" };
+  }
+  if (network.name === "ghostnet") {
+    return { ...network, rpcUrl: "https://ghostnet.tezos.ecadinfra.com" };
+  }
+  return network;
+};
+
 export const mainStoreMigrations: MigrationManifest = {
-  0: state =>
-    produce(asMainState(state), draft => {
-      draft.multisigs.labelsMap = {};
-    }),
-  1: state =>
-    produce(asMainState(state), draft => {
-      draft.announcement = announcementsInitialState;
-    }),
+  0: state => {
+    const mainState = asMainState(state);
+    return {
+      ...mainState,
+      multisigs: {
+        ...mainState.multisigs,
+        labelsMap: {},
+      },
+    };
+  },
+  1: state => ({
+    ...asMainState(state),
+    announcement: announcementsInitialState,
+  }),
   2: identity,
-  3: state =>
-    produce(asMainState(state), draft => {
-      if (draft.networks.current.name === "ghostnet") {
-        draft.networks.current.buyTezUrl = "https://faucet.ghostnet.teztnets.com/";
+  3: state => {
+    const mainState = asMainState(state);
+    let updatedGhostnet = false;
+    const available = mainState.networks.available.map(network => {
+      if (!updatedGhostnet && network.name === "ghostnet") {
+        updatedGhostnet = true;
+        return { ...network, buyTezUrl: "https://faucet.ghostnet.teztnets.com/" };
       }
-      for (const network of draft.networks.available) {
-        if (network.name === "ghostnet") {
-          network.buyTezUrl = "https://faucet.ghostnet.teztnets.com/";
-          break;
-        }
-      }
-    }),
+      return network;
+    });
+    const current =
+      mainState.networks.current.name === "ghostnet"
+        ? { ...mainState.networks.current, buyTezUrl: "https://faucet.ghostnet.teztnets.com/" }
+        : mainState.networks.current;
+    return {
+      ...mainState,
+      networks: {
+        ...mainState.networks,
+        current,
+        available,
+      },
+    };
+  },
   4: identity,
-  5: state =>
-    produce(asMainState(state), draft => {
-      delete draft.assets.transfers["tez"];
-    }),
+  5: state => {
+    const mainState = asMainState(state);
+    const { tez: _removed, ...restTransfers } = mainState.assets.transfers;
+    return {
+      ...mainState,
+      assets: {
+        ...mainState.assets,
+        transfers: restTransfers,
+      },
+    };
+  },
   6: async state => {
     const mainState = asMainState(state);
-    const { isValidContractPkh, isValidImplicitPkh } = await import("@maroni/tezos");
     const implicitAccounts: [string, MigrationContact][] = Object.values(mainState.contacts)
       .filter(contact => isValidImplicitPkh(contact.pkh))
       .map(contact => [contact.pkh, { ...contact, network: undefined }]);
@@ -198,154 +235,196 @@ export const mainStoreMigrations: MigrationManifest = {
       { ...contact, network: contractsWithNetworks.get(contact.pkh) },
     ]);
 
-    return produce(mainState, draft => {
-      draft.contacts = Object.fromEntries([...implicitAccounts, ...contractAccounts]);
-    });
+    return {
+      ...mainState,
+      contacts: Object.fromEntries([...implicitAccounts, ...contractAccounts]),
+    };
   },
-  7: state =>
-    produce(asMainState(state), draft => {
-      draft.assets.accountStates = {};
-      draft.assets.block = { level: draft.assets.blockLevel };
-      delete draft.assets.blockLevel;
-      delete draft.assets.balances;
-      delete draft.assets.delegationLevels;
-    }),
+  7: state => {
+    const mainState = asMainState(state);
+    const {
+      blockLevel,
+      balances: _balances,
+      delegationLevels: _delegationLevels,
+      ...restAssets
+    } = mainState.assets;
+    return {
+      ...mainState,
+      assets: {
+        ...restAssets,
+        accountStates: {},
+        block: { level: blockLevel },
+      },
+    };
+  },
   8: identity,
-  9: state =>
-    produce(asMainState(state), draft => {
-      if (draft.networks.current.name === "mainnet") {
-        draft.networks.current.rpcUrl = "https://mainnet.tezos.ecadinfra.com";
-      } else if (draft.networks.current.name === "ghostnet") {
-        draft.networks.current.rpcUrl = "https://ghostnet.tezos.ecadinfra.com";
-      }
-      for (const network of draft.networks.available) {
-        if (network.name === "mainnet") {
-          network.rpcUrl = "https://mainnet.tezos.ecadinfra.com";
-        } else if (network.name === "ghostnet") {
-          network.rpcUrl = "https://ghostnet.tezos.ecadinfra.com";
-        }
-      }
-    }),
+  9: state => {
+    const mainState = asMainState(state);
+    return {
+      ...mainState,
+      networks: {
+        ...mainState.networks,
+        current: migrateNetworkRpc(mainState.networks.current),
+        available: mainState.networks.available.map(migrateNetworkRpc),
+      },
+    };
+  },
   10: identity,
   // ghostnet and the ecadinfra RPCs were shut down in May 2026 — move users to
   // shadownet and the tzbeta mainnet RPC
-  11: state =>
-    produce(asMigration11State(state), draft => {
-      const existingShadownet = draft.networks.available.find(n => n.name === "shadownet");
-      let customShadownetName: string | undefined;
-      if (existingShadownet && !isOfficialShadownet(existingShadownet)) {
-        const existingNames = new Set(draft.networks.available.map(n => n.name));
-        let candidate = "shadownet (custom)";
-        let suffix = 2;
-        while (existingNames.has(candidate)) {
-          candidate = `shadownet (custom ${suffix++})`;
-        }
-        customShadownetName = candidate;
-        existingShadownet.name = customShadownetName;
-      }
+  11: state => {
+    const migrationState = asMigration11State(state);
+    const existingShadownet = migrationState.networks.available.find(n => n.name === "shadownet");
+    let customShadownetName: string | undefined;
+    let renamedAvailable = migrationState.networks.available;
 
-      const hasOfficialShadownet = draft.networks.available.some(n => n.name === "shadownet");
-      draft.networks.available = draft.networks.available.flatMap(network => {
-        if (network.name === "ghostnet") {
-          return hasOfficialShadownet ? [] : [SHADOWNET];
-        }
-        fixMainnetRpc(network);
-        return [network];
-      });
-      if (customShadownetName && !draft.networks.available.some(n => n.name === "shadownet")) {
-        draft.networks.available.push(SHADOWNET);
+    if (existingShadownet && !isOfficialShadownet(existingShadownet)) {
+      const existingNames = new Set(migrationState.networks.available.map(n => n.name));
+      let candidate = "shadownet (custom)";
+      let suffix = 2;
+      while (existingNames.has(candidate)) {
+        candidate = `shadownet (custom ${suffix++})`;
       }
+      customShadownetName = candidate;
+      renamedAvailable = migrationState.networks.available.map(network =>
+        network === existingShadownet ? { ...network, name: candidate } : network
+      );
+    }
 
-      if (draft.networks.current.name === "ghostnet") {
-        draft.networks.current = SHADOWNET;
-        if (draft.assets) {
-          draft.assets.accountStates = {};
-        }
-      } else if (draft.networks.current.name === "shadownet" && customShadownetName) {
-        draft.networks.current.name = customShadownetName;
-      } else {
-        fixMainnetRpc(draft.networks.current);
+    const hasOfficialShadownet = renamedAvailable.some(n => n.name === "shadownet");
+    const migratedAvailable = renamedAvailable.flatMap(network => {
+      if (network.name === "ghostnet") {
+        return hasOfficialShadownet ? [] : [SHADOWNET];
       }
+      return [fixMainnetRpc(network)];
+    });
+    const available =
+      customShadownetName && !migratedAvailable.some(n => n.name === "shadownet")
+        ? [...migratedAvailable, SHADOWNET]
+        : migratedAvailable;
 
-      if (draft.protocolSettings) {
-        delete draft.protocolSettings["ghostnet"];
-        for (const [networkName, settings] of Object.entries(draft.protocolSettings)) {
-          const consensusRightsDelay = settings.consensusRightsDelay ?? 2;
-          const unstakeFinalizationDelay =
-            settings.unstakeFinalizationDelay ??
-            (settings.maxSlashingPeriod !== undefined
-              ? settings.maxSlashingPeriod + consensusRightsDelay
-              : 4);
-          draft.protocolSettings[networkName] = {
-            unstakeFinalizationDelay,
-            consensusRightsDelay,
-          };
-        }
-        if (!("shadownet" in draft.protocolSettings)) {
-          draft.protocolSettings["shadownet"] = {
-            unstakeFinalizationDelay: 4,
-            consensusRightsDelay: 2,
-          };
-        }
+    let current: Migration11Network;
+    let nextAssets = migrationState.assets;
+    if (migrationState.networks.current.name === "ghostnet") {
+      current = SHADOWNET;
+      if (migrationState.assets) {
+        nextAssets = { ...migrationState.assets, accountStates: {} };
       }
-    }),
+    } else if (migrationState.networks.current.name === "shadownet" && customShadownetName) {
+      current = { ...migrationState.networks.current, name: customShadownetName };
+    } else {
+      current = fixMainnetRpc(migrationState.networks.current);
+    }
+
+    let nextProtocolSettings = migrationState.protocolSettings;
+    if (migrationState.protocolSettings) {
+      const migratedSettings: NonNullable<Migration11State["protocolSettings"]> = {};
+      for (const [networkName, settings] of Object.entries(migrationState.protocolSettings)) {
+        if (networkName === "ghostnet") {
+          continue;
+        }
+        const consensusRightsDelay = settings.consensusRightsDelay ?? 2;
+        const unstakeFinalizationDelay =
+          settings.unstakeFinalizationDelay ??
+          (settings.maxSlashingPeriod !== undefined
+            ? settings.maxSlashingPeriod + consensusRightsDelay
+            : 4);
+        migratedSettings[networkName] = {
+          unstakeFinalizationDelay,
+          consensusRightsDelay,
+        };
+      }
+      if (!("shadownet" in migratedSettings)) {
+        migratedSettings["shadownet"] = {
+          unstakeFinalizationDelay: 4,
+          consensusRightsDelay: 2,
+        };
+      }
+      nextProtocolSettings = migratedSettings;
+    }
+
+    return {
+      ...migrationState,
+      networks: {
+        ...migrationState.networks,
+        available,
+        current,
+      },
+      ...(nextAssets !== undefined ? { assets: nextAssets } : {}),
+      ...(nextProtocolSettings !== undefined ? { protocolSettings: nextProtocolSettings } : {}),
+    };
+  },
   // Polled server state (assets, protocolSettings, tokens, multisig items & pendingOperations)
   // moved from Redux to TanStack Query; preserve any custom multisig labels in labelsMap.
-  12: state =>
-    produce(asMigration12State(state), draft => {
-      delete draft.assets;
-      delete draft.protocolSettings;
-      delete draft.tokens;
+  12: state => {
+    const {
+      assets: _assets,
+      protocolSettings: _protocolSettings,
+      tokens: _tokens,
+      ...rest
+    } = asMigration12State(state);
 
-      if (draft.multisigs) {
-        const labelsMap: Record<string, string> = { ...draft.multisigs.labelsMap };
-        for (const item of draft.multisigs.items ?? []) {
-          if (item.label) {
-            labelsMap[item.address.pkh] = item.label;
-          }
-        }
-        draft.multisigs = { labelsMap };
+    if (!rest.multisigs) {
+      return rest;
+    }
+
+    const labelsMap: Record<string, string> = { ...rest.multisigs.labelsMap };
+    for (const item of rest.multisigs.items ?? []) {
+      if (item.label) {
+        labelsMap[item.address.pkh] = item.label;
       }
-    }),
+    }
+
+    return {
+      ...rest,
+      multisigs: { labelsMap },
+    };
+  },
 };
 
 export const accountsMigrations: MigrationManifest = {
   0: identity,
   1: identity,
-  2: state =>
-    produce(asAccountsState(state), draft => {
-      draft.items.forEach(account => {
-        if (account.type === "secret_key") {
-          account.curve = "ed25519";
-        }
-      });
-    }),
+  2: state => {
+    const accountsState = asAccountsState(state);
+    return {
+      ...accountsState,
+      items: accountsState.items.map(account =>
+        account.type === "secret_key" ? { ...account, curve: "ed25519" } : account
+      ),
+    };
+  },
   3: identity,
-  4: state =>
-    produce(asAccountsState(state), draft => {
-      draft.items.forEach(account => {
+  4: state => {
+    const accountsState = asAccountsState(state);
+    return {
+      ...accountsState,
+      items: accountsState.items.map(account => {
         if (account.type === "ledger" && !account.derivationPathTemplate) {
-          account.derivationPathTemplate = undefined;
-
+          let derivationPathTemplate: string | undefined;
           if (account.derivationPath === "44'/1729'/0'/0'") {
-            account.derivationPathTemplate = "44'/1729'/?'/0'";
+            derivationPathTemplate = "44'/1729'/?'/0'";
           } else if (account.derivationPath === "44'/1729'/0'/0'/0'") {
-            account.derivationPathTemplate = "44'/1729'/?'/0'/0'";
+            derivationPathTemplate = "44'/1729'/?'/0'/0'";
           }
+          return { ...account, derivationPathTemplate };
         }
-      });
-    }),
+        return account;
+      }),
+    };
+  },
   5: identity,
   6: identity,
   7: identity,
-  8: state =>
-    produce(asAccountsState(state), draft => {
-      draft.items.forEach(account => {
-        if (account.type === "mnemonic") {
-          account.isVerified = true;
-        }
-      });
-    }),
+  8: state => {
+    const accountsState = asAccountsState(state);
+    return {
+      ...accountsState,
+      items: accountsState.items.map(account =>
+        account.type === "mnemonic" ? { ...account, isVerified: true } : account
+      ),
+    };
+  },
   9: identity,
   10: identity,
 };

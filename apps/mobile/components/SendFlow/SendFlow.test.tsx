@@ -28,7 +28,6 @@ import { MAINNET, getPublicKeyPairFromSk, makeToolkit, parseImplicitPkh } from "
 import { ToastProvider } from "@maroni/utils";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
 import { Provider } from "react-redux";
 
@@ -109,11 +108,6 @@ const Wrapper = ({ store, children }: { store: MaroniStore; children: ReactNode 
     </QueryClientProvider>
   </ToastProvider>
 );
-
-const OuterFormWrapper = ({ children }: { children: ReactNode }) => {
-  const form = useForm({ mode: "onBlur" });
-  return <FormProvider {...form}>{children}</FormProvider>;
-};
 
 const SOCIAL_SECRET_KEY =
   "edskRk1hRPhBCsGRDfqRBKDY5ecPKLfBhQDC4MvmWwa8i8dXUiGEyWJ7vUDjFo1k59PHfRrQKSEM9ieJNH3FbqrrDFg18ZZorh";
@@ -213,13 +207,44 @@ describe("SendFlow utilities, hooks, and components", () => {
   });
 
   describe("SignButton", () => {
+    it("disables submit until password is valid, shows error on blur, and respects isOuterFormValid", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      const { getByRole, getByTestId, queryByText, rerender } = await render(
+        <Wrapper store={store}>
+          <SignButton isOuterFormValid={false} onSubmit={onSubmit} signer={mnemonicAccount} />
+        </Wrapper>
+      );
+
+      expect(queryByText("Password is required")).toBeNull();
+      expect(getByRole("button").props["disabled"]).toBe(true);
+
+      await fireEvent(getByTestId("password"), "blur");
+      await waitFor(() => {
+        expect(queryByText("Password is required")).toBeTruthy();
+      });
+
+      await fireEvent.changeText(getByTestId("password"), "my-secret-password");
+      await waitFor(() => {
+        expect(queryByText("Password is required")).toBeNull();
+      });
+      // Outer form is still invalid so submit remains disabled
+      expect(getByRole("button").props["disabled"]).toBe(true);
+
+      await rerender(
+        <Wrapper store={store}>
+          <SignButton isOuterFormValid onSubmit={onSubmit} signer={mnemonicAccount} />
+        </Wrapper>
+      );
+      await waitFor(() => {
+        expect(getByRole("button").props["disabled"]).toBe(false);
+      });
+    });
+
     it("signs with mnemonic account using password", async () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByTestId, getByText } = await render(
         <Wrapper store={store}>
-          <OuterFormWrapper>
-            <SignButton onSubmit={onSubmit} signer={mnemonicAccount} />
-          </OuterFormWrapper>
+          <SignButton onSubmit={onSubmit} signer={mnemonicAccount} />
         </Wrapper>
       );
 
@@ -241,9 +266,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByTestId, getByText } = await render(
         <Wrapper store={store}>
-          <OuterFormWrapper>
-            <SignButton onSubmit={onSubmit} signer={secretKeyAccount} text="Sign Now" />
-          </OuterFormWrapper>
+          <SignButton onSubmit={onSubmit} signer={secretKeyAccount} text="Sign Now" />
         </Wrapper>
       );
 
@@ -267,9 +290,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
-          <OuterFormWrapper>
-            <SignButton onSubmit={onSubmit} signer={signer} />
-          </OuterFormWrapper>
+          <SignButton onSubmit={onSubmit} signer={signer} />
         </Wrapper>
       );
 
@@ -292,9 +313,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
-          <OuterFormWrapper>
-            <SignButton onSubmit={onSubmit} signer={signer} />
-          </OuterFormWrapper>
+          <SignButton onSubmit={onSubmit} signer={signer} />
         </Wrapper>
       );
 
@@ -317,9 +336,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
-          <OuterFormWrapper>
-            <SignButton onSubmit={onSubmit} signer={ledgerAccount} />
-          </OuterFormWrapper>
+          <SignButton onSubmit={onSubmit} signer={ledgerAccount} />
         </Wrapper>
       );
 

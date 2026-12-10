@@ -1,3 +1,4 @@
+import { useFieldContext, useFormSelector } from "@maroni/components";
 import {
   Box,
   Center,
@@ -16,7 +17,6 @@ import {
 } from "@maroni/state";
 import { isAddressValid, parsePkh } from "@maroni/tezos";
 import { useId, useState } from "react";
-import { type FieldValues, type Path, useFormContext, useWatch } from "react-hook-form";
 
 import { type BaseProps } from "./BaseProps";
 import { getSuggestions } from "./getSuggestions";
@@ -25,68 +25,38 @@ import { ChevronDownIcon, XMarkIcon } from "../../assets/icons";
 import colors from "../../style/colors";
 import { AddressTile } from "../AddressTile/AddressTile";
 
-const getDefaultStringValue = (obj: unknown, path: string): string | undefined => {
-  const value = path
-    .replace(/\[(\d+)\]/g, ".$1")
-    .split(".")
-    .reduce<unknown>((acc, key) => {
-      if (acc !== null && typeof acc === "object" && key in acc) {
-        return (acc as Record<string, unknown>)[key];
-      }
-      return undefined;
-    }, obj);
-  return typeof value === "string" ? value : undefined;
-};
-
-export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
+export const AddressAutocomplete = ({
   contacts,
   isDisabled,
   isLoading = false,
   allowUnknown,
   inputName,
   onUpdate,
-  validate,
   label,
   keepValid,
   style,
   size,
   hideBalance = false,
-}: BaseProps<T, U> & { contacts: Contact[] }) => {
-  const {
-    register,
-    setValue,
-    control,
-    formState: { defaultValues },
-  } = useFormContext<T>();
-  // Cannot avoid this cast because of how types are arranged in UseFormReturn
-  const setRealValue = setValue as (
-    name: U,
-    value: string,
-    options: { shouldValidate: boolean }
-  ) => void;
+}: BaseProps & { contacts: Contact[] }) => {
+  const field = useFieldContext<string>();
+  const currentRealValue = useFormSelector(field.store, state => state.value);
+  const fieldIdName = inputName ?? String(field.name);
   const inputId = useId();
 
   const [rawValue, setRawValue] = useState(() => {
-    if (keepValid || !defaultValues) {
+    if (keepValid || !currentRealValue) {
       return "";
     }
-    const defaultAddress = getDefaultStringValue(defaultValues, inputName);
-    if (!defaultAddress) {
-      return "";
-    }
-    return contacts.find(c => c.pkh === defaultAddress)?.name || defaultAddress;
+    return contacts.find(c => c.pkh === currentRealValue)?.name || currentRealValue;
   });
   const [hideSuggestions, setHideSuggestions] = useState(true);
-  const [suggestions, setSuggestions] = useState(getSuggestions("", contacts));
-
-  const currentRealValue = useWatch({ control, name: inputName, exact: true });
+  const suggestions = getSuggestions(rawValue, contacts);
 
   const handleChange = (newValue: string) => {
     setRawValue(newValue);
-    setSuggestions(getSuggestions(newValue, contacts));
 
     const contact = contacts.find(contact => contact.name === newValue || contact.pkh === newValue);
-    let newRealValue;
+    let newRealValue: string;
     if (contact !== undefined) {
       newRealValue = contact.pkh;
       setHideSuggestions(true);
@@ -98,7 +68,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
       newRealValue = "";
     }
 
-    setRealValue(inputName, newRealValue, { shouldValidate: true });
+    field.handleChange(newRealValue);
     if (onUpdate) {
       onUpdate(newRealValue);
     }
@@ -120,7 +90,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
   };
 
   return (
-    <Box data-testid={`address-autocomplete-${inputName}`}>
+    <Box data-testid={`address-autocomplete-${fieldIdName}`}>
       <FormLabel htmlFor={inputId}>{label}</FormLabel>
       {state === "disabled_tile" && <AddressTile address={parsePkh(currentRealValue)} />}
       {state === "selected_tile" && (
@@ -158,7 +128,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
         <InputGroup>
           <Input
             {...style}
-            aria-label={inputName}
+            aria-label={fieldIdName}
             autoComplete="off"
             id={inputId}
             onBlur={e => {
@@ -166,9 +136,12 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
               setHideSuggestions(true);
               if (keepValid && currentRealValue !== e.target.value) {
                 // if the user types something invalid and then blurs, we want to keep the last valid value
-                return handleChange(currentRealValue);
+                handleChange(currentRealValue);
+                field.handleBlur();
+                return;
               }
               handleChange(e.target.value);
+              field.handleBlur();
             }}
             onChange={e => handleChange(e.target.value)}
             onFocus={() => setHideSuggestions(false)}
@@ -185,14 +158,12 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
         </InputGroup>
       )}
       <Input
-        {...register<U>(inputName, {
-          required: "Invalid address or contact name",
-          ...(validate !== undefined ? { validate } : {}),
-        })}
         marginBottom={0}
-        data-testid={`real-address-input-${inputName}`}
-        name={inputName}
+        data-testid={`real-address-input-${fieldIdName}`}
+        name={fieldIdName}
+        readOnly
         type="hidden"
+        value={currentRealValue}
       />
 
       {!hideSuggestions && (
@@ -213,9 +184,7 @@ const CrossButton = ({ onClick, ...props }: IconProps) => (
   />
 );
 
-export const OwnedImplicitAccountsAutocomplete = <T extends FieldValues, U extends Path<T>>(
-  props: BaseProps<T, U>
-) => {
+export const OwnedImplicitAccountsAutocomplete = (props: BaseProps) => {
   const accounts = useImplicitAccounts().map(account => ({
     name: account.label,
     pkh: account.address.pkh,
@@ -224,9 +193,7 @@ export const OwnedImplicitAccountsAutocomplete = <T extends FieldValues, U exten
   return <AddressAutocomplete {...props} contacts={accounts} />;
 };
 
-export const OwnedAccountsAutocomplete = <T extends FieldValues, U extends Path<T>>(
-  props: BaseProps<T, U>
-) => {
+export const OwnedAccountsAutocomplete = (props: BaseProps) => {
   const accounts = useAllAccounts().map(account => ({
     name: account.label,
     pkh: account.address.pkh,
@@ -235,9 +202,7 @@ export const OwnedAccountsAutocomplete = <T extends FieldValues, U extends Path<
   return <AddressAutocomplete {...props} contacts={accounts} />;
 };
 
-export const BakersAutocomplete = <T extends FieldValues, U extends Path<T>>(
-  props: BaseProps<T, U>
-) => {
+export const BakersAutocomplete = (props: BaseProps) => {
   const bakers = useBakerList().map(baker => ({
     name: baker.name,
     pkh: baker.address,
@@ -246,8 +211,8 @@ export const BakersAutocomplete = <T extends FieldValues, U extends Path<T>>(
   return <AddressAutocomplete {...props} contacts={bakers} hideBalance />;
 };
 
-export const AvailableSignersAutocomplete = <T extends FieldValues, U extends Path<T>>(
-  props: Omit<BaseProps<T, U>, "allowUnknown"> & { account: Account }
+export const AvailableSignersAutocomplete = (
+  props: Omit<BaseProps, "allowUnknown"> & { account: Account }
 ) => {
   const getSigners = useGetOwnedSignersForAccount();
   const signers = getSigners(props.account).map(signer => ({

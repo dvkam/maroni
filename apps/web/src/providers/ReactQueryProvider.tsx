@@ -1,5 +1,10 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { attachQueryPersistence, createIndexedDBStorage, makeQueryClient } from "@maroni/state";
+import {
+  NONCE_NAME,
+  attachQueryPersistence,
+  createIndexedDBStorage,
+  makeQueryClient,
+} from "@maroni/state";
 import { type PropsWithChildren, useEffect } from "react";
 
 export const queryClient = makeQueryClient();
@@ -8,15 +13,23 @@ const persistence = attachQueryPersistence(queryClient, {
   storage: createIndexedDBStorage({ dbName: "maroni-web-query-cache" }),
 });
 
-// Kick off non-blocking async hydration immediately at module load so cached
-// balances and assets are ready before or alongside initial mount without
-// blocking synchronous boot reads.
-void persistence.hydrate();
+const hasSessionNonce = () => Boolean(sessionStorage.getItem(NONCE_NAME));
+
+// Only hydrate cached wallet data when this tab holds an unlocked session.
+// When a tab reopens after closing (no session nonce), wipe any leftover
+// unencrypted cache instead of hydrating it onto the locked screen.
+if (hasSessionNonce()) {
+  void persistence.hydrate();
+} else {
+  void persistence.clear();
+}
 
 export const ReactQueryProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     const handlePageHide = () => {
-      void persistence.persistNow();
+      if (hasSessionNonce()) {
+        void persistence.persistNow();
+      }
     };
     window.addEventListener("pagehide", handlePageHide);
     return () => {

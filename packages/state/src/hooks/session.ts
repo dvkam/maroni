@@ -1,6 +1,7 @@
 import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
 import { type EncryptedData, decrypt } from "@maroni/crypto";
 import { type IDP } from "@maroni/social-auth";
+import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { type BackupCredentials, type BackupLoginAccount } from "./backup";
@@ -83,10 +84,7 @@ const useLoginWithSocial = (
   const login = async (idp: IDP) =>
     handleAsyncAction(
       async () => {
-        const [{ forIDP }, { getPublicKeyPairFromSk }] = await Promise.all([
-          import("@maroni/social-auth"),
-          import("@maroni/tezos"),
-        ]);
+        const { forIDP } = await import("@maroni/social-auth");
         const { secretKey } = await withTimeout(
           async () => forIDP(idp).getCredentials(),
           LOGIN_TIMEOUT

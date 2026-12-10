@@ -1,60 +1,62 @@
-import { Controller, type FieldArrayWithId, useFormContext } from "react-hook-form";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { useFormSelector, withForm } from "../../../components/form";
 import { colors, fontSizes, radii, spacing } from "../../../theme";
 
-type FormValues = {
+export type SeedPhraseFormValues = {
   mnemonic: { val: string }[];
 };
 
-export const MnemonicGrid = <T extends FieldArrayWithId<FormValues>>({
-  fields,
-}: {
-  fields: T[];
-}) => {
-  const form = useFormContext<FormValues>();
+export const MNEMONIC_SIZE = 24;
 
-  const rowsNumber = Math.ceil(fields.length / 3);
+export const createEmptyMnemonic = (): { val: string }[] =>
+  Array.from({ length: MNEMONIC_SIZE }, () => ({ val: "" }));
 
-  // Create 2D array with dynamic rows and 3 columns
-  const rows = Array.from(
-    { length: rowsNumber },
-    (_, rowIndex) =>
-      Array.from({ length: 3 }, (_, colIndex) => {
-        const index = rowIndex * 3 + colIndex;
-        return index < fields.length ? fields[index] : null;
-      }).filter((field): field is T => field !== null) // Type guard to remove null entries
-  );
+export const MnemonicGrid = withForm({
+  defaultValues: {
+    mnemonic: createEmptyMnemonic(),
+  },
+  render: function MnemonicGridRender({ form }) {
+    const count = useFormSelector(form.store, state => state.values.mnemonic.length);
+    const rowsNumber = Math.ceil(count / 3);
+    const rows = Array.from({ length: rowsNumber }, (_, rowIndex) =>
+      Array.from({ length: 3 }, (_, colIndex) => rowIndex * 3 + colIndex).filter(
+        index => index < count
+      )
+    );
 
-  return (
-    <View style={styles.grid}>
-      {rows.map((row, rowIndex) => (
-        <View key={rowIndex} style={styles.row}>
-          {row.map((field, colIndex) => (
-            <View key={field.id} style={styles.cell}>
-              <Text style={styles.indexLabel}>{rowIndex * 3 + colIndex + 1}</Text>
-              <Controller
-                control={form.control}
-                name={`mnemonic.${rowIndex * 3 + colIndex}.val`}
-                render={({ field: inputField }) => (
-                  <TextInput
-                    multiline={false}
-                    numberOfLines={1}
-                    onBlur={inputField.onBlur}
-                    onChangeText={inputField.onChange}
-                    placeholder={`word #${rowIndex * 3 + colIndex + 1}`}
-                    style={styles.input}
-                    value={inputField.value}
-                  />
-                )}
-              />
-            </View>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
-};
+    return (
+      <form.AppField mode="array" name="mnemonic">
+        {() => (
+          <View style={styles.grid}>
+            {rows.map((row, rowIndex) => (
+              <View key={rowIndex} style={styles.row}>
+                {row.map(index => (
+                  <View key={index} style={styles.cell}>
+                    <Text style={styles.indexLabel}>{index + 1}</Text>
+                    <form.AppField name={`mnemonic[${index}].val`}>
+                      {field => (
+                        <field.FormTextInput
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          multiline={false}
+                          numberOfLines={1}
+                          placeholder={`word #${index + 1}`}
+                          spellCheck={false}
+                          style={styles.input}
+                        />
+                      )}
+                    </form.AppField>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+        )}
+      </form.AppField>
+    );
+  },
+});
 
 const styles = StyleSheet.create({
   grid: {

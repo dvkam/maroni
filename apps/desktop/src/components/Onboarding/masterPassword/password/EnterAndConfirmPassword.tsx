@@ -1,10 +1,22 @@
-import { Button, FormControl } from "@maroni/components/ui";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormSubmitButton, useAppForm } from "@maroni/components";
 
 import { LockIcon } from "../../../../assets/icons";
-import { FormErrorMessage } from "../../../FormErrorMessage";
-import { PasswordInput } from "../../../PasswordInput";
+import { FieldErrorMessage, FormFieldControl } from "../../../FormFields";
+import {
+  type PasswordFieldError,
+  PasswordInput,
+  validatePassword,
+  validateStrongPassword,
+} from "../../../PasswordInput";
 import { ModalContentWrapper } from "../../ModalContentWrapper";
+
+type ConfirmPasswordFormValues = {
+  password: string;
+  confirm: string;
+};
+
+const validateMasterPassword = ({ value }: { value: string }): PasswordFieldError | undefined =>
+  validateStrongPassword(value);
 
 export const EnterAndConfirmPassword = ({
   onSubmit: onSubmitPassword,
@@ -13,22 +25,21 @@ export const EnterAndConfirmPassword = ({
   onSubmit: (password: string) => void;
   isLoading: boolean;
 }) => {
-  type ConfirmPasswordFormValues = {
-    password: string;
-    confirm: string;
-  };
-
-  const form = useForm<ConfirmPasswordFormValues>({
-    mode: "onChange",
+  const form = useAppForm({
+    defaultValues: {
+      password: "",
+      confirm: "",
+    } as ConfirmPasswordFormValues,
+    onSubmit: ({ value }) => {
+      onSubmitPassword(value.confirm);
+    },
   });
 
-  const {
-    handleSubmit,
-    formState: { errors, isValid },
-    getValues,
-  } = form;
-
-  const onSubmit = ({ confirm }: ConfirmPasswordFormValues) => onSubmitPassword(confirm);
+  const validateConfirmation = ({ value }: { value: string }): string | undefined =>
+    validatePassword(value, {
+      required: "Confirmation is required",
+      validate: val => form.getFieldValue("password") === val || "Your passwords do no match",
+    });
 
   return (
     <ModalContentWrapper
@@ -36,43 +47,64 @@ export const EnterAndConfirmPassword = ({
       subtitle="Please choose a master password for Umami. You will need to use this password in order to perform any operations within Umami."
       title="Umami Master Password"
     >
-      <FormProvider {...form}>
-        <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
-          <FormControl isInvalid={!!errors.password}>
-            <PasswordInput
-              data-testid="password"
-              inputName="password"
-              isStrengthCheckEnabled
-              placeholder="Enter master password"
-            />
-            {errors.password && <FormErrorMessage>{errors.password.message}</FormErrorMessage>}
-          </FormControl>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
+        >
+          <form.AppField
+            name="password"
+            validators={{
+              onMount: validateMasterPassword,
+              onChange: validateMasterPassword,
+            }}
+          >
+            {() => (
+              <FormFieldControl>
+                <PasswordInput
+                  data-testid="password"
+                  isStrengthCheckEnabled
+                  placeholder="Enter master password"
+                />
+                <FieldErrorMessage />
+              </FormFieldControl>
+            )}
+          </form.AppField>
 
-          <FormControl marginTop="24px" isInvalid={!!errors.confirm}>
-            <PasswordInput
-              data-testid="confirmation"
-              inputName="confirm"
-              label="Confirm Password"
-              placeholder="Confirm your password"
-              required="Confirmation is required"
-              validate={(val: string) =>
-                getValues("password") === val || "Your passwords do no match"
-              }
-            />
-            {errors.confirm && <FormErrorMessage>{errors.confirm.message}</FormErrorMessage>}
-          </FormControl>
-          <Button
+          <form.AppField
+            name="confirm"
+            validators={{
+              onChangeListenTo: ["password"],
+              onMount: validateConfirmation,
+              onChange: validateConfirmation,
+            }}
+          >
+            {() => (
+              <FormFieldControl marginTop="24px">
+                <PasswordInput
+                  data-testid="confirmation"
+                  label="Confirm Password"
+                  placeholder="Confirm your password"
+                />
+                <FieldErrorMessage />
+              </FormFieldControl>
+            )}
+          </form.AppField>
+
+          <FormSubmitButton
             width="100%"
             marginTop="32px"
-            isDisabled={!isValid || isLoading}
+            isDisabled={isLoading}
             isLoading={isLoading}
             size="lg"
-            type="submit"
           >
             Submit
-          </Button>
+          </FormSubmitButton>
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContentWrapper>
   );
 };

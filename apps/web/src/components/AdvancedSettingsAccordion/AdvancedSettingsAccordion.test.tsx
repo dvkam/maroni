@@ -1,11 +1,11 @@
+import { useAppForm, useFormSelector } from "@maroni/components";
 import { executeParams } from "@maroni/test-utils";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { AdvancedSettingsAccordion } from "./AdvancedSettingsAccordion";
 import { act, render, screen, userEvent } from "../../testUtils";
 
 const TestComponent = () => {
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       executeParams: [
         executeParams({
@@ -14,12 +14,13 @@ const TestComponent = () => {
       ],
     },
   });
+  const realFee = useFormSelector(form.store, state => state.values.executeParams[0]?.fee ?? 0);
 
   return (
-    <FormProvider {...form}>
-      <input {...form.register("executeParams.0.fee")} data-testid="real-fee-input" type="number" />
+    <form.AppForm>
+      <input data-testid="real-fee-input" readOnly type="number" value={realFee} />
       <AdvancedSettingsAccordion />
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

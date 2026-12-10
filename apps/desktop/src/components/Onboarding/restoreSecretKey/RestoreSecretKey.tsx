@@ -1,28 +1,20 @@
-import { Button, FormControl, FormErrorMessage, FormLabel, Textarea } from "@maroni/components/ui";
+import { FormFieldError, FormSubmitButton, useAppForm } from "@maroni/components";
+import { FormLabel } from "@maroni/components/ui";
 import { isEncryptedSecretKeyPrefix, useAsyncActionHandler } from "@maroni/state";
 import { decryptSecretKey } from "@maroni/tezos";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { KeyIcon } from "../../../assets/icons";
-import { PasswordInput } from "../../PasswordInput";
+import { FormFieldControl, FormTextarea, validateRequired } from "../../FormFields";
+import { PasswordInput, validatePassword } from "../../PasswordInput";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type OnboardingStep } from "../OnboardingStep";
+
+const validateSecretKey = validateRequired("Secret key is required");
 
 export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
   const [isEncrypted, setIsEncrypted] = useState(false);
   const { handleAsyncAction } = useAsyncActionHandler();
-
-  const form = useForm<{ secretKey: string; password: string }>({
-    mode: "onBlur",
-    defaultValues: { password: "" },
-  });
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isValid },
-  } = form;
 
   const onSubmit = async ({
     secretKey: rawSecretKey,
@@ -39,47 +31,82 @@ export const RestoreSecretKey = ({ goToStep }: { goToStep: (step: OnboardingStep
       });
     });
 
+  const form = useAppForm({
+    defaultValues: { secretKey: "", password: "" },
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
+
+  const validateEncryptedPassword = ({ value }: { value: string }): string | undefined => {
+    if (!isEncryptedSecretKeyPrefix(form.getFieldValue("secretKey").trim())) {
+      return undefined;
+    }
+    return validatePassword(value);
+  };
+
   return (
     <ModalContentWrapper icon=<KeyIcon width="24px" height="24px" /> title="Insert Secret Key">
-      <FormProvider {...form}>
-        <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
-          <FormControl isInvalid={!!errors.secretKey}>
-            <FormLabel>Secret Key</FormLabel>
-            <Textarea
-              data-maroni-control="Secret key"
-              data-maroni-private
-              minHeight="130px"
-              data-testid="secret-key"
-              {...register("secretKey", {
-                required: "Secret key is required",
-                // taken from https://github.com/ecadlabs/taquito/blob/master/packages/taquito-signer/src/taquito-signer.ts#L95
-                onChange: event =>
-                  setIsEncrypted(isEncryptedSecretKeyPrefix(event.target.value.trim())),
-              })}
-              placeholder="Your secret key (edsk, spsk, p2sk, BLsk, mdsk...)"
-            />
-            {errors.secretKey && <FormErrorMessage>{errors.secretKey.message}</FormErrorMessage>}
-          </FormControl>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
+        >
+          <form.AppField
+            name="secretKey"
+            validators={{
+              onMount: validateSecretKey,
+              onChange: validateSecretKey,
+            }}
+          >
+            {() => (
+              <FormFieldControl>
+                <FormLabel>Secret Key</FormLabel>
+                <FormTextarea
+                  data-maroni-control="Secret key"
+                  data-maroni-private
+                  minHeight="130px"
+                  data-testid="secret-key"
+                  // taken from https://github.com/ecadlabs/taquito/blob/master/packages/taquito-signer/src/taquito-signer.ts#L95
+                  onValueChange={val => setIsEncrypted(isEncryptedSecretKeyPrefix(val.trim()))}
+                  placeholder="Your secret key (edsk, spsk, p2sk, BLsk, mdsk...)"
+                />
+                <FormFieldError />
+              </FormFieldControl>
+            )}
+          </form.AppField>
 
           {isEncrypted && (
-            <FormControl marginTop="20px" isInvalid={!!errors.password}>
-              <PasswordInput data-testid="password" inputName="password" />
-              {errors.password && <FormErrorMessage>{errors.password.message}</FormErrorMessage>}
-            </FormControl>
+            <form.AppField
+              name="password"
+              validators={{
+                onChangeListenTo: ["secretKey"],
+                onMount: validateEncryptedPassword,
+                onChange: validateEncryptedPassword,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="20px">
+                  <PasswordInput data-testid="password" />
+                  <FormFieldError />
+                </FormFieldControl>
+              )}
+            </form.AppField>
           )}
 
-          <Button
+          <FormSubmitButton
             width="100%"
             marginTop="32px"
             data-testid="restore-continue-button"
-            isDisabled={!isValid}
             size="lg"
-            type="submit"
           >
             Continue
-          </Button>
+          </FormSubmitButton>
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContentWrapper>
   );
 };

@@ -112,6 +112,9 @@ export type RawTzktAccount = {
   rollupBonds: number;
   smartRollupBonds: number;
   delegate: TzktAlias | null;
+  // total number of token balances / token transfers TzKT has recorded for the account
+  tokenBalancesCount?: number;
+  tokenTransfersCount?: number;
 };
 
 export type TzktUnstakeRequest = {
@@ -186,6 +189,26 @@ export type StakingOperation = StakeOperation | UnstakeOperation | FinalizeUnsta
 export type RawTzktStakingOperation = Omit<StakingOperation, "type"> & {
   type: "staking";
   action: "stake" | "unstake" | "finalize";
+};
+
+export type RevealOperation = CommonOperationFields & {
+  type: "reveal";
+  publicKey?: string | null;
+};
+
+export type TzktStreamOperation =
+  | DelegationOperation
+  | TransactionOperation
+  | OriginationOperation
+  | StakeOperation
+  | UnstakeOperation
+  | FinalizeUnstakeOperation
+  | RevealOperation;
+
+export type TzktOperationStreamPage = {
+  operations: TzktStreamOperation[];
+  nextOpLastId: number | undefined;
+  hasMore: boolean;
 };
 
 export type TzktCombinedOperation =

@@ -17,6 +17,7 @@ import {
 
 import { isPollingQueryKey, queryKeys } from "./queryKeys";
 import {
+  type AccountSignals,
   type AccountStatesMap,
   type AccountTokenBalancesMap,
   type AccountUnstakeRequestsMap,
@@ -91,12 +92,30 @@ export const setUnstakeRequestsData = (
   );
 };
 
+export const setAccountSignalsData = (
+  queryClient: QueryClient,
+  network: Pick<Network, "name">,
+  signals: AccountSignals
+) => {
+  const queryKey = queryKeys.accountSignals(network);
+  // Nothing observes this entry (readers only subscribe to the cache), so without this it would be
+  // garbage-collected after the default 5 minutes and briefly look like "no signal" until the next
+  // accounts response rebuilt it. Not persisted: it is not in PERSISTABLE_QUERY_KEYS.
+  queryClient.setQueryDefaults(queryKey, { gcTime: Infinity });
+  queryClient.setQueryData<AccountSignals>(queryKey, signals);
+};
+
 export const setLatestBlockData = (
   queryClient: QueryClient,
   network: Pick<Network, "name">,
   block: BlockInfo
 ) => {
-  queryClient.setQueryData<BlockInfo>(queryKeys.latestBlock(network), block);
+  const queryKey = queryKeys.latestBlock(network);
+  // The dedicated block poll used to observe (and so keep) this entry. Now only the accounts poll
+  // writes it and readers merely subscribe to the cache, so without this it would be
+  // garbage-collected after the default 5 minutes and the level would briefly disappear.
+  queryClient.setQueryDefaults(queryKey, { gcTime: Infinity });
+  queryClient.setQueryData<BlockInfo>(queryKey, block);
 };
 
 export const setBakersData = (

@@ -1,5 +1,4 @@
 import {
-  Button,
   Center,
   Flex,
   Heading,
@@ -10,10 +9,14 @@ import {
   ModalHeader,
   Text,
 } from "@maroni/components/ui";
-import { useDynamicModalContext, useMultiForm } from "@maroni/components";
+import {
+  FormSubmitButton,
+  useAppForm,
+  useDynamicModalContext,
+  useMultiFormStore,
+} from "@maroni/components";
 import { useIsPasswordSet } from "@maroni/state";
 import { defaultDerivationPathTemplate } from "@maroni/tezos";
-import { FormProvider, useFormState } from "react-hook-form";
 
 import { type FormFields, type Mode } from "./types";
 import { LockIcon, UserIcon } from "../../../assets/icons";
@@ -67,19 +70,22 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
   const { onSubmit, isLoading } = useGetSetupPasswordSubmitHandler(mode);
   const isPasswordSet = useIsPasswordSet();
   const { allFormValues } = useDynamicModalContext();
+  const draft = useMultiFormStore();
 
-  const form = useMultiForm<FormFields>({
-    mode: "all",
-    defaultValues: {
+  const form = useAppForm({
+    defaultValues: draft.mergeDefaults<FormFields>({
+      password: "",
+      passwordConfirmation: "",
       derivationPath:
         (allFormValues.current["derivationPath"] as string | undefined) ||
         defaultDerivationPathTemplate,
       curve: (allFormValues.current["curve"] as FormFields["curve"] | undefined) || "ed25519",
+    }),
+    onSubmit: async ({ value }) => {
+      draft.commit(value);
+      await onSubmit(value);
     },
   });
-
-  const { control, getValues } = form;
-  const { isValid } = useFormState({ control });
 
   const { title, subtitle, buttonLabel, icon } = getModeConfig(mode);
 
@@ -102,8 +108,13 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
           )}
         </Center>
       </ModalHeader>
-      <FormProvider {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <ModalBody>
             <Flex flexDirection="column" gap="24px">
               <PasswordInput
@@ -116,8 +127,11 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
                 <PasswordInput
                   inputName="passwordConfirmation"
                   label="Confirm password"
+                  listenTo={["password"]}
                   required="Password confirmation is required"
-                  validate={value => value === getValues("password") || "Passwords do not match"}
+                  validate={value =>
+                    value === form.store.state.values.password || "Passwords do not match"
+                  }
                 />
               )}
 
@@ -125,18 +139,12 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
             </Flex>
           </ModalBody>
           <ModalFooter>
-            <Button
-              width="full"
-              isDisabled={!isValid}
-              isLoading={isLoading}
-              type="submit"
-              variant="primary"
-            >
+            <FormSubmitButton width="full" isLoading={isLoading} variant="primary">
               {buttonLabel}
-            </Button>
+            </FormSubmitButton>
           </ModalFooter>
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContent>
   );
 };

@@ -88,6 +88,16 @@ describe("web session expiry", () => {
       expect(clearQueryCacheOfLockedWallet).toHaveBeenCalledTimes(1);
       expect(window.location.replace).not.toHaveBeenCalled();
     });
+
+    it("clears the cached wallet data if the session nonce is removed while the tab is open", () => {
+      startSessionExpiry();
+      sessionStorage.removeItem(NONCE_NAME);
+
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      expect(clearQueryCacheOfLockedWallet).toHaveBeenCalledTimes(1);
+      expect(window.location.replace).not.toHaveBeenCalled();
+    });
   });
 
   describe("restoring a wallet backup", () => {

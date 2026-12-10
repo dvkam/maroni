@@ -8,6 +8,7 @@ import {
   InputGroup,
   InputRightElement,
 } from "@maroni/components/ui";
+import { type AnyFieldApi, useFormSelector } from "@maroni/components";
 import { type Account, type Contact } from "@maroni/core";
 import {
   useAllAccounts,
@@ -17,77 +18,63 @@ import {
 } from "@maroni/state";
 import { isAddressValid, parsePkh } from "@maroni/tezos";
 import { useId, useState } from "react";
-import { type FieldValues, type Path, useFormContext, useWatch } from "react-hook-form";
 
 import { type BaseProps } from "./BaseProps";
 import { getSuggestions } from "./getSuggestions";
 import { Suggestions } from "./Suggestions";
 import { ChevronDownIcon, StubIcon as XMarkIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
+import { useDynamicFormContext } from "../form/useDynamicFormContext";
 import { AddressTile } from "../AddressTile/AddressTile";
 
-const getDefaultStringValue = (obj: unknown, path: string): string | undefined => {
-  const value = path
-    .replace(/\[(\d+)\]/g, ".$1")
-    .split(".")
-    .reduce<unknown>((acc, key) => {
-      if (acc !== null && typeof acc === "object" && key in acc) {
-        return (acc as Record<string, unknown>)[key];
-      }
-      return undefined;
-    }, obj);
-  return typeof value === "string" ? value : undefined;
+type AddressAutocompleteFieldProps = {
+  field: AnyFieldApi;
+  contacts: Contact[];
+  isDisabled?: boolean | undefined;
+  isLoading: boolean;
+  allowUnknown: boolean;
+  inputName: string;
+  onUpdate?: ((value: string) => void) | undefined;
+  label: string;
+  keepValid?: boolean | undefined;
+  style?: BaseProps["style"] | undefined;
+  size?: BaseProps["size"] | undefined;
 };
 
-export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
+const AddressAutocompleteField = ({
+  field,
   contacts,
   isDisabled,
-  isLoading = false,
+  isLoading,
   allowUnknown,
   inputName,
   onUpdate,
-  validate,
   label,
   keepValid,
   style,
   size,
-}: BaseProps<T, U> & { contacts: Contact[] }) => {
-  const {
-    register,
-    setValue,
-    control,
-    formState: { defaultValues },
-  } = useFormContext<T>();
-  // Cannot avoid this cast because of how types are arranged in UseFormReturn
-  const setRealValue = setValue as (
-    name: U,
-    value: string,
-    options: { shouldValidate: boolean }
-  ) => void;
+}: AddressAutocompleteFieldProps) => {
   const inputId = useId();
   const color = useColor();
 
+  const rawFieldValue = useFormSelector(field.store, state => state.value);
+  const currentRealValue = typeof rawFieldValue === "string" ? rawFieldValue : "";
+
   const [rawValue, setRawValue] = useState(() => {
-    if (keepValid || !defaultValues) {
+    if (keepValid || !currentRealValue) {
       return "";
     }
-    const defaultAddress = getDefaultStringValue(defaultValues, inputName);
-    if (!defaultAddress) {
-      return "";
-    }
-    return contacts.find(c => c.pkh === defaultAddress)?.name || defaultAddress;
+    return contacts.find(c => c.pkh === currentRealValue)?.name || currentRealValue;
   });
   const [hideSuggestions, setHideSuggestions] = useState(true);
   const [suggestions, setSuggestions] = useState(getSuggestions("", contacts));
-
-  const currentRealValue = useWatch({ control, name: inputName, exact: true });
 
   const handleChange = (newValue: string) => {
     setRawValue(newValue);
     setSuggestions(getSuggestions(newValue, contacts));
 
-    const contact = contacts.find(contact => contact.name === newValue || contact.pkh === newValue);
-    let newRealValue;
+    const contact = contacts.find(item => item.name === newValue || item.pkh === newValue);
+    let newRealValue: string;
     if (contact !== undefined) {
       newRealValue = contact.pkh;
       setHideSuggestions(true);
@@ -99,10 +86,8 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
       newRealValue = "";
     }
 
-    setRealValue(inputName, newRealValue, { shouldValidate: true });
-    if (onUpdate) {
-      onUpdate(newRealValue);
-    }
+    field.handleChange(newRealValue);
+    onUpdate?.(newRealValue);
   };
 
   let state = "raw_input";
@@ -168,6 +153,7 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
             onBlur={e => {
               e.preventDefault();
               setHideSuggestions(true);
+              field.handleBlur();
               if (keepValid && currentRealValue !== e.target.value) {
                 // if the user types something invalid and then blurs, we want to keep the last valid value
                 return handleChange(currentRealValue);
@@ -193,18 +179,78 @@ export const AddressAutocomplete = <T extends FieldValues, U extends Path<T>>({
         </InputGroup>
       )}
       <Input
-        {...register<U>(inputName, {
-          required: "Invalid address or contact name",
-          ...(validate !== undefined ? { validate } : {}),
-        })}
         marginBottom={0}
         data-testid={`real-address-input-${inputName}`}
         name={inputName}
+        readOnly
         type="hidden"
+        value={currentRealValue}
       />
 
       {!hideSuggestions && <Suggestions contacts={suggestions} onChange={handleChange} />}
     </Box>
+  );
+};
+
+export const AddressAutocomplete = <
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+>({
+  contacts,
+  isDisabled,
+  isLoading = false,
+  allowUnknown,
+  inputName,
+  onUpdate,
+  validate,
+  label,
+  keepValid,
+  style,
+  size,
+}: BaseProps<T, U> & { contacts: Contact[] }) => {
+  const form = useDynamicFormContext();
+
+  const validateValue = ({ value: raw }: { value: unknown }) => {
+    const val = typeof raw === "string" ? raw : "";
+    if (!val) {
+      return "Invalid address or contact name";
+    }
+    if (validate) {
+      const result = validate(val);
+      if (typeof result === "string") {
+        return result;
+      }
+      if (result === false) {
+        return "Invalid address or contact name";
+      }
+    }
+    return undefined;
+  };
+
+  return (
+    <form.Field
+      name={inputName}
+      validators={{
+        onMount: validateValue,
+        onChange: validateValue,
+      }}
+    >
+      {field => (
+        <AddressAutocompleteField
+          allowUnknown={allowUnknown}
+          contacts={contacts}
+          field={field}
+          inputName={inputName}
+          isDisabled={isDisabled}
+          isLoading={isLoading}
+          keepValid={keepValid}
+          label={label}
+          onUpdate={onUpdate}
+          size={size}
+          style={style}
+        />
+      )}
+    </form.Field>
   );
 };
 
@@ -221,7 +267,10 @@ const CrossButton = ({ onClick, ...props }: IconProps) => (
   />
 );
 
-export const OwnedImplicitAccountsAutocomplete = <T extends FieldValues, U extends Path<T>>(
+export const OwnedImplicitAccountsAutocomplete = <
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+>(
   props: BaseProps<T, U>
 ) => {
   const accounts = useImplicitAccounts().map(account => ({
@@ -232,7 +281,10 @@ export const OwnedImplicitAccountsAutocomplete = <T extends FieldValues, U exten
   return <AddressAutocomplete {...props} contacts={accounts} />;
 };
 
-export const OwnedAccountsAutocomplete = <T extends FieldValues, U extends Path<T>>(
+export const OwnedAccountsAutocomplete = <
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+>(
   props: BaseProps<T, U>
 ) => {
   const accounts = useAllAccounts().map(account => ({
@@ -243,7 +295,10 @@ export const OwnedAccountsAutocomplete = <T extends FieldValues, U extends Path<
   return <AddressAutocomplete {...props} contacts={accounts} />;
 };
 
-export const BakersAutocomplete = <T extends FieldValues, U extends Path<T>>(
+export const BakersAutocomplete = <
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+>(
   props: BaseProps<T, U>
 ) => {
   const bakers = useBakerList().map(baker => ({
@@ -254,7 +309,10 @@ export const BakersAutocomplete = <T extends FieldValues, U extends Path<T>>(
   return <AddressAutocomplete {...props} contacts={bakers} />;
 };
 
-export const AvailableSignersAutocomplete = <T extends FieldValues, U extends Path<T>>(
+export const AvailableSignersAutocomplete = <
+  T extends Record<string, unknown> = Record<string, unknown>,
+  U extends Extract<keyof T, string> | string = string,
+>(
   props: Omit<BaseProps<T, U>, "allowUnknown"> & { account: Account }
 ) => {
   const getSigners = useGetOwnedSignersForAccount();
