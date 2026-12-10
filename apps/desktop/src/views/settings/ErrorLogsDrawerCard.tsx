@@ -11,7 +11,6 @@ import {
   Text,
   useDisclosure,
 } from "@maroni/components/ui";
-import { nanoid } from "@reduxjs/toolkit";
 import { errorsActions, useAppSelector } from "@maroni/state";
 import { type ErrorContext } from "@maroni/utils";
 import { useDispatch } from "react-redux";
@@ -66,7 +65,7 @@ const ErrorLogsDrawerBody = () => {
         </Box>
       </Flex>
       {errors.map(error => (
-        <ErrorLogRow key={nanoid()} errorLog={error} />
+        <ErrorLogRow key={crypto.randomUUID()} errorLog={error} />
       ))}
     </Flex>
   );

@@ -10,7 +10,6 @@ import {
   ModalHeader,
 } from "@maroni/components/ui";
 import { type BigNumber } from "bignumber.js";
-import { FormProvider } from "react-hook-form";
 
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
@@ -25,10 +24,10 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
     operations,
     data: { finalizableAmount },
   } = props;
-  const { isLoading, form, signer, onSign, fee } = useSignPageHelpers(operations);
+  const { isValid, isLoading, form, signer, onSign, fee } = useSignPageHelpers(operations);
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
         <form>
           <ModalHeader>
@@ -51,10 +50,15 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
             <AdvancedSettingsAccordion />
           </ModalBody>
           <ModalFooter>
-            <SignButton isLoading={isLoading} onSubmit={onSign} signer={signer} />
+            <SignButton
+              isLoading={isLoading}
+              isOuterFormValid={isValid}
+              onSubmit={onSign}
+              signer={signer}
+            />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

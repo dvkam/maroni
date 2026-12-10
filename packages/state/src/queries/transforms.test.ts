@@ -279,3 +279,19 @@ describe("cacheHelpers", () => {
     }
   });
 });
+
+describe("latest block cache entry", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is not garbage-collected while nothing observes it", async () => {
+    vi.useFakeTimers();
+    const queryClient = makeQueryClient();
+    setLatestBlockData(queryClient, MAINNET, { level: 5 });
+
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+    expect(queryClient.getQueryData(queryKeys.latestBlock(MAINNET))).toEqual({ level: 5 });
+  });
+});

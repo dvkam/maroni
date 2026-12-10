@@ -1,6 +1,6 @@
+import { useAppForm } from "@maroni/components";
 import { mockImplicitAccount } from "@maroni/core";
 import { type RawPkh, mockImplicitAddress } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import {
   FormSubmitButton,
@@ -40,14 +40,22 @@ describe("SendFlow utils", () => {
 
   describe("<FormSubmitButtons />", () => {
     const TestComponent = ({ onSubmit }: { onSubmit: () => void }) => {
-      const form = useForm();
+      const form = useAppForm({
+        defaultValues: {},
+        onSubmit: () => onSubmit(),
+      });
 
       return (
-        <FormProvider {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+        <form.AppForm>
+          <form
+            onSubmit={event => {
+              event.preventDefault();
+              void form.handleSubmit();
+            }}
+          >
             <FormSubmitButton isLoading={false} />
           </form>
-        </FormProvider>
+        </form.AppForm>
       );
     };
 
