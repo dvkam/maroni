@@ -10,6 +10,7 @@ import {
   addTestAccount,
   makeQueryClient,
   makeStore,
+  mockToast,
   setProtocolSettingsData,
 } from "@maroni/state";
 import { MAINNET, getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
@@ -154,8 +155,11 @@ describe("<SignButton /> for a social account", () => {
 
     await act(() => user.click(screen.getByRole("button", { name: "Confirm transaction" })));
 
-    // Signing goes ahead as before; only the stored identity is held back.
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    // Signing is refused, and the stored identity stays as it was.
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }))
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
     expect(store.getState().accounts.items).toEqual([renamed]);
   });
 });
