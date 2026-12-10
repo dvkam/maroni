@@ -1,11 +1,9 @@
+import { FormSubmitButton, useAppForm, useFieldContext, useFormSelector } from "@maroni/components";
 import {
   Box,
-  Button,
   Checkbox,
   Divider,
-  FormControl,
   Heading,
-  Input,
   ModalBody,
   ModalCloseButton,
   ModalFooter,
@@ -13,36 +11,68 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { logout } from "@maroni/state";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { WarningIcon } from "../../assets/icons";
 import colors from "../../style/colors";
 import { persistor } from "../../utils/persistor";
-import { FormErrorMessage } from "../FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, FormTextInput } from "../FormFields";
 
 const CONFIRMATION_CODE = "wasabi";
 
-export const OffboardingForm = () => {
-  const form = useForm<{ check: boolean; confirmationCode: string }>({
-    mode: "onBlur",
-  });
-  const {
-    register,
-    handleSubmit,
-    formState: { isValid, errors },
-    getValues,
-  } = form;
+const validateCheck = ({ value }: { value: boolean }): string | undefined =>
+  value ? undefined : "Confirmation is required";
 
-  const onSubmit = () => {
-    if (!getValues("check") || getValues("confirmationCode") !== CONFIRMATION_CODE) {
-      return;
-    }
-    return logout(persistor);
-  };
+const validateConfirmationCode = ({ value }: { value: string }): string | undefined => {
+  if (value.length === 0) {
+    return "Confirmation is required";
+  }
+  if (value !== CONFIRMATION_CODE) {
+    return "Confirmation code does not match";
+  }
+  return undefined;
+};
+
+const WarningCheckbox = () => {
+  const field = useFieldContext<boolean>();
+  const isChecked = useFormSelector(field.store, state => Boolean(state.value));
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={handleSubmit(onSubmit)}>
+    <Checkbox
+      isChecked={isChecked}
+      name={field.name}
+      onBlur={() => field.handleBlur()}
+      onChange={event => field.handleChange(event.target.checked)}
+    >
+      <Text marginLeft="8px" fontWeight="bold">
+        I have read the warning and I am certain I want to remove my private keys locally. I also
+        made sure to keep my recovery phrase.
+      </Text>
+    </Checkbox>
+  );
+};
+
+export const OffboardingForm = () => {
+  const form = useAppForm({
+    defaultValues: {
+      check: false,
+      confirmationCode: "",
+    },
+    onSubmit: async ({ value }) => {
+      if (!value.check || value.confirmationCode !== CONFIRMATION_CODE) {
+        return;
+      }
+      await logout(persistor);
+    },
+  });
+
+  return (
+    <form.AppForm>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
         <ModalCloseButton />
 
         <ModalHeader marginBottom="10px" textAlign="center">
@@ -68,45 +98,43 @@ export const OffboardingForm = () => {
           </Text>
           <ModalBody>
             <Divider borderColor={colors.gray[700]} marginY="20px" />
-            <FormControl isInvalid={!!errors.check}>
-              <Checkbox {...register("check", { required: true })}>
-                <Text marginLeft="8px" fontWeight="bold">
-                  I have read the warning and I am certain I want to remove my private keys locally.
-                  I also made sure to keep my recovery phrase.
-                </Text>
-              </Checkbox>
-            </FormControl>
-            <Divider borderColor={colors.gray[700]} marginY="20px" />
-            <FormControl isInvalid={!!errors.confirmationCode} paddingY={5}>
-              <Input
-                type="text"
-                {...register("confirmationCode", {
-                  required: "Confirmation is required",
-                  validate: (confirmationCode: string) =>
-                    confirmationCode === CONFIRMATION_CODE || "Confirmation code does not match",
-                })}
-                placeholder="Enter code word to confirm"
-              />
-              {errors.confirmationCode && (
-                <FormErrorMessage>{errors.confirmationCode.message}</FormErrorMessage>
+            <form.AppField
+              name="check"
+              validators={{
+                onMount: validateCheck,
+                onChange: validateCheck,
+              }}
+            >
+              {() => (
+                <FormFieldControl>
+                  <WarningCheckbox />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
+            <Divider borderColor={colors.gray[700]} marginY="20px" />
+            <form.AppField
+              name="confirmationCode"
+              validators={{
+                onMount: validateConfirmationCode,
+                onChange: validateConfirmationCode,
+              }}
+            >
+              {() => (
+                <FormFieldControl paddingY={5}>
+                  <FormTextInput placeholder="Enter code word to confirm" type="text" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
+              )}
+            </form.AppField>
           </ModalBody>
         </Box>
 
         <ModalFooter padding={0}>
-          <Button
-            width="100%"
-            marginBottom="8px"
-            isDisabled={!isValid}
-            size="lg"
-            type="submit"
-            variant="warning"
-          >
+          <FormSubmitButton width="100%" marginBottom="8px" size="lg" variant="warning">
             Confirm
-          </Button>
+          </FormSubmitButton>
         </ModalFooter>
       </form>
-    </FormProvider>
+    </form.AppForm>
   );
 };

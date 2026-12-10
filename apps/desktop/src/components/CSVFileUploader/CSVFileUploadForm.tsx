@@ -1,8 +1,7 @@
+import { FormSubmitButton, useAppForm, useDynamicModalContext } from "@maroni/components";
 import {
   Box,
-  Button,
   Flex,
-  FormControl,
   FormLabel,
   Input,
   ModalBody,
@@ -13,7 +12,6 @@ import {
   Text,
   useToast,
 } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
 import { type Operation, makeAccountOperations } from "@maroni/core";
 import {
   estimateAndUpdateBatch,
@@ -27,17 +25,19 @@ import {
 import { type RawPkh } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import Papa, { type ParseResult } from "papaparse";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { parseOperation } from "./utils";
 import colors from "../../style/colors";
 import { OwnedAccountsAutocomplete } from "../AddressAutocomplete";
-import { FormErrorMessage } from "../FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, validateAddress } from "../FormFields";
 
 type FormFields = {
   sender: RawPkh;
-  file: FileList;
+  file: FileList | null;
 };
+
+const validateFile = ({ value }: { value: FileList | null }): string | undefined =>
+  !value || value.length === 0 ? "File is required" : undefined;
 
 export const CSVFileUploadForm = () => {
   const network = useSelectedNetwork();
@@ -49,18 +49,10 @@ export const CSVFileUploadForm = () => {
   const { onClose } = useDynamicModalContext();
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
 
-  const form = useForm<FormFields>({
-    mode: "onBlur",
-  });
-  const {
-    handleSubmit,
-    formState: { isValid, errors },
-  } = form;
-
   const onSubmit = async ({ file, sender }: FormFields) =>
     handleAsyncAction(async () => {
       const senderAccount = getAccount(sender);
-      const csvFile = file[0];
+      const csvFile = file?.[0];
       if (!csvFile) {
         throw new CustomError("No csv file selected");
       }
@@ -99,10 +91,25 @@ export const CSVFileUploadForm = () => {
       onClose();
     });
 
+  const form = useAppForm({
+    defaultValues: {
+      sender: "",
+      file: null,
+    } as FormFields,
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
+
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <ModalCloseButton />
           <ModalHeader marginBottom="10px" textAlign="center">
             Load CSV file
@@ -111,44 +118,57 @@ export const CSVFileUploadForm = () => {
             Select an account and then upload the CSV file.
           </Text>
           <ModalBody>
-            <FormControl isInvalid={!!errors.sender} paddingY={5}>
-              <OwnedAccountsAutocomplete allowUnknown={false} inputName="sender" label="From" />
-              {errors.sender && <FormErrorMessage>{errors.sender.message}</FormErrorMessage>}
-            </FormControl>
-
-            <FormControl paddingTop={5} isInvalid={!!errors.file}>
-              <FormLabel>Select CSV</FormLabel>
-              <Flex>
-                <Input
-                  padding={2}
-                  {...form.register("file", { required: "File is required" })}
-                  accept=".csv"
-                  type="file"
-                  variant="unstyled"
-                />
-              </Flex>
-              {errors.file && (
-                <FormErrorMessage marginTop={0}>{errors.file.message}</FormErrorMessage>
+            <form.AppField
+              name="sender"
+              validators={{
+                onMount: ({ value }) => validateAddress(value),
+                onChange: ({ value }) => validateAddress(value),
+              }}
+            >
+              {() => (
+                <FormFieldControl paddingY={5}>
+                  <OwnedAccountsAutocomplete allowUnknown={false} label="From" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
+
+            <form.AppField
+              name="file"
+              validators={{
+                onMount: validateFile,
+                onChange: validateFile,
+              }}
+            >
+              {field => (
+                <FormFieldControl paddingTop={5}>
+                  <FormLabel>Select CSV</FormLabel>
+                  <Flex>
+                    <Input
+                      padding={2}
+                      accept=".csv"
+                      name={field.name}
+                      onBlur={() => field.handleBlur()}
+                      onChange={event => field.handleChange(event.target.files)}
+                      type="file"
+                      variant="unstyled"
+                    />
+                  </Flex>
+                  <FieldErrorMessage marginTop={0} />
+                </FormFieldControl>
+              )}
+            </form.AppField>
           </ModalBody>
 
           <ModalFooter>
             <Box width="100%">
-              <Button
-                width="100%"
-                marginBottom={2}
-                isDisabled={!isValid}
-                isLoading={isLoading}
-                size="lg"
-                type="submit"
-              >
+              <FormSubmitButton width="100%" marginBottom={2} isLoading={isLoading} size="lg">
                 Upload
-              </Button>
+              </FormSubmitButton>
             </Box>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

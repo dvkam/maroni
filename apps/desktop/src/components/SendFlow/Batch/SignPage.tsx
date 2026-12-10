@@ -1,6 +1,5 @@
 import { ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type EstimatedAccountOperations } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { BatchModalBody } from "../BatchModalBody";
 import { OperationSignerSelector } from "../OperationSignerSelector";
@@ -17,9 +16,9 @@ export const SignPage = ({
     useSignPageHelpers(initialOperations, "batch");
   const title = headerText(operations.type, "batch");
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <BatchModalBody
             operation={operations}
             title={title}
@@ -34,16 +33,21 @@ export const SignPage = ({
           />
 
           <ModalFooter>
-            <SignButton
-              isDisabled={estimationFailed}
-              isLoading={isLoading}
-              onSubmit={onSign}
-              signer={signer}
-              text={title}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isDisabled={estimationFailed}
+                  isLoading={isLoading}
+                  isOuterFormValid={canSubmit}
+                  onSubmit={onSign}
+                  signer={signer}
+                  text={title}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

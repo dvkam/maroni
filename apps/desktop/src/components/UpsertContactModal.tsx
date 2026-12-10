@@ -1,16 +1,13 @@
+import { FormSubmitButton, useAppForm, useDynamicModalContext } from "@maroni/components";
 import {
   Box,
-  Button,
-  FormControl,
   FormLabel,
-  Input,
   ModalBody,
   ModalCloseButton,
   ModalContent,
   ModalFooter,
   ModalHeader,
 } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
 import { type Contact } from "@maroni/core";
 import { getNetworksForContracts } from "@maroni/multisig";
 import {
@@ -23,10 +20,9 @@ import {
 } from "@maroni/state";
 import { isValidContractPkh } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
-import { type FC, useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { type FC, useEffect, useEffectEvent, useRef } from "react";
 
-import { FormErrorMessage } from "./FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, FormTextInput } from "./FormFields";
 
 /**
  * Modal used for both adding new contacts & editing existing contacts.
@@ -45,6 +41,28 @@ export const UpsertContactModal: FC<{
 
   // When editing existing contact, its name & pkh are known and provided to the modal.
   const isEdit = !!(contact?.pkh && contact.name);
+
+  const validatePkh = useValidateNewContactPkh();
+  const validateName = useValidateName(contact?.name);
+
+  const validateContactName = ({ value }: { value: string }): string | undefined => {
+    if (value.length === 0) {
+      return "Name is required";
+    }
+    const result = validateName(value);
+    return result === true ? undefined : result;
+  };
+
+  const validateContactPkh = ({ value }: { value: string }): string | undefined => {
+    if (value.length === 0) {
+      return "Address is required";
+    }
+    if (isEdit) {
+      return undefined;
+    }
+    const result = validatePkh(value);
+    return result === true ? undefined : result;
+  };
 
   const onSubmitContact = async (newContact: Contact) => {
     if (isEdit) {
@@ -68,87 +86,104 @@ export const UpsertContactModal: FC<{
       dispatch(contactsActions.upsert({ ...newContact, network: undefined }));
     }
     onClose();
-    reset();
+    form.reset();
   };
 
-  const {
-    handleSubmit,
-    formState: { isValid, errors },
-    register,
-    reset,
-  } = useForm<Contact>({
-    mode: "onBlur",
-    ...(contact !== undefined ? { defaultValues: contact } : {}),
+  const form = useAppForm({
+    defaultValues: {
+      name: contact?.name ?? "",
+      pkh: contact?.pkh ?? "",
+    } as Contact,
+    onSubmit: ({ value }) => {
+      void onSubmitContact({ name: value.name.trim(), pkh: value.pkh });
+    },
   });
 
-  const onSubmit = ({ name, pkh }: Contact) => {
-    void onSubmitContact({ name: name.trim(), pkh });
-  };
+  const prevIsOpenRef = useRef(isOpen);
+  const prevContactRef = useRef(contact);
+  const resetToContact = useEffectEvent((nextContact?: Contact) => {
+    form.reset({
+      name: nextContact?.name ?? "",
+      pkh: nextContact?.pkh ?? "",
+    });
+    void form.validateAllFields("mount");
+  });
 
-  const resetRef = useRef(reset);
   useEffect(() => {
-    // Refresh form with contact values when modal opens
-    if (isOpen) {
-      resetRef.current(contact);
+    const opened = isOpen && !prevIsOpenRef.current;
+    const contactChanged = contact !== prevContactRef.current;
+    prevIsOpenRef.current = isOpen;
+    prevContactRef.current = contact;
+    // Refresh form with contact values when modal re-opens or contact changes
+    if (isOpen && (opened || contactChanged)) {
+      resetToContact(contact);
     }
   }, [isOpen, contact]);
 
-  const validatePkh = useValidateNewContactPkh();
-  const validateName = useValidateName(contact?.name);
-
   return (
-    <ModalContent>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <ModalHeader textAlign="center">{isEdit ? "Edit Contact" : "Add Contact"}</ModalHeader>
-        <ModalCloseButton />
-        <ModalBody>
-          <FormControl isInvalid={!!errors.name} marginY={5}>
-            <FormLabel>Name</FormLabel>
-            <Input
-              type="text"
-              {...register("name", {
-                required: "Name is required",
-                validate: validateName,
-              })}
-              placeholder="Enter contact's name"
-            />
-            {errors.name && (
-              <FormErrorMessage data-testid="name-error">{errors.name.message}</FormErrorMessage>
-            )}
-          </FormControl>
-          <FormControl isInvalid={!!errors.pkh} marginY={5}>
-            <FormLabel>Address</FormLabel>
-            <Input
-              type="text"
-              {...register("pkh", {
-                required: "Address is required",
-                validate: isEdit ? () => true : validatePkh,
-              })}
-              disabled={isEdit}
-              placeholder="Enter contact's tz address"
-              {...(isEdit ? { variant: "filled" } : {})}
-            />
-            {errors.pkh && (
-              <FormErrorMessage data-testid="address-error">{errors.pkh.message}</FormErrorMessage>
-            )}
-          </FormControl>
-        </ModalBody>
-
-        <ModalFooter padding="16px 0 0 0">
-          <Box width="100%">
-            <Button
-              width="100%"
-              marginBottom={2}
-              data-testid="confirmation-button"
-              isDisabled={!isValid}
-              size="lg"
-              type="submit"
+    <form.AppForm>
+      <ModalContent>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          <ModalHeader textAlign="center">{isEdit ? "Edit Contact" : "Add Contact"}</ModalHeader>
+          <ModalCloseButton />
+          <ModalBody>
+            <form.AppField
+              name="name"
+              validators={{
+                onMount: validateContactName,
+                onChange: validateContactName,
+              }}
             >
-              {isEdit ? "Update" : "Add to Address Book"}
-            </Button>
-          </Box>
-        </ModalFooter>
-      </form>
-    </ModalContent>
+              {() => (
+                <FormFieldControl marginY={5}>
+                  <FormLabel>Name</FormLabel>
+                  <FormTextInput placeholder="Enter contact's name" type="text" />
+                  <FieldErrorMessage data-testid="name-error" />
+                </FormFieldControl>
+              )}
+            </form.AppField>
+
+            <form.AppField
+              name="pkh"
+              validators={{
+                onMount: validateContactPkh,
+                onChange: validateContactPkh,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginY={5}>
+                  <FormLabel>Address</FormLabel>
+                  <FormTextInput
+                    disabled={isEdit}
+                    placeholder="Enter contact's tz address"
+                    type="text"
+                    {...(isEdit ? { variant: "filled" } : {})}
+                  />
+                  <FieldErrorMessage data-testid="address-error" />
+                </FormFieldControl>
+              )}
+            </form.AppField>
+          </ModalBody>
+
+          <ModalFooter padding="16px 0 0 0">
+            <Box width="100%">
+              <FormSubmitButton
+                width="100%"
+                marginBottom={2}
+                data-testid="confirmation-button"
+                size="lg"
+              >
+                {isEdit ? "Update" : "Add to Address Book"}
+              </FormSubmitButton>
+            </Box>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </form.AppForm>
   );
 };

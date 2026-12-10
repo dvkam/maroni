@@ -9,7 +9,6 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { type FA2Transfer, type NFTBalance } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import colors from "../../../style/colors";
 import { AddressTile } from "../../AddressTile/AddressTile";
@@ -34,9 +33,9 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
   const { recipient } = operations.operations[0] as FA2Transfer;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <SignPageHeader {...props} operationsType={operations.type} signer={operations.signer} />
           <ModalBody>
             <Flex marginBottom="12px">
@@ -82,16 +81,21 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
             <AdvancedSettingsAccordion />
           </ModalBody>
           <ModalFooter>
-            <SignButton
-              isDisabled={estimationFailed}
-              isLoading={isLoading}
-              onSubmit={onSign}
-              signer={signer}
-              text={headerText(operations.type, mode)}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isDisabled={estimationFailed}
+                  isLoading={isLoading}
+                  isOuterFormValid={canSubmit}
+                  onSubmit={onSign}
+                  signer={signer}
+                  text={headerText(operations.type, mode)}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

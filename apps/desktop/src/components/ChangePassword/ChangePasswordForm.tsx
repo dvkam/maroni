@@ -1,6 +1,5 @@
+import { FormSubmitButton, useAppForm, useDynamicModalContext } from "@maroni/components";
 import {
-  Button,
-  FormControl,
   Heading,
   ModalBody,
   ModalCloseButton,
@@ -9,13 +8,11 @@ import {
   ModalHeader,
   useToast,
 } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
 import { changeMnemonicPassword, useAppDispatch, useAsyncActionHandler } from "@maroni/state";
-import { FormProvider, useForm } from "react-hook-form";
 
 import colors from "../../style/colors";
-import { FormErrorMessage } from "../FormErrorMessage";
-import { PasswordInput } from "../PasswordInput";
+import { FieldErrorMessage, FormFieldControl } from "../FormFields";
+import { PasswordInput, validatePassword } from "../PasswordInput";
 
 type ChangePasswordFormValues = {
   currentPassword: string;
@@ -23,17 +20,14 @@ type ChangePasswordFormValues = {
   newPasswordConfirmation: string;
 };
 
+const validateCurrentPassword = ({ value }: { value: string }): string | undefined =>
+  validatePassword(value, { required: "Current password is required" });
+
 export const ChangePasswordForm = () => {
   const { onClose } = useDynamicModalContext();
-  const form = useForm<ChangePasswordFormValues>({ mode: "all" });
   const toast = useToast();
   const dispatch = useAppDispatch();
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
-  const {
-    handleSubmit,
-    formState: { isValid, errors },
-    getValues,
-  } = form;
 
   const onSubmit = async ({
     currentPassword,
@@ -51,82 +45,114 @@ export const ChangePasswordForm = () => {
     });
   };
 
+  const form = useAppForm({
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      newPasswordConfirmation: "",
+    } as ChangePasswordFormValues,
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
+
+  const validateNewPassword = ({ value }: { value: string }): string | undefined =>
+    validatePassword(value, {
+      required: "New password is required",
+      isStrengthCheckEnabled: true,
+      validate: val =>
+        form.getFieldValue("currentPassword") !== val || "Cannot be the same as old password",
+    });
+
+  const validateConfirmation = ({ value }: { value: string }): string | undefined =>
+    validatePassword(value, {
+      required: "Confirmation is required",
+      validate: val =>
+        form.getFieldValue("newPassword") === val || "Your new passwords do no match",
+    });
+
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent background={colors.gray[700]} data-testid="change-password-modal">
-        <form onSubmit={handleSubmit(onSubmit)}>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <ModalCloseButton />
 
           <ModalHeader textAlign="center">
             <Heading>Change Password</Heading>
           </ModalHeader>
           <ModalBody>
-            <FormControl marginTop="32px" isInvalid={!!errors.currentPassword}>
-              <PasswordInput
-                data-testid="current-password"
-                inputName="currentPassword"
-                label="Current Password"
-                placeholder="Enter your current password"
-                required="Current password is required"
-              />
-              {errors.currentPassword && (
-                <FormErrorMessage data-testid="current-password-error">
-                  {errors.currentPassword.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="currentPassword"
+              validators={{
+                onMount: validateCurrentPassword,
+                onChange: validateCurrentPassword,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="32px">
+                  <PasswordInput
+                    data-testid="current-password"
+                    label="Current Password"
+                    placeholder="Enter your current password"
+                  />
+                  <FieldErrorMessage data-testid="current-password-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
 
-            <FormControl isInvalid={!!errors.newPassword} marginY={6}>
-              <PasswordInput
-                data-testid="new-password"
-                inputName="newPassword"
-                isStrengthCheckEnabled
-                label="New Password"
-                placeholder="Enter new password"
-                required="New password is required"
-                validate={(val: string) =>
-                  getValues("currentPassword") !== val || "Cannot be the same as old password"
-                }
-              />
-              {errors.newPassword && (
-                <FormErrorMessage data-testid="new-password-error">
-                  {errors.newPassword.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="newPassword"
+              validators={{
+                onChangeListenTo: ["currentPassword"],
+                onMount: validateNewPassword,
+                onChange: validateNewPassword,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginY={6}>
+                  <PasswordInput
+                    data-testid="new-password"
+                    isStrengthCheckEnabled
+                    label="New Password"
+                    placeholder="Enter new password"
+                  />
+                  <FieldErrorMessage data-testid="new-password-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
 
-            <FormControl marginTop={3} isInvalid={!!errors.newPasswordConfirmation}>
-              <PasswordInput
-                data-testid="new-password-confirmation"
-                inputName="newPasswordConfirmation"
-                label="Confirm New Password"
-                placeholder="Confirm new password"
-                required="Confirmation is required"
-                validate={(val: string) =>
-                  getValues("newPassword") === val || "Your new passwords do no match"
-                }
-              />
-
-              {errors.newPasswordConfirmation && (
-                <FormErrorMessage data-testid="new-password-confirmation-error">
-                  {errors.newPasswordConfirmation.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="newPasswordConfirmation"
+              validators={{
+                onChangeListenTo: ["newPassword"],
+                onMount: validateConfirmation,
+                onChange: validateConfirmation,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop={3}>
+                  <PasswordInput
+                    data-testid="new-password-confirmation"
+                    label="Confirm New Password"
+                    placeholder="Confirm new password"
+                  />
+                  <FieldErrorMessage data-testid="new-password-confirmation-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
           </ModalBody>
           <ModalFooter>
-            <Button
-              width="100%"
-              isDisabled={!isValid}
-              isLoading={isLoading}
-              size="lg"
-              type="submit"
-            >
+            <FormSubmitButton width="100%" isLoading={isLoading} size="lg">
               Update Password
-            </Button>
+            </FormSubmitButton>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

@@ -3,7 +3,6 @@ import * as Auth from "@maroni/social-auth";
 import { mockToast } from "@maroni/state";
 import { getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
 import { type TezosToolkit } from "@taquito/taquito";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignButton } from "./SignButton";
 import { act, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
@@ -24,14 +23,9 @@ const mockCredentials = (secretKey: string) =>
       Promise.resolve({ secretKey, name: "Name", id: "id", email: "email@example.com" }),
   } as unknown as ReturnType<typeof Auth.forIDP>);
 
-const Wrapper = ({ onSubmit }: { onSubmit: (toolkit: TezosToolkit) => Promise<void> }) => {
-  const form = useForm({ mode: "onChange" });
-  return (
-    <FormProvider {...form}>
-      <SignButton onSubmit={onSubmit} signer={signer} />
-    </FormProvider>
-  );
-};
+const Wrapper = ({ onSubmit }: { onSubmit: (toolkit: TezosToolkit) => Promise<void> }) => (
+  <SignButton onSubmit={onSubmit} signer={signer} />
+);
 
 let signer: ReturnType<typeof mockSocialAccount>;
 

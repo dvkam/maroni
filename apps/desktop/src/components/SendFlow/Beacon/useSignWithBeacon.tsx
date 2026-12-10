@@ -4,10 +4,9 @@ import {
   type OperationResponseInput,
 } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@maroni/components";
+import { useAppForm, useDynamicModalContext, useFormSelector } from "@maroni/components";
 import { type EstimatedAccountOperations, executeOperations, totalFee } from "@maroni/core";
 import { WalletClient, useAsyncActionHandler, useFindNetwork } from "@maroni/state";
-import { useForm } from "react-hook-form";
 
 import { SuccessStep } from "../SuccessStep";
 
@@ -19,13 +18,14 @@ export const useSignWithBeacon = (
   const { openWith } = useDynamicModalContext();
   const findNetwork = useFindNetwork();
 
-  const form = useForm({ defaultValues: { executeParams: operation.estimates } });
+  const form = useAppForm({ defaultValues: { executeParams: operation.estimates } });
+  const executeParams = useFormSelector(form.store, state => state.values.executeParams);
 
   const onSign = async (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(
       async () => {
         const { opHash } = await executeOperations(
-          { ...operation, estimates: form.watch("executeParams") },
+          { ...operation, estimates: form.getFieldValue("executeParams") },
           tezosToolkit
         );
 
@@ -44,7 +44,7 @@ export const useSignWithBeacon = (
     );
 
   return {
-    fee: totalFee(form.watch("executeParams")),
+    fee: totalFee(executeParams),
     isSigning,
     onSign,
     network: findNetwork(message.network.type),

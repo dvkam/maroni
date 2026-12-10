@@ -1,12 +1,21 @@
+import { useAppForm } from "@maroni/components";
 import { mockContractContact, mockImplicitContact } from "@maroni/core";
 import { type MaroniStore, contactsActions, makeStore, networksActions } from "@maroni/state";
 import { GHOSTNET } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { KnownAccountsAutocomplete } from "./KnownAccountsAutocomplete";
-import { fireEvent, render, renderHook, screen, within } from "../../mocks/testUtils";
+import { fireEvent, render, screen, within } from "../../mocks/testUtils";
 
-type FormFields = { destination: string };
+const Fixture = () => {
+  const form = useAppForm({ defaultValues: { destination: "" } });
+  return (
+    <form.AppForm>
+      <form.AppField name="destination">
+        {() => <KnownAccountsAutocomplete allowUnknown label="" />}
+      </form.AppField>
+    </form.AppForm>
+  );
+};
 
 let store: MaroniStore;
 
@@ -21,15 +30,7 @@ describe("<KnownAccountsAutocomplete />", () => {
     store.dispatch(contactsActions.upsert(contact1));
     store.dispatch(contactsActions.upsert(contact2));
 
-    const view = renderHook(() => useForm<FormFields>({ defaultValues: { destination: "" } }), {
-      store,
-    });
-    render(
-      <FormProvider {...view.result.current}>
-        <KnownAccountsAutocomplete allowUnknown inputName="destination" label="" />
-      </FormProvider>,
-      { store }
-    );
+    render(<Fixture />, { store });
 
     fireEvent.focus(screen.getByLabelText("destination"));
     const suggestions = within(screen.getByTestId("suggestions-list")).queryAllByRole("heading");
@@ -47,15 +48,7 @@ describe("<KnownAccountsAutocomplete />", () => {
     store.dispatch(contactsActions.upsert(contact2));
     store.dispatch(contactsActions.upsert(contact3));
 
-    const view = renderHook(() => useForm<FormFields>({ defaultValues: { destination: "" } }), {
-      store,
-    });
-    render(
-      <FormProvider {...view.result.current}>
-        <KnownAccountsAutocomplete allowUnknown inputName="destination" label="" />
-      </FormProvider>,
-      { store }
-    );
+    render(<Fixture />, { store });
 
     fireEvent.focus(screen.getByLabelText("destination"));
     const suggestions = within(screen.getByTestId("suggestions-list")).queryAllByRole("heading");
