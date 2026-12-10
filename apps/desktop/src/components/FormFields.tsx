@@ -20,8 +20,8 @@ export const validateRequired =
     value.length === 0 ? message : undefined;
 
 export const FormFieldControl = ({ isInvalid, ...props }: FormControlProps) => {
-  const { isVisible } = useFieldError();
-  return <FormControl isInvalid={isInvalid ?? isVisible} {...props} />;
+  const { isInvalid: hasFieldError } = useFieldError();
+  return <FormControl isInvalid={isInvalid ?? hasFieldError} {...props} />;
 };
 
 export const FieldErrorMessage = ({ children, ...props }: FormErrorMessageProps) => {

@@ -18,17 +18,18 @@ import { EyeIcon, EyeSlashIcon } from "../assets/icons";
 
 export type PasswordValidationOptions = {
   required?: string | false;
-  isStrengthCheckEnabled?: boolean;
   validate?: (val: string) => string | boolean | undefined;
 };
 
+// A weak password makes the field invalid without a message of its own:
+// the strength checklist under the field already says which rule failed.
+const STRENGTH_FAILED = { strengthFailed: true } as const;
+
+export type PasswordFieldError = string | typeof STRENGTH_FAILED;
+
 export const validatePassword = (
   value: string,
-  {
-    required = "Password is required",
-    isStrengthCheckEnabled = false,
-    validate,
-  }: PasswordValidationOptions = {}
+  { required = "Password is required", validate }: PasswordValidationOptions = {}
 ): string | undefined => {
   if (required !== false && value.length === 0) {
     return required;
@@ -44,11 +45,19 @@ export const validatePassword = (
     }
   }
 
-  if (isStrengthCheckEnabled) {
-    return validatePasswordStrength(value).error;
+  return undefined;
+};
+
+export const validateStrongPassword = (
+  value: string,
+  options: PasswordValidationOptions = {}
+): PasswordFieldError | undefined => {
+  const error = validatePassword(value, options);
+  if (error !== undefined) {
+    return error;
   }
 
-  return undefined;
+  return validatePasswordStrength(value).error === undefined ? undefined : STRENGTH_FAILED;
 };
 
 type PasswordInputProps = {

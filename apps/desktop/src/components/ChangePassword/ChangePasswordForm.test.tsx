@@ -45,6 +45,18 @@ describe("ChangePassword Form", () => {
         );
       });
     });
+
+    it("leaves a weak password to the strength checklist instead of an error message", async () => {
+      render(fixture());
+      const newPasswordInput = screen.getByTestId("new-password");
+
+      fireEvent.change(newPasswordInput, { target: { value: "weak" } });
+      fireEvent.blur(newPasswordInput);
+
+      await waitFor(() => expect(screen.getByTestId("minlength-failed")).toBeInTheDocument());
+      expect(screen.queryByTestId("new-password-error")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Update Password" })).toBeDisabled();
+    });
   });
   describe("newPasswordConfirmation", () => {
     it("is empty by default", () => {

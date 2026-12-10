@@ -12,7 +12,12 @@ import { changeMnemonicPassword, useAppDispatch, useAsyncActionHandler } from "@
 
 import colors from "../../style/colors";
 import { FieldErrorMessage, FormFieldControl } from "../FormFields";
-import { PasswordInput, validatePassword } from "../PasswordInput";
+import {
+  type PasswordFieldError,
+  PasswordInput,
+  validatePassword,
+  validateStrongPassword,
+} from "../PasswordInput";
 
 type ChangePasswordFormValues = {
   currentPassword: string;
@@ -56,10 +61,9 @@ export const ChangePasswordForm = () => {
     },
   });
 
-  const validateNewPassword = ({ value }: { value: string }): string | undefined =>
-    validatePassword(value, {
+  const validateNewPassword = ({ value }: { value: string }): PasswordFieldError | undefined =>
+    validateStrongPassword(value, {
       required: "New password is required",
-      isStrengthCheckEnabled: true,
       validate: val =>
         form.getFieldValue("currentPassword") !== val || "Cannot be the same as old password",
     });

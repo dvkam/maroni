@@ -2,7 +2,12 @@ import { FormSubmitButton, useAppForm } from "@maroni/components";
 
 import { LockIcon } from "../../../../assets/icons";
 import { FieldErrorMessage, FormFieldControl } from "../../../FormFields";
-import { PasswordInput, validatePassword } from "../../../PasswordInput";
+import {
+  type PasswordFieldError,
+  PasswordInput,
+  validatePassword,
+  validateStrongPassword,
+} from "../../../PasswordInput";
 import { ModalContentWrapper } from "../../ModalContentWrapper";
 
 type ConfirmPasswordFormValues = {
@@ -10,8 +15,8 @@ type ConfirmPasswordFormValues = {
   confirm: string;
 };
 
-const validateMasterPassword = ({ value }: { value: string }): string | undefined =>
-  validatePassword(value, { isStrengthCheckEnabled: true });
+const validateMasterPassword = ({ value }: { value: string }): PasswordFieldError | undefined =>
+  validateStrongPassword(value);
 
 export const EnterAndConfirmPassword = ({
   onSubmit: onSubmitPassword,
