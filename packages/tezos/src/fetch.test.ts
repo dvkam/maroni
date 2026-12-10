@@ -1,6 +1,12 @@
 import { MAINNET } from "./Network";
 import { getProtocolSettings } from "./fetch";
 
+// Fails the way fetch does when its signal aborts: with the abort reason.
+const onAbort = (init: RequestInit | undefined, fail: (reason: unknown) => void) => {
+  const signal = init?.signal;
+  signal?.addEventListener("abort", () => fail(signal.reason));
+};
+
 describe("getProtocolSettings", () => {
   const constants = {
     consensus_rights_delay: 2,
@@ -13,10 +19,12 @@ describe("getProtocolSettings", () => {
 
     await expect(getProtocolSettings(MAINNET)).resolves.toEqual(constants);
 
-    // no init argument: any header or method beyond a simple request would trigger a preflight
-    expect(request).toHaveBeenCalledExactlyOnceWith(
-      `${MAINNET.rpcUrl}/chains/main/blocks/head/context/constants`
-    );
+    expect(request).toHaveBeenCalledOnce();
+    const [url, init] = request.mock.calls[0]!;
+    expect(url).toBe(`${MAINNET.rpcUrl}/chains/main/blocks/head/context/constants`);
+    // only an abort signal: any header or method beyond a simple request would trigger a preflight
+    expect(Object.keys(init ?? {})).toEqual(["signal"]);
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
   it("copes with a trailing slash in the RPC url", async () => {
@@ -24,7 +32,7 @@ describe("getProtocolSettings", () => {
 
     await getProtocolSettings({ ...MAINNET, rpcUrl: "https://rpc.example.com//" });
 
-    expect(request).toHaveBeenCalledWith(
+    expect(request.mock.calls[0]?.[0]).toBe(
       "https://rpc.example.com/chains/main/blocks/head/context/constants"
     );
   });
@@ -47,4 +55,55 @@ describe("getProtocolSettings", () => {
       );
     }
   );
+
+  describe("deadline", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("gives up on a request that never answers after 30 s", async () => {
+      vi.spyOn(global, "fetch").mockImplementation(
+        async (_url, init) => new Promise<Response>((_resolve, reject) => onAbort(init, reject))
+      );
+      const result = getProtocolSettings(MAINNET);
+      const settled = vi.fn();
+      void result.then(settled, settled);
+
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(settled).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(result).rejects.toThrow("timed out after 30 s");
+    });
+
+    it("gives up on a body that stops arriving after 30 s", async () => {
+      vi.spyOn(global, "fetch").mockImplementation(async (_url, init) =>
+        Promise.resolve(
+          new Response(
+            new ReadableStream({
+              start: controller => onAbort(init, reason => controller.error(reason)),
+            })
+          )
+        )
+      );
+      const result = getProtocolSettings(MAINNET);
+      // asserted below, once the deadline has passed
+      void result.catch(() => undefined);
+
+      await vi.advanceTimersByTimeAsync(30_000);
+      await expect(result).rejects.toThrow("timed out after 30 s");
+    });
+
+    it("clears the deadline once the constants are read", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValue(Response.json(constants));
+
+      await expect(getProtocolSettings(MAINNET)).resolves.toEqual(constants);
+
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  });
 });
