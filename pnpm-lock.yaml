@@ -688,6 +688,9 @@ importers:
       '@react-navigation/native':
         specifier: ^7.1.0
         version: 7.5.2(react-native@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+      '@tanstack/react-form':
+        specifier: 1.33.6
+        version: 1.33.6(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-query':
         specifier: ^5.108.6
         version: 5.108.6(@types/react@19.3.3)(react@19.3.1)
@@ -781,9 +784,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      react-hook-form:
-        specifier: ^7.54.2
-        version: 7.54.2(react@19.3.1)
       react-native:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(@react-native/metro-config@0.88.1(@babel/core@7.26.0(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1)
