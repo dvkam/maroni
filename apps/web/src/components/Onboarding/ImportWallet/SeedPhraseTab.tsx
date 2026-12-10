@@ -46,8 +46,10 @@ type FormValues = {
 const getEmptyValue = (mnemonicSize: number) =>
   Array.from({ length: mnemonicSize }, () => ({ val: "" }));
 
-const validateRequiredWord = ({ value }: { value: string }) =>
-  value.trim().length > 0 ? undefined : "Required";
+const validateMnemonicFields = ({ value }: { value: FormValues }) =>
+  value.mnemonic.length > 0 && value.mnemonic.every(word => word.val.trim().length > 0)
+    ? undefined
+    : "All words are required";
 
 export const SeedPhraseTab = () => {
   const color = useColor();
@@ -63,6 +65,10 @@ export const SeedPhraseTab = () => {
       mnemonicSize: MNEMONIC_SIZE_MAX,
       mnemonic: getEmptyValue(MNEMONIC_SIZE_MAX),
     }),
+    validators: {
+      onMount: validateMnemonicFields,
+      onChange: validateMnemonicFields,
+    },
     onSubmit: async ({ value }) => {
       draft.commit(value);
       await handleAsyncAction(async () => {
@@ -144,13 +150,7 @@ export const SeedPhraseTab = () => {
       index={index}
       indexProps={indexProps}
     >
-      <form.AppField
-        name={`mnemonic[${index}].val`}
-        validators={{
-          onMount: validateRequiredWord,
-          onChange: validateRequiredWord,
-        }}
-      >
+      <form.AppField name={`mnemonic[${index}].val`}>
         {() => (
           <MnemonicWordField
             inputProps={{

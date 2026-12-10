@@ -208,7 +208,7 @@ export const SignButton = ({
       return (
         <Button
           width="full"
-          isDisabled={Boolean(isDisabled)}
+          isDisabled={Boolean(isDisabled) || !isOuterFormValid}
           isLoading={Boolean(isLoading)}
           onClick={onSocialSign}
           size="lg"
@@ -221,7 +221,7 @@ export const SignButton = ({
       return (
         <Button
           width="full"
-          isDisabled={Boolean(isDisabled)}
+          isDisabled={Boolean(isDisabled) || !isOuterFormValid}
           isLoading={Boolean(isLoading)}
           onClick={onLedgerSign}
           size="lg"
