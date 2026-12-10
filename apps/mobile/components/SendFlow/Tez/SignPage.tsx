@@ -1,6 +1,5 @@
 import { type TezTransfer } from "@maroni/core";
 import { prettyTezAmount } from "@maroni/tezos";
-import { FormProvider } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 
 import { colors, fontSizes, fontWeights, spacing } from "../../../theme";
@@ -17,44 +16,47 @@ export const SignPage = (props: SignPageProps) => {
   const { amount: mutezAmount, recipient } = operations.operations[0] as TezTransfer;
 
   return (
-    <FormProvider {...form}>
-      <View>
-        <ModalCloseButton />
-        <ModalBackButton {...(props.goBack !== undefined ? { goBack: props.goBack } : {})} />
-        <View style={styles.content}>
-          <Text style={styles.heading}>Sign Transaction</Text>
+    <View>
+      <ModalCloseButton />
+      <ModalBackButton {...(props.goBack !== undefined ? { goBack: props.goBack } : {})} />
+      <View style={styles.content}>
+        <Text style={styles.heading}>Sign Transaction</Text>
 
-          <View style={styles.details}>
-            <View style={styles.section}>
-              <Text style={styles.label}>Amount</Text>
-              <Text style={styles.value}>{prettyTezAmount(mutezAmount)}</Text>
-              <View style={styles.feeRow}>
-                <Text style={styles.feeText}>Fee: {prettyTezAmount(fee)}</Text>
-              </View>
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.label}>From</Text>
-              <Text style={styles.value}>{operations.sender.address.pkh}</Text>
-            </View>
-
-            <View style={styles.section}>
-              <Text style={styles.label}>To</Text>
-              <Text style={styles.value}>{recipient.pkh}</Text>
+        <View style={styles.details}>
+          <View style={styles.section}>
+            <Text style={styles.label}>Amount</Text>
+            <Text style={styles.value}>{prettyTezAmount(mutezAmount)}</Text>
+            <View style={styles.feeRow}>
+              <Text style={styles.feeText}>Fee: {prettyTezAmount(fee)}</Text>
             </View>
           </View>
 
-          <View style={styles.footer}>
-            <SignButton
-              isDisabled={estimationFailed}
-              isLoading={isLoading}
-              onSubmit={onSign}
-              signer={signer}
-            />
+          <View style={styles.section}>
+            <Text style={styles.label}>From</Text>
+            <Text style={styles.value}>{operations.sender.address.pkh}</Text>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.label}>To</Text>
+            <Text style={styles.value}>{recipient.pkh}</Text>
           </View>
         </View>
+
+        <View style={styles.footer}>
+          <form.Subscribe selector={state => state.canSubmit}>
+            {canSubmit => (
+              <SignButton
+                isDisabled={estimationFailed}
+                isLoading={isLoading}
+                isOuterFormValid={canSubmit}
+                onSubmit={onSign}
+                signer={signer}
+              />
+            )}
+          </form.Subscribe>
+        </View>
       </View>
-    </FormProvider>
+    </View>
   );
 };
 

@@ -1,5 +1,5 @@
 import { mockImplicitAccount } from "@maroni/core";
-import { queryKeys } from "@maroni/state";
+import { NONCE_NAME, queryKeys } from "@maroni/state";
 import { MAINNET } from "@maroni/tezos";
 import { render } from "@testing-library/react";
 
@@ -29,7 +29,12 @@ const pkh = mockImplicitAccount(0).address.pkh;
 
 // The provider attaches persistence when its module loads and clearing before leaving detaches
 // it for good, so each "page" gets freshly loaded modules.
-const loadPage = async () => {
+const loadPage = async ({ unlocked = true }: { unlocked?: boolean } = {}) => {
+  if (unlocked) {
+    sessionStorage.setItem(NONCE_NAME, "test-nonce");
+  } else {
+    sessionStorage.removeItem(NONCE_NAME);
+  }
   vi.resetModules();
   const { ReactQueryProvider, queryClient } = await import("../providers/ReactQueryProvider");
   const queryCache = await import("./queryCache");
@@ -58,6 +63,7 @@ describe("query cache of a locked wallet", () => {
   afterEach(() => {
     vi.useRealTimers();
     storage.items.clear();
+    sessionStorage.clear();
   });
 
   describe("clearQueryCacheBeforeLeaving", () => {
@@ -119,6 +125,32 @@ describe("query cache of a locked wallet", () => {
       cacheBalance();
       await hidePage();
       expect(storedCache()).toContain(pkh);
+    });
+  });
+
+  describe("reopening the wallet in a new locked tab after closing it", () => {
+    it("does not hydrate cached wallet data, clears IndexedDB, and does not re-persist on pagehide while locked", async () => {
+      const previousTab = await loadPage({ unlocked: true });
+      previousTab.cacheBalance();
+      await hidePage();
+      previousTab.unmount();
+      expect(storedCache()).toContain(pkh);
+
+      // Tab was closed: sessionStorage is empty when the wallet reopens on the lock screen.
+      const lockedTab = await loadPage({ unlocked: false });
+      await vi.waitFor(() => expect(storage.items.size).toBe(0));
+      expect(lockedTab.queryClient.getQueryCache().getAll()).toHaveLength(0);
+
+      // Closing the locked tab must not write anything back to IndexedDB.
+      await hidePage();
+      expect(storage.items.size).toBe(0);
+
+      // Once the user unlocks in this tab, live data caches and persists again.
+      sessionStorage.setItem(NONCE_NAME, "unlocked-nonce");
+      lockedTab.cacheBalance();
+      await hidePage();
+      expect(storedCache()).toContain(pkh);
+      lockedTab.unmount();
     });
   });
 });

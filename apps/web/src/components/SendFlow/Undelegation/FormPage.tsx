@@ -5,9 +5,9 @@ import {
   ModalContent,
   ModalFooter,
 } from "@maroni/components/ui";
+import { useAppForm } from "@maroni/components";
 import { type Undelegation } from "@maroni/core";
 import { type RawPkh, parsePkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
@@ -45,17 +45,27 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues>) => {
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues({ sender }),
+  const form = useAppForm({
+    defaultValues: {
+      sender: "",
+      baker: "",
+      ...formDefaultValues({ sender }),
+    } as FormValues,
+    onSubmit: async ({ value }) => {
+      await onSingleSubmit(value);
+    },
   });
 
-  const { handleSubmit } = form;
-
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form data-testid="undelegate-form" onSubmit={handleSubmit(onSingleSubmit)}>
+        <form
+          data-testid="undelegate-form"
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <FormPageHeader
             subTitle="Select preview to end delegation or insert this transaction into a batch."
             title="End delegation"
@@ -78,7 +88,7 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues>) => {
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

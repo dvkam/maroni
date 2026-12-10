@@ -7,7 +7,6 @@ import {
   Button,
   Flex,
   FormControl,
-  FormErrorMessage,
   FormLabel,
   Heading,
   Input,
@@ -15,24 +14,54 @@ import {
   InputRightElement,
   Text,
 } from "@maroni/components/ui";
-import { type Curves } from "@taquito/signer";
-import { useFormContext } from "react-hook-form";
+import { type AnyFieldApi, useFormSelector } from "@maroni/components";
 
 import { useColor } from "../../../styles/useColor";
+import { FormFieldControl } from "../../form/FormFieldControl";
+import { useDynamicFormContext } from "../../form/useDynamicFormContext";
 import { RadioButtons } from "../../RadioButtons";
 
 export const CURVES = ["ed25519", "secp256k1", "p256"];
 
+const DerivationPathField = ({ field }: { field: AnyFieldApi }) => {
+  const form = useDynamicFormContext();
+  const raw = useFormSelector(field.store, state => state.value);
+  const value = typeof raw === "string" ? raw : "";
+
+  return (
+    <FormFieldControl name="derivationPath">
+      <FormLabel>Derivation path</FormLabel>
+
+      <InputGroup>
+        <Input
+          name={field.name}
+          onBlur={field.handleBlur}
+          onChange={event => field.handleChange(event.target.value)}
+          placeholder="m/44'/1729'/?'/0' (default)"
+          value={value}
+        />
+        <InputRightElement>
+          <Button
+            marginRight="10px"
+            borderRadius="4px"
+            onClick={() => form.resetField("derivationPath")}
+            size="sm"
+            variant="inputElement"
+          >
+            Reset
+          </Button>
+        </InputRightElement>
+      </InputGroup>
+    </FormFieldControl>
+  );
+};
+
+const validateDerivationPath = ({ value }: { value: unknown }) =>
+  typeof value === "string" && value.length > 0 ? undefined : "Derivation path is required";
+
 export const AdvancedAccountSettings = () => {
   const color = useColor();
-
-  const form = useFormContext<{ derivationPath: string; curve: Curves }>();
-
-  const {
-    formState: { errors },
-    register,
-    resetField,
-  } = form;
+  const form = useDynamicFormContext();
 
   return (
     <Accordion marginTop="6px" allowToggle data-testid="advanced-section">
@@ -50,7 +79,7 @@ export const AdvancedAccountSettings = () => {
 
         <AccordionPanel>
           <Flex flexDirection="column" gap="24px">
-            <FormControl isInvalid={!!errors.curve}>
+            <FormControl>
               <FormLabel>Elliptic curve</FormLabel>
               <Flex gap="8px">
                 <RadioButtons fontSize="sm" fontWeight="400" inputName="curve" options={CURVES} />
@@ -60,32 +89,15 @@ export const AdvancedAccountSettings = () => {
               </Text>
             </FormControl>
 
-            <FormControl isInvalid={!!errors.derivationPath}>
-              <FormLabel>Derivation path</FormLabel>
-
-              <InputGroup>
-                <Input
-                  {...register("derivationPath", {
-                    required: "Derivation path is required",
-                  })}
-                  placeholder="m/44'/1729'/?'/0' (default)"
-                />
-                <InputRightElement>
-                  <Button
-                    marginRight="10px"
-                    borderRadius="4px"
-                    onClick={() => resetField("derivationPath")}
-                    size="sm"
-                    variant="inputElement"
-                  >
-                    Reset
-                  </Button>
-                </InputRightElement>
-              </InputGroup>
-              {errors.derivationPath && (
-                <FormErrorMessage>{errors.derivationPath.message}</FormErrorMessage>
-              )}
-            </FormControl>
+            <form.Field
+              name="derivationPath"
+              validators={{
+                onMount: validateDerivationPath,
+                onChange: validateDerivationPath,
+              }}
+            >
+              {field => <DerivationPathField field={field} />}
+            </form.Field>
           </Flex>
         </AccordionPanel>
       </AccordionItem>

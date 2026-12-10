@@ -15,24 +15,21 @@ import {
 } from "@maroni/state";
 import { type Network, getPublicKeyPairFromSk, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { CustomError, useCustomToast } from "@maroni/utils";
-import { Controller, FormProvider, useForm, useFormContext } from "react-hook-form";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
+import { useAppForm } from "../form";
 import { forIDP } from "../../services/auth";
 import { colors, fontSizes, fontWeights, radii, spacing } from "../../theme";
+
+const validatePassword = ({ value }: { value: string }): string | undefined =>
+  value.length === 0 ? "Password is required" : undefined;
 
 export const SignButton = ({
   signer,
   onSubmit,
   isLoading: externalIsLoading,
   isDisabled,
+  isOuterFormValid = true,
   isOffChainSign = false,
   text = "Confirm Transaction",
   network: preferredNetwork,
@@ -41,15 +38,11 @@ export const SignButton = ({
   signer: ImplicitAccount;
   isLoading?: boolean;
   isDisabled?: boolean;
+  isOuterFormValid?: boolean;
   isOffChainSign?: boolean;
   text?: string; // TODO: after FillStep migration change to the header value from SignPage
   network?: Network;
 }) => {
-  const form = useForm<{ password: string }>({ mode: "onBlur", defaultValues: { password: "" } });
-  const {
-    handleSubmit,
-    formState: { errors, isValid: isPasswordValid },
-  } = form;
   let network = useSelectedNetwork();
   if (preferredNetwork) {
     network = preferredNetwork;
@@ -57,13 +50,6 @@ export const SignButton = ({
   const { tz5AccountEnable } = useGetProtocolSettings(network);
   const isTz5BroadcastDisabled =
     !isOffChainSign && isTz5Address(signer.address.pkh) && !tz5AccountEnable;
-
-  const {
-    formState: { isValid: isOuterFormValid },
-  } = useFormContext();
-
-  const isButtonDisabled =
-    isDisabled || isTz5BroadcastDisabled || !isPasswordValid || !isOuterFormValid;
 
   const getSecretKey = useGetSecretKey();
   const toast = useCustomToast();
@@ -81,6 +67,17 @@ export const SignButton = ({
       const secretKey = await getSecretKey(signer as SecretKeyAccount, password);
       return onSubmit(await makeToolkit({ type: "secret_key", secretKey, network }));
     });
+
+  const form = useAppForm({
+    defaultValues: { password: "" },
+    onSubmit: async ({ value }) => {
+      if (signer.type === "mnemonic") {
+        await onMnemonicSign(value);
+      } else if (signer.type === "secret_key") {
+        await onSecretKeySign(value);
+      }
+    },
+  });
 
   const onSocialSign = async () =>
     handleAsyncAction(async () => {
@@ -121,10 +118,9 @@ export const SignButton = ({
   switch (signer.type) {
     case "secret_key":
     case "mnemonic": {
-      const disabled = Boolean(isButtonDisabled || isLoading);
       return (
         <View style={styles.container}>
-          <FormProvider {...form}>
+          <form.AppForm>
             <View style={styles.stack}>
               {isTz5BroadcastDisabled && (
                 <View style={styles.warningBox} testID="tz5-disabled-notice">
@@ -136,42 +132,59 @@ export const SignButton = ({
               )}
               <View style={styles.fieldGroup}>
                 <Text style={styles.label}>Password</Text>
-                <Controller
-                  control={form.control}
+                <form.AppField
                   name="password"
-                  render={({ field }) => (
-                    <TextInput
-                      ref={field.ref}
-                      onBlur={field.onBlur}
-                      onChangeText={field.onChange}
-                      secureTextEntry
-                      style={styles.input}
-                      testID="password"
-                      value={field.value}
-                    />
+                  validators={{
+                    onMount: validatePassword,
+                    onChange: validatePassword,
+                  }}
+                >
+                  {field => (
+                    <>
+                      <field.FormTextInput
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        secureTextEntry
+                        style={styles.input}
+                        testID="password"
+                      />
+                      <field.FormFieldError />
+                    </>
                   )}
-                  rules={{ required: "Password is required" }}
-                />
-                {errors.password && <Text style={styles.errorText}>{errors.password.message}</Text>}
+                </form.AppField>
               </View>
-              <TouchableOpacity
-                accessibilityRole="button"
-                disabled={disabled}
-                onPress={() =>
-                  void handleSubmit(signer.type === "mnemonic" ? onMnemonicSign : onSecretKeySign)()
-                }
-                style={[styles.button, disabled && styles.buttonDisabled]}
-              >
-                {isLoading && <ActivityIndicator color={colors.white} size="small" />}
-                <Text style={styles.buttonText}>{text}</Text>
-              </TouchableOpacity>
+              <form.Subscribe selector={state => [state.canSubmit, state.isSubmitting] as const}>
+                {([canSubmit, isSubmitting]) => {
+                  const disabled = Boolean(
+                    isDisabled ||
+                    isTz5BroadcastDisabled ||
+                    !canSubmit ||
+                    !isOuterFormValid ||
+                    isLoading ||
+                    isSubmitting
+                  );
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      disabled={disabled}
+                      onPress={() => void form.handleSubmit()}
+                      style={[styles.button, disabled && styles.buttonDisabled]}
+                    >
+                      {(isLoading || isSubmitting) && (
+                        <ActivityIndicator color={colors.white} size="small" />
+                      )}
+                      <Text style={styles.buttonText}>{text}</Text>
+                    </TouchableOpacity>
+                  );
+                }}
+              </form.Subscribe>
             </View>
-          </FormProvider>
+          </form.AppForm>
         </View>
       );
     }
     case "social": {
-      const disabled = Boolean(isDisabled || isLoading);
+      const disabled = Boolean(isDisabled || !isOuterFormValid || isLoading);
       return (
         <TouchableOpacity
           accessibilityRole="button"
@@ -185,7 +198,7 @@ export const SignButton = ({
       );
     }
     case "ledger": {
-      const disabled = Boolean(isDisabled || isLoading);
+      const disabled = Boolean(isDisabled || !isOuterFormValid || isLoading);
       return (
         <TouchableOpacity
           accessibilityRole="button"
@@ -229,10 +242,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.textPrimary,
     backgroundColor: colors.background,
-  },
-  errorText: {
-    fontSize: fontSizes.xs,
-    color: colors.danger,
   },
   warningBox: {
     width: "100%",
