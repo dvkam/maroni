@@ -11,11 +11,12 @@ import { type UserEvent } from "@testing-library/user-event";
 import {
   DynamicDrawerContext,
   DynamicModalContext,
+  useAppForm,
   useDynamicDrawer,
   useDynamicDrawerContext,
   useDynamicModal,
   useDynamicModalContext,
-  useMultiForm,
+  useMultiFormStore,
 } from "@maroni/components";
 import { type MaroniStore, makeQueryClient, makeStore } from "@maroni/state";
 import {
@@ -246,12 +247,22 @@ const DummyForm = ({
   nextPage: ReactElement;
 }) => {
   const { openWith } = useDynamicModalContext();
-  const form = useMultiForm({ mode: "onBlur", defaultValues });
-
-  const onSubmit = () => openWith(nextPage);
+  const draft = useMultiFormStore();
+  const form = useAppForm({
+    defaultValues: draft.mergeDefaults(defaultValues),
+    onSubmit: async ({ value }) => {
+      draft.commit(value);
+      await openWith(nextPage);
+    },
+  });
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
+    <form
+      onSubmit={event => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
       <button type="submit" />
     </form>
   );

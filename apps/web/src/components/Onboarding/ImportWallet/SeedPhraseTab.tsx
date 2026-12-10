@@ -14,12 +14,19 @@ import {
   Text,
   useBreakpointValue,
 } from "@maroni/components/ui";
-import { useDynamicModalContext, useMultiForm, useToggleMnemonic } from "@maroni/components";
+import {
+  FormSubmitButton,
+  MnemonicWordField,
+  useAppForm,
+  useDynamicModalContext,
+  useFormSelector,
+  useMultiFormStore,
+  useToggleMnemonic,
+} from "@maroni/components";
 import { useAsyncActionHandler } from "@maroni/state";
 import { CustomError } from "@maroni/utils";
 import { validateMnemonic } from "bip39";
 import { useState } from "react";
-import { FormProvider, useFieldArray, useFormState, useWatch } from "react-hook-form";
 
 import { CloseIcon, EyeIcon, EyeOffIcon, PasteIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
@@ -39,41 +46,48 @@ type FormValues = {
 const getEmptyValue = (mnemonicSize: number) =>
   Array.from({ length: mnemonicSize }, () => ({ val: "" }));
 
+const validateRequiredWord = ({ value }: { value: string }) =>
+  value.trim().length > 0 ? undefined : "Required";
+
 export const SeedPhraseTab = () => {
   const color = useColor();
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
-  const form = useMultiForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: {
-      mnemonicSize: MNEMONIC_SIZE_MAX,
-      mnemonic: getEmptyValue(MNEMONIC_SIZE_MAX),
-    },
-  });
+  const draft = useMultiFormStore();
   const { openWith } = useDynamicModalContext();
   const [showBlur, setShowBlur] = useState(true);
   const { isVisible, toggleMnemonic } = useToggleMnemonic();
   const [expandedIndex, setExpandedIndex] = useState<number | number[]>(-1);
 
-  const { handleSubmit, register, control } = form;
-  const { isValid } = useFormState({ control });
+  const form = useAppForm({
+    defaultValues: draft.mergeDefaults<FormValues>({
+      mnemonicSize: MNEMONIC_SIZE_MAX,
+      mnemonic: getEmptyValue(MNEMONIC_SIZE_MAX),
+    }),
+    onSubmit: async ({ value }) => {
+      draft.commit(value);
+      await handleAsyncAction(async () => {
+        if (!validateMnemonic(value.mnemonic.map(({ val }) => val).join(" "))) {
+          throw new CustomError("Invalid Mnemonic");
+        }
 
-  const { fields, remove, append, update } = useFieldArray({
-    control,
-    name: "mnemonic",
-    rules: { required: true, minLength: 12, maxLength: MNEMONIC_SIZE_MAX },
+        trackOnboardingEvent("proceed_with_mnemonic");
+        return openWith(<SetupPassword mode="mnemonic" />);
+      });
+    },
   });
 
-  const mnemonicSize = useWatch({ control, name: "mnemonicSize" });
+  const mnemonicSize = useFormSelector(form.store, state => state.values.mnemonicSize);
+  const fieldsCount = useFormSelector(form.store, state => state.values.mnemonic.length);
 
   const changeMnemonicSize = (newSize: number) => {
-    if (newSize > mnemonicSize) {
-      append(Array.from({ length: newSize - mnemonicSize }, () => ({ val: "" })));
-    } else {
-      remove(Array.from({ length: mnemonicSize - newSize }, (_, index) => newSize + index));
-    }
+    const current = form.store.state.values.mnemonic;
+    const next =
+      newSize > current.length
+        ? [...current, ...getEmptyValue(newSize - current.length)]
+        : current.slice(0, newSize);
 
-    // change the accordion for the seed phrase size
-    form.setValue("mnemonicSize", newSize);
+    form.setFieldValue("mnemonic", next);
+    form.setFieldValue("mnemonicSize", newSize);
 
     // Close the accordion
     setExpandedIndex(-1);
@@ -89,30 +103,20 @@ export const SeedPhraseTab = () => {
         );
       }
 
-      if (words.length !== mnemonicSize) {
-        changeMnemonicSize(words.length);
-      }
-
-      words.forEach((word, i) => update(i, { val: word.trim() }));
+      form.setFieldValue("mnemonicSize", words.length);
+      form.setFieldValue(
+        "mnemonic",
+        words.map(word => ({ val: word.trim() }))
+      );
+      setExpandedIndex(-1);
       return Promise.resolve();
     });
 
-  const onSubmit = ({ mnemonic }: FormValues) =>
-    handleAsyncAction(async () => {
-      if (!validateMnemonic(mnemonic.map(({ val }) => val).join(" "))) {
-        throw new CustomError("Invalid Mnemonic");
-      }
-
-      trackOnboardingEvent("proceed_with_mnemonic");
-      return openWith(<SetupPassword mode="mnemonic" />);
-    });
-
-  const clearAll = () => form.setValue("mnemonic", getEmptyValue(mnemonicSize));
+  const clearAll = () => form.setFieldValue("mnemonic", getEmptyValue(mnemonicSize));
 
   const onPaste: InputProps["onPaste"] = event => {
     event.preventDefault();
     void pasteMnemonic(event.clipboardData.getData("text/plain"));
-    return;
   };
 
   const handlePaste = async () => {
@@ -130,11 +134,46 @@ export const SeedPhraseTab = () => {
     fontSize: { base: "12px", md: "14px" },
   };
 
-  const lastRowSize = useBreakpointValue({ md: fields.length % 4 }) || 0;
+  const lastRowSize = useBreakpointValue({ md: fieldsCount % 4 }) || 0;
+  const indices = Array.from({ length: fieldsCount }, (_, i) => i);
+
+  const renderWord = (index: number, maxWidth?: string) => (
+    <MnemonicWord
+      key={index}
+      {...(maxWidth !== undefined ? { maxWidth } : {})}
+      index={index}
+      indexProps={indexProps}
+    >
+      <form.AppField
+        name={`mnemonic[${index}].val`}
+        validators={{
+          onMount: validateRequiredWord,
+          onChange: validateRequiredWord,
+        }}
+      >
+        {() => (
+          <MnemonicWordField
+            inputProps={{
+              onPaste,
+              variant: "mnemonic",
+              placeholder: `word #${index + 1}`,
+              height: "40px",
+              type: isVisible ? "text" : "password",
+            }}
+          />
+        )}
+      </form.AppField>
+    </MnemonicWord>
+  );
 
   return (
-    <FormProvider {...form}>
-      <form onSubmit={handleSubmit(onSubmit)}>
+    <form.AppForm>
+      <form
+        onSubmit={event => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
         <Flex flexDirection="column">
           <Accordion allowToggle index={expandedIndex} onChange={setExpandedIndex}>
             <AccordionItem>
@@ -195,50 +234,11 @@ export const SeedPhraseTab = () => {
               </Flex>
             )}
 
-            {fields.slice(0, mnemonicSize - lastRowSize).map((field, index) => (
-              <MnemonicWord
-                key={field.id}
-                autocompleteProps={{
-                  inputName: `mnemonic.${index}.val`,
-                  inputProps: {
-                    ...register(`mnemonic.${index}.val`, { required: true }),
-                    onPaste,
-                    variant: "mnemonic",
-                    placeholder: `word #${index + 1}`,
-                    height: "40px",
-                    type: isVisible ? "text" : "password",
-                  },
-                }}
-                index={index}
-                indexProps={indexProps}
-              />
-            ))}
+            {indices.slice(0, mnemonicSize - lastRowSize).map(index => renderWord(index))}
           </Grid>
 
           <Center gap="8px" marginTop="16px">
-            {fields.slice(fields.length - lastRowSize).map((field, offsetIndex) => {
-              const index = fields.length - lastRowSize + offsetIndex;
-
-              return (
-                <MnemonicWord
-                  key={field.id}
-                  maxWidth="114px"
-                  autocompleteProps={{
-                    inputName: `mnemonic.${index}.val`,
-                    inputProps: {
-                      ...register(`mnemonic.${index}.val`, { required: true }),
-                      onPaste,
-                      variant: "mnemonic",
-                      placeholder: `word #${index + 1}`,
-                      height: "40px",
-                      type: isVisible ? "text" : "password",
-                    },
-                  }}
-                  index={index}
-                  indexProps={indexProps}
-                />
-              );
-            })}
+            {indices.slice(fieldsCount - lastRowSize).map(index => renderWord(index, "114px"))}
           </Center>
 
           <Flex flexWrap="nowrap" gap="8px" marginTop="12px">
@@ -278,17 +278,11 @@ export const SeedPhraseTab = () => {
             </Button>
           </Flex>
 
-          <Button
-            marginTop="12px"
-            isDisabled={!isValid}
-            isLoading={isLoading}
-            type="submit"
-            variant="primary"
-          >
+          <FormSubmitButton marginTop="12px" isLoading={isLoading} variant="primary">
             Next
-          </Button>
+          </FormSubmitButton>
         </Flex>
       </form>
-    </FormProvider>
+    </form.AppForm>
   );
 };

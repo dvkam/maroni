@@ -1,6 +1,4 @@
 import {
-  FormControl,
-  FormErrorMessage,
   ModalBody,
   ModalCloseButton,
   ModalContent,
@@ -8,12 +6,13 @@ import {
   ModalHeader,
   Text,
 } from "@maroni/components/ui";
+import { useAppForm } from "@maroni/components";
 import { type Delegation } from "@maroni/core";
 import { type RawPkh, parseImplicitPkh, parsePkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { BakersAutocomplete, OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
+import { FormFieldControl } from "../../form/FormFieldControl";
 import {
   useAddToBatchFormAction,
   useHandleOnSubmitFormActions,
@@ -44,20 +43,27 @@ export const FormPage = (props: FormPageProps<FormValues>) => {
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues(props),
+  const form = useAppForm({
+    defaultValues: {
+      sender: "",
+      baker: "",
+      ...formDefaultValues(props),
+    } as FormValues,
+    onSubmit: async ({ value }) => {
+      await onSingleSubmit(value);
+    },
   });
 
-  const {
-    formState: { errors },
-    handleSubmit,
-  } = form;
-
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form data-testid="delegate-form" onSubmit={handleSubmit(onSingleSubmit)}>
+        <form
+          data-testid="delegate-form"
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <ModalHeader>
             <Text fontWeight="600" size="2xl">
               {baker ? "Change baker" : "Delegate"}
@@ -66,31 +72,25 @@ export const FormPage = (props: FormPageProps<FormValues>) => {
           </ModalHeader>
 
           <ModalBody>
-            <FormControl isInvalid={!!errors.sender}>
+            <FormFieldControl errorTestId="from-error" name="sender">
               <OwnedAccountsAutocomplete
                 allowUnknown={false}
                 inputName="sender"
                 isDisabled={!!props.sender}
                 label="From"
               />
-              {errors.sender && (
-                <FormErrorMessage data-testid="from-error">
-                  {errors.sender.message}
-                </FormErrorMessage>
-              )}
-            </FormControl>
+            </FormFieldControl>
 
-            <FormControl marginTop="24px" data-testid="baker" isInvalid={!!errors.baker}>
+            <FormFieldControl marginTop="24px" data-testid="baker" name="baker">
               <BakersAutocomplete allowUnknown inputName="baker" label="Baker" />
-              {errors.baker && <FormErrorMessage>{errors.baker.message}</FormErrorMessage>}
-            </FormControl>
+            </FormFieldControl>
           </ModalBody>
           <ModalFooter>
             <FormSubmitButton isLoading={isLoading} />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

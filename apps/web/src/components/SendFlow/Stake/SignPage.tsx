@@ -1,6 +1,5 @@
 import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type Stake } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
@@ -13,12 +12,12 @@ import { type SignPageProps, useSignPageHelpers } from "../utils";
 // TODO: test
 export const SignPage = (props: SignPageProps) => {
   const { operations } = props;
-  const { isLoading, form, signer, onSign, fee } = useSignPageHelpers(operations);
+  const { isValid, isLoading, form, signer, onSign, fee } = useSignPageHelpers(operations);
 
   const { amount: mutezAmount } = operations.operations[0] as Stake;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
         <form>
           <SignPageHeader />
@@ -36,10 +35,15 @@ export const SignPage = (props: SignPageProps) => {
             <AdvancedSettingsAccordion />
           </ModalBody>
           <ModalFooter>
-            <SignButton isLoading={isLoading} onSubmit={onSign} signer={signer} />
+            <SignButton
+              isLoading={isLoading}
+              isOuterFormValid={isValid}
+              onSubmit={onSign}
+              signer={signer}
+            />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

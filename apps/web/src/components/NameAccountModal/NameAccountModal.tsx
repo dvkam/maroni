@@ -1,8 +1,5 @@
 import {
-  Button,
   Center,
-  FormControl,
-  FormErrorMessage,
   FormLabel,
   Heading,
   Icon,
@@ -14,14 +11,14 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
-import { useMultiForm } from "@maroni/components";
+import { useAppForm, useMultiFormStore } from "@maroni/components";
 import { defaultDerivationPathTemplate } from "@maroni/tezos";
-import { FormProvider } from "react-hook-form";
 
 import { UserIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
+import { FormFieldControl } from "../form/FormFieldControl";
 import { AdvancedAccountSettings } from "../Onboarding/AdvancedAccountSettings";
 
 type NameAccountModalProps = {
@@ -30,6 +27,12 @@ type NameAccountModalProps = {
   onSubmit: (values: { accountName: string; derivationPath?: string; curve?: Curves }) => void;
   withAdvancedSettings?: boolean;
   buttonLabel?: string;
+};
+
+type NameAccountFormValues = {
+  accountName: string;
+  derivationPath?: string;
+  curve?: Curves;
 };
 
 export const NameAccountModal = ({
@@ -41,26 +44,24 @@ export const NameAccountModal = ({
 }: NameAccountModalProps) => {
   const color = useColor();
 
-  const form = useMultiForm<{
-    accountName: string;
-    derivationPath?: string;
-    curve?: Curves;
-  }>({
-    mode: "all",
-    defaultValues: {
+  const multiForm = useMultiFormStore();
+
+  const form = useAppForm({
+    defaultValues: multiForm.mergeDefaults<NameAccountFormValues>({
       accountName: "",
       ...(withAdvancedSettings && {
         derivationPath: defaultDerivationPathTemplate,
         curve: "ed25519",
       }),
+    }),
+    onSubmit: ({ value }) => {
+      multiForm.commit(value);
+      onSubmit(value);
     },
   });
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isValid },
-  } = form;
+  const validateAccountName = ({ value }: { value: string }) =>
+    value.length > 28 ? "Maximum length is 28 characters" : undefined;
 
   return (
     <ModalContent data-testid="name-account-modal">
@@ -85,38 +86,46 @@ export const NameAccountModal = ({
           )}
         </Center>
       </ModalHeader>
-      <FormProvider {...form}>
-        <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
+        >
           <ModalBody gap="30px">
-            <FormControl isInvalid={!!errors.accountName}>
+            <FormFieldControl errorTestId="name-error" name="accountName">
               <FormLabel>Account name (optional)</FormLabel>
-              <Input
-                data-testid="accountName"
-                type="text"
-                {...register("accountName", {
-                  required: false,
-                  maxLength: {
-                    value: 28,
-                    message: "Maximum length is 28 characters",
-                  },
-                })}
-                placeholder="Enter Account Name"
-              />
-              {errors.accountName && (
-                <FormErrorMessage data-testid="name-error">
-                  {errors.accountName.message}
-                </FormErrorMessage>
-              )}
-            </FormControl>
+              <form.Field
+                name="accountName"
+                validators={{
+                  onMount: validateAccountName,
+                  onChange: validateAccountName,
+                }}
+              >
+                {field => (
+                  <Input
+                    data-testid="accountName"
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onChange={event => field.handleChange(event.target.value)}
+                    placeholder="Enter Account Name"
+                    type="text"
+                    value={field.state.value}
+                  />
+                )}
+              </form.Field>
+            </FormFieldControl>
             {withAdvancedSettings && <AdvancedAccountSettings />}
           </ModalBody>
           <ModalFooter>
-            <Button width="full" isDisabled={!isValid} type="submit" variant="primary">
+            <form.FormSubmitButton width="full" variant="primary">
               {buttonLabel}
-            </Button>
+            </form.FormSubmitButton>
           </ModalFooter>
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContent>
   );
 };

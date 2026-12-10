@@ -8,7 +8,6 @@ import {
   useBreakpointValue,
 } from "@maroni/components/ui";
 import { type FA12TokenBalance, type FA2TokenBalance, type TokenTransfer } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
@@ -23,13 +22,13 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
     operations: initialOperations,
     data: { token },
   } = props;
-  const { fee, operations, estimationFailed, isLoading, form, signer, onSign } =
+  const { fee, operations, estimationFailed, isValid, isLoading, form, signer, onSign } =
     useSignPageHelpers(initialOperations);
   const hideBalance = useBreakpointValue({ base: true, md: false });
   const { amount, recipient } = operations.operations[0] as TokenTransfer;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
         <form>
           <SignPageHeader />
@@ -55,12 +54,13 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
             <SignButton
               isDisabled={estimationFailed}
               isLoading={isLoading}
+              isOuterFormValid={isValid}
               onSubmit={onSign}
               signer={signer}
             />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

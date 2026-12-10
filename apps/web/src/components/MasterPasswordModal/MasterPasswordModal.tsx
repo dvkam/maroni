@@ -9,9 +9,8 @@ import {
   ModalHeader,
   Text,
 } from "@maroni/components/ui";
-import { useMultiForm } from "@maroni/components";
+import { useAppForm, useMultiFormStore } from "@maroni/components";
 import { type BackupLoginAccount } from "@maroni/state";
-import { FormProvider } from "react-hook-form";
 
 import { LockIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
@@ -26,6 +25,10 @@ type MasterPasswordModalProps = {
   defaultAccount?: BackupLoginAccount | null;
 };
 
+type MasterPasswordFormValues = {
+  password: string;
+};
+
 export const MasterPasswordModal = ({
   onSubmit,
   isLoading,
@@ -33,15 +36,19 @@ export const MasterPasswordModal = ({
 }: MasterPasswordModalProps) => {
   const color = useColor();
 
-  const form = useMultiForm<{
-    password: string;
-  }>({
-    defaultValues: {
+  const multiForm = useMultiFormStore();
+
+  const form = useAppForm({
+    defaultValues: multiForm.mergeDefaults<MasterPasswordFormValues>({
       password: "",
+    }),
+    onSubmit: async ({ value }) => {
+      multiForm.commit(value);
+      await onSubmit(value.password);
     },
   });
 
-  const handleSubmit = async () => {
+  const handleSocialSubmit = async () => {
     await onSubmit();
   };
 
@@ -51,7 +58,7 @@ export const MasterPasswordModal = ({
         <LoginButton
           idp={defaultAccount.idp}
           isLoading={Boolean(isLoading)}
-          onSubmit={handleSubmit}
+          onSubmit={handleSocialSubmit}
           prefix="Confirm with"
         />
       );
@@ -80,8 +87,13 @@ export const MasterPasswordModal = ({
           </Text>
         </Center>
       </ModalHeader>
-      <FormProvider {...form}>
-        <form onSubmit={form.handleSubmit(({ password }) => onSubmit(password))}>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <ModalBody>{getPasswordField()}</ModalBody>
           {defaultAccount?.type !== "social" ? (
             <ModalFooter>
@@ -91,7 +103,7 @@ export const MasterPasswordModal = ({
             </ModalFooter>
           ) : null}
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContent>
   );
 };
