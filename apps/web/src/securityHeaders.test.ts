@@ -107,6 +107,11 @@ describe("web security headers (apps/web/vercel.json)", () => {
     expect(csp.get("base-uri")).toEqual(["'none'"]);
     expect(csp.get("form-action")).toEqual(["'none'"]);
     // Only 'self': no inline code, no eval, no wasm eval, no third-party or scheme-wide sources.
+    // Known and accepted limitation: the NFT video player (react-player 2.16.0, FilePlayer) loads
+    // its HLS, DASH and FLV decoders from a CDN, which this blocks. NFTs whose media URL ends in
+    // .m3u8, .mpd or .flv therefore do not play on web; plain mp4/webm files (for example over
+    // IPFS) still play. The desktop app has the same restriction. Do not allow CDN hosts here to
+    // change that without the owner's decision.
     expect(sources("script-src")).toEqual(["'self'"]);
     expect(csp.has("script-src-elem")).toBe(false);
     expect(csp.has("script-src-attr")).toBe(false);
