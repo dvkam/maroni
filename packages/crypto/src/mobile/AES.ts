@@ -1,3 +1,7 @@
+// Holds the failed-attempt counter and lockout time, so the lockout survives an app restart.
+// Imported, not read from a global: nothing has to remember to install it before decrypt runs.
+// The native module itself is linked by the host app (apps/mobile depends on it).
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { buf2hex, hex2Bytes } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 import { differenceInMinutes } from "date-fns";

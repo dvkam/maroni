@@ -11,7 +11,7 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
-import sanitizeHtml from "sanitize-html";
+import { type ReactNode } from "react";
 
 import { useColor } from "../../styles/useColor";
 import { ModalBackButton } from "../BackButton";
@@ -20,7 +20,8 @@ import { ModalCloseButton } from "../CloseButton";
 type ConfirmationModalProps = {
   title: string;
   buttonLabel: string;
-  description?: string;
+  // Rendered as React children, never as HTML. Use elements such as <b> for emphasis.
+  description?: ReactNode;
   onSubmit: () => void;
   closeOnSubmit?: boolean;
   type?: ButtonProps["variant"];
@@ -63,9 +64,10 @@ export const ConfirmationModal = ({
               fontWeight="400"
               textAlign="center"
               whiteSpace="pre-line"
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(description) }}
               size="md"
-            />
+            >
+              {description}
+            </Text>
           </Center>
         </ModalBody>
       )}
