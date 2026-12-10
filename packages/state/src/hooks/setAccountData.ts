@@ -5,6 +5,7 @@ import {
   type MnemonicAccount,
   type SecretKeyAccount,
   type SocialAccount,
+  getSignInIdentity,
 } from "@maroni/core";
 import { decrypt, encrypt } from "@maroni/crypto";
 import { type IDP } from "@maroni/social-auth";
@@ -200,15 +201,45 @@ export const useRestoreSocial = () => {
   const dispatch = useAppDispatch();
 
   return useCallback(
-    (pk: string, pkh: string, label: string, idp: IDP) => {
+    (pk: string, pkh: string, label: string, idp: IDP, signInIdentity?: string) => {
       const account: SocialAccount = {
         type: "social",
         pk: pk,
         address: { type: "implicit", pkh },
         idp,
         label,
+        ...(signInIdentity ? { signInIdentity } : {}),
       };
       dispatch(addAccount(account));
+    },
+    [dispatch]
+  );
+};
+
+/**
+ * Records who signed in after a later social sign-in (signing, key backup), so that accounts
+ * added before the identity was stored, or whose email changed, show the current one.
+ *
+ * Only the identity is stored, and only when the sign-in opened this very account: `signedIn.pkh`
+ * must be the address derived from the key the sign-in returned.
+ */
+export const useRefreshSignInIdentity = () => {
+  const dispatch = useAppDispatch();
+
+  return useCallback(
+    (
+      account: SocialAccount,
+      signedIn: { pkh: string; email?: string | undefined; name?: string | undefined }
+    ) => {
+      const signInIdentity = getSignInIdentity(signedIn);
+      if (
+        signedIn.pkh !== account.address.pkh ||
+        signInIdentity === undefined ||
+        signInIdentity === account.signInIdentity
+      ) {
+        return;
+      }
+      dispatch(accountsActions.setSignInIdentity({ pkh: signedIn.pkh, signInIdentity }));
     },
     [dispatch]
   );

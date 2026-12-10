@@ -18,6 +18,12 @@ export type SocialAccount = {
    * Absent until they do. The key itself is never stored.
    */
   backedUpAt?: string | undefined;
+  /**
+   * Who the provider says signed in: the email address, or the name when the provider gives no
+   * email. Kept apart from the label so that renaming the account does not lose it. Absent for
+   * accounts added before it was recorded, until their next sign-in.
+   */
+  signInIdentity?: string | undefined;
 };
 
 export type MnemonicAccount = {
@@ -67,3 +73,20 @@ export type Account = ImplicitAccount | MultisigAccount;
 export type AccountType = Account["type"];
 
 export const DEFAULT_ACCOUNT_LABEL = "Account";
+
+const nonBlank = (value: string | undefined) => {
+  const trimmed = value?.trim();
+  return trimmed === "" ? undefined : trimmed;
+};
+
+/**
+ * The identity to record from a social sign-in. The provider's user id is left out: for X and
+ * Facebook it is an opaque number that means nothing to the user.
+ */
+export const getSignInIdentity = ({
+  email,
+  name,
+}: {
+  email?: string | undefined;
+  name?: string | undefined;
+}): string | undefined => nonBlank(email) ?? nonBlank(name);

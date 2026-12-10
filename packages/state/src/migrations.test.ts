@@ -1,4 +1,9 @@
-import { mockLedgerAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@maroni/core";
+import {
+  mockLedgerAccount,
+  mockMnemonicAccount,
+  mockSecretKeyAccount,
+  mockSocialAccount,
+} from "@maroni/core";
 import { SHADOWNET, mockImplicitAddress } from "@maroni/tezos";
 
 import { accountsMigrations, mainStoreMigrations } from "./migrations";
@@ -31,6 +36,11 @@ const runMigration11 = (state: Migration11State): Migration11State => {
   }
   return result;
 };
+
+const runAccountsMigration13 = (state: Record<string, unknown>): unknown =>
+  accountsMigrations[13]!(state);
+
+const migrate = (items: unknown[]) => runAccountsMigration13({ items });
 
 describe("migrations", () => {
   describe("main migrations", () => {
@@ -351,6 +361,59 @@ describe("migrations", () => {
           },
           nonLedgerAcc,
         ],
+      });
+    });
+  });
+
+  describe("13", () => {
+    it("keeps an unrenamed social account's email as its sign-in identity", () => {
+      const google = mockSocialAccount(0, "dana.k@example.com");
+      const email = mockSocialAccount(1, "dana@example.com", "email");
+
+      expect(migrate([google, email])).toEqual({
+        items: [
+          { ...google, signInIdentity: "dana.k@example.com" },
+          { ...email, signInIdentity: "dana@example.com" },
+        ],
+      });
+    });
+
+    it("leaves renamed and name-labelled social accounts for their next sign-in", () => {
+      const renamed = mockSocialAccount(0, "Main");
+      const reddit = mockSocialAccount(1, "dana_makes", "reddit");
+      const spaced = mockSocialAccount(2, "Work @ Northwind");
+
+      expect(migrate([renamed, reddit, spaced])).toEqual({ items: [renamed, reddit, spaced] });
+    });
+
+    it("does not overwrite an identity that is already stored", () => {
+      const social = {
+        ...mockSocialAccount(0, "old@example.com"),
+        signInIdentity: "new@example.com",
+      };
+
+      expect(migrate([social])).toEqual({ items: [social] });
+    });
+
+    it("leaves other account types untouched, even with an email as label", () => {
+      const others = [
+        mockMnemonicAccount(0, { label: "dana@example.com" }),
+        mockLedgerAccount(1, "dana@example.com"),
+        mockSecretKeyAccount(2, "dana@example.com"),
+      ];
+
+      expect(migrate(others)).toEqual({ items: others });
+    });
+
+    it("does not touch the default account, which stores a masked label", () => {
+      const state = {
+        items: [mockSocialAccount(0, "dana.k@example.com")],
+        defaultAccount: { ...mockSocialAccount(0, "da...@example.com"), pk: "********" },
+      };
+
+      expect(runAccountsMigration13(state)).toEqual({
+        ...state,
+        items: [{ ...state.items[0], signInIdentity: "dana.k@example.com" }],
       });
     });
   });

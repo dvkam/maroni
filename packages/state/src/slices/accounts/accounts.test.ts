@@ -337,4 +337,47 @@ describe("accountsSlice", () => {
       expect(store.getState().accounts.items).toEqual(accounts);
     });
   });
+
+  describe("sign-in identity", () => {
+    const signInIdentity = "dana.k@example.com";
+
+    it("records the identity on a social account only", () => {
+      const social = mockSocialAccount(0);
+      const others = [mockMnemonicAccount(1), mockLedgerAccount(2), mockSecretKeyAccount(3)];
+      for (const account of [social, ...others]) {
+        store.dispatch(accountsActions.addAccount(account));
+      }
+
+      for (const account of [social, ...others]) {
+        store.dispatch(
+          accountsActions.setSignInIdentity({ pkh: account.address.pkh, signInIdentity })
+        );
+      }
+
+      expect(store.getState().accounts.items).toEqual([{ ...social, signInIdentity }, ...others]);
+    });
+
+    it("is kept when the account is renamed", () => {
+      const social = { ...mockSocialAccount(0, signInIdentity), signInIdentity };
+      addTestAccount(store, social);
+
+      store.dispatch(accountsActions.renameAccount({ account: social, newName: "Main" }));
+
+      expect(store.getState().accounts.items).toEqual([
+        { ...social, label: "Main", signInIdentity },
+      ]);
+    });
+
+    it("is left out of the default account, which is stored unencrypted", () => {
+      const social = { ...mockSocialAccount(0, signInIdentity), signInIdentity };
+      store.dispatch(accountsActions.addAccount(social));
+
+      store.dispatch(accountsActions.setDefaultAccount());
+
+      expect(store.getState().accounts.defaultAccount).not.toHaveProperty("signInIdentity");
+      expect(JSON.stringify(store.getState().accounts.defaultAccount)).not.toContain(
+        signInIdentity
+      );
+    });
+  });
 });

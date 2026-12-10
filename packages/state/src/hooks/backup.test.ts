@@ -271,6 +271,105 @@ describe("<RestoreBackupFile />", () => {
       );
     });
 
+    it("round-trips a social account's sign-in identity through a web export, unencrypted nowhere", async () => {
+      const key = "test persistence key";
+      const nonce = createUserNonce(key);
+      const renamed = {
+        ...mockSocialAccount(0, "Main"),
+        signInIdentity: "dana.private@example.com",
+      };
+      const withoutIdentity = mockSocialAccount(1, "Tips", "reddit");
+      const { persistor } = initializePersistence(store, nonce);
+      await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+      store.dispatch(accountsActions.addAccount(renamed));
+      store.dispatch(accountsActions.addAccount(withoutIdentity));
+      store.dispatch(accountsActions.setDefaultAccount());
+      await persistor.flush();
+      persistor.pause();
+      const exported = {
+        "persist:accounts": localStorage.getItem("persist:accounts") ?? "",
+        "persist:root": localStorage.getItem("persist:root"),
+        user_requirements_nonce: localStorage.getItem(NONCE_NAME),
+      };
+      // Items are encrypted; the unencrypted default account must not leak the email.
+      expect(exported["persist:accounts"]).not.toContain("dana.private");
+
+      const staged = await prepareWebBackup(exported, key);
+      await reloadWithBackup(staged.backup, persistor);
+      const nextStore = makeStore();
+      const { persistor: nextPersistor } = initializePersistence(nextStore, staged.nonce);
+      try {
+        await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+        expect(nextStore.getState().accounts.items).toEqual([renamed, withoutIdentity]);
+      } finally {
+        nextPersistor.pause();
+      }
+    });
+
+    it.each([
+      [
+        "with a sign-in identity",
+        { ...mockSocialAccount(0, "Main"), signInIdentity: "dana@example.com" },
+      ],
+      ["without one and a renamed label", mockSocialAccount(0, "Main")],
+    ])("restores a current desktop backup with a social account %s", async (_, account) => {
+      const exported = {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([account]),
+          _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+        }),
+      };
+
+      const staged = await prepareDesktopBackup(JSON.stringify(exported));
+      await reloadWithBackup(staged, null);
+      const nextStore = makePersistedStore();
+      const nextPersistor = persistStore(nextStore);
+      try {
+        await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+        expect(nextStore.getState().accounts.items).toEqual([account]);
+      } finally {
+        nextPersistor.pause();
+      }
+    });
+
+    it("restores a backup made before the identity existed and recovers it from an email label", async () => {
+      const unrenamed = mockSocialAccount(0, "dana.k@example.com");
+      const renamed = mockSocialAccount(1, "Main");
+      const exported = {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([unrenamed, renamed]),
+          _persist: JSON.stringify({ version: 12, rehydrated: true }),
+        }),
+      };
+
+      const staged = await prepareDesktopBackup(JSON.stringify(exported));
+      await reloadWithBackup(staged, null);
+      const nextStore = makePersistedStore();
+      const nextPersistor = persistStore(nextStore);
+      try {
+        await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+        expect(nextStore.getState().accounts.items).toEqual([
+          { ...unrenamed, signInIdentity: "dana.k@example.com" },
+          renamed,
+        ]);
+      } finally {
+        nextPersistor.pause();
+      }
+    });
+
+    it("rejects a social account whose sign-in identity is not a string", async () => {
+      const exported = {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([{ ...mockSocialAccount(0), signInIdentity: { email: "x@y.z" } }]),
+          _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+        }),
+      };
+
+      await expect(prepareDesktopBackup(JSON.stringify(exported))).rejects.toThrow(
+        "Invalid backup file."
+      );
+    });
+
     it("restores the original wallet and resumes persistence when reload fails", async () => {
       localStorage.setItem("persist:accounts", "original accounts");
       localStorage.setItem("persist:root", "original settings");

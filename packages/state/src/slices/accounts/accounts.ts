@@ -163,6 +163,16 @@ export const accountsSlice = createSlice({
         account.backedUpAt = backedUpAt;
       }
     },
+    // Use useRefreshSignInIdentity from hooks/setAccountData.
+    setSignInIdentity: (
+      state,
+      { payload: { pkh, signInIdentity } }: { payload: { pkh: RawPkh; signInIdentity: string } }
+    ) => {
+      const account = state.items.find(item => item.address.pkh === pkh);
+      if (account?.type === "social") {
+        account.signInIdentity = signInIdentity;
+      }
+    },
     setPassword: (state, { payload }: { payload: string }) => {
       state.password = payload;
     },
@@ -197,6 +207,8 @@ const concatUnique = (existingAccounts: ImplicitAccount[], newAccounts: Implicit
 function hideConfidentialData(acct: ImplicitAccount): ImplicitAccount {
   const account = { ...acct };
   if (account.type === "social") {
+    // The default account is stored unencrypted; it must not carry the sign-in email.
+    delete account.signInIdentity;
     if (account.label.includes("@")) {
       account.label =
         account.label.slice(0, 2) + "..." + account.label.slice(account.label.indexOf("@"));
