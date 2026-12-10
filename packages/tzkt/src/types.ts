@@ -188,6 +188,26 @@ export type RawTzktStakingOperation = Omit<StakingOperation, "type"> & {
   action: "stake" | "unstake" | "finalize";
 };
 
+export type RevealOperation = CommonOperationFields & {
+  type: "reveal";
+  publicKey?: string | null;
+};
+
+export type TzktStreamOperation =
+  | DelegationOperation
+  | TransactionOperation
+  | OriginationOperation
+  | StakeOperation
+  | UnstakeOperation
+  | FinalizeUnstakeOperation
+  | RevealOperation;
+
+export type TzktOperationStreamPage = {
+  operations: TzktStreamOperation[];
+  nextOpLastId: number | undefined;
+  hasMore: boolean;
+};
+
 export type TzktCombinedOperation =
   | DelegationOperation
   | TransactionOperation
