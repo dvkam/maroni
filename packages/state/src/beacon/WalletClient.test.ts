@@ -22,6 +22,8 @@ type MockSdkClient = {
 };
 
 const createdInstances: MockSdkClient[] = [];
+// What the SDK's getPeers() lists before init(): the peers it finds in storage.
+let storedSdkPeers: unknown[] = [];
 
 const makeMockSdkClient = (): MockSdkClient => {
   const instance: MockSdkClient = {
@@ -37,7 +39,7 @@ const makeMockSdkClient = (): MockSdkClient => {
       instance.destroyed = true;
       return Promise.resolve();
     }),
-    getPeers: vi.fn().mockResolvedValue([]),
+    getPeers: vi.fn().mockImplementation(async () => Promise.resolve(storedSdkPeers)),
     respond: vi.fn().mockResolvedValue(undefined),
     beaconId: Promise.resolve("mock-beacon-id"),
   };
@@ -59,6 +61,7 @@ const loadWalletClientModule = async () => {
 
 beforeEach(() => {
   createdInstances.length = 0;
+  storedSdkPeers = [];
   vi.clearAllMocks();
 });
 
@@ -218,5 +221,183 @@ describe("WalletClient lifecycle after destroy and logout", () => {
     } finally {
       restoreOriginalWindowLocation();
     }
+  });
+});
+
+describe("WalletClient deferred start", () => {
+  const PEER_KEY = "beacon:communication-peers-wallet";
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("keeps the hardcoded peer storage keys in sync with the SDK", async () => {
+    const { BEACON_PEER_STORAGE_KEYS } = await loadWalletClientModule();
+
+    expect(BEACON_PEER_STORAGE_KEYS.toSorted()).toEqual(
+      [
+        StorageKey.TRANSPORT_P2P_PEERS_WALLET,
+        StorageKey.TRANSPORT_POSTMESSAGE_PEERS_WALLET,
+        StorageKey.TRANSPORT_WALLETCONNECT_PEERS_WALLET,
+      ].toSorted()
+    );
+  });
+
+  describe("hasStoredBeaconPeers", () => {
+    it.each([
+      ["nothing is stored", null],
+      ["an empty list is stored", "[]"],
+      ["a null sentinel is stored", "null"],
+      ["an undefined sentinel is stored", "undefined"],
+    ])("is false when %s", async (_name, value) => {
+      const { hasStoredBeaconPeers } = await loadWalletClientModule();
+      if (value !== null) {
+        localStorage.setItem(PEER_KEY, value);
+      }
+
+      expect(hasStoredBeaconPeers()).toBe(false);
+    });
+
+    it.each([
+      "beacon:communication-peers-wallet",
+      "beacon:postmessage-peers-wallet",
+      "beacon:walletconnect-peers-wallet",
+    ])("is true when a peer is stored under %s", async key => {
+      const { hasStoredBeaconPeers } = await loadWalletClientModule();
+      localStorage.setItem(key, JSON.stringify([{ publicKey: "peer" }]));
+
+      expect(hasStoredBeaconPeers()).toBe(true);
+    });
+
+    it("fails safe when the stored value cannot be parsed", async () => {
+      const { hasStoredBeaconPeers } = await loadWalletClientModule();
+      localStorage.setItem(PEER_KEY, "{not json");
+
+      expect(hasStoredBeaconPeers()).toBe(true);
+    });
+
+    it("fails safe when localStorage cannot be read", async () => {
+      const { hasStoredBeaconPeers } = await loadWalletClientModule();
+      const getItem = vi.spyOn(localStorage, "getItem").mockImplementation(() => {
+        throw new Error("denied");
+      });
+
+      try {
+        expect(hasStoredBeaconPeers()).toBe(true);
+      } finally {
+        getItem.mockRestore();
+      }
+    });
+  });
+
+  it("lists no peers without opening the relay when nothing is paired", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    const start = vi.fn().mockResolvedValue(undefined);
+    WalletClient.registerLazyStart(start);
+
+    await expect(WalletClient.getPeers()).resolves.toEqual([]);
+
+    expect(start).not.toHaveBeenCalled();
+    expect(createdInstances).toHaveLength(0);
+  });
+
+  it("does not start the relay to list stored peers", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    localStorage.setItem(PEER_KEY, JSON.stringify([{ publicKey: "peer" }]));
+    const start = vi.fn().mockResolvedValue(undefined);
+    WalletClient.registerLazyStart(start);
+
+    await WalletClient.getPeers();
+
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("lists stored peers while the relay start is still pending", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    localStorage.setItem(PEER_KEY, JSON.stringify([{ publicKey: "peer" }]));
+    const peers = [{ senderId: "peer" }];
+    storedSdkPeers = peers;
+    const start = vi.fn(async () => new Promise<void>(() => {}));
+    WalletClient.registerLazyStart(start);
+    void WalletClient.addPeer({
+      id: "id",
+      type: "p2p-pairing-request",
+      name: "dApp",
+      publicKey: "key",
+      version: "3",
+    });
+
+    await expect(WalletClient.getPeers()).resolves.toEqual(peers);
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(createdInstances[0]!.init).not.toHaveBeenCalled();
+  });
+
+  it("lists peers directly once the client has been started", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    const start = vi.fn().mockResolvedValue(undefined);
+    WalletClient.registerLazyStart(start);
+    await WalletClient.init();
+    createdInstances[0]!.getPeers.mockResolvedValue([{ senderId: "peer" }]);
+
+    await expect(WalletClient.getPeers()).resolves.toEqual([{ senderId: "peer" }]);
+  });
+
+  it("starts the relay when pairing begins", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    const addPeer = vi.fn().mockResolvedValue(undefined);
+    const start = vi.fn().mockImplementation(async () => {
+      await WalletClient.init();
+      Object.assign(createdInstances[0]!, { addPeer });
+    });
+    WalletClient.registerLazyStart(start);
+    const peer = {
+      id: "id",
+      type: "p2p-pairing-request",
+      name: "dApp",
+      publicKey: "key",
+      version: "3",
+    };
+
+    await WalletClient.addPeer(peer);
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(addPeer).toHaveBeenCalledWith(peer);
+  });
+
+  it("does not add the peer when the relay fails to start", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    WalletClient.registerLazyStart(vi.fn().mockRejectedValue(new Error("no relay")));
+
+    await expect(
+      WalletClient.addPeer({
+        id: "id",
+        type: "p2p-pairing-request",
+        name: "dApp",
+        publicKey: "key",
+        version: "3",
+      })
+    ).rejects.toThrow("no relay");
+    expect(createdInstances).toHaveLength(0);
+  });
+
+  it("keeps the eager behaviour when no lazy start is registered", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    await WalletClient.init();
+    createdInstances[0]!.getPeers.mockResolvedValue([{ senderId: "peer" }]);
+
+    await expect(WalletClient.getPeers()).resolves.toEqual([{ senderId: "peer" }]);
+  });
+
+  it("stops using an unregistered lazy start", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    const start = vi.fn().mockResolvedValue(undefined);
+    const unregister = WalletClient.registerLazyStart(start);
+    unregister();
+    await WalletClient.init();
+
+    await WalletClient.getPeers();
+
+    expect(start).not.toHaveBeenCalled();
   });
 });

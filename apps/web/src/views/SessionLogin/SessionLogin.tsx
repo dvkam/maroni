@@ -8,6 +8,7 @@ import {
   Icon,
   Text,
 } from "@maroni/components/ui";
+import { FormSubmitButton, useAppForm } from "@maroni/components";
 import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
 import {
   type AccountsBackup,
@@ -15,13 +16,13 @@ import {
   useAsyncActionHandler,
   useLoginToWallet,
 } from "@maroni/state";
-import { useEffect, useState } from "react";
-import { FormProvider, useForm, useFormState } from "react-hook-form";
+import { useRef, useState } from "react";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
 import { PasswordInput } from "../../components/PasswordInput";
 import { useColor } from "../../styles/useColor";
+import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { setupPersistence } from "../../utils/store";
 
 const getInitialAccounts = (): AccountsBackup | null => {
@@ -53,24 +54,23 @@ export const SessionLogin = () => {
 
   const [loginError, setLoginError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+  const resettingRef = useRef(false);
+
+  const handleResetWallet = async () => {
+    if (resettingRef.current) {
+      return;
+    }
+    resettingRef.current = true;
+    setIsResetting(true);
+    await clearQueryCacheBeforeLeaving().catch(() => {});
+    clearStorageWithReload();
+  };
 
   const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, setupPersistence);
   const { handleAsyncAction } = useAsyncActionHandler();
 
-  const form = useForm({
-    defaultValues: {
-      password: "",
-    },
-    mode: "onChange",
-  });
-  const { isValid } = useFormState({ control: form.control });
-
-  const passwordValue = form.watch("password");
-  useEffect(() => {
-    setLoginError(null);
-  }, [passwordValue]);
-
-  const handleSubmit = () =>
+  const handleSubmit = (password = "") =>
     handleAsyncAction(async () => {
       setLoginError(null);
       if (!defaultAccount) {
@@ -90,7 +90,7 @@ export const SessionLogin = () => {
             setLoginError("Wallet data is unavailable. Reset the wallet to start again.");
             return;
           }
-          await handleLogin()(initialAccounts, { password: form.getValues().password });
+          await handleLogin()(initialAccounts, { password });
         }
       } catch (error: unknown) {
         const message =
@@ -101,8 +101,22 @@ export const SessionLogin = () => {
       }
     });
 
+  const form = useAppForm({
+    defaultValues: {
+      password: "",
+    },
+    listeners: {
+      onChange: () => {
+        setLoginError(null);
+      },
+    },
+    onSubmit: async ({ value }) => {
+      await handleSubmit(value.password);
+    },
+  });
+
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <Flex alignItems={{ base: "end", md: "center" }} justifyContent="center" minHeight="100vh">
         <Flex
           alignItems="center"
@@ -133,13 +147,16 @@ export const SessionLogin = () => {
             <LoginButton
               idp={defaultAccount.idp}
               isLoading={isLoading}
-              onSubmit={handleSubmit}
+              onSubmit={() => handleSubmit()}
               prefix="Sign in with"
             />
           ) : (
             <form
               aria-label="Unlock wallet"
-              onSubmit={form.handleSubmit(handleSubmit)}
+              onSubmit={event => {
+                event.preventDefault();
+                void form.handleSubmit();
+              }}
               style={{ width: "100%", display: "flex", flexDirection: "column", gap: "16px" }}
             >
               <PasswordInput inputName="password" />
@@ -150,16 +167,9 @@ export const SessionLogin = () => {
                   </Text>
                 )}
               </Box>
-              <Button
-                width="full"
-                isDisabled={!isValid}
-                isLoading={isLoading}
-                size="lg"
-                type="submit"
-                variant="primary"
-              >
+              <FormSubmitButton width="full" isLoading={isLoading} size="lg" variant="primary">
                 Unlock
-              </Button>
+              </FormSubmitButton>
             </form>
           )}
 
@@ -184,6 +194,7 @@ export const SessionLogin = () => {
               <Flex gap="10px" width="full">
                 <Button
                   flex={1}
+                  isDisabled={isResetting}
                   onClick={() => setConfirmingReset(false)}
                   size="sm"
                   type="button"
@@ -193,7 +204,9 @@ export const SessionLogin = () => {
                 </Button>
                 <Button
                   flex={1}
-                  onClick={clearStorageWithReload}
+                  isDisabled={isResetting}
+                  isLoading={isResetting}
+                  onClick={() => void handleResetWallet()}
                   size="sm"
                   type="button"
                   variant="alert"
@@ -216,7 +229,7 @@ export const SessionLogin = () => {
           <Logo alignSelf="end" gridArea="tezos-logo" />
         </Flex>
       </Flex>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

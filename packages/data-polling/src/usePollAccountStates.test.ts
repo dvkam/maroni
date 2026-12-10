@@ -1,7 +1,7 @@
 import { rawAccountFixture } from "@maroni/core";
 import { makeQueryClient, makeStore, queryKeys } from "@maroni/state";
 import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
-import { getAccounts } from "@maroni/tzkt";
+import { getAccountsWithLevel, getLatestBlock } from "@maroni/tzkt";
 
 import { renderHook, waitFor } from "./testUtils";
 import { usePollAccountStates } from "./usePollAccountStates";
@@ -13,29 +13,32 @@ describe("usePollAccountStates", () => {
     const store = makeStore();
     const queryClient = makeQueryClient();
 
-    vi.mocked(getAccounts).mockResolvedValue([
-      rawAccountFixture({
-        address: mockImplicitAddress(0).pkh,
-        balance: 1230,
-        stakedBalance: 123,
-        unstakedBalance: 321,
-        delegate: null,
-      }),
-      rawAccountFixture({
-        address: mockImplicitAddress(1).pkh,
-        balance: 6455,
-        stakedBalance: 1234,
-        unstakedBalance: 3214,
-        delegate: { address: mockImplicitAddress(0).pkh },
-      }),
-      rawAccountFixture({
-        address: mockImplicitAddress(2).pkh,
-        balance: 8760,
-        stakedBalance: 1234,
-        unstakedBalance: 3214,
-        delegate: { address: mockImplicitAddress(0).pkh, alias: "Some baker" },
-      }),
-    ]);
+    vi.mocked(getAccountsWithLevel).mockResolvedValue({
+      level: 123,
+      accounts: [
+        rawAccountFixture({
+          address: mockImplicitAddress(0).pkh,
+          balance: 1230,
+          stakedBalance: 123,
+          unstakedBalance: 321,
+          delegate: null,
+        }),
+        rawAccountFixture({
+          address: mockImplicitAddress(1).pkh,
+          balance: 6455,
+          stakedBalance: 1234,
+          unstakedBalance: 3214,
+          delegate: { address: mockImplicitAddress(0).pkh },
+        }),
+        rawAccountFixture({
+          address: mockImplicitAddress(2).pkh,
+          balance: 8760,
+          stakedBalance: 1234,
+          unstakedBalance: 3214,
+          delegate: { address: mockImplicitAddress(0).pkh, alias: "Some baker" },
+        }),
+      ],
+    });
 
     renderHook(() => usePollAccountStates(), { store, queryClient });
 
@@ -59,6 +62,53 @@ describe("usePollAccountStates", () => {
         stakedBalance: 1234,
         delegate: { address: mockImplicitAddress(0).pkh, alias: "Some baker" },
       },
+    });
+  });
+
+  describe("latest block level", () => {
+    const address = mockImplicitAddress(0).pkh;
+    const account = rawAccountFixture({ address, balance: 10, delegate: null });
+
+    it("takes the level from the accounts response without asking for the latest block", async () => {
+      const queryClient = makeQueryClient();
+      vi.mocked(getAccountsWithLevel).mockResolvedValue({ accounts: [account], level: 456 });
+      vi.mocked(getLatestBlock).mockClear();
+
+      renderHook(() => usePollAccountStates(), { store: makeStore(), queryClient });
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(queryKeys.latestBlock(MAINNET))).toEqual({ level: 456 })
+      );
+      expect(getLatestBlock).not.toHaveBeenCalled();
+    });
+
+    it("asks for the latest block when the indexer response has no level", async () => {
+      const queryClient = makeQueryClient();
+      vi.mocked(getAccountsWithLevel).mockResolvedValue({ accounts: [account], level: undefined });
+      vi.mocked(getLatestBlock).mockResolvedValue({ level: 789, cycle: 12 });
+
+      renderHook(() => usePollAccountStates(), { store: makeStore(), queryClient });
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(queryKeys.latestBlock(MAINNET))).toEqual({
+          level: 789,
+          cycle: 12,
+        })
+      );
+      expect(getLatestBlock).toHaveBeenCalledWith(MAINNET);
+    });
+
+    it("still stores the balances when the latest block cannot be fetched", async () => {
+      const queryClient = makeQueryClient();
+      vi.mocked(getAccountsWithLevel).mockResolvedValue({ accounts: [account], level: undefined });
+      vi.mocked(getLatestBlock).mockRejectedValue(new Error("offline"));
+
+      renderHook(() => usePollAccountStates(), { store: makeStore(), queryClient });
+
+      await waitFor(() =>
+        expect(queryClient.getQueryData(queryKeys.accountStates(MAINNET))).toBeDefined()
+      );
+      expect(queryClient.getQueryData(queryKeys.latestBlock(MAINNET))).toBeUndefined();
     });
   });
 });

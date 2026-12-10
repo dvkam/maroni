@@ -8,7 +8,6 @@ import {
   useBreakpointValue,
 } from "@maroni/components/ui";
 import { type TezTransfer } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
@@ -20,14 +19,14 @@ import { type SignPageProps, useSignPageHelpers } from "../utils";
 
 export const SignPage = (props: SignPageProps) => {
   const { operations: initialOperations } = props;
-  const { fee, operations, estimationFailed, isLoading, form, signer, onSign } =
+  const { fee, operations, estimationFailed, isValid, isLoading, form, signer, onSign } =
     useSignPageHelpers(initialOperations);
   const hideBalance = useBreakpointValue({ base: true, md: false });
 
   const { amount: mutezAmount, recipient } = operations.operations[0] as TezTransfer;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
         <form>
           <SignPageHeader />
@@ -53,12 +52,13 @@ export const SignPage = (props: SignPageProps) => {
             <SignButton
               isDisabled={estimationFailed}
               isLoading={isLoading}
+              isOuterFormValid={isValid}
               onSubmit={onSign}
               signer={signer}
             />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

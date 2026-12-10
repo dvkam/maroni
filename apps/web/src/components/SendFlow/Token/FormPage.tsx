@@ -1,6 +1,5 @@
 import {
   FormControl,
-  FormErrorMessage,
   FormLabel,
   Input,
   InputGroup,
@@ -9,6 +8,7 @@ import {
   ModalContent,
   ModalFooter,
 } from "@maroni/components/ui";
+import { type AnyFieldApi, useAppForm, useFormSelector } from "@maroni/components";
 import {
   type FA12TokenBalance,
   type FA2TokenBalance,
@@ -20,11 +20,12 @@ import {
   tokenSymbolSafe,
 } from "@maroni/core";
 import { type RawPkh, parseContractPkh, parsePkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
+import { BigNumber } from "bignumber.js";
 
 import { SignPage } from "./SignPage";
 import { KnownAccountsAutocomplete } from "../../AddressAutocomplete";
 import { TokenTile } from "../../AssetTiles";
+import { FormFieldControl } from "../../form/FormFieldControl";
 import { FormPageHeader } from "../FormPageHeader";
 import {
   useAddToBatchFormAction,
@@ -43,6 +44,42 @@ export type FormValues = {
   sender: RawPkh;
   recipient: RawPkh;
   prettyAmount: string;
+};
+
+const TokenAmountField = ({
+  field,
+  isLoading,
+  smallestUnit,
+  symbol,
+}: {
+  field: AnyFieldApi;
+  isLoading: boolean;
+  smallestUnit: string;
+  symbol: string;
+}) => {
+  const raw = useFormSelector(field.store, state => state.value);
+  const value = typeof raw === "string" ? raw : "";
+
+  return (
+    <FormFieldControl errorTestId="amount-error" name="prettyAmount">
+      <FormLabel>Amount</FormLabel>
+      <InputGroup>
+        <Input
+          isDisabled={isLoading}
+          name={field.name}
+          onBlur={field.handleBlur}
+          onChange={event => field.handleChange(event.target.value)}
+          placeholder={smallestUnit}
+          step={smallestUnit}
+          type="number"
+          value={value}
+        />
+        <InputRightElement paddingRight="12px" data-testid="token-symbol">
+          {symbol}
+        </InputRightElement>
+      </InputGroup>
+    </FormFieldControl>
+  );
 };
 
 export const FormPage = (
@@ -64,72 +101,74 @@ export const FormPage = (
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues(props),
+  const form = useAppForm({
+    defaultValues: {
+      sender: "",
+      recipient: "",
+      prettyAmount: "",
+      ...formDefaultValues(props),
+    } as FormValues,
+    onSubmit: async ({ value }) => {
+      await onSingleSubmit(value);
+    },
   });
-  const {
-    formState: { errors },
-    register,
-    handleSubmit,
-  } = form;
 
   const decimals = tokenDecimals(token);
   const prettyBalance = formatTokenAmount(token.balance, decimals);
   const smallestUnit = getSmallestUnit(Number(decimals));
 
+  const validateAmount = ({ value }: { value: string }) => {
+    if (!value) {
+      return "Amount is required";
+    }
+    if (BigNumber(value).gt(prettyBalance)) {
+      return `Max amount is ${prettyBalance}`;
+    }
+    const decimalCheck = makeValidateDecimals(Number(decimals))(value);
+    return typeof decimalCheck === "string" ? decimalCheck : undefined;
+  };
+
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form onSubmit={handleSubmit(onSingleSubmit)}>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
           <FormPageHeader />
           <ModalBody gap="24px">
             <FormControl data-testid="available-balance">
               <FormLabel>Available balance</FormLabel>
               <TokenTile amount={token.balance} token={token} />
             </FormControl>
-            <FormControl isInvalid={!!errors.prettyAmount}>
-              <FormLabel>Amount</FormLabel>
-              <InputGroup>
-                <Input
-                  isDisabled={isLoading}
-                  step={smallestUnit}
-                  type="number"
-                  {...register("prettyAmount", {
-                    required: "Amount is required",
-                    max: {
-                      value: prettyBalance.toString(),
-                      message: `Max amount is ${prettyBalance}`,
-                    },
-                    validate: makeValidateDecimals(Number(decimals)),
-                  })}
-                  placeholder={smallestUnit}
+            <form.Field
+              name="prettyAmount"
+              validators={{
+                onMount: validateAmount,
+                onChange: validateAmount,
+              }}
+            >
+              {field => (
+                <TokenAmountField
+                  field={field}
+                  isLoading={isLoading}
+                  smallestUnit={smallestUnit}
+                  symbol={tokenSymbolSafe(token)}
                 />
-                <InputRightElement paddingRight="12px" data-testid="token-symbol">
-                  {tokenSymbolSafe(token)}
-                </InputRightElement>
-              </InputGroup>
-              {errors.prettyAmount && (
-                <FormErrorMessage data-testid="amount-error">
-                  {errors.prettyAmount.message}
-                </FormErrorMessage>
               )}
-            </FormControl>
-            <FormControl isInvalid={!!errors.recipient}>
+            </form.Field>
+            <FormFieldControl errorTestId="recipient-error" name="recipient">
               <KnownAccountsAutocomplete allowUnknown inputName="recipient" label="To" />
-              {errors.recipient && (
-                <FormErrorMessage data-testid="recipient-error">
-                  {errors.recipient.message}
-                </FormErrorMessage>
-              )}
-            </FormControl>
+            </FormFieldControl>
           </ModalBody>
           <ModalFooter>
             <FormSubmitButton isLoading={isLoading} />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

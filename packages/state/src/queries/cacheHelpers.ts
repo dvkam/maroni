@@ -96,7 +96,12 @@ export const setLatestBlockData = (
   network: Pick<Network, "name">,
   block: BlockInfo
 ) => {
-  queryClient.setQueryData<BlockInfo>(queryKeys.latestBlock(network), block);
+  const queryKey = queryKeys.latestBlock(network);
+  // The dedicated block poll used to observe (and so keep) this entry. Now only the accounts poll
+  // writes it and readers merely subscribe to the cache, so without this it would be
+  // garbage-collected after the default 5 minutes and the level would briefly disappear.
+  queryClient.setQueryDefaults(queryKey, { gcTime: Infinity });
+  queryClient.setQueryData<BlockInfo>(queryKey, block);
 };
 
 export const setBakersData = (

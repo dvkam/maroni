@@ -177,11 +177,16 @@ describe("<Menu />", () => {
       vi.mocked(clearQueryCacheBeforeLeaving).mockReturnValueOnce(clearing);
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
-      await user.click(getButtonByName(LOCK_MARONI));
+      const lockButton = getButtonByName(LOCK_MARONI);
+      await user.click(lockButton);
 
       expect(window.sessionStorage.clear).toHaveBeenCalled();
       expect(clearQueryCacheBeforeLeaving).toHaveBeenCalledTimes(1);
       expect(window.location.reload).not.toHaveBeenCalled();
+      expect(lockButton).toBeDisabled();
+
+      await user.click(lockButton);
+      expect(clearQueryCacheBeforeLeaving).toHaveBeenCalledTimes(1);
 
       finishClearing();
       await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));

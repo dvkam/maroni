@@ -114,7 +114,20 @@ describe("useRemoveDependenciesAndMultisigs", () => {
           store.dispatch(beaconActions.addConnection(connection));
         });
         vi.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData);
-        vi.spyOn(WalletClient, "removePeer");
+        vi.spyOn(WalletClient, "removePeer").mockResolvedValue();
+      });
+
+      it("removes the stored pairings of the given accounts before the peer list has loaded", async () => {
+        // Rendered before the peers query resolves: its cached list is still the empty initial data.
+        const {
+          result: { current: removeAccountsDependencies },
+        } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+
+        act(() => removeAccountsDependencies([account0, account2]));
+
+        await vi.waitFor(() => expect(WalletClient.removePeer).toHaveBeenCalledTimes(2));
+        expect(WalletClient.removePeer).toHaveBeenCalledWith(peersData[0], true);
+        expect(WalletClient.removePeer).toHaveBeenCalledWith(peersData[2], true);
       });
 
       it("removes related connections from the beacon slice", () => {
