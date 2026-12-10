@@ -282,6 +282,46 @@ describe("query persistence", () => {
       failingPersistence.unsubscribe();
     });
 
+    it("does not restore data from a hydration that was still reading when the cache was cleared", async () => {
+      const backing = createMemoryQueryStorage();
+      const writer = makeQueryClient();
+      const writerPersistence = attachQueryPersistence(writer, { storage: backing });
+      setAccountStatesData(writer, MAINNET, [
+        {
+          address: mockImplicitAccount(0).address.pkh,
+          balance: 1_000_000,
+          delegate: null,
+          stakedBalance: 0,
+          unstakedBalance: 0,
+          rollupBonds: 0,
+          smartRollupBonds: 0,
+        },
+      ]);
+      await writerPersistence.persistNow();
+      writerPersistence.unsubscribe();
+
+      const { promise: readReleased, resolve: releaseRead } = Promise.withResolvers<void>();
+      const storage: AsyncQueryStorage = {
+        ...backing,
+        getItem: async key => {
+          const raw = await backing.getItem(key);
+          await readReleased;
+          return raw;
+        },
+      };
+
+      const client = makeQueryClient();
+      const persistence = attachQueryPersistence(client, { storage });
+      const hydration = persistence.hydrate();
+      await clearPersistedQueryCache(client);
+      releaseRead();
+
+      await expect(hydration).resolves.toBe(false);
+      expect(client.getQueryCache().getAll()).toHaveLength(0);
+      expect(await backing.getItem(QUERY_CACHE_STORAGE_KEY)).toBeNull();
+      persistence.unsubscribe();
+    });
+
     it("clears active query caches and prevents re-persistence on logout", async () => {
       const storage = createMemoryQueryStorage();
       const client = makeQueryClient();

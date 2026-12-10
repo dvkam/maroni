@@ -101,7 +101,7 @@ describe("<useHandleBeaconMessage />", () => {
   });
 
   describe("sign payload request", () => {
-    it("opens a SignPayloadRequestModal", () => {
+    it("opens a SignPayloadRequestModal", async () => {
       const message: SignPayloadRequestOutput = {
         payload: "mockPayload",
         sourceAddress: account.address.pkh,
@@ -119,11 +119,13 @@ describe("<useHandleBeaconMessage />", () => {
 
       act(() => void handleMessage(message));
 
-      expect(screen.getByTestId("sign-page-header")).toHaveTextContent("Sign payload request");
+      expect(await screen.findByTestId("sign-page-header")).toHaveTextContent(
+        "Sign payload request"
+      );
       expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
     });
 
-    it("sends an error response to the dapp on close", () => {
+    it("sends an error response to the dapp on close", async () => {
       const message: SignPayloadRequestOutput = {
         payload: "mockPayload",
         sourceAddress: account.address.pkh,
@@ -141,7 +143,9 @@ describe("<useHandleBeaconMessage />", () => {
 
       act(() => void handleMessage(message));
 
-      expect(screen.getByTestId("sign-page-header")).toHaveTextContent("Sign payload request");
+      expect(await screen.findByTestId("sign-page-header")).toHaveTextContent(
+        "Sign payload request"
+      );
       expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
 
       act(() => screen.getByRole("button", { name: "Close" }).click());
