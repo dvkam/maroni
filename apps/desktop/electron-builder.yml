@@ -1,4 +1,4 @@
-appId: com.trilitech.umami
+appId: io.github.dvkam.maroni
 productName: Maroni
 files:
   - build/**
@@ -37,9 +37,8 @@ win:
   target: appx
   signingHashAlgorithms:
     - sha256
-  certificateSubjectName: TRILITECH LIMITED
 appx:
-  identityName: com.trilitech.umami
+  identityName: io.github.dvkam.maroni
   electronUpdaterAware: true
 linux:
   artifactName: maroni-${version}.${arch}.${ext}
