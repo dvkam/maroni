@@ -16,7 +16,6 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { type ContractOrigination } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { useSignWithBeacon } from "./useSignWithBeacon";
@@ -32,9 +31,9 @@ export const OriginationOperationSignPage = ({ operation, message }: BeaconSignP
   const { code, storage } = operation.operations[0] as ContractOrigination;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <ModalHeader marginBottom="24px">
             <Flex alignItems="center" justifyContent="center">
               Operation Request
@@ -103,16 +102,21 @@ export const OriginationOperationSignPage = ({ operation, message }: BeaconSignP
             <AdvancedSettingsAccordion />
           </ModalBody>
           <ModalFooter padding="16px 0 0 0">
-            <SignButton
-              isLoading={isSigning}
-              network={network}
-              onSubmit={onSign}
-              signer={operation.signer}
-              text={headerText(operation.type, "single")}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isLoading={isSigning}
+                  isOuterFormValid={canSubmit}
+                  network={network}
+                  onSubmit={onSign}
+                  signer={operation.signer}
+                  text={headerText(operation.type, "single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

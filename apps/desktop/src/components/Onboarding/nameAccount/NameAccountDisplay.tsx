@@ -1,7 +1,8 @@
-import { Button, FormControl, FormLabel, Input } from "@maroni/components/ui";
-import { useForm } from "react-hook-form";
+import { useAppForm } from "@maroni/components";
+import { Button, FormControl, FormLabel } from "@maroni/components/ui";
 
 import { EditAccountIcon } from "../../../assets/icons";
+import { FormTextInput } from "../../FormFields";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 
 const DEFAULT_TITLE = "Name Your Account";
@@ -15,32 +16,43 @@ export const NameAccountDisplay = ({
   title?: string;
   subtitle?: string;
 }) => {
-  const { register, handleSubmit } = useForm<{
-    accountName: string;
-  }>({ mode: "onChange" });
+  const form = useAppForm({
+    defaultValues: {
+      accountName: "",
+    },
+    onSubmit: ({ value }) => {
+      onSubmit(value);
+    },
+  });
+
   return (
     <ModalContentWrapper
       icon=<EditAccountIcon />
       {...(subtitle !== undefined ? { subtitle } : {})}
       title={title}
     >
-      <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
-        <FormControl>
-          <FormLabel>Account name</FormLabel>
-          <Input
-            data-testid="name"
-            type="text"
-            {...register("accountName", {
-              required: false,
-            })}
-            placeholder="Optional"
-          />
-        </FormControl>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
+        >
+          <form.AppField name="accountName">
+            {() => (
+              <FormControl>
+                <FormLabel>Account name</FormLabel>
+                <FormTextInput data-testid="name" placeholder="Optional" type="text" />
+              </FormControl>
+            )}
+          </form.AppField>
 
-        <Button width="100%" marginTop="32px" size="lg" type="submit">
-          Continue
-        </Button>
-      </form>
+          <Button width="100%" marginTop="32px" size="lg" type="submit">
+            Continue
+          </Button>
+        </form>
+      </form.AppForm>
     </ModalContentWrapper>
   );
 };

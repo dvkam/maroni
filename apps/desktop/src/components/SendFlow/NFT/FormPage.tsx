@@ -1,9 +1,8 @@
+import { useAppForm } from "@maroni/components";
 import {
   Flex,
-  FormControl,
   FormLabel,
   Heading,
-  Input,
   InputGroup,
   ModalBody,
   ModalContent,
@@ -12,12 +11,16 @@ import {
 } from "@maroni/components/ui";
 import { type FA2Transfer, type NFTBalance } from "@maroni/core";
 import { type RawPkh, parseContractPkh, parsePkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import colors from "../../../style/colors";
 import { KnownAccountsAutocomplete, OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
-import { FormErrorMessage } from "../../FormErrorMessage";
+import {
+  FieldErrorMessage,
+  FormFieldControl,
+  FormNumberInput,
+  validateAddress,
+} from "../../FormFields";
 import { FormPageHeader } from "../FormPageHeader";
 import {
   useAddToBatchFormAction,
@@ -51,20 +54,46 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues> & { nft: NFT
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: { quantity: 1, ...formDefaultValues(props) },
+  const defaults: Partial<FormValues> = formDefaultValues(props);
+
+  const form = useAppForm({
+    defaultValues: {
+      quantity: defaults.quantity ?? 1,
+      sender: defaults.sender ?? "",
+      recipient: defaults.recipient ?? "",
+    } as FormValues,
+    onSubmitMeta: "single" as "single" | "batch",
+    onSubmit: async ({ value, meta }) => {
+      if (meta === "batch") {
+        await onBatchSubmit(value);
+      } else {
+        await onSingleSubmit(value);
+      }
+    },
   });
-  const {
-    formState: { isValid, errors },
-    register,
-    handleSubmit,
-  } = form;
+
+  const validateQuantity = ({ value }: { value: number }): string | undefined => {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return "Quantity is required";
+    }
+    if (value < 1) {
+      return "Min quantity is 1";
+    }
+    if (value > Number(nft.balance)) {
+      return `Max quantity is ${nft.balance}`;
+    }
+    return undefined;
+  };
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit("single");
+          }}
+        >
           <FormPageHeader />
           <ModalBody>
             <Flex marginBottom="12px">
@@ -79,78 +108,83 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues> & { nft: NFT
               </Text>
             </Flex>
 
-            <FormControl marginTop="24px" isInvalid={!!errors.quantity}>
-              <FormLabel>
-                <Flex alignItems="center">
-                  <Heading marginRight="8px" size="md">
-                    Quantity:
-                  </Heading>
-                  <Flex alignItems="center">
-                    <InputGroup width="75px">
-                      <Input
-                        width="60px"
-                        color="white"
-                        data-testid="quantity-input"
-                        step={1}
-                        type="number"
-                        {...register("quantity", {
-                          required: "Quantity is required",
-                          max: {
-                            value: nft.balance,
-                            message: `Max quantity is ${nft.balance}`,
-                          },
-                          min: {
-                            value: 1,
-                            message: "Min quantity is 1",
-                          },
-                        })}
-                      />
-                    </InputGroup>
-                    <Text data-testid="out-of-nft">out of {nft.balance}</Text>
-                  </Flex>
-                </Flex>
-              </FormLabel>
-              {errors.quantity && (
-                <FormErrorMessage data-testid="quantity-error">
-                  {errors.quantity.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="quantity"
+              validators={{
+                onMount: validateQuantity,
+                onChange: validateQuantity,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="24px">
+                  <FormLabel>
+                    <Flex alignItems="center">
+                      <Heading marginRight="8px" size="md">
+                        Quantity:
+                      </Heading>
+                      <Flex alignItems="center">
+                        <InputGroup width="75px">
+                          <FormNumberInput
+                            width="60px"
+                            color="white"
+                            data-testid="quantity-input"
+                            step={1}
+                          />
+                        </InputGroup>
+                        <Text data-testid="out-of-nft">out of {nft.balance}</Text>
+                      </Flex>
+                    </Flex>
+                  </FormLabel>
+                  <FieldErrorMessage data-testid="quantity-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
 
-            <FormControl marginTop="24px" isInvalid={!!errors.sender}>
-              <OwnedAccountsAutocomplete
-                allowUnknown={false}
-                inputName="sender"
-                isDisabled
-                label="From"
-              />
-              {errors.sender && (
-                <FormErrorMessage data-testid="from-error">
-                  {errors.sender.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="sender"
+              validators={{
+                onMount: ({ value }) => validateAddress(value),
+                onChange: ({ value }) => validateAddress(value),
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="24px">
+                  <OwnedAccountsAutocomplete allowUnknown={false} isDisabled label="From" />
+                  <FieldErrorMessage data-testid="from-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
 
-            <FormControl marginTop="24px" isInvalid={!!errors.recipient}>
-              <KnownAccountsAutocomplete allowUnknown inputName="recipient" label="To" />
-              {errors.recipient && (
-                <FormErrorMessage data-testid="recipient-error">
-                  {errors.recipient.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="recipient"
+              validators={{
+                onMount: ({ value }) => validateAddress(value),
+                onChange: ({ value }) => validateAddress(value),
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="24px">
+                  <KnownAccountsAutocomplete allowUnknown label="To" />
+                  <FieldErrorMessage data-testid="recipient-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
           </ModalBody>
           <ModalFooter>
-            <FormSubmitButtons
-              isLoading={isLoading}
-              isValid={isValid}
-              onAddToBatch={handleSubmit(onBatchSubmit)}
-              onSingleSubmit={handleSubmit(onSingleSubmit)}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <FormSubmitButtons
+                  isLoading={isLoading}
+                  isValid={canSubmit}
+                  onAddToBatch={() => form.handleSubmit("batch")}
+                  onSingleSubmit={() => form.handleSubmit("single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

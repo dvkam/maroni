@@ -13,13 +13,13 @@ import { type TezosToolkit } from "@taquito/taquito";
 import { multisigsActions, useAppDispatch, useAsyncActionHandler } from "@maroni/state";
 import { parsePkh } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
-import { FormProvider } from "react-hook-form";
 
 import { type FormValues } from "./FormValues";
 import colors from "../../../style/colors";
 import { OwnedImplicitAccountsAutocomplete } from "../../AddressAutocomplete";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
+import { validateAddress } from "../../FormFields";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { SignPageHeader } from "../SignPageHeader";
@@ -74,9 +74,9 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
     });
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <SignPageHeader
             {...props}
             description="Please review the details and then continue to submit contract."
@@ -113,16 +113,25 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
             </Flex>
 
             <Box>
-              <FormControl marginTop="24px" marginBottom="12px">
-                <OwnedImplicitAccountsAutocomplete
-                  allowUnknown={false}
-                  inputName="signer"
-                  isLoading={isLoading}
-                  keepValid
-                  label="Creation Fee Payer"
-                  onUpdate={reEstimate}
-                />
-              </FormControl>
+              <form.AppField
+                name="signer"
+                validators={{
+                  onMount: ({ value }) => validateAddress(value),
+                  onChange: ({ value }) => validateAddress(value),
+                }}
+              >
+                {() => (
+                  <FormControl marginTop="24px" marginBottom="12px">
+                    <OwnedImplicitAccountsAutocomplete
+                      allowUnknown={false}
+                      isLoading={isLoading}
+                      keepValid
+                      label="Creation Fee Payer"
+                      onUpdate={reEstimate}
+                    />
+                  </FormControl>
+                )}
+              </form.AppField>
               <Flex justifyContent="flex-end">
                 <SignPageFee fee={fee} />
               </Flex>
@@ -130,17 +139,22 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
           </ModalBody>
 
           <ModalFooter>
-            <SignButton
-              isDisabled={estimationFailed}
-              isLoading={isLoading}
-              onSubmit={onSign}
-              signer={signer}
-              text="Submit Contract"
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isDisabled={estimationFailed}
+                  isLoading={isLoading}
+                  isOuterFormValid={canSubmit}
+                  onSubmit={onSign}
+                  signer={signer}
+                  text="Submit Contract"
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

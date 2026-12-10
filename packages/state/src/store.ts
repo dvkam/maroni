@@ -3,6 +3,7 @@ import { REHYDRATE, type Storage, persistReducer, persistStore } from "redux-per
 
 import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
+import { deepFreeze } from "./utils/deepFreeze";
 
 const middleware = {
   serializableCheck: {
@@ -44,25 +45,54 @@ const observeRehydration = (onRestoreError: ((error: unknown) => void) | undefin
         },
       ];
 
+const devFreezeState: Middleware[] =
+  process.env["NODE_ENV"] === "production"
+    ? []
+    : [
+        api => next => action => {
+          const result = next(action);
+          deepFreeze(api.getState());
+          return result;
+        },
+      ];
+
 // Create initial store without persistence
 export const makeStore = (onRestoreError?: (error: unknown) => void) => {
   const rootReducer = makeReducer();
 
-  return configureStore({
+  const store = configureStore({
     reducer: rootReducer,
     middleware: getDefaultMiddleware =>
-      getDefaultMiddleware(middleware).concat(observeRehydration(onRestoreError)),
+      getDefaultMiddleware(middleware).concat([
+        ...observeRehydration(onRestoreError),
+        ...devFreezeState,
+      ]),
   });
+  if (process.env["NODE_ENV"] !== "production") {
+    deepFreeze(store.getState());
+  }
+  return store;
 };
 
 // Store with persistence baked in at creation (the desktop v2.3.8 model):
 // rehydrates existing plain-JSON localStorage at boot, no login step
-export const makePersistedStore = (storage?: Storage, onRestoreError?: (error: unknown) => void) =>
-  configureStore({
+export const makePersistedStore = (
+  storage?: Storage,
+  onRestoreError?: (error: unknown) => void
+) => {
+  const store = configureStore({
     reducer: makePersistedReducer(storage),
     middleware: getDefaultMiddleware =>
-      getDefaultMiddleware(middleware).concat(observeRehydration(onRestoreError)),
+      getDefaultMiddleware(middleware).concat([
+        ...observeRehydration(onRestoreError),
+        ...devFreezeState,
+      ]),
   });
+  if (process.env["NODE_ENV"] !== "production") {
+    deepFreeze(store.getState());
+  }
+  return store;
+};
 
 // Initialize persistence after authentication
 export const initializePersistence = (

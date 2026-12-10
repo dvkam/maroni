@@ -12,7 +12,6 @@ import {
   ModalFooter,
   Text,
 } from "@maroni/components/ui";
-import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
@@ -30,9 +29,9 @@ export const BatchSignPage = ({ operation, message }: BeaconSignPageProps) => {
   const transactionCount = operation.operations.length;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <Header message={message} mode="batch" operation={operation} />
 
           <ModalBody>
@@ -70,16 +69,21 @@ export const BatchSignPage = ({ operation, message }: BeaconSignPageProps) => {
           </ModalBody>
 
           <ModalFooter>
-            <SignButton
-              isLoading={isSigning}
-              network={network}
-              onSubmit={onSign}
-              signer={signer}
-              text={headerText(operation.type, "batch")}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isLoading={isSigning}
+                  isOuterFormValid={canSubmit}
+                  network={network}
+                  onSubmit={onSign}
+                  signer={signer}
+                  text={headerText(operation.type, "batch")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

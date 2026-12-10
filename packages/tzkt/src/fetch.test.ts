@@ -14,6 +14,7 @@ import { DefaultNetworks, EtherlinkMichelsonNetworks, mockImplicitAddress } from
 
 import {
   getAccounts,
+  getAccountsWithLevel,
   getBakers,
   getCombinedOperations,
   getDelegations,
@@ -159,6 +160,42 @@ describe("tezos utils fetch", () => {
         `${network.tzktApiUrl}/v1/accounts?address.in=tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h%2Ctz1UZFB9kGauB6F5c2gfJo4hVcvrD8MeJ3Vf` +
           "&select.fields=address%2Cbalance%2Cdelegate%2CstakedBalance%2CunstakedBalance%2CrollupBonds%2CsmartRollupBonds"
       );
+    });
+
+    test("getAccountsWithLevel reports the block level TzKT sent with the balances", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValue(
+        new Response(JSON.stringify([]), { headers: { "Tzkt-Level": "16157618" } })
+      );
+
+      await expect(getAccountsWithLevel([mockImplicitAddress(0).pkh], network)).resolves.toEqual({
+        accounts: [],
+        level: 16157618,
+      });
+    });
+
+    test.each([undefined, "", "0", "-5", "1.5", "abc"])(
+      "getAccountsWithLevel ignores the unusable level header %j",
+      async header => {
+        vi.spyOn(global, "fetch").mockResolvedValue(
+          new Response(
+            JSON.stringify([]),
+            header === undefined ? {} : { headers: { "Tzkt-Level": header } }
+          )
+        );
+
+        await expect(getAccountsWithLevel([mockImplicitAddress(0).pkh], network)).resolves.toEqual({
+          accounts: [],
+          level: undefined,
+        });
+      }
+    );
+
+    test("getAccounts still returns just the accounts", async () => {
+      vi.spyOn(global, "fetch").mockResolvedValue(
+        new Response(JSON.stringify([]), { headers: { "Tzkt-Level": "7" } })
+      );
+
+      await expect(getAccounts([mockImplicitAddress(0).pkh], network)).resolves.toEqual([]);
     });
 
     test("rejects an indexer outage while fetching account balances", async () => {

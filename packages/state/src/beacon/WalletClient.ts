@@ -13,6 +13,41 @@ import { clearAllPersistedQueryCaches } from "../queries/persistence";
 const hasBrowserStorage = () =>
   typeof window !== "undefined" && typeof window.localStorage !== "undefined";
 
+// Mirrors StorageKey.TRANSPORT_*_PEERS_WALLET. Hardcoded because importing the enum would
+// pull the Beacon SDK into the main bundle; WalletClient.test.ts asserts they stay in sync.
+export const BEACON_PEER_STORAGE_KEYS = [
+  "beacon:communication-peers-wallet",
+  "beacon:postmessage-peers-wallet",
+  "beacon:walletconnect-peers-wallet",
+] as const;
+
+const EMPTY_STORED_VALUES = new Set(["", "null", "undefined", "[]"]);
+
+/**
+ * Whether the Beacon SDK has persisted any paired dApp peer.
+ *
+ * Without a peer nobody can message this wallet, so the relay connection (node discovery,
+ * login and long-poll sync) can wait until a pairing starts. Unreadable or unexpected stored
+ * values count as "has peers" so that an existing pairing is never left unattended.
+ */
+export const hasStoredBeaconPeers = (): boolean => {
+  if (!hasBrowserStorage()) {
+    return false;
+  }
+  return BEACON_PEER_STORAGE_KEYS.some(key => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null || EMPTY_STORED_VALUES.has(raw.trim())) {
+        return false;
+      }
+      const parsed: unknown = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.length > 0 : parsed !== null && parsed !== undefined;
+    } catch {
+      return true;
+    }
+  });
+};
+
 const createWalletClient = async (): Promise<WalletClientClass> => {
   const { StorageKey, WalletClient: WalletClientCtor } = await import("@ecadlabs/beacon-wallet");
   const selectedNode = localStorage.getItem(StorageKey.MATRIX_SELECTED_NODE);
@@ -34,6 +69,25 @@ class ManagedWalletClient {
   private instancePromise: Promise<WalletClientClass> | null = null;
   private initializedInstance: WalletClientClass | null = null;
   private pendingDestroy: Promise<void> | null = null;
+  private lazyStart: (() => Promise<void>) | undefined;
+
+  /**
+   * Lets a host that delays init()/connect() until a peer exists make the operations that need
+   * a live transport (pairing, removing peers) start it on demand. Hosts that never
+   * register one (desktop) keep the eager behaviour. Returns the unregister function.
+   */
+  registerLazyStart(start: () => Promise<void>): () => void {
+    this.lazyStart = start;
+    return () => {
+      if (this.lazyStart === start) {
+        this.lazyStart = undefined;
+      }
+    };
+  }
+
+  private async ensureStarted(): Promise<void> {
+    await this.lazyStart?.();
+  }
 
   private async getClient(): Promise<WalletClientClass> {
     if (!hasBrowserStorage()) {
@@ -134,6 +188,12 @@ class ManagedWalletClient {
 
   async getPeers(): ReturnType<WalletClientClass["getPeers"]> {
     await this.waitForPendingDestroy();
+    if (this.lazyStart && !this.initializedInstance && !hasStoredBeaconPeers()) {
+      // Never started and nothing paired: there is nothing to list, so don't open the relay.
+      return [];
+    }
+    // No ensureStarted(): before init() the SDK reads the stored peers, so listing neither
+    // opens the relay nor waits for a start that is still pending (or failed).
     const client = await this.getClient();
     return client.getPeers();
   }
@@ -142,6 +202,7 @@ class ManagedWalletClient {
     ...args: Parameters<WalletClientClass["addPeer"]>
   ): ReturnType<WalletClientClass["addPeer"]> {
     await this.waitForPendingDestroy();
+    await this.ensureStarted();
     const client = await this.getClient();
     return client.addPeer(...args);
   }
@@ -150,6 +211,7 @@ class ManagedWalletClient {
     ...args: Parameters<WalletClientClass["removePeer"]>
   ): ReturnType<WalletClientClass["removePeer"]> {
     await this.waitForPendingDestroy();
+    await this.ensureStarted();
     const client = await this.getClient();
     return client.removePeer(...args);
   }

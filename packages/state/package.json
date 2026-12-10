@@ -50,7 +50,6 @@
     "bignumber.js": "^9.1.2",
     "bip39": "^3.1.0",
     "crypto-js": "^4.2.0",
-    "immer": "^10.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-redux": "^9.2.0",

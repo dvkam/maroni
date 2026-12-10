@@ -26,7 +26,7 @@ export const ChangePasswordMenu = () => {
 
   const onSubmit = ({ currentPassword, newPassword }: ChangePasswordMenuValues) =>
     handleAsyncAction(async () => {
-      await dispatch(changeMnemonicPassword({ currentPassword, newPassword })).unwrap();
+      await dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
 
       if (accounts.password) {
         dispatch(accountsActions.setPassword(newPassword));
@@ -34,6 +34,9 @@ export const ChangePasswordMenu = () => {
 
       toast({ description: "Password updated", status: "success" });
       form.reset();
+      // reset() drops the errors the fields reported on mount, which would leave the
+      // button enabled on an empty form.
+      void form.validateAllFields("mount");
     });
 
   const form = useAppForm({
