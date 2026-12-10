@@ -25,11 +25,8 @@ describe("<LogoutModal />", () => {
     });
 
     expect(
-      await screen.findByText(
-        "Make sure your mnemonic phrase is securely saved. Losing this phrase could result in permanent loss of access to your data.",
-        {},
-        // The description is rendered by a lazily loaded sanitizer.
-        { timeout: 5000 }
+      screen.getByText(
+        "Make sure your mnemonic phrase is securely saved. Losing this phrase could result in permanent loss of access to your data."
       )
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Log out" })).toBeVisible();

@@ -8,23 +8,20 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-  Spinner,
+  Text,
 } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
-import { Suspense, lazy } from "react";
+import { type ReactNode } from "react";
 
 import { useColor } from "../../styles/useColor";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
 
-const SanitizedText = lazy(() =>
-  import("./SanitizedText").then(m => ({ default: m.SanitizedText }))
-);
-
 type ConfirmationModalProps = {
   title: string;
   buttonLabel: string;
-  description?: string;
+  // Rendered as React children, never as HTML. Use elements such as <b> for emphasis.
+  description?: ReactNode;
   onSubmit: () => void;
   closeOnSubmit?: boolean;
   type?: ButtonProps["variant"];
@@ -60,18 +57,17 @@ export const ConfirmationModal = ({
       {description && (
         <ModalBody>
           <Center>
-            <Suspense fallback=<Spinner />>
-              <SanitizedText
-                width="full"
-                maxWidth="410px"
-                color={color("700")}
-                fontWeight="400"
-                textAlign="center"
-                whiteSpace="pre-line"
-                html={description}
-                size="md"
-              />
-            </Suspense>
+            <Text
+              width="full"
+              maxWidth="410px"
+              color={color("700")}
+              fontWeight="400"
+              textAlign="center"
+              whiteSpace="pre-line"
+              size="md"
+            >
+              {description}
+            </Text>
           </Center>
         </ModalBody>
       )}
