@@ -11,7 +11,7 @@ import {
 import { type SocialAccount } from "@maroni/core";
 import { useGetAccountBalance } from "@maroni/state";
 import { formatPkh, prettyTezAmount } from "@maroni/tezos";
-import { useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 
 import { AccountTileWrapper } from "../AccountTile";
 import { AccountTileIcon } from "../AccountTile/AccountTileIcon";
@@ -38,7 +38,7 @@ export const RemoveSocialAccountWithoutBackup = ({
 }: {
   account: SocialAccount;
   /** Extra text when removing the default account also off-boards the user. */
-  offBoardNote: string | undefined;
+  offBoardNote: ReactNode;
   removeLabel: string;
   onRemove: () => Promise<void>;
 }) => {
