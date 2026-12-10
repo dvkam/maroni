@@ -26,7 +26,9 @@ import {
   renderInDrawer,
   screen,
   userEvent,
+  waitFor,
 } from "../../testUtils";
+import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
@@ -51,6 +53,10 @@ vi.mock("@maroni/state", async () => ({
     getActiveSessions: vi.fn(),
   },
   createWalletKit: vi.fn(),
+}));
+
+vi.mock("../../utils/queryCache", () => ({
+  clearQueryCacheBeforeLeaving: vi.fn().mockResolvedValue(undefined),
 }));
 
 let store: MaroniStore;
@@ -166,13 +172,29 @@ describe("<Menu />", () => {
       expect(useColorMode().toggleColorMode).toHaveBeenCalledTimes(2);
     });
 
-    it("it clears the session and reload the window when 'Lock Maroni' is clicked", async () => {
+    it("clears the session and the cached wallet data before reloading the window when 'Lock Maroni' is clicked", async () => {
+      const { promise: clearing, resolve: finishClearing } = Promise.withResolvers<void>();
+      vi.mocked(clearQueryCacheBeforeLeaving).mockReturnValueOnce(clearing);
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
       await user.click(getButtonByName(LOCK_MARONI));
 
       expect(window.sessionStorage.clear).toHaveBeenCalled();
-      expect(window.location.reload).toHaveBeenCalled();
+      expect(clearQueryCacheBeforeLeaving).toHaveBeenCalledTimes(1);
+      expect(window.location.reload).not.toHaveBeenCalled();
+
+      finishClearing();
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
+    });
+
+    it("still reloads the window when clearing the cached wallet data fails after 'Lock Maroni' is clicked", async () => {
+      vi.mocked(clearQueryCacheBeforeLeaving).mockRejectedValueOnce(new Error("Clearing failed"));
+      const user = userEvent.setup();
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
+      await user.click(getButtonByName(LOCK_MARONI));
+
+      expect(window.sessionStorage.clear).toHaveBeenCalled();
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
     });
 
     it("opens Add Account modal when Add Account button is clicked", async () => {

@@ -1,9 +1,10 @@
-import { SigningType } from "@ecadlabs/beacon-wallet";
 import { CODEC, ProtocolsHash, Uint8ArrayConsumer, getCodec } from "@taquito/local-forging";
 import { DefaultProtocol, type MichelsonData, unpackData } from "@taquito/michel-codec";
 import { bytesToString, hex2buf } from "@taquito/utils";
 
-import { CustomError } from "@maroni/utils";
+import { CustomError, SigningType } from "@maroni/utils";
+
+import { getSigningTypeFromPayload } from "./signingType";
 
 /**
  * Decodes a sign request payload string.
@@ -85,10 +86,3 @@ const parseOperationMicheline = (payload: string): unknown => {
   }
   return getCodec(CODEC.MANAGER, defaultProtocolHash).decoder(payload);
 };
-
-export const getSigningTypeFromPayload = (payload: string): SigningType =>
-  payload.startsWith("05")
-    ? SigningType.MICHELINE
-    : payload.startsWith("03")
-      ? SigningType.OPERATION
-      : SigningType.RAW;

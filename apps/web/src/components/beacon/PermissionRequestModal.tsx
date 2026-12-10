@@ -19,7 +19,6 @@ import {
   Text,
 } from "@maroni/components/ui";
 import {
-  BeaconMessageType,
   type BeaconResponseInputMessage,
   type PermissionRequestOutput,
 } from "@ecadlabs/beacon-wallet";
@@ -30,6 +29,7 @@ import {
   useAsyncActionHandler,
   useGetImplicitAccount,
 } from "@maroni/state";
+import { BeaconMessageType } from "@maroni/utils";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { CodeSandboxIcon } from "../../assets/icons";
