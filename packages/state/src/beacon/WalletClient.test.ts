@@ -22,6 +22,8 @@ type MockSdkClient = {
 };
 
 const createdInstances: MockSdkClient[] = [];
+// What the SDK's getPeers() lists before init(): the peers it finds in storage.
+let storedSdkPeers: unknown[] = [];
 
 const makeMockSdkClient = (): MockSdkClient => {
   const instance: MockSdkClient = {
@@ -37,7 +39,7 @@ const makeMockSdkClient = (): MockSdkClient => {
       instance.destroyed = true;
       return Promise.resolve();
     }),
-    getPeers: vi.fn().mockResolvedValue([]),
+    getPeers: vi.fn().mockImplementation(async () => Promise.resolve(storedSdkPeers)),
     respond: vi.fn().mockResolvedValue(undefined),
     beaconId: Promise.resolve("mock-beacon-id"),
   };
@@ -59,6 +61,7 @@ const loadWalletClientModule = async () => {
 
 beforeEach(() => {
   createdInstances.length = 0;
+  storedSdkPeers = [];
   vi.clearAllMocks();
 });
 
@@ -298,19 +301,36 @@ describe("WalletClient deferred start", () => {
     expect(createdInstances).toHaveLength(0);
   });
 
-  it("starts the relay before listing peers when a peer is stored", async () => {
+  it("does not start the relay to list stored peers", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    localStorage.setItem(PEER_KEY, JSON.stringify([{ publicKey: "peer" }]));
+    const start = vi.fn().mockResolvedValue(undefined);
+    WalletClient.registerLazyStart(start);
+
+    await WalletClient.getPeers();
+
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("lists stored peers while the relay start is still pending", async () => {
     const { WalletClient } = await loadWalletClientModule();
     localStorage.setItem(PEER_KEY, JSON.stringify([{ publicKey: "peer" }]));
     const peers = [{ senderId: "peer" }];
-    const start = vi.fn().mockImplementation(async () => {
-      await WalletClient.init();
-      createdInstances[0]!.getPeers.mockResolvedValue(peers);
-    });
+    storedSdkPeers = peers;
+    const start = vi.fn(async () => new Promise<void>(() => {}));
     WalletClient.registerLazyStart(start);
+    void WalletClient.addPeer({
+      id: "id",
+      type: "p2p-pairing-request",
+      name: "dApp",
+      publicKey: "key",
+      version: "3",
+    });
 
     await expect(WalletClient.getPeers()).resolves.toEqual(peers);
 
     expect(start).toHaveBeenCalledTimes(1);
+    expect(createdInstances[0]!.init).not.toHaveBeenCalled();
   });
 
   it("lists peers directly once the client has been started", async () => {

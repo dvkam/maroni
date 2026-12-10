@@ -73,7 +73,7 @@ class ManagedWalletClient {
 
   /**
    * Lets a host that delays init()/connect() until a peer exists make the operations that need
-   * a live transport (pairing, listing, removing peers) start it on demand. Hosts that never
+   * a live transport (pairing, removing peers) start it on demand. Hosts that never
    * register one (desktop) keep the eager behaviour. Returns the unregister function.
    */
   registerLazyStart(start: () => Promise<void>): () => void {
@@ -192,7 +192,8 @@ class ManagedWalletClient {
       // Never started and nothing paired: there is nothing to list, so don't open the relay.
       return [];
     }
-    await this.ensureStarted();
+    // No ensureStarted(): before init() the SDK reads the stored peers, so listing neither
+    // opens the relay nor waits for a start that is still pending (or failed).
     const client = await this.getClient();
     return client.getPeers();
   }
