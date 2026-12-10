@@ -74,6 +74,7 @@ describe("Batch <OperationView />", () => {
         "href",
         "https://tzkt.io/KT1G1cCRNBgQ48mVDjopHjEmTN5Sbtar8nn9/tokens/0"
       );
+      expect(screen.getByTestId("link")).toHaveAttribute("target", "_blank");
     });
 
     it("displays fa2 operation", () => {
@@ -122,6 +123,8 @@ describe("Batch <OperationView />", () => {
         "href",
         "https://tzkt.io/KT1GVhG7dQNjPAt4FNBNmc9P9zpiQex4Mxob/tokens/15"
       );
+      // Opens in the system browser; the Electron main process blocks in-place navigation away from the app.
+      expect(screen.getByTestId("link")).toHaveAttribute("target", "_blank");
     });
   });
 });
