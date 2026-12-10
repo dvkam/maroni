@@ -38,25 +38,6 @@ test("reloads saved accounts after persistence is initialized on an existing sto
   nextPersistor.pause();
 });
 
-test.each([
-  { name: "no persistence metadata", metadata: undefined },
-  { name: "no persistence version", metadata: JSON.stringify({ rehydrated: true }) },
-])("rehydrates and migrates an older account with $name", async ({ metadata }) => {
-  const account = { ...mockMnemonicAccount(0), isVerified: false };
-  const entries = new Map([
-    ["persist:accounts", JSON.stringify({ items: JSON.stringify([account]), _persist: metadata })],
-  ]);
-  const store = makePersistedStore(makeStorage(entries));
-  const persistor = persistStore(store);
-
-  try {
-    await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
-    expect(store.getState().accounts.items).toEqual([{ ...account, isVerified: true }]);
-  } finally {
-    persistor.pause();
-  }
-});
-
 const startPersistedStore = async (storage: WebStorage) => {
   const store = makePersistedStore(storage);
   const persistor = persistStore(store);
@@ -91,4 +72,23 @@ describe("RESET_ALL on a persisted store", () => {
       next.persistor.pause();
     }
   });
+});
+
+test.each([
+  { name: "no persistence metadata", metadata: undefined },
+  { name: "no persistence version", metadata: JSON.stringify({ rehydrated: true }) },
+])("rehydrates and migrates an older account with $name", async ({ metadata }) => {
+  const account = { ...mockMnemonicAccount(0), isVerified: false };
+  const entries = new Map([
+    ["persist:accounts", JSON.stringify({ items: JSON.stringify([account]), _persist: metadata })],
+  ]);
+  const store = makePersistedStore(makeStorage(entries));
+  const persistor = persistStore(store);
+
+  try {
+    await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+    expect(store.getState().accounts.items).toEqual([{ ...account, isVerified: true }]);
+  } finally {
+    persistor.pause();
+  }
 });
