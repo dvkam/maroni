@@ -5,6 +5,39 @@ import { CustomError } from "@maroni/utils";
 import { accountsActions } from "../slices/accounts/accounts";
 import { type RootState } from "../store";
 
+type EncryptedRecord = Record<string, EncryptedData | undefined>;
+
+const reEncryptAll = async (
+  record: EncryptedRecord,
+  currentPassword: string,
+  newPassword: string,
+  missingMessage: string
+): Promise<EncryptedRecord> => {
+  const entries: [string, EncryptedData][] = await Promise.all(
+    Object.entries(record).map(
+      async ([key, currentEncrypted]): Promise<[string, EncryptedData]> => {
+        if (!currentEncrypted) {
+          throw new CustomError(missingMessage);
+        }
+        try {
+          const secret = await decrypt(currentEncrypted, currentPassword);
+          return [key, await encrypt(secret, newPassword)];
+        } catch (err: unknown) {
+          throw new CustomError(err instanceof Error ? err.message : String(err));
+        }
+      }
+    )
+  );
+
+  return Object.fromEntries(entries);
+};
+
+/**
+ * Re-encrypts everything the wallet keeps under the master password: the seed phrases
+ * and the secret keys of accounts imported by secret key.
+ *
+ * Nothing is stored unless every item could be re-encrypted.
+ */
 export const changeMnemonicPassword =
   ({
     currentPassword,
@@ -13,7 +46,7 @@ export const changeMnemonicPassword =
     currentPassword: string;
     newPassword: string;
   }): ThunkAction<
-    Promise<{ newEncryptedMnemonics: Record<string, EncryptedData | undefined> }>,
+    Promise<{ newEncryptedMnemonics: EncryptedRecord; newEncryptedSecretKeys: EncryptedRecord }>,
     RootState,
     unknown,
     Action
@@ -23,33 +56,22 @@ export const changeMnemonicPassword =
       throw new CustomError("New password must be different from the current password");
     }
 
-    const { items: accounts, seedPhrases } = getState().accounts;
+    const { seedPhrases, secretKeys } = getState().accounts;
 
-    if (accounts.filter(account => account.type === "mnemonic").length === 0) {
-      throw new CustomError("No mnemonic accounts found");
+    if (Object.keys(seedPhrases).length === 0 && Object.keys(secretKeys).length === 0) {
+      throw new CustomError("No password-protected accounts found");
     }
 
-    const entries: [string, EncryptedData][] = await Promise.all(
-      Object.entries(seedPhrases).map(
-        async ([fingerprint, currentEncryptedMnemonic]): Promise<[string, EncryptedData]> => {
-          if (!currentEncryptedMnemonic) {
-            throw new CustomError("No encrypted mnemonic found");
-          }
-          try {
-            // Re-encrypt mnemonic with new password
-            const mnemonic = await decrypt(currentEncryptedMnemonic, currentPassword);
-            const newEncryptedMnemonic = await encrypt(mnemonic, newPassword);
+    const [newEncryptedMnemonics, newEncryptedSecretKeys] = await Promise.all([
+      reEncryptAll(seedPhrases, currentPassword, newPassword, "No encrypted mnemonic found"),
+      reEncryptAll(secretKeys, currentPassword, newPassword, "No encrypted secret key found"),
+    ]);
 
-            return [fingerprint, newEncryptedMnemonic];
-          } catch (err: unknown) {
-            throw new CustomError(err instanceof Error ? err.message : String(err));
-          }
-        }
-      )
+    dispatch(
+      accountsActions.setEncryptedSecrets({
+        seedPhrases: newEncryptedMnemonics,
+        secretKeys: newEncryptedSecretKeys,
+      })
     );
-
-    const newEncryptedMnemonics: Record<string, EncryptedData | undefined> =
-      Object.fromEntries(entries);
-    dispatch(accountsActions.setSeedPhrases(newEncryptedMnemonics));
-    return { newEncryptedMnemonics };
+    return { newEncryptedMnemonics, newEncryptedSecretKeys };
   };

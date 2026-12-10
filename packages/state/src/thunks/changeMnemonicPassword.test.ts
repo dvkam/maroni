@@ -1,4 +1,4 @@
-import { mockMnemonicAccount } from "@maroni/core";
+import { mockMnemonicAccount, mockSecretKeyAccount } from "@maroni/core";
 import { decrypt, encrypt } from "@maroni/crypto";
 import { mnemonic1, mnemonic2 } from "@maroni/test-utils";
 import { generateHash } from "@maroni/tezos";
@@ -91,5 +91,69 @@ describe("changeMnemonicPassword", () => {
     ).rejects.toThrow("Error decrypting data");
 
     expect(store.getState().accounts.seedPhrases).toBe(previousSeedPhrases);
+  });
+
+  describe("with accounts imported by secret key", () => {
+    const secretKeyAccount = mockSecretKeyAccount(7);
+    const pkh = secretKeyAccount.address.pkh;
+    const secretKey = "edsk-test-secret-key";
+
+    beforeEach(async () => {
+      store.dispatch(accountsActions.addAccount(secretKeyAccount));
+      store.dispatch(
+        accountsActions.addSecretKey({
+          pkh,
+          encryptedSecretKey: await encrypt(secretKey, currentPassword),
+        })
+      );
+    });
+
+    it("moves the secret keys to the new password together with the mnemonics", async () => {
+      await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+
+      const { secretKeys, seedPhrases } = store.getState().accounts;
+      expect(await decrypt(secretKeys[pkh]!, newPassword)).toEqual(secretKey);
+      await expect(decrypt(secretKeys[pkh]!, currentPassword)).rejects.toThrow(
+        "Error decrypting data"
+      );
+      expect(await decrypt(seedPhrases[fingerPrint1]!, newPassword)).toEqual(mnemonic1);
+    });
+
+    it("works for a wallet that has no mnemonic", async () => {
+      store.dispatch(accountsActions.removeMnemonicAndAccounts({ fingerPrint: fingerPrint1 }));
+      store.dispatch(accountsActions.removeMnemonicAndAccounts({ fingerPrint: fingerPrint2 }));
+
+      await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+
+      const { secretKeys, seedPhrases } = store.getState().accounts;
+      expect(seedPhrases).toEqual({});
+      expect(await decrypt(secretKeys[pkh]!, newPassword)).toEqual(secretKey);
+    });
+
+    it("changes nothing when one item cannot be decrypted", async () => {
+      store.dispatch(
+        accountsActions.addSecretKey({
+          pkh,
+          encryptedSecretKey: await encrypt(secretKey, "anotherPassword"),
+        })
+      );
+      const { secretKeys, seedPhrases } = store.getState().accounts;
+
+      await expect(
+        store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }))
+      ).rejects.toThrow("Error decrypting data");
+
+      expect(store.getState().accounts.seedPhrases).toBe(seedPhrases);
+      expect(store.getState().accounts.secretKeys).toBe(secretKeys);
+    });
+  });
+
+  it("rejects when nothing is stored under a password", async () => {
+    store.dispatch(accountsActions.removeMnemonicAndAccounts({ fingerPrint: fingerPrint1 }));
+    store.dispatch(accountsActions.removeMnemonicAndAccounts({ fingerPrint: fingerPrint2 }));
+
+    await expect(
+      store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }))
+    ).rejects.toThrow("No password-protected accounts found");
   });
 });
