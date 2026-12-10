@@ -1,5 +1,5 @@
+import { useAppForm } from "@maroni/components";
 import {
-  FormControl,
   ModalBody,
   ModalCloseButton,
   ModalContent,
@@ -8,11 +8,10 @@ import {
 } from "@maroni/components/ui";
 import { type Delegation } from "@maroni/core";
 import { type RawPkh, parseImplicitPkh, parsePkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { BakersAutocomplete, OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
-import { FormErrorMessage } from "../../FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, validateAddress } from "../../FormFields";
 import { HeaderWrapper } from "../FormPageHeader";
 import {
   useAddToBatchFormAction,
@@ -44,20 +43,33 @@ export const FormPage = (props: FormPageProps<FormValues>) => {
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues(props),
+  const defaults: Partial<FormValues> = formDefaultValues(props);
+
+  const form = useAppForm({
+    defaultValues: {
+      sender: defaults.sender ?? "",
+      baker: defaults.baker ?? "",
+    } as FormValues,
+    onSubmitMeta: "single" as "single" | "batch",
+    onSubmit: async ({ value, meta }) => {
+      if (meta === "batch") {
+        await onBatchSubmit(value);
+      } else {
+        await onSingleSubmit(value);
+      }
+    },
   });
 
-  const {
-    formState: { isValid, errors },
-    handleSubmit,
-  } = form;
-
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form data-testid="delegate-form">
+        <form
+          data-testid="delegate-form"
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit("single");
+          }}
+        >
           <HeaderWrapper>
             <Text fontWeight="600" size="2xl">
               {baker ? "Change Baker" : "Delegate"}
@@ -66,36 +78,55 @@ export const FormPage = (props: FormPageProps<FormValues>) => {
           </HeaderWrapper>
 
           <ModalBody>
-            <FormControl isInvalid={!!errors.sender}>
-              <OwnedAccountsAutocomplete
-                allowUnknown={false}
-                inputName="sender"
-                isDisabled={!!props.sender}
-                label="From"
-              />
-              {errors.sender && (
-                <FormErrorMessage data-testid="from-error">
-                  {errors.sender.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="sender"
+              validators={{
+                onMount: ({ value }) => validateAddress(value),
+                onChange: ({ value }) => validateAddress(value),
+              }}
+            >
+              {() => (
+                <FormFieldControl>
+                  <OwnedAccountsAutocomplete
+                    allowUnknown={false}
+                    isDisabled={!!props.sender}
+                    label="From"
+                  />
+                  <FieldErrorMessage data-testid="from-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
 
-            <FormControl marginTop="24px" data-testid="baker" isInvalid={!!errors.baker}>
-              <BakersAutocomplete allowUnknown inputName="baker" label="Baker" />
-              {errors.baker && <FormErrorMessage>{errors.baker.message}</FormErrorMessage>}
-            </FormControl>
+            <form.AppField
+              name="baker"
+              validators={{
+                onMount: ({ value }) => validateAddress(value),
+                onChange: ({ value }) => validateAddress(value),
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="24px" data-testid="baker">
+                  <BakersAutocomplete allowUnknown label="Baker" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
+              )}
+            </form.AppField>
           </ModalBody>
           <ModalFooter>
-            <FormSubmitButtons
-              isLoading={isLoading}
-              isValid={isValid}
-              onAddToBatch={handleSubmit(onBatchSubmit)}
-              onSingleSubmit={handleSubmit(onSingleSubmit)}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <FormSubmitButtons
+                  isLoading={isLoading}
+                  isValid={canSubmit}
+                  onAddToBatch={() => form.handleSubmit("batch")}
+                  onSingleSubmit={() => form.handleSubmit("single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

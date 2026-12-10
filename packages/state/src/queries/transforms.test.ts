@@ -1,7 +1,8 @@
 import { rawAccountFixture } from "@maroni/core";
 import { multisigOperationFixture, multisigsFixture } from "@maroni/multisig";
 import { hedgehoge } from "@maroni/test-utils";
-import { MAINNET, mockImplicitAddress } from "@maroni/tezos";
+import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
+import { type RawTzktAccount } from "@maroni/tzkt";
 
 import {
   makeQueryClient,
@@ -10,6 +11,7 @@ import {
   refetchAllPolling,
   removeAccountsFromCache,
   removePendingOperationsFromCache,
+  setAccountSignalsData,
   setAccountStatesData,
   setBakersData,
   setConversionRateData,
@@ -23,6 +25,7 @@ import {
 } from "./cacheHelpers";
 import { isPollingQueryKey, queryKeys } from "./queryKeys";
 import {
+  deriveAccountSignals,
   mergeTokenTransfersMap,
   mergeTokensMap,
   transformAccountStates,
@@ -277,6 +280,94 @@ describe("cacheHelpers", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+const row = (address: string, props: Partial<RawTzktAccount> = {}): RawTzktAccount =>
+  rawAccountFixture({
+    address,
+    unstakedBalance: 0,
+    tokenBalancesCount: 1,
+    tokenTransfersCount: 2,
+    ...props,
+  });
+
+const omit = <K extends keyof RawTzktAccount>(
+  account: RawTzktAccount,
+  key: K
+): Omit<RawTzktAccount, K> => {
+  const { [key]: _removed, ...rest } = account;
+  return rest;
+};
+
+describe("deriveAccountSignals", () => {
+  const a = mockImplicitAddress(0).pkh;
+  const b = mockImplicitAddress(1).pkh;
+  it("remembers which addresses the signals belong to", () => {
+    expect(deriveAccountSignals([a, b], []).addressesKey).toBe(`${a},${b}`);
+  });
+
+  it("changes the token signal when a counter changes, a row appears or a row disappears", () => {
+    const base = deriveAccountSignals([a, b], [row(a), row(b)]).tokens;
+
+    expect(deriveAccountSignals([a, b], [row(a), row(b)]).tokens).toBe(base);
+    expect(deriveAccountSignals([a, b], [row(b), row(a)]).tokens).toBe(base);
+    expect(
+      deriveAccountSignals([a, b], [row(a), row(b, { tokenTransfersCount: 3 })]).tokens
+    ).not.toBe(base);
+    expect(
+      deriveAccountSignals([a, b], [row(a), row(b, { tokenBalancesCount: 0 })]).tokens
+    ).not.toBe(base);
+    expect(deriveAccountSignals([a, b], [row(a)]).tokens).not.toBe(base);
+  });
+
+  it("has a token signal for addresses TzKT doesn't know", () => {
+    expect(deriveAccountSignals([a], []).tokens).toBe("");
+  });
+
+  it("has no token signal when TzKT doesn't report the counters", () => {
+    expect(
+      deriveAccountSignals([a, b], [row(a), omit(row(b), "tokenTransfersCount")]).tokens
+    ).toBeUndefined();
+    expect(deriveAccountSignals([a], [omit(row(a), "tokenBalancesCount")]).tokens).toBeUndefined();
+  });
+
+  it("knows whether anything is unstaked", () => {
+    expect(deriveAccountSignals([a, b], []).hasUnstaked).toBe(false);
+    expect(deriveAccountSignals([a, b], [row(a), row(b)]).hasUnstaked).toBe(false);
+    expect(deriveAccountSignals([a, b], [row(a), row(b, { unstakedBalance: 1 })]).hasUnstaked).toBe(
+      true
+    );
+  });
+
+  it("treats the null unstaked balance of contracts as nothing unstaked", () => {
+    const contract = { ...row(mockContractAddress(0).pkh), unstakedBalance: null };
+
+    expect(deriveAccountSignals([a], [row(a), contract]).hasUnstaked).toBe(false);
+  });
+
+  it("does not know when the unstaked balance is missing", () => {
+    expect(
+      deriveAccountSignals([a], [omit(row(a), "unstakedBalance")]).hasUnstaked
+    ).toBeUndefined();
+  });
+});
+
+describe("account signals cache entry", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("is not garbage-collected while nothing observes it", async () => {
+    vi.useFakeTimers();
+    const queryClient = makeQueryClient();
+    const signals = { addressesKey: "a", tokens: "a:1:2", hasUnstaked: false };
+    setAccountSignalsData(queryClient, MAINNET, signals);
+
+    // well past the default 5 minute gcTime; nothing but the cache subscribes to this entry
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+
+    expect(queryClient.getQueryData(queryKeys.accountSignals(MAINNET))).toEqual(signals);
   });
 });
 

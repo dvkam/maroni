@@ -1,39 +1,27 @@
-import {
-  Button,
-  Flex,
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
-  Input,
-  ModalBody,
-} from "@maroni/components/ui";
+import { FormFieldError, FormSubmitButton, useAppForm } from "@maroni/components";
+import { Flex, FormControl, FormLabel, Input, ModalBody } from "@maroni/components/ui";
 import { prepareDesktopBackup, reloadWithBackup, useAsyncActionHandler } from "@maroni/state";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { RotateIcon } from "../../../assets/icons";
 import { persistor } from "../../../utils/persistor";
+import { FormFieldControl } from "../../FormFields";
 import { PasswordInput } from "../../PasswordInput";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 
 type FormFields = {
   password: string;
-  file: FileList;
+  file: FileList | null;
 };
 
+const validateFile = ({ value }: { value: FileList | null }): string | undefined =>
+  !value || value.length === 0 ? "File is required" : undefined;
+
 export const RestoreBackupFile = () => {
-  const form = useForm<FormFields>({
-    mode: "onBlur",
-  });
-  const {
-    handleSubmit,
-    register,
-    formState: { errors, isValid },
-  } = form;
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
 
   const onSubmit = ({ file }: FormFields) =>
     handleAsyncAction(async () => {
-      const backupFile = file[0];
+      const backupFile = file?.[0];
       if (!backupFile) {
         return;
       }
@@ -41,52 +29,79 @@ export const RestoreBackupFile = () => {
       await reloadWithBackup(backup, persistor);
     });
 
+  const form = useAppForm({
+    defaultValues: {
+      password: "",
+      file: null,
+    } as FormFields,
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
+
   return (
     <ModalContentWrapper
       icon=<RotateIcon />
       subtitle="Select a JSON backup file and enter the password you used to encrypt it."
       title="Restore from Backup"
     >
-      <FormProvider {...form}>
-        <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
+        >
           <ModalBody>
-            <FormControl isInvalid={!!errors.file}>
-              <FormLabel>Upload File</FormLabel>
-              <Flex>
-                <Input
-                  padding="2px"
-                  data-testid="file-input"
-                  {...register("file", { required: "File is required" })}
-                  accept=".json"
-                  type="file"
-                  variant="unstyled"
-                />
-              </Flex>
-              {errors.file && (
-                <FormErrorMessage data-testid="file-errors">{errors.file.message}</FormErrorMessage>
+            <form.AppField
+              name="file"
+              validators={{
+                onMount: validateFile,
+                onChange: validateFile,
+              }}
+            >
+              {field => (
+                <FormFieldControl>
+                  <FormLabel>Upload File</FormLabel>
+                  <Flex>
+                    <Input
+                      padding="2px"
+                      data-testid="file-input"
+                      accept=".json"
+                      name={field.name}
+                      onBlur={() => field.handleBlur()}
+                      onChange={event => field.handleChange(event.target.files)}
+                      type="file"
+                      variant="unstyled"
+                    />
+                  </Flex>
+                  <FormFieldError data-testid="file-errors" />
+                </FormFieldControl>
               )}
-            </FormControl>
-            <FormControl marginTop="24px">
-              <PasswordInput
-                data-testid="password-input"
-                inputName="password"
-                label="Your password (if you have one)"
-                required={false}
-              />
-            </FormControl>
-            <Button
+            </form.AppField>
+            <form.AppField name="password">
+              {() => (
+                <FormControl marginTop="24px">
+                  <PasswordInput
+                    data-testid="password-input"
+                    label="Your password (if you have one)"
+                  />
+                </FormControl>
+              )}
+            </form.AppField>
+            <FormSubmitButton
               width="100%"
               marginTop="32px"
-              isDisabled={!isValid || isLoading}
+              isDisabled={isLoading}
               isLoading={isLoading}
               size="lg"
-              type="submit"
             >
               Import Wallet
-            </Button>
+            </FormSubmitButton>
           </ModalBody>
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContentWrapper>
   );
 };

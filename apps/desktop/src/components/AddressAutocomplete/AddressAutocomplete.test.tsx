@@ -1,8 +1,7 @@
-import { type MaroniUi, installMaroniUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi, useAppForm } from "@maroni/components";
 import { type Contact, mockImplicitContact } from "@maroni/core";
 import { type MaroniStore, contactsActions, makeStore } from "@maroni/state";
 import { mockImplicitAddress } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { AddressAutocomplete } from "./AddressAutocomplete";
 import { fireEvent, render, screen, within } from "../../mocks/testUtils";
@@ -28,18 +27,21 @@ const TestComponent = ({
   label?: string;
   keepValid?: boolean;
 }) => {
-  const form = useForm<FormFields>({ defaultValues: { destination: defaultDestination } });
+  const form = useAppForm({ defaultValues: { destination: defaultDestination } as FormFields });
 
   return (
-    <FormProvider {...form}>
-      <AddressAutocomplete
-        allowUnknown={allowUnknown}
-        contacts={contacts}
-        inputName="destination"
-        {...(keepValid !== undefined ? { keepValid } : {})}
-        label={label}
-      />
-    </FormProvider>
+    <form.AppForm>
+      <form.AppField name="destination">
+        {() => (
+          <AddressAutocomplete
+            allowUnknown={allowUnknown}
+            contacts={contacts}
+            {...(keepValid !== undefined ? { keepValid } : {})}
+            label={label}
+          />
+        )}
+      </form.AppField>
+    </form.AppForm>
   );
 };
 

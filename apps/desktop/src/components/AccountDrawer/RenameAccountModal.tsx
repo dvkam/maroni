@@ -1,20 +1,21 @@
 import {
-  Button,
-  FormControl,
-  FormErrorMessage,
+  FormFieldError,
+  FormSubmitButton,
+  useAppForm,
+  useDynamicModalContext,
+} from "@maroni/components";
+import {
   FormLabel,
-  Input,
   ModalBody,
   ModalCloseButton,
   ModalContent,
   ModalFooter,
 } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
 import { type Account } from "@maroni/core";
 import { renameAccount, useAppDispatch, useValidateName } from "@maroni/state";
 import { type FC } from "react";
-import { useForm } from "react-hook-form";
 
+import { FormFieldControl, FormTextInput } from "../FormFields";
 import { FormPageHeader } from "../SendFlow/FormPageHeader";
 
 export const RenameAccountModal: FC<{
@@ -22,56 +23,61 @@ export const RenameAccountModal: FC<{
 }> = ({ account }) => {
   const dispatch = useAppDispatch();
   const { onClose } = useDynamicModalContext();
-
-  const onSubmitNewName = ({ name }: { name: string }) => {
-    dispatch(renameAccount(account, name));
-    onClose();
-  };
-
-  const {
-    handleSubmit,
-    formState: { isValid, errors },
-    register,
-    reset,
-  } = useForm<{ name: string }>({
-    mode: "onBlur",
-    defaultValues: { name: account.label },
-  });
-  const onSubmit = ({ name }: { name: string }) => {
-    onSubmitNewName({ name: name.trim() });
-    reset();
-  };
-
   const validateName = useValidateName(account.label);
 
-  return (
-    <ModalContent>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <FormPageHeader subTitle="Edit your account name here." title="Edit Name" />
-        <ModalCloseButton />
-        <ModalBody>
-          <FormControl isInvalid={!!errors.name} marginY="20px">
-            <FormLabel>Account name</FormLabel>
-            <Input
-              type="text"
-              {...register("name", {
-                required: "Name is required",
-                validate: validateName,
-              })}
-              placeholder="Enter contact's name"
-            />
-            {errors.name && (
-              <FormErrorMessage data-testid="name-error">{errors.name.message}</FormErrorMessage>
-            )}
-          </FormControl>
-        </ModalBody>
+  const validateAccountName = ({ value }: { value: string }): string | undefined => {
+    if (value.length === 0) {
+      return "Name is required";
+    }
+    const result = validateName(value);
+    return result === true ? undefined : result;
+  };
 
-        <ModalFooter>
-          <Button width="100%" marginBottom="8px" isDisabled={!isValid} size="lg" type="submit">
-            Save
-          </Button>
-        </ModalFooter>
-      </form>
-    </ModalContent>
+  const form = useAppForm({
+    defaultValues: { name: account.label },
+    onSubmit: ({ value }) => {
+      dispatch(renameAccount(account, value.name.trim()));
+      onClose();
+      form.reset();
+    },
+  });
+
+  return (
+    <form.AppForm>
+      <ModalContent>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          <FormPageHeader subTitle="Edit your account name here." title="Edit Name" />
+          <ModalCloseButton />
+          <ModalBody>
+            <form.AppField
+              name="name"
+              validators={{
+                onMount: validateAccountName,
+                onChange: validateAccountName,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginY="20px">
+                  <FormLabel>Account name</FormLabel>
+                  <FormTextInput placeholder="Enter contact's name" type="text" />
+                  <FormFieldError data-testid="name-error" />
+                </FormFieldControl>
+              )}
+            </form.AppField>
+          </ModalBody>
+
+          <ModalFooter>
+            <FormSubmitButton width="100%" marginBottom="8px" size="lg">
+              Save
+            </FormSubmitButton>
+          </ModalFooter>
+        </form>
+      </ModalContent>
+    </form.AppForm>
   );
 };

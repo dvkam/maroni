@@ -1,5 +1,6 @@
 /* istanbul ignore file */
-import { Button, FormControl, FormLabel, Input } from "@maroni/components/ui";
+import { useAppForm } from "@maroni/components";
+import { Button, FormControl, FormLabel } from "@maroni/components/ui";
 import { RpcClient } from "@taquito/rpc";
 import type { IDP } from "@maroni/social-auth";
 import { useRestoreLedger, useRestoreSocial } from "@maroni/state";
@@ -10,22 +11,20 @@ import {
   parseImplicitPkh,
 } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
-import { useForm } from "react-hook-form";
 
 import { ModalContentWrapper } from "./ModalContentWrapper";
 import { WalletPlusIcon } from "../../assets/icons";
+import { FormFieldControl, FormTextInput, validateRequired } from "../FormFields";
+
+const validatePkh = validateRequired("Address is required");
+const validateName = validateRequired("Name is required");
 
 export const FakeAccount = ({ onClose }: { onClose: () => void }) => {
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<{ pkh: string; name: string; idp?: IDP }>({ mode: "onBlur" });
   const restoreLedger = useRestoreLedger();
   const restoreSocial = useRestoreSocial();
 
-  const onSubmit = async ({ pkh, name, idp }: { pkh: string; name: string; idp?: IDP }) => {
-    if (idp && idp.length > 0) {
+  const onSubmit = async ({ pkh, name, idp }: { pkh: string; name: string; idp: string }) => {
+    if (idp.length > 0) {
       if (!["google", "facebook", "twitter", "reddit", "email"].includes(idp)) {
         throw new CustomError("Invalid IDP");
       }
@@ -35,7 +34,7 @@ export const FakeAccount = ({ onClose }: { onClose: () => void }) => {
     const pk = typeof managerKey === "string" ? managerKey : managerKey.key;
 
     if (idp) {
-      restoreSocial(pk, pkh, name, idp);
+      restoreSocial(pk, pkh, name, idp as IDP);
     } else {
       restoreLedger({
         type: "ledger",
@@ -49,33 +48,65 @@ export const FakeAccount = ({ onClose }: { onClose: () => void }) => {
     }
     onClose();
   };
+
+  const form = useAppForm({
+    defaultValues: { pkh: "", name: "", idp: "" },
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
+
   return (
     <ModalContentWrapper icon=<WalletPlusIcon /> title="Add a Fake Account">
-      <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
-        <FormControl isInvalid={!!errors.pkh}>
-          <FormLabel>Address</FormLabel>
-          <Input
-            {...register("pkh", { required: true })}
-            autoComplete="off"
-            placeholder="Please enter the account address"
-          />
-        </FormControl>
-        <FormControl marginTop="12px" isInvalid={!!errors.name}>
-          <FormLabel>Name</FormLabel>
-          <Input
-            {...register("name", { required: true })}
-            autoComplete="off"
-            placeholder="Please enter the account name"
-          />
-        </FormControl>
-        <FormControl marginTop="12px" isInvalid={!!errors.idp}>
-          <FormLabel>IDP (For a social account)</FormLabel>
-          <Input {...register("idp")} autoComplete="off" placeholder="Please enter the IDP" />
-        </FormControl>
-        <Button width="100%" marginTop="12px" size="lg" type="submit">
-          Add account
-        </Button>
-      </form>
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
+        >
+          <form.AppField
+            name="pkh"
+            validators={{
+              onMount: validatePkh,
+              onChange: validatePkh,
+            }}
+          >
+            {() => (
+              <FormFieldControl>
+                <FormLabel>Address</FormLabel>
+                <FormTextInput autoComplete="off" placeholder="Please enter the account address" />
+              </FormFieldControl>
+            )}
+          </form.AppField>
+          <form.AppField
+            name="name"
+            validators={{
+              onMount: validateName,
+              onChange: validateName,
+            }}
+          >
+            {() => (
+              <FormFieldControl marginTop="12px">
+                <FormLabel>Name</FormLabel>
+                <FormTextInput autoComplete="off" placeholder="Please enter the account name" />
+              </FormFieldControl>
+            )}
+          </form.AppField>
+          <form.AppField name="idp">
+            {() => (
+              <FormControl marginTop="12px">
+                <FormLabel>IDP (For a social account)</FormLabel>
+                <FormTextInput autoComplete="off" placeholder="Please enter the IDP" />
+              </FormControl>
+            )}
+          </form.AppField>
+          <Button width="100%" marginTop="12px" size="lg" type="submit">
+            Add account
+          </Button>
+        </form>
+      </form.AppForm>
     </ModalContentWrapper>
   );
 };

@@ -6,16 +6,14 @@ import {
   parseContractPkh,
 } from "@maroni/tezos";
 
+import { headlessLambda, toBatchLambda, toLambda } from "./lambda";
 import {
   type FA12Transfer,
   FA12_TRANSFER_ARG_TYPES,
   type FA2Transfer,
   FA2_TRANSFER_ARG_TYPES,
-  headlessLambda,
   makeFA12TransactionParameter,
   makeFA2TransactionParameter,
-  toBatchLambda,
-  toLambda,
 } from "./Operation";
 
 // Originated multisig contract

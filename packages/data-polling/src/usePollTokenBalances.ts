@@ -1,9 +1,11 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  type AccountSignals,
   mergeTokensData,
   queryKeys,
   transformTokenBalances,
   useAllAccounts,
+  useQueryCacheData,
   useSelectedNetwork,
 } from "@maroni/state";
 import { BLOCK_TIME } from "@maroni/tezos";
@@ -11,6 +13,10 @@ import { getTokenBalances } from "@maroni/tzkt";
 import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { useReactQueryErrorHandler } from "./useReactQueryErrorHandler";
+
+// While the accounts poll tells us when token balances change we only re-check now and then, as a
+// safety net in case a change doesn't show up in the signal.
+export const TOKEN_BALANCES_SAFETY_REFRESH = 10 * BLOCK_TIME;
 
 export const usePollTokenBalances = () => {
   const queryClient = useQueryClient();
@@ -23,6 +29,9 @@ export const usePollTokenBalances = () => {
   useLayoutEffect(() => {
     latestAddressesKeyRef.current = addressesKey;
   }, [addressesKey]);
+  const signals = useQueryCacheData<AccountSignals>(queryKeys.accountSignals(network));
+  const tokensSignal = signals?.addressesKey === addressesKey ? signals.tokens : undefined;
+  const prevTokensSignalRef = useRef(tokensSignal);
 
   const query = useQuery({
     queryKey: queryKeys.tokenBalances(network),
@@ -38,7 +47,7 @@ export const usePollTokenBalances = () => {
     },
     networkMode: "online",
     retry: false, // retries are handled by the underlying functions
-    refetchInterval: BLOCK_TIME,
+    refetchInterval: tokensSignal === undefined ? BLOCK_TIME : TOKEN_BALANCES_SAFETY_REFRESH,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     gcTime: Infinity,
@@ -50,6 +59,14 @@ export const usePollTokenBalances = () => {
       void query.refetch();
     }
   }, [addressesKey, query]);
+
+  useEffect(() => {
+    const previous = prevTokensSignalRef.current;
+    prevTokensSignalRef.current = tokensSignal;
+    if (previous !== undefined && tokensSignal !== undefined && previous !== tokensSignal) {
+      void query.refetch();
+    }
+  }, [tokensSignal, query]);
 
   useEffect(() => {
     handleError(query.error);

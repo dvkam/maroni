@@ -1,6 +1,5 @@
 import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type TezTransfer } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
@@ -18,9 +17,9 @@ export const TezSignPage = ({ operation, message }: BeaconSignPageProps) => {
   const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent data-testid="TezSignPage">
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <Header message={message} mode="single" operation={operation} />
           <ModalBody>
             <TezTile mutezAmount={mutezAmount} />
@@ -38,16 +37,21 @@ export const TezSignPage = ({ operation, message }: BeaconSignPageProps) => {
             <AdvancedSettingsAccordion />
           </ModalBody>
           <ModalFooter>
-            <SignButton
-              isLoading={isSigning}
-              network={network}
-              onSubmit={onSign}
-              signer={operation.signer}
-              text={headerText(operation.type, "single")}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isLoading={isSigning}
+                  isOuterFormValid={canSubmit}
+                  network={network}
+                  onSubmit={onSign}
+                  signer={operation.signer}
+                  text={headerText(operation.type, "single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

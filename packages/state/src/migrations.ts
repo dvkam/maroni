@@ -1,5 +1,11 @@
 import { withTimeout } from "@maroni/core";
-import { type Network, SHADOWNET, isEtherlinkMichelson } from "@maroni/tezos";
+import {
+  type Network,
+  SHADOWNET,
+  isEtherlinkMichelson,
+  isValidContractPkh,
+  isValidImplicitPkh,
+} from "@maroni/tezos";
 import { type PersistedState } from "redux-persist";
 
 import { type MigrationManifest, type MigrationState } from "./createAsyncMigrate";
@@ -193,7 +199,6 @@ export const mainStoreMigrations: MigrationManifest = {
   },
   6: async state => {
     const mainState = asMainState(state);
-    const { isValidContractPkh, isValidImplicitPkh } = await import("@maroni/tezos");
     const implicitAccounts: [string, MigrationContact][] = Object.values(mainState.contacts)
       .filter(contact => isValidImplicitPkh(contact.pkh))
       .map(contact => [contact.pkh, { ...contact, network: undefined }]);

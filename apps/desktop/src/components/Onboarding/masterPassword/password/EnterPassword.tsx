@@ -1,10 +1,12 @@
-import { Button, FormControl } from "@maroni/components/ui";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormSubmitButton, useAppForm } from "@maroni/components";
 
 import { LockIcon } from "../../../../assets/icons";
-import { FormErrorMessage } from "../../../FormErrorMessage";
-import { PasswordInput } from "../../../PasswordInput";
+import { FieldErrorMessage, FormFieldControl } from "../../../FormFields";
+import { PasswordInput, validatePassword } from "../../../PasswordInput";
 import { ModalContentWrapper } from "../../ModalContentWrapper";
+
+const validateRequiredPassword = ({ value }: { value: string }): string | undefined =>
+  validatePassword(value);
 
 export const EnterPassword = ({
   onSubmit: onSubmitPassword,
@@ -13,20 +15,14 @@ export const EnterPassword = ({
   onSubmit: (s: string) => void;
   isLoading: boolean;
 }) => {
-  const form = useForm<{
-    password: string;
-  }>({
-    mode: "onBlur",
+  const form = useAppForm({
+    defaultValues: {
+      password: "",
+    },
+    onSubmit: ({ value }) => {
+      onSubmitPassword(value.password);
+    },
   });
-
-  const {
-    handleSubmit,
-    formState: { errors, isValid },
-  } = form;
-
-  const onSubmit = (p: { password: string }) => {
-    onSubmitPassword(p.password);
-  };
 
   return (
     <ModalContentWrapper
@@ -34,25 +30,34 @@ export const EnterPassword = ({
       subtitle="Enter your master password for Umami."
       title="Umami Master Password"
     >
-      <FormProvider {...form}>
-        <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
-          <FormControl isInvalid={!!errors.password}>
-            <PasswordInput data-testid="password" inputName="password" />
-            {errors.password && <FormErrorMessage>{errors.password.message}</FormErrorMessage>}
-          </FormControl>
-
-          <Button
-            width="100%"
-            marginTop="32px"
-            isDisabled={!isValid}
-            isLoading={isLoading}
-            size="lg"
-            type="submit"
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
+        >
+          <form.AppField
+            name="password"
+            validators={{
+              onMount: validateRequiredPassword,
+              onChange: validateRequiredPassword,
+            }}
           >
+            {() => (
+              <FormFieldControl>
+                <PasswordInput data-testid="password" />
+                <FieldErrorMessage />
+              </FormFieldControl>
+            )}
+          </form.AppField>
+
+          <FormSubmitButton width="100%" marginTop="32px" isLoading={isLoading} size="lg">
             Submit
-          </Button>
+          </FormSubmitButton>
         </form>
-      </FormProvider>
+      </form.AppForm>
     </ModalContentWrapper>
   );
 };

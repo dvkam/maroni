@@ -1,3 +1,4 @@
+import { useAppForm } from "@maroni/components";
 import { type QueryClient } from "@tanstack/react-query";
 import {
   type MultisigAccount,
@@ -13,10 +14,9 @@ import {
   setMultisigsData,
 } from "@maroni/state";
 import { MAINNET, type RawPkh, mockImplicitAddress } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { OperationSignerSelector } from "./OperationSignerSelector";
-import { render, renderHook, screen } from "../../mocks/testUtils";
+import { render, screen } from "../../mocks/testUtils";
 
 let store: MaroniStore;
 let queryClient: QueryClient;
@@ -55,28 +55,26 @@ describe("OperationSignerSelector", () => {
       };
       setMultisigsData(queryClient, MAINNET, [multisigAccount]);
 
-      const { result } = renderHook(
-        () =>
-          useForm<{ signer: RawPkh }>({
-            // it's assumed that we don't preselect an invalid signer
-            defaultValues: { signer: mockImplicitAddress(0).pkh },
-          }),
-        { store, queryClient }
-      );
-
       const reEstimateSpy = vi.fn();
 
-      render(
-        <FormProvider {...result.current}>
-          <OperationSignerSelector
-            isLoading={false}
-            operationType="proposal"
-            reEstimate={reEstimateSpy}
-            sender={multisigAccount}
-          />
-        </FormProvider>,
-        { store, queryClient }
-      );
+      const ProposalFixture = () => {
+        const form = useAppForm({
+          // it's assumed that we don't preselect an invalid signer
+          defaultValues: { signer: mockImplicitAddress(0).pkh as RawPkh },
+        });
+        return (
+          <form.AppForm>
+            <OperationSignerSelector
+              isLoading={false}
+              operationType="proposal"
+              reEstimate={reEstimateSpy}
+              sender={multisigAccount}
+            />
+          </form.AppForm>
+        );
+      };
+
+      render(<ProposalFixture />, { store, queryClient });
 
       // there is no input, just a select box
       expect(screen.getByTestId("signer-selector")).toBeInTheDocument();

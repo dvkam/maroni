@@ -1,4 +1,5 @@
-import { Alert, AlertDescription, Box, Button, FormControl, useToast } from "@maroni/components/ui";
+import { useAppForm } from "@maroni/components";
+import { Alert, AlertDescription, Box, Button, useToast } from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import {
@@ -17,16 +18,16 @@ import {
 } from "@maroni/state";
 import { type Network, getPublicKeyPairFromSk, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
-import { FormProvider, useForm, useFormState } from "react-hook-form";
 
-import { FormErrorMessage } from "../FormErrorMessage";
-import { PasswordInput } from "../PasswordInput";
+import { FieldErrorMessage, FormFieldControl } from "../FormFields";
+import { PasswordInput, validatePassword } from "../PasswordInput";
 
 export const SignButton = ({
   signer,
   onSubmit,
   isLoading: externalIsLoading,
   isDisabled,
+  isOuterFormValid = true,
   isOffChainSign = false,
   text,
   network: preferredNetwork,
@@ -35,15 +36,11 @@ export const SignButton = ({
   signer: ImplicitAccount;
   isLoading?: boolean;
   isDisabled?: boolean;
+  isOuterFormValid?: boolean;
   isOffChainSign?: boolean;
   text?: string; // TODO: after FillStep migration change to the header value from SignPage
   network?: Network | undefined;
 }) => {
-  const form = useForm<{ password: string }>({ mode: "onBlur", defaultValues: { password: "" } });
-  const {
-    handleSubmit,
-    formState: { errors, isValid: isPasswordValid },
-  } = form;
   let network = useSelectedNetwork();
   if (preferredNetwork) {
     network = preferredNetwork;
@@ -51,11 +48,6 @@ export const SignButton = ({
   const { tz5AccountEnable } = useGetProtocolSettings(network);
   const isTz5BroadcastDisabled =
     !isOffChainSign && isTz5Address(signer.address.pkh) && !tz5AccountEnable;
-
-  const { isValid: isOuterFormValid } = useFormState();
-
-  const isButtonDisabled =
-    isDisabled || isTz5BroadcastDisabled || !isPasswordValid || !isOuterFormValid;
 
   const getSecretKey = useGetSecretKey();
   const toast = useToast();
@@ -73,6 +65,17 @@ export const SignButton = ({
       const secretKey = await getSecretKey(signer as SecretKeyAccount, password);
       return onSubmit(await makeToolkit({ type: "secret_key", secretKey, network }));
     });
+
+  const passwordForm = useAppForm({
+    defaultValues: { password: "" },
+    onSubmit: async ({ value }) => {
+      if (signer.type === "mnemonic") {
+        await onMnemonicSign(value);
+      } else if (signer.type === "secret_key") {
+        await onSecretKeySign(value);
+      }
+    },
+  });
 
   const onSocialSign = async () =>
     handleAsyncAction(async () => {
@@ -115,7 +118,7 @@ export const SignButton = ({
     case "mnemonic":
       return (
         <Box width="100%">
-          <FormProvider {...form}>
+          <passwordForm.AppForm>
             {isTz5BroadcastDisabled && (
               <Alert
                 marginBottom="12px"
@@ -130,29 +133,51 @@ export const SignButton = ({
                 </AlertDescription>
               </Alert>
             )}
-            <FormControl isInvalid={!!errors.password} marginY="16px">
-              <PasswordInput data-testid="password" inputName="password" />
-              {errors.password && <FormErrorMessage>{errors.password.message}</FormErrorMessage>}
-            </FormControl>
-            <Button
-              width="100%"
-              marginTop="8px"
-              isDisabled={isButtonDisabled}
-              isLoading={Boolean(isLoading)}
-              onClick={handleSubmit(signer.type === "mnemonic" ? onMnemonicSign : onSecretKeySign)}
-              size="lg"
-              type="submit"
+            <passwordForm.AppField
+              name="password"
+              validators={{
+                onMount: ({ value }) => validatePassword(value),
+                onChange: ({ value }) => validatePassword(value),
+              }}
             >
-              {text || "Submit Transaction"}
-            </Button>
-          </FormProvider>
+              {() => (
+                <FormFieldControl marginY="16px">
+                  <PasswordInput data-testid="password" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
+              )}
+            </passwordForm.AppField>
+            <passwordForm.Subscribe selector={state => state.canSubmit}>
+              {isPasswordValid => (
+                <Button
+                  width="100%"
+                  marginTop="8px"
+                  isDisabled={
+                    Boolean(isDisabled) ||
+                    isTz5BroadcastDisabled ||
+                    !isPasswordValid ||
+                    !isOuterFormValid
+                  }
+                  isLoading={Boolean(isLoading)}
+                  onClick={event => {
+                    event.preventDefault();
+                    void passwordForm.handleSubmit();
+                  }}
+                  size="lg"
+                  type="submit"
+                >
+                  {text || "Submit Transaction"}
+                </Button>
+              )}
+            </passwordForm.Subscribe>
+          </passwordForm.AppForm>
         </Box>
       );
     case "social":
       return (
         <Button
           width="100%"
-          isDisabled={Boolean(isDisabled)}
+          isDisabled={Boolean(isDisabled) || !isOuterFormValid}
           isLoading={Boolean(isLoading)}
           onClick={onSocialSign}
           size="lg"
@@ -164,7 +189,7 @@ export const SignButton = ({
       return (
         <Button
           width="100%"
-          isDisabled={Boolean(isDisabled)}
+          isDisabled={Boolean(isDisabled) || !isOuterFormValid}
           isLoading={Boolean(isLoading)}
           onClick={onLedgerSign}
           size="lg"

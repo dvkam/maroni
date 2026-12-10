@@ -1,12 +1,11 @@
-import { Box, Button, FormControl, Text } from "@maroni/components/ui";
-import { MnemonicAutocomplete } from "@maroni/components";
+import { FormSubmitButton, MnemonicWordField, useAppForm } from "@maroni/components";
+import { Box, Button, Text } from "@maroni/components/ui";
 import { selectRandomElements } from "@maroni/core";
 import { useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { DoubleCheckmarkIcon } from "../../../assets/icons";
 import { IS_DEV } from "../../../env";
-import { FormErrorMessage } from "../../FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl } from "../../FormFields";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type OnboardingStep, type VerifySeedphraseStep } from "../OnboardingStep";
 
@@ -17,17 +16,16 @@ export const VerifySeedphrase = ({
   goToStep: (step: OnboardingStep) => void;
   account: VerifySeedphraseStep["account"];
 }) => {
-  const seedphraseArray = account.mnemonic.split(" ");
-  const form = useForm({
-    mode: "onBlur",
-  });
-  const {
-    handleSubmit,
-    formState: { errors, isValid },
-  } = form;
-  const [randomElements] = useState(selectRandomElements(seedphraseArray, 5));
+  const [randomElements] = useState(() => selectRandomElements(account.mnemonic.split(" "), 5));
 
   const onSubmit = () => goToStep({ type: "nameAccount", account });
+
+  const form = useAppForm({
+    defaultValues: {
+      words: Array.from({ length: randomElements.length }, () => ""),
+    },
+    onSubmit,
+  });
 
   return (
     <ModalContentWrapper
@@ -36,60 +34,69 @@ export const VerifySeedphrase = ({
       title="Verify Seed Phrase"
     >
       <Box overflowX="hidden" overflowY="auto" width="100%">
-        <FormProvider {...form}>
-          <form onSubmit={handleSubmit(onSubmit)}>
+        <form.AppForm>
+          <form
+            onSubmit={event => {
+              event.preventDefault();
+              void form.handleSubmit();
+            }}
+          >
             {randomElements.map((item, index) => {
-              const inputName = `${item.index}`;
-              const error = errors[inputName];
+              const validateWord = ({ value }: { value: string }): string | undefined =>
+                value !== item.value ? "Word doesn't match" : undefined;
 
               return (
-                <FormControl key={index} marginBottom="12px" isInvalid={!!error}>
-                  <Text
-                    position="absolute"
-                    zIndex={1}
-                    width="26px"
-                    marginTop="12px"
-                    marginLeft="4px"
-                    textAlign="right"
-                    data-testid="mnemonic-index"
-                  >
-                    {item.index + 1}
-                  </Text>
+                <form.AppField
+                  key={item.index}
+                  name={`words[${index}]`}
+                  validators={{
+                    onMount: validateWord,
+                    onChange: validateWord,
+                  }}
+                >
+                  {() => (
+                    <FormFieldControl marginBottom="12px">
+                      <Text
+                        position="absolute"
+                        zIndex={1}
+                        width="26px"
+                        marginTop="12px"
+                        marginLeft="4px"
+                        textAlign="right"
+                        data-testid="mnemonic-index"
+                      >
+                        {item.index + 1}
+                      </Text>
 
-                  <Box width="100%">
-                    <MnemonicAutocomplete
-                      inputName={inputName}
-                      inputProps={{
-                        paddingLeft: "36px",
-                        size: "md",
-                        height: "48px",
-                      }}
-                      listProps={{
-                        marginTop: "6px",
-                      }}
-                      validate={value => {
-                        if (value !== item.value) {
-                          return "Word doesn't match";
-                        }
-                        return undefined;
-                      }}
-                    />
-                  </Box>
-                  {error?.message && <FormErrorMessage>{String(error.message)}</FormErrorMessage>}
-                </FormControl>
+                      <Box width="100%">
+                        <MnemonicWordField
+                          inputProps={{
+                            paddingLeft: "36px",
+                            size: "md",
+                            height: "48px",
+                          }}
+                          listProps={{
+                            marginTop: "6px",
+                          }}
+                        />
+                      </Box>
+                      <FieldErrorMessage />
+                    </FormFieldControl>
+                  )}
+                </form.AppField>
               );
             })}
-            <Button width="100%" marginTop="20px" isDisabled={!isValid} size="lg" type="submit">
+            <FormSubmitButton width="100%" marginTop="20px" size="lg">
               Continue
-            </Button>
+            </FormSubmitButton>
 
             {IS_DEV && (
-              <Button width="100%" marginTop="12px" onClick={onSubmit} size="lg">
+              <Button width="100%" marginTop="12px" onClick={onSubmit} size="lg" type="button">
                 Bypass (Dev only)
               </Button>
             )}
           </form>
-        </FormProvider>
+        </form.AppForm>
       </Box>
     </ModalContentWrapper>
   );

@@ -1,3 +1,4 @@
+import { useAppForm } from "@maroni/components";
 import {
   FormControl,
   FormLabel,
@@ -7,7 +8,6 @@ import {
 } from "@maroni/components/ui";
 import { type Undelegation } from "@maroni/core";
 import { type RawPkh, parsePkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
@@ -45,31 +45,46 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues>) => {
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues({ sender }),
+  const defaults: Partial<FormValues> = formDefaultValues({ sender });
+
+  const form = useAppForm({
+    defaultValues: {
+      sender: defaults.sender ?? "",
+      baker: baker ?? "",
+    } as FormValues,
+    onSubmitMeta: "single" as "single" | "batch",
+    onSubmit: async ({ value, meta }) => {
+      if (meta === "batch") {
+        await onBatchSubmit(value);
+      } else {
+        await onSingleSubmit(value);
+      }
+    },
   });
 
-  const { handleSubmit } = form;
-
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form data-testid="undelegate-form">
+        <form
+          data-testid="undelegate-form"
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit("single");
+          }}
+        >
           <FormPageHeader
             subTitle="Select preview to end delegation or insert this transaction into a Batch."
             title="End Delegation"
           />
 
           <ModalBody>
-            <FormControl>
-              <OwnedAccountsAutocomplete
-                allowUnknown={false}
-                inputName="sender"
-                isDisabled
-                label="From"
-              />
-            </FormControl>
+            <form.AppField name="sender">
+              {() => (
+                <FormControl>
+                  <OwnedAccountsAutocomplete allowUnknown={false} isDisabled label="From" />
+                </FormControl>
+              )}
+            </form.AppField>
             <FormLabel marginTop="24px">Baker</FormLabel>
             {baker && <AddressTile address={parsePkh(baker)} />}
           </ModalBody>
@@ -77,13 +92,13 @@ export const FormPage = (props: FormPagePropsWithSender<FormValues>) => {
             <FormSubmitButtons
               isLoading={isLoading}
               isValid
-              onAddToBatch={handleSubmit(onBatchSubmit)}
-              onSingleSubmit={handleSubmit(onSingleSubmit)}
+              onAddToBatch={() => form.handleSubmit("batch")}
+              onSingleSubmit={() => form.handleSubmit("single")}
             />
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 
