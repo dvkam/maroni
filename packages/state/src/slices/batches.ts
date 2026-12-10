@@ -1,6 +1,7 @@
-import { type UnknownAction, createAction } from "@reduxjs/toolkit";
 import { type AccountOperations } from "@maroni/core";
 import { DefaultNetworks, type Network, type NetworkName, type RawPkh } from "@maroni/tezos";
+
+import { type ActionLike, createEmptyAction, createPayloadAction } from "./actionCreator";
 
 type State = Record<NetworkName, AccountOperations[] | undefined>;
 
@@ -9,15 +10,17 @@ export const batchesInitialState: State = Object.fromEntries(
 );
 
 export const batchesActions = {
-  reset: createAction("batches/reset"),
+  reset: createEmptyAction("batches/reset"),
   // Don't use this action directly. Use thunk estimateAndUpdateBatch
-  add: createAction<{ operations: AccountOperations; network: Network }>("batches/add"),
-  clear: createAction<{ pkh: RawPkh; network: Network }>("batches/clear"),
-  removeItem: createAction<{ pkh: RawPkh; index: number; network: Network }>("batches/removeItem"),
-  removeByAccounts: createAction<RawPkh[]>("batches/removeByAccounts"),
+  add: createPayloadAction<{ operations: AccountOperations; network: Network }>("batches/add"),
+  clear: createPayloadAction<{ pkh: RawPkh; network: Network }>("batches/clear"),
+  removeItem: createPayloadAction<{ pkh: RawPkh; index: number; network: Network }>(
+    "batches/removeItem"
+  ),
+  removeByAccounts: createPayloadAction<RawPkh[]>("batches/removeByAccounts"),
 };
 
-const batchesReducer = (state: State = batchesInitialState, action: UnknownAction): State => {
+const batchesReducer = (state: State = batchesInitialState, action: ActionLike): State => {
   if (batchesActions.reset.match(action)) {
     return batchesInitialState;
   }
