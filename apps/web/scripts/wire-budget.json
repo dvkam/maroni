@@ -1,9 +1,9 @@
 {
   "idleMs": 30000,
   "budgets": {
-    "transportTotalBytes": 1415000,
-    "loadTotalBytes": 950000,
-    "onboardTotalBytes": 480000,
+    "transportTotalBytes": 1270000,
+    "loadTotalBytes": 695000,
+    "onboardTotalBytes": 515000,
     "idleTotalBytes": 75000
   }
 }

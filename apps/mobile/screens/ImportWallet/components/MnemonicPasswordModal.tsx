@@ -1,8 +1,8 @@
 import { type Curves } from "@taquito/signer";
 import { defaultDerivationPathTemplate } from "@maroni/tezos";
-import { Controller, useForm } from "react-hook-form";
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
+import { useAppForm } from "../../../components/form";
 import { ModalCloseButton } from "../../../components/ModalCloseButton";
 import { useModal } from "../../../providers/ModalProvider";
 import { colors, fontSizes, fontWeights, radii, spacing } from "../../../theme";
@@ -18,22 +18,11 @@ type MnemonicPasswordModalProps = {
 
 const ONBOARDING_MODE = "mnemonic";
 
+const validatePassword = ({ value }: { value: string }): string | undefined =>
+  value.length === 0 ? "Password is required" : undefined;
+
 export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) => {
   const { hideModal } = useModal();
-
-  const form = useForm<{
-    password: string;
-    derivationPath: string;
-    curve: Curves;
-  }>({
-    mode: "onBlur",
-    defaultValues: {
-      password: "",
-      derivationPath: defaultDerivationPathTemplate,
-      curve: "ed25519",
-    },
-  });
-
   const { onSubmit, isLoading } = useGetSetupPasswordSubmitHandler(ONBOARDING_MODE);
 
   const handleSuccessSubmit = async (formValues: SetupPasswordFormValues) => {
@@ -41,47 +30,56 @@ export const MnemonicPasswordModal = ({ mnemonic }: MnemonicPasswordModalProps) 
     hideModal();
   };
 
+  const form = useAppForm({
+    defaultValues: {
+      password: "",
+      derivationPath: defaultDerivationPathTemplate,
+      curve: "ed25519" as Curves,
+    },
+    onSubmit: async ({ value }) => {
+      await handleSuccessSubmit(value);
+    },
+  });
+
   return (
-    <View style={styles.container}>
-      <ModalCloseButton />
-      <Text style={styles.heading}>Enter Password</Text>
-      <Text style={styles.subtitle}>
-        Enter the password you used to backup your recovery phrase to the cloud.
-      </Text>
-      <View style={styles.fieldGroup}>
-        <Text style={styles.label}>Password</Text>
-        <Controller
-          control={form.control}
-          name="password"
-          render={({ field }) => (
-            <TextInput
-              ref={field.ref}
-              autoCapitalize="none"
-              onBlur={field.onBlur}
-              onChangeText={field.onChange}
-              placeholder="Your password"
-              secureTextEntry
-              style={styles.input}
-              value={field.value}
-            />
-          )}
-          rules={{
-            required: "Password is required",
-          }}
-        />
-        {form.formState.errors.password && (
-          <Text style={styles.errorText} testID="amount-error">
-            {form.formState.errors.password.message}
-          </Text>
-        )}
-      </View>
-      <PrimaryButton onPress={() => void form.handleSubmit(handleSuccessSubmit)()}>
-        <View style={styles.buttonContent}>
-          {isLoading && <ActivityIndicator color={colors.white} size="small" />}
-          <PrimaryButtonLabel>Import</PrimaryButtonLabel>
+    <form.AppForm>
+      <View style={styles.container}>
+        <ModalCloseButton />
+        <Text style={styles.heading}>Enter Password</Text>
+        <Text style={styles.subtitle}>
+          Enter the password you used to backup your recovery phrase to the cloud.
+        </Text>
+        <View style={styles.fieldGroup}>
+          <Text style={styles.label}>Password</Text>
+          <form.AppField
+            name="password"
+            validators={{
+              onMount: validatePassword,
+              onChange: validatePassword,
+            }}
+          >
+            {field => (
+              <>
+                <field.FormTextInput
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="Your password"
+                  secureTextEntry
+                  style={styles.input}
+                />
+                <field.FormFieldError testID="amount-error" />
+              </>
+            )}
+          </form.AppField>
         </View>
-      </PrimaryButton>
-    </View>
+        <PrimaryButton onPress={() => void form.handleSubmit()}>
+          <View style={styles.buttonContent}>
+            {isLoading && <ActivityIndicator color={colors.white} size="small" />}
+            <PrimaryButtonLabel>Import</PrimaryButtonLabel>
+          </View>
+        </PrimaryButton>
+      </View>
+    </form.AppForm>
   );
 };
 
@@ -116,10 +114,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.textPrimary,
     backgroundColor: colors.background,
-  },
-  errorText: {
-    fontSize: fontSizes.xs,
-    color: colors.danger,
   },
   buttonContent: {
     flexDirection: "row",

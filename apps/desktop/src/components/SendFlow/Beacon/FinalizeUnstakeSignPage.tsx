@@ -1,6 +1,5 @@
 import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { useAccountTotalFinalizableUnstakeAmount } from "@maroni/state";
-import { FormProvider } from "react-hook-form";
 
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
@@ -17,9 +16,9 @@ export const FinalizeUnstakeSignPage = ({ operation, message }: BeaconSignPagePr
     operation.signer.address.pkh
   );
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <Header message={message} mode="single" operation={operation} />
           <ModalBody>
             <Flex alignItems="center" justifyContent="end" marginTop="12px">
@@ -33,16 +32,21 @@ export const FinalizeUnstakeSignPage = ({ operation, message }: BeaconSignPagePr
             <TezTile mutezAmount={totalFinalizableAmount} />
           </ModalBody>
           <ModalFooter>
-            <SignButton
-              isLoading={isSigning}
-              network={network}
-              onSubmit={onSign}
-              signer={operation.signer}
-              text={headerText(operation.type, "single")}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isLoading={isSigning}
+                  isOuterFormValid={canSubmit}
+                  network={network}
+                  onSubmit={onSign}
+                  signer={operation.signer}
+                  text={headerText(operation.type, "single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

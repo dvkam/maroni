@@ -105,6 +105,63 @@ export const transformAccountStates = (rawAccounts: RawTzktAccount[]): AccountSt
   return result;
 };
 
+/**
+ * What the latest accounts response says about data that is fetched separately, so the pollers of
+ * that data can wait for a reason to run instead of asking again on every block.
+ */
+export type AccountSignals = {
+  /** The addresses the signals were computed for, joined by ",". */
+  addressesKey: string;
+  /**
+   * Changes whenever a token balance of one of the addresses may have changed (TzKT derives token
+   * balances from recorded transfers, and counts both). `undefined` when TzKT didn't report the
+   * counters, in which case token balances must keep being polled.
+   */
+  tokens: string | undefined;
+  /**
+   * Whether one of the addresses has unstaked tez that is not finalized yet, i.e. whether there can
+   * be any pending unstake request. `undefined` when unknown.
+   */
+  hasUnstaked: boolean | undefined;
+};
+
+// TzKT reports `null` instead of a number for the unstaked balance of accounts that can't stake
+// (contracts), and an indexer may omit the counters, so be lenient about what a row contains.
+type AccountSignalsRow = Omit<RawTzktAccount, "unstakedBalance"> & {
+  unstakedBalance?: number | null;
+};
+
+export const deriveAccountSignals = (
+  addresses: RawPkh[],
+  rawAccounts: AccountSignalsRow[]
+): AccountSignals => {
+  const hasCounters = rawAccounts.every(
+    ({ tokenBalancesCount, tokenTransfersCount }) =>
+      typeof tokenBalancesCount === "number" && typeof tokenTransfersCount === "number"
+  );
+  // An address TzKT doesn't know has no row (and no tokens). A row appearing later changes the
+  // signal, as does any change of the counters.
+  const tokens = hasCounters
+    ? rawAccounts
+        .map(
+          ({ address, tokenBalancesCount, tokenTransfersCount }) =>
+            `${address}:${tokenBalancesCount}:${tokenTransfersCount}`
+        )
+        // oxlint-disable-next-line unicorn/no-array-sort -- map() made a copy; toSorted() is unconfirmed on mobile
+        .sort()
+        .join(",")
+    : undefined;
+
+  const hasUnstakedField = rawAccounts.every(
+    ({ unstakedBalance }) => unstakedBalance === null || typeof unstakedBalance === "number"
+  );
+  const hasUnstaked = hasUnstakedField
+    ? rawAccounts.some(({ unstakedBalance }) => (unstakedBalance ?? 0) > 0)
+    : undefined;
+
+  return { addressesKey: addresses.join(","), tokens, hasUnstaked };
+};
+
 export const transformTokenBalances = (
   rawTokenBalances: RawTzktTokenBalance[]
 ): AccountTokenBalancesMap => {

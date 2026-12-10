@@ -1,3 +1,4 @@
+import { useFormSelector, useTypedAppFormContext } from "@maroni/components";
 import {
   Accordion,
   AccordionButton,
@@ -13,8 +14,8 @@ import {
 } from "@maroni/components/ui";
 import { type Estimation, TEZ_DECIMALS, mutezToTez, tezToMutez } from "@maroni/tezos";
 import { type ChangeEvent, useState } from "react";
-import { useFormContext } from "react-hook-form";
 
+import { FormFieldControl, FormNumberInput } from "./FormFields";
 import { getSmallestUnit, makeValidateDecimals } from "./SendFlow/utils";
 import colors from "../style/colors";
 
@@ -22,19 +23,17 @@ type AdvancedSettingsAccordionProps = {
   index?: number;
 };
 
-export const AdvancedSettingsAccordion = ({ index = 0 }: AdvancedSettingsAccordionProps) => {
-  const {
-    register,
-    getValues,
-    setValue,
-    formState: { errors },
-  } = useFormContext<{
-    executeParams: Estimation[];
-  }>();
+const validateRequiredNumber = ({ value }: { value: number }): string | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? undefined : "Required";
 
-  const [tezFee, setTezFee] = useState<string>(
-    mutezToTez(getValues().executeParams[index]?.fee ?? 0).toFixed()
-  );
+export const AdvancedSettingsAccordion = ({ index = 0 }: AdvancedSettingsAccordionProps) => {
+  const form = useTypedAppFormContext({
+    defaultValues: { executeParams: [] as Estimation[] },
+  });
+
+  const fee = useFormSelector(form.store, state => state.values.executeParams[index]?.fee ?? 0);
+
+  const [tezFee, setTezFee] = useState<string>(() => mutezToTez(fee).toFixed());
 
   const handleFeeChange = (event: ChangeEvent<HTMLInputElement>) => {
     const newFeeValue = event.target.value;
@@ -43,7 +42,7 @@ export const AdvancedSettingsAccordion = ({ index = 0 }: AdvancedSettingsAccordi
       setTezFee(newFeeValue);
 
       if (newFeeValue) {
-        setValue(`executeParams.${index}.fee`, tezToMutez(newFeeValue).toNumber());
+        form.setFieldValue(`executeParams[${index}].fee`, tezToMutez(newFeeValue).toNumber());
       }
     }
   };
@@ -64,9 +63,7 @@ export const AdvancedSettingsAccordion = ({ index = 0 }: AdvancedSettingsAccordi
               <Input
                 paddingRight="28px"
                 fontSize="14px"
-                onBlur={() =>
-                  setTezFee(mutezToTez(getValues().executeParams[index]?.fee ?? 0).toFixed())
-                }
+                onBlur={() => setTezFee(mutezToTez(fee).toFixed())}
                 onChange={handleFeeChange}
                 placeholder="0.000000"
                 step={getSmallestUnit(TEZ_DECIMALS)}
@@ -82,28 +79,34 @@ export const AdvancedSettingsAccordion = ({ index = 0 }: AdvancedSettingsAccordi
               />
             </InputGroup>
           </FormControl>
-          <FormControl isInvalid={!!errors.executeParams?.[index]?.gasLimit}>
-            <FormLabel fontSize="14px">Gas Limit</FormLabel>
-            <Input
-              {...register(`executeParams.${index}.gasLimit`, {
-                valueAsNumber: true,
-                required: true,
-              })}
-              placeholder="0"
-              type="number"
-            />
-          </FormControl>
-          <FormControl isInvalid={!!errors.executeParams?.[index]?.storageLimit}>
-            <FormLabel fontSize="14px">Storage Limit</FormLabel>
-            <Input
-              {...register(`executeParams.${index}.storageLimit`, {
-                valueAsNumber: true,
-                required: true,
-              })}
-              placeholder="0"
-              type="number"
-            />
-          </FormControl>
+          <form.AppField
+            name={`executeParams[${index}].gasLimit`}
+            validators={{
+              onMount: validateRequiredNumber,
+              onChange: validateRequiredNumber,
+            }}
+          >
+            {() => (
+              <FormFieldControl>
+                <FormLabel fontSize="14px">Gas Limit</FormLabel>
+                <FormNumberInput placeholder="0" />
+              </FormFieldControl>
+            )}
+          </form.AppField>
+          <form.AppField
+            name={`executeParams[${index}].storageLimit`}
+            validators={{
+              onMount: validateRequiredNumber,
+              onChange: validateRequiredNumber,
+            }}
+          >
+            {() => (
+              <FormFieldControl>
+                <FormLabel fontSize="14px">Storage Limit</FormLabel>
+                <FormNumberInput placeholder="0" />
+              </FormFieldControl>
+            )}
+          </form.AppField>
         </AccordionPanel>
       </AccordionItem>
     </Accordion>

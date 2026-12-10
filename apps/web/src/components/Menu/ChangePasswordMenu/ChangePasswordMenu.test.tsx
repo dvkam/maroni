@@ -170,5 +170,27 @@ describe("<ChangePasswordMenu />", () => {
         newPassword: newPassword,
       });
     });
+
+    it("is disabled again once the password is changed and the form is emptied", async () => {
+      const user = userEvent.setup();
+
+      await renderInDrawer(<ChangePasswordMenu />);
+      const currentPasswordInput = screen.getByTestId("current-password");
+      const newPasswordInput = screen.getByTestId("new-password");
+      const newPasswordConfirmationInput = screen.getByTestId("new-password-confirmation");
+
+      await user.type(currentPasswordInput, currentPassword);
+      await user.type(newPasswordInput, newPassword);
+      await user.type(newPasswordConfirmationInput, newPassword);
+
+      await user.click(screen.getByRole("button", { name: "Update password" }));
+
+      await waitFor(() => expect(currentPasswordInput).toHaveValue(""));
+      expect(newPasswordInput).toHaveValue("");
+      expect(newPasswordConfirmationInput).toHaveValue("");
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Update password" })).toBeDisabled()
+      );
+    });
   });
 });

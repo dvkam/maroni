@@ -1,5 +1,10 @@
 import { CustomError } from "@maroni/utils";
 
+const createAbortError = (): DOMException => new DOMException("Aborted", "AbortError");
+
+const isAbortError = (error: unknown): boolean =>
+  (error instanceof DOMException || error instanceof Error) && error.name === "AbortError";
+
 export type SemaphoreLease = Disposable & { release: () => void };
 
 export class AsyncSemaphore {
@@ -14,7 +19,11 @@ export class AsyncSemaphore {
     this.maxConcurrency = maxConcurrency;
   }
 
-  async acquire(): Promise<SemaphoreLease> {
+  async acquire(signal?: AbortSignal): Promise<SemaphoreLease> {
+    if (signal?.aborted) {
+      throw createAbortError();
+    }
+
     const createLease = (): SemaphoreLease => {
       let released = false;
       const release = (): void => {
@@ -34,11 +43,23 @@ export class AsyncSemaphore {
       return Promise.resolve(createLease());
     }
 
-    return new Promise<SemaphoreLease>(resolve => {
-      this.queue.push(() => {
+    return new Promise<SemaphoreLease>((resolve, reject) => {
+      const onAbort = (): void => {
+        const index = this.queue.indexOf(grant);
+        if (index !== -1) {
+          this.queue.splice(index, 1);
+        }
+        reject(createAbortError());
+      };
+
+      const grant = (): void => {
+        signal?.removeEventListener("abort", onAbort);
         this.activeCount++;
         resolve(createLease());
-      });
+      };
+
+      signal?.addEventListener("abort", onAbort, { once: true });
+      this.queue.push(grant);
     });
   }
 
@@ -56,26 +77,45 @@ type RetryOptions = {
   minTimeout: number;
   factor?: number;
   shouldRetry?: (error: unknown) => boolean;
+  signal?: AbortSignal;
 };
 
-const delay = async (ms: number): Promise<void> =>
-  new Promise(resolve => {
-    setTimeout(resolve, ms);
+const delay = async (ms: number, signal?: AbortSignal): Promise<void> => {
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(createAbortError());
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
+};
 
 export const retryWithBackoff = async <T>(
   fn: () => Promise<T>,
-  { retries, minTimeout, factor = 2, shouldRetry = () => true }: RetryOptions
+  { retries, minTimeout, factor = 2, shouldRetry = () => true, signal }: RetryOptions
 ): Promise<T> => {
   for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) {
+      throw createAbortError();
+    }
     try {
       return await fn();
     } catch (error: unknown) {
-      if (attempt >= retries || !shouldRetry(error)) {
+      if (signal?.aborted) {
+        throw createAbortError();
+      }
+      if (isAbortError(error) || attempt >= retries || !shouldRetry(error)) {
         throw error;
       }
       const timeout = minTimeout * factor ** attempt;
-      await delay(timeout);
+      await delay(timeout, signal);
     }
   }
 };
@@ -108,13 +148,17 @@ const formatErrorData = (data: unknown): string => {
 const shouldRetryTzktError = (error: unknown): boolean =>
   !(isTzktHttpError(error) && error.status >= 400 && error.status < 500 && error.status !== 429);
 
-export const withRateLimit = async <T>(fn: () => Promise<T>): Promise<T> => {
-  const lease = await tzktRateLimiter.acquire();
+export const withRateLimit = async <T>(fn: () => Promise<T>, signal?: AbortSignal): Promise<T> => {
+  if (signal?.aborted) {
+    throw createAbortError();
+  }
+  const lease = await tzktRateLimiter.acquire(signal);
   try {
     return await retryWithBackoff(fn, {
       retries: 3,
       minTimeout: 100,
       shouldRetry: shouldRetryTzktError,
+      ...(signal !== undefined ? { signal } : {}),
     });
   } catch (error: unknown) {
     // tzkt throws HttpError, but doesn't export it

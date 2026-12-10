@@ -11,7 +11,6 @@ import { renderHook } from "./testUtils";
 import { useDataPolling } from "./useDataPolling";
 import { usePollAccountStates } from "./usePollAccountStates";
 import { usePollBakers } from "./usePollBakers";
-import { usePollBlock } from "./usePollBlock";
 import { usePollConversionRate } from "./usePollConversionRate";
 import { usePollMultisigs } from "./usePollMultisigs";
 import { usePollPendingOperations } from "./usePollPendingOperations";
@@ -21,9 +20,6 @@ import { usePollUnstakeRequests } from "./usePollUnstakeRequests";
 
 vi.mock("./usePollBakers");
 const usePollBakersMock = vi.mocked(usePollBakers);
-
-vi.mock("./usePollBlock");
-const usePollBlockMock = vi.mocked(usePollBlock);
 
 vi.mock("./usePollConversionRate");
 const usePollConversionRateMock = vi.mocked(usePollConversionRate);
@@ -59,7 +55,6 @@ describe("useDataPolling", () => {
     it.each([
       { hookName: "usePollAccountStates", mock: usePollAccountStatesMock },
       { hookName: "usePollBakers", mock: usePollBakersMock },
-      { hookName: "usePollBlock", mock: usePollBlockMock },
       { hookName: "usePollConversionRate", mock: usePollConversionRateMock },
       { hookName: "usePollMultisigs", mock: usePollMultisigsMock },
       { hookName: "usePollPendingOperations", mock: usePollPendingOperationsMock },
@@ -70,7 +65,6 @@ describe("useDataPolling", () => {
       [
         usePollAccountStatesMock,
         usePollBakersMock,
-        usePollBlockMock,
         usePollConversionRateMock,
         usePollMultisigsMock,
         usePollPendingOperationsMock,
@@ -96,7 +90,6 @@ describe("useDataPolling", () => {
     it.each([
       { hookName: "usePollAccountStates", mock: usePollAccountStatesMock },
       { hookName: "usePollBakers", mock: usePollBakersMock },
-      { hookName: "usePollBlock", mock: usePollBlockMock },
       { hookName: "usePollConversionRate", mock: usePollConversionRateMock },
       { hookName: "usePollMultisigs", mock: usePollMultisigsMock },
       { hookName: "usePollPendingOperations", mock: usePollPendingOperationsMock },
@@ -107,7 +100,6 @@ describe("useDataPolling", () => {
       [
         usePollAccountStatesMock,
         usePollBakersMock,
-        usePollBlockMock,
         usePollConversionRateMock,
         usePollMultisigsMock,
         usePollPendingOperationsMock,
@@ -130,7 +122,6 @@ describe("useDataPolling", () => {
     it.each([
       { hookName: "usePollAccountStates", mock: usePollAccountStatesMock },
       { hookName: "usePollBakers", mock: usePollBakersMock },
-      { hookName: "usePollBlock", mock: usePollBlockMock },
       { hookName: "usePollConversionRate", mock: usePollConversionRateMock },
       { hookName: "usePollMultisigs", mock: usePollMultisigsMock },
       { hookName: "usePollPendingOperations", mock: usePollPendingOperationsMock },
@@ -141,7 +132,6 @@ describe("useDataPolling", () => {
       [
         usePollAccountStatesMock,
         usePollBakersMock,
-        usePollBlockMock,
         usePollConversionRateMock,
         usePollMultisigsMock,
         usePollPendingOperationsMock,

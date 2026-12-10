@@ -2,7 +2,6 @@ import { type Estimate } from "@taquito/taquito";
 import { type Estimation, type Network, isAccountRevealed, makeToolkit } from "@maroni/tezos";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
-import { operationsToBatchParams } from "./helpers";
 import { CustomError } from "@maroni/utils";
 
 /**
@@ -16,11 +15,15 @@ export const estimate = async (
   operations: AccountOperations,
   network: Network
 ): Promise<EstimatedAccountOperations> => {
-  const tezosToolkit = await makeToolkit({
-    type: "fake",
-    signer: operations.signer,
-    network,
-  });
+  // ./helpers (and the Taquito/Michelson code it needs) is loaded on first use, not with the app.
+  const [tezosToolkit, { operationsToBatchParams }] = await Promise.all([
+    makeToolkit({
+      type: "fake",
+      signer: operations.signer,
+      network,
+    }),
+    import("./helpers"),
+  ]);
   try {
     const estimates = await tezosToolkit.estimate.batch(operationsToBatchParams(operations));
 

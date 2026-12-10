@@ -1,4 +1,5 @@
-import { Button, Center, FormControl, Input, Switch, Text, Tooltip } from "@maroni/components/ui";
+import { FormSubmitButton, useAppForm } from "@maroni/components";
+import { Center, FormControl, Switch, Text, Tooltip } from "@maroni/components/ui";
 import {
   AVAILABLE_DERIVATION_PATH_TEMPLATES,
   DEFAULT_DERIVATION_PATH_TEMPLATE,
@@ -7,12 +8,11 @@ import {
   getDefaultDerivationPath,
 } from "@maroni/tezos";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
 
 import { SlashIcon } from "../../../assets/icons";
 import colors from "../../../style/colors";
 import { ExternalLink } from "../../ExternalLink";
-import { FormErrorMessage } from "../../FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, FormTextInput } from "../../FormFields";
 import { Select } from "../../Select";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type DerivationPathStep, type OnboardingStep } from "../OnboardingStep";
@@ -32,18 +32,6 @@ export const DerivationPath = ({
   account: DerivationPathStep["account"];
 }) => {
   const [isCustomPath, setIsCustomPath] = useState(false);
-  const {
-    handleSubmit,
-    register,
-    setValue,
-    formState: { isValid, errors },
-  } = useForm({
-    mode: "onBlur",
-    defaultValues: {
-      derivationPathTemplate: defaultDerivationPathTemplate,
-      derivationPath: getDefaultDerivationPath(0),
-    },
-  });
 
   const onSubmit = async ({
     derivationPathTemplate,
@@ -93,90 +81,124 @@ export const DerivationPath = ({
     }
   };
 
+  const form = useAppForm({
+    defaultValues: {
+      derivationPathTemplate: defaultDerivationPathTemplate,
+      derivationPath: getDefaultDerivationPath(0),
+    },
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
+
+  const validateCustomPath = ({ value }: { value: string }): string | undefined => {
+    const result = validateDerivationPath(value);
+    return result === true ? undefined : result;
+  };
+
+  const handleToggleCustomPath = () => {
+    const next = !isCustomPath;
+    setIsCustomPath(next);
+    if (!next) {
+      form.setFieldValue("derivationPath", getDefaultDerivationPath(0));
+    }
+  };
+
   return (
     <ModalContentWrapper
       icon=<SlashIcon />
       subtitle="Choose a custom derivation path or select the default derivation path and use the default key."
       title="Derivation Path"
     >
-      <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
-        <Center width="100%" marginBottom="12px">
-          <Text fontWeight={isCustomPath ? 400 : 600} size="sm">
-            Default Path
-          </Text>
-          <Switch
-            data-testid="custom-path-switch"
-            marginX="10px"
-            onChange={() => setIsCustomPath(v => !v)}
-            variant="danger"
-          />
-          <Text fontWeight={isCustomPath ? 600 : 400} size="sm">
-            Custom Path
-          </Text>
-        </Center>
-        {isCustomPath && (
-          <>
-            <Center marginTop="16px" marginBottom="32px">
-              <Text width="340px" color={colors.orange} textAlign="center" size="xs">
-                Please write down to your derivation path. You may not be able to restore your data
-                if you lose it.
-              </Text>
-            </Center>
-            <FormControl marginBottom="20px" isInvalid={!!errors.derivationPath}>
-              <Input
-                fontSize="sm"
-                textAlign="center"
-                data-testid="custom-path-input"
-                {...register("derivationPath", {
-                  validate: validateDerivationPath,
-                })}
-              />
-              {errors.derivationPath && (
-                <FormErrorMessage data-testid="error-message">
-                  {errors.derivationPath.message}
-                </FormErrorMessage>
-              )}
-            </FormControl>
-          </>
-        )}
-        {!isCustomPath && (
-          <FormControl marginTop="32px" marginBottom="20px">
-            <Select
-              onChange={newVal => setValue("derivationPathTemplate", newVal)}
-              options={AVAILABLE_DERIVATION_PATH_TEMPLATES}
-              selected={DEFAULT_DERIVATION_PATH_TEMPLATE}
-            />
-          </FormControl>
-        )}
-        <Button width="100%" marginTop="12px" isDisabled={!isValid} size="lg" type="submit">
-          Continue
-        </Button>
-
-        <ExternalLink
-          display="block"
-          width="100%"
-          marginTop="32px"
-          textAlign="center"
-          href="https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki"
+      <form.AppForm>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+          style={{ width: "100%" }}
         >
-          <Tooltip
-            backgroundColor="white"
-            defaultIsOpen={false}
-            hasArrow
-            label="Derivation path is a set of directions that helps create different secret keys; it starts from a master key or seed."
-          >
-            <Text
-              color={colors.blue}
-              fontWeight={600}
-              textDecoration="underline"
-              _hover={{ textDecoration: "underline" }}
-              size="sm"
-            >
-              What's a Derivation Path?
+          <Center width="100%" marginBottom="12px">
+            <Text fontWeight={isCustomPath ? 400 : 600} size="sm">
+              Default Path
             </Text>
-          </Tooltip>
-        </ExternalLink>
-      </form>
+            <Switch
+              data-testid="custom-path-switch"
+              marginX="10px"
+              onChange={handleToggleCustomPath}
+              variant="danger"
+            />
+            <Text fontWeight={isCustomPath ? 600 : 400} size="sm">
+              Custom Path
+            </Text>
+          </Center>
+          {isCustomPath && (
+            <>
+              <Center marginTop="16px" marginBottom="32px">
+                <Text width="340px" color={colors.orange} textAlign="center" size="xs">
+                  Please write down to your derivation path. You may not be able to restore your
+                  data if you lose it.
+                </Text>
+              </Center>
+              <form.AppField
+                name="derivationPath"
+                validators={{
+                  onMount: validateCustomPath,
+                  onChange: validateCustomPath,
+                }}
+              >
+                {() => (
+                  <FormFieldControl marginBottom="20px">
+                    <FormTextInput
+                      fontSize="sm"
+                      textAlign="center"
+                      data-testid="custom-path-input"
+                    />
+                    <FieldErrorMessage data-testid="error-message" />
+                  </FormFieldControl>
+                )}
+              </form.AppField>
+            </>
+          )}
+          {!isCustomPath && (
+            <FormControl marginTop="32px" marginBottom="20px">
+              <Select
+                onChange={newVal => form.setFieldValue("derivationPathTemplate", newVal)}
+                options={AVAILABLE_DERIVATION_PATH_TEMPLATES}
+                selected={DEFAULT_DERIVATION_PATH_TEMPLATE}
+              />
+            </FormControl>
+          )}
+          <FormSubmitButton width="100%" marginTop="12px" size="lg">
+            Continue
+          </FormSubmitButton>
+
+          <ExternalLink
+            display="block"
+            width="100%"
+            marginTop="32px"
+            textAlign="center"
+            href="https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki"
+          >
+            <Tooltip
+              backgroundColor="white"
+              defaultIsOpen={false}
+              hasArrow
+              label="Derivation path is a set of directions that helps create different secret keys; it starts from a master key or seed."
+            >
+              <Text
+                color={colors.blue}
+                fontWeight={600}
+                textDecoration="underline"
+                _hover={{ textDecoration: "underline" }}
+                size="sm"
+              >
+                What's a Derivation Path?
+              </Text>
+            </Tooltip>
+          </ExternalLink>
+        </form>
+      </form.AppForm>
     </ModalContentWrapper>
   );
 };

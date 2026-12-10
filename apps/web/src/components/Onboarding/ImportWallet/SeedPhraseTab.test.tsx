@@ -2,7 +2,15 @@ import { mockToast } from "@maroni/state";
 import { mnemonic1, mnemonic12 } from "@maroni/test-utils";
 
 import { SeedPhraseTab } from "./SeedPhraseTab";
-import { act, render, screen, userEvent, waitFor } from "../../../testUtils";
+import {
+  act,
+  dynamicModalContextMock,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from "../../../testUtils";
+import { SetupPassword } from "../SetupPassword";
 
 vi.setConfig({ testTimeout: 10000 });
 
@@ -92,9 +100,12 @@ describe("<SeedPhraseTab />", () => {
       expect(screen.getAllByTestId("mnemonic-input")).toHaveLength(12);
     });
 
-    it("trims and fills in the form by paste button", async () => {
+    it("trims and fills in the form by paste button and enables Next to proceed to password setup", async () => {
       const user = userEvent.setup({});
       render(<SeedPhraseTab />);
+
+      const submitButton = screen.getByRole("button", { name: "Next" });
+      expect(submitButton).toBeDisabled();
 
       const textbox = screen.getAllByTestId("mnemonic-input")[0]!;
       await act(() => user.click(textbox));
@@ -104,6 +115,31 @@ describe("<SeedPhraseTab />", () => {
       screen.getAllByTestId("mnemonic-input").forEach((textbox, i) => {
         expect(textbox).toHaveValue(mnemonic1.split(" ")[i]);
       });
+
+      await waitFor(() => expect(submitButton).toBeEnabled());
+
+      await act(() => user.click(submitButton));
+      await waitFor(() =>
+        expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
+          <SetupPassword mode="mnemonic" />
+        )
+      );
+    });
+
+    it("disables Next again when Clear empties a pasted valid phrase", async () => {
+      const user = userEvent.setup({});
+      render(<SeedPhraseTab />);
+
+      const submitButton = screen.getByRole("button", { name: "Next" });
+      await act(() => user.click(screen.getByText("Be sure no one is looking")));
+      const textbox = screen.getAllByTestId("mnemonic-input")[0]!;
+      await act(() => user.click(textbox));
+      await act(() => user.paste(`${mnemonic1} `));
+
+      await waitFor(() => expect(submitButton).toBeEnabled());
+
+      await act(() => user.click(screen.getByRole("button", { name: "Clear" })));
+      await waitFor(() => expect(submitButton).toBeDisabled());
     });
   });
 

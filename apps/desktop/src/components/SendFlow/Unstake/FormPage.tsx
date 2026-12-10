@@ -1,9 +1,8 @@
+import { useAppForm } from "@maroni/components";
 import {
   Center,
-  FormControl,
   FormLabel,
   Heading,
-  Input,
   InputGroup,
   InputRightElement,
   ModalBody,
@@ -15,11 +14,10 @@ import {
 import { type Unstake } from "@maroni/core";
 import { type RawPkh, TEZ, TEZ_DECIMALS, parsePkh, tezToMutez } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignPage } from "./SignPage";
 import { TezTile } from "../../AssetTiles/TezTile";
-import { FormErrorMessage } from "../../FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, FormTextInput } from "../../FormFields";
 import {
   useAddToBatchFormAction,
   useHandleOnSubmitFormActions,
@@ -57,20 +55,43 @@ export const FormPage = (props: FormPageProps<FormValues> & { stakedBalance: num
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues(props),
+  const defaults: Partial<FormValues> = formDefaultValues(props);
+
+  const form = useAppForm({
+    defaultValues: {
+      sender: defaults.sender ?? "",
+      prettyAmount: defaults.prettyAmount ?? "",
+    } as FormValues,
+    onSubmitMeta: "single" as "single" | "batch",
+    onSubmit: async ({ value, meta }) => {
+      if (meta === "batch") {
+        await onBatchSubmit(value);
+      } else {
+        await onSingleSubmit(value);
+      }
+    },
   });
-  const {
-    formState: { isValid, errors },
-    register,
-    handleSubmit,
-  } = form;
+
+  const validateAmount = ({ value }: { value: string }): string | undefined => {
+    if (value.length === 0) {
+      return "Amount is required";
+    }
+    if (tezToMutez(value).gt(BigNumber(stakedBalance))) {
+      return "Amount must be less than or equal to the staked balance";
+    }
+    const result = makeValidateDecimals(TEZ_DECIMALS)(value);
+    return result === true ? undefined : result;
+  };
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit("single");
+          }}
+        >
           <ModalHeader marginBottom="32px">
             <Center>
               <Heading>Select amount</Heading>
@@ -81,44 +102,45 @@ export const FormPage = (props: FormPageProps<FormValues> & { stakedBalance: num
             <FormLabel>Stake amount</FormLabel>
             <TezTile mutezAmount={stakedBalance} />
 
-            <FormControl marginTop="24px" isInvalid={!!errors.prettyAmount}>
-              <FormLabel>Enter Amount</FormLabel>
-              <InputGroup>
-                <Input
-                  isDisabled={isLoading}
-                  step={getSmallestUnit(TEZ_DECIMALS)}
-                  type="number"
-                  {...register("prettyAmount", {
-                    required: "Amount is required",
-                    validate: value => {
-                      if (tezToMutez(value).gt(BigNumber(stakedBalance))) {
-                        return "Amount must be less than or equal to the staked balance";
-                      }
-                      return makeValidateDecimals(TEZ_DECIMALS)(value);
-                    },
-                  })}
-                  placeholder="0.000000"
-                />
-                <InputRightElement>{TEZ}</InputRightElement>
-              </InputGroup>
-              {errors.prettyAmount && (
-                <FormErrorMessage data-testid="amount-error">
-                  {errors.prettyAmount.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="prettyAmount"
+              validators={{
+                onMount: validateAmount,
+                onChange: validateAmount,
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="24px">
+                  <FormLabel>Enter Amount</FormLabel>
+                  <InputGroup>
+                    <FormTextInput
+                      isDisabled={isLoading}
+                      placeholder="0.000000"
+                      step={getSmallestUnit(TEZ_DECIMALS)}
+                      type="number"
+                    />
+                    <InputRightElement>{TEZ}</InputRightElement>
+                  </InputGroup>
+                  <FieldErrorMessage data-testid="amount-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
           </ModalBody>
           <ModalFooter>
-            <FormSubmitButtons
-              isLoading={isLoading}
-              isValid={isValid}
-              onAddToBatch={handleSubmit(onBatchSubmit)}
-              onSingleSubmit={handleSubmit(onSingleSubmit)}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <FormSubmitButtons
+                  isLoading={isLoading}
+                  isValid={canSubmit}
+                  onAddToBatch={() => form.handleSubmit("batch")}
+                  onSingleSubmit={() => form.handleSubmit("single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

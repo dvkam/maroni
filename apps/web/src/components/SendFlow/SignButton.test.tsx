@@ -14,7 +14,6 @@ import {
   setProtocolSettingsData,
 } from "@maroni/state";
 import { MAINNET, getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { SignButton } from "./SignButton";
 import { act, render, screen, userEvent, waitFor } from "../../testUtils";
@@ -40,14 +39,7 @@ const Wrapper = ({
   signer: ImplicitAccount;
   isOffChainSign?: boolean;
   onSubmit?: () => Promise<void>;
-}) => {
-  const form = useForm({ mode: "onChange" });
-  return (
-    <FormProvider {...form}>
-      <SignButton isOffChainSign={isOffChainSign} onSubmit={onSubmit} signer={signer} />
-    </FormProvider>
-  );
-};
+}) => <SignButton isOffChainSign={isOffChainSign} onSubmit={onSubmit} signer={signer} />;
 
 let store: MaroniStore;
 

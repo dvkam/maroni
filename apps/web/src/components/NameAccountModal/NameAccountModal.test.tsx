@@ -64,8 +64,7 @@ describe("NameAccountModal", () => {
         accountName: "My Advanced Account",
         derivationPath: defaultDerivationPathTemplate,
         curve: "ed25519",
-      }),
-      expect.anything()
+      })
     );
   });
 });

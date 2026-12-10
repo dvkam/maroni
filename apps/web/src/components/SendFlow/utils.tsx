@@ -1,8 +1,13 @@
-import { Button, type ButtonProps } from "@maroni/components/ui";
+import { type ButtonProps } from "@maroni/components/ui";
 import { type SigningType } from "@ecadlabs/beacon-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@maroni/components";
+import {
+  FormSubmitButton as BaseFormSubmitButton,
+  useAppForm,
+  useDynamicModalContext,
+  useFormSelector,
+} from "@maroni/components";
 import {
   type Account,
   type AccountOperations,
@@ -25,7 +30,6 @@ import {
 import { type ExecuteParams, type Network, type RawPkh } from "@maroni/tezos";
 import { getLogger, useCustomToast } from "@maroni/utils";
 import { useRef, useState } from "react";
-import { useForm, useFormContext } from "react-hook-form";
 
 import { SuccessStep } from "./SuccessStep";
 
@@ -99,17 +103,11 @@ export type SignPayloadProps = {
   signingType: SigningType;
 };
 
-export const FormSubmitButton = ({ title = "Preview", ...props }: ButtonProps) => {
-  const {
-    formState: { isValid },
-  } = useFormContext();
-
-  return (
-    <Button width="full" isDisabled={!isValid} type="submit" variant="primary" {...props}>
-      {title}
-    </Button>
-  );
-};
+export const FormSubmitButton = ({ title = "Preview", children, ...props }: ButtonProps) => (
+  <BaseFormSubmitButton width="full" type="submit" variant="primary" {...props}>
+    {children ?? title}
+  </BaseFormSubmitButton>
+);
 
 export const formDefaultValues = <T,>({ sender, form }: FormPageProps<T>) => {
   if (form) {
@@ -136,20 +134,17 @@ export const useSignPageHelpers = (
   const toast = useCustomToast();
   const submittedOperation = useRef<Awaited<ReturnType<typeof executeOperations>> | null>(null);
 
-  const form = useForm<{
-    sender: string;
-    signer: string;
-    executeParams: ExecuteParams[];
-  }>({
-    mode: "onBlur",
+  const form = useAppForm({
     defaultValues: {
       signer: operations.signer.address.pkh,
       sender: operations.sender.address.pkh,
-      executeParams: operations.estimates,
+      executeParams: operations.estimates as ExecuteParams[],
     },
   });
 
-  const signer = form.watch("signer");
+  const signer = useFormSelector(form.store, state => state.values.signer);
+  const executeParams = useFormSelector(form.store, state => state.values.executeParams);
+  const isValid = useFormSelector(form.store, state => state.canSubmit && state.isValid);
 
   // if it fails then the sign button must be disabled
   // and the user is supposed to either come back to the form and amend it
@@ -164,7 +159,7 @@ export const useSignPageHelpers = (
           },
           network
         );
-        form.setValue("executeParams", newOperations.estimates);
+        form.setFieldValue("executeParams", newOperations.estimates);
         setOperations(newOperations);
         setEstimationFailed(false);
       },
@@ -177,7 +172,10 @@ export const useSignPageHelpers = (
   const onSign = async (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(async () => {
       if (!submittedOperation.current) {
-        const executedOperations = { ...operations, estimates: form.watch("executeParams") };
+        const executedOperations = {
+          ...operations,
+          estimates: form.store.state.values.executeParams,
+        };
         const operation = await executeOperations(executedOperations, tezosToolkit);
         submittedOperation.current = operation;
         try {
@@ -209,8 +207,9 @@ export const useSignPageHelpers = (
     });
 
   return {
-    fee: totalFee(form.watch("executeParams")),
+    fee: totalFee(executeParams),
     estimationFailed,
+    isValid,
     operations,
     isLoading,
     form,

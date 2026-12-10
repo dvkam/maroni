@@ -1,7 +1,6 @@
+import { useAppForm } from "@maroni/components";
 import {
-  FormControl,
   FormLabel,
-  Input,
   InputGroup,
   InputRightElement,
   ModalBody,
@@ -19,11 +18,16 @@ import {
   tokenSymbolSafe,
 } from "@maroni/core";
 import { type RawPkh, parseContractPkh, parsePkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
+import { BigNumber } from "bignumber.js";
 
 import { SignPage } from "./SignPage";
 import { KnownAccountsAutocomplete, OwnedAccountsAutocomplete } from "../../AddressAutocomplete";
-import { FormErrorMessage } from "../../FormErrorMessage";
+import {
+  FieldErrorMessage,
+  FormFieldControl,
+  FormTextInput,
+  validateAddress,
+} from "../../FormFields";
 import { FormPageHeader } from "../FormPageHeader";
 import {
   useAddToBatchFormAction,
@@ -63,88 +67,122 @@ export const FormPage = (
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    mode: "onBlur",
-    defaultValues: formDefaultValues(props),
+  const defaults: Partial<FormValues> = formDefaultValues(props);
+
+  const form = useAppForm({
+    defaultValues: {
+      sender: defaults.sender ?? "",
+      recipient: defaults.recipient ?? "",
+      prettyAmount: defaults.prettyAmount ?? "",
+    } as FormValues,
+    onSubmitMeta: "single" as "single" | "batch",
+    onSubmit: async ({ value, meta }) => {
+      if (meta === "batch") {
+        await onBatchSubmit(value);
+      } else {
+        await onSingleSubmit(value);
+      }
+    },
   });
-  const {
-    formState: { isValid, errors },
-    register,
-    handleSubmit,
-  } = form;
 
   const decimals = tokenDecimals(token);
   const prettyBalance = formatTokenAmount(token.balance, decimals);
   const smallestUnit = getSmallestUnit(Number(decimals));
+  const validateDecimals = makeValidateDecimals(Number(decimals));
+
+  const validateAmount = ({ value }: { value: string }): string | undefined => {
+    if (value.length === 0) {
+      return "Amount is required";
+    }
+    if (BigNumber(value).gt(BigNumber(prettyBalance))) {
+      return `Max amount is ${prettyBalance}`;
+    }
+    const result = validateDecimals(value);
+    return result === true ? undefined : result;
+  };
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit("single");
+          }}
+        >
           <FormPageHeader />
           <ModalBody>
-            <FormControl isInvalid={!!errors.prettyAmount}>
-              <FormLabel>Amount</FormLabel>
-              <InputGroup>
-                <Input
-                  isDisabled={isLoading}
-                  step={smallestUnit}
-                  type="number"
-                  {...register("prettyAmount", {
-                    required: "Amount is required",
-                    max: {
-                      value: prettyBalance.toString(),
-                      message: `Max amount is ${prettyBalance}`,
-                    },
-                    validate: makeValidateDecimals(Number(decimals)),
-                  })}
-                  placeholder={smallestUnit}
-                />
-                <InputRightElement paddingRight="12px" data-testid="token-symbol">
-                  {tokenSymbolSafe(token)}
-                </InputRightElement>
-              </InputGroup>
-              {errors.prettyAmount && (
-                <FormErrorMessage data-testid="amount-error">
-                  {errors.prettyAmount.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="prettyAmount"
+              validators={{
+                onMount: validateAmount,
+                onChange: validateAmount,
+              }}
+            >
+              {() => (
+                <FormFieldControl>
+                  <FormLabel>Amount</FormLabel>
+                  <InputGroup>
+                    <FormTextInput
+                      isDisabled={isLoading}
+                      placeholder={smallestUnit}
+                      step={smallestUnit}
+                      type="number"
+                    />
+                    <InputRightElement paddingRight="12px" data-testid="token-symbol">
+                      {tokenSymbolSafe(token)}
+                    </InputRightElement>
+                  </InputGroup>
+                  <FieldErrorMessage data-testid="amount-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
 
-            <FormControl marginTop="24px" isInvalid={!!errors.sender}>
-              <OwnedAccountsAutocomplete
-                allowUnknown={false}
-                inputName="sender"
-                isDisabled={true}
-                label="From"
-              />
-              {errors.sender && (
-                <FormErrorMessage data-testid="from-error">
-                  {errors.sender.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="sender"
+              validators={{
+                onMount: ({ value }) => validateAddress(value),
+                onChange: ({ value }) => validateAddress(value),
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="24px">
+                  <OwnedAccountsAutocomplete allowUnknown={false} isDisabled={true} label="From" />
+                  <FieldErrorMessage data-testid="from-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
 
-            <FormControl marginTop="24px" isInvalid={!!errors.recipient}>
-              <KnownAccountsAutocomplete allowUnknown inputName="recipient" label="To" />
-              {errors.recipient && (
-                <FormErrorMessage data-testid="recipient-error">
-                  {errors.recipient.message}
-                </FormErrorMessage>
+            <form.AppField
+              name="recipient"
+              validators={{
+                onMount: ({ value }) => validateAddress(value),
+                onChange: ({ value }) => validateAddress(value),
+              }}
+            >
+              {() => (
+                <FormFieldControl marginTop="24px">
+                  <KnownAccountsAutocomplete allowUnknown label="To" />
+                  <FieldErrorMessage data-testid="recipient-error" />
+                </FormFieldControl>
               )}
-            </FormControl>
+            </form.AppField>
           </ModalBody>
           <ModalFooter>
-            <FormSubmitButtons
-              isLoading={isLoading}
-              isValid={isValid}
-              onAddToBatch={handleSubmit(onBatchSubmit)}
-              onSingleSubmit={handleSubmit(onSingleSubmit)}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <FormSubmitButtons
+                  isLoading={isLoading}
+                  isValid={canSubmit}
+                  onAddToBatch={() => form.handleSubmit("batch")}
+                  onSingleSubmit={() => form.handleSubmit("single")}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 

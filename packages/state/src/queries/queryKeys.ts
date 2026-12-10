@@ -35,6 +35,8 @@ export const isPersistableQueryKey = (queryKey: readonly unknown[]): boolean => 
 
 export const queryKeys = {
   accountStates: (network: Pick<Network, "name">) => ["accountStates", network.name] as const,
+  // not persisted: derived from the latest accounts response, see deriveAccountSignals
+  accountSignals: (network: Pick<Network, "name">) => ["accountSignals", network.name] as const,
   bakers: (network: Pick<Network, "name">) => ["bakers", network.name] as const,
   latestBlock: (network: Pick<Network, "name">) => ["latestBlock", network.name] as const,
   conversionRate: () => ["conversionRate"] as const,

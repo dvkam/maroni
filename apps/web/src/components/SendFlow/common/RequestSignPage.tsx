@@ -12,6 +12,7 @@ import {
   ModalFooter,
   Text,
 } from "@maroni/components/ui";
+import { useAppForm, useFormSelector } from "@maroni/components";
 import {
   type ContractCall,
   type ContractOrigination,
@@ -24,7 +25,6 @@ import {
 import { useAccountTotalFinalizableUnstakeAmount } from "@maroni/state";
 import { type Address } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { Header } from "./Header";
 import { useColor } from "../../../styles/useColor";
@@ -50,14 +50,17 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
     signProps.operation.operations.length === 1 && operation ? operation.type : "batch";
   const network = signProps.headerProps.network;
 
-  const beaconCalculatedProps = useSignWithBeacon({ ...signProps });
-  const walletConnectCalculatedProps = useSignWithWalletConnect({ ...signProps });
+  const form = useAppForm({ defaultValues: { executeParams: signProps.operation.estimates } });
+  const executeParams = useFormSelector(form.store, state => state.values.executeParams);
+  const isOuterFormValid = useFormSelector(form.store, state => state.canSubmit && state.isValid);
+
+  const beaconCalculatedProps = useSignWithBeacon({ ...signProps, executeParams });
+  const walletConnectCalculatedProps = useSignWithWalletConnect({ ...signProps, executeParams });
   const calculatedProps =
     signProps.headerProps.requestId.sdkType === "beacon"
       ? beaconCalculatedProps
       : walletConnectCalculatedProps;
   const onSign = calculatedProps.onSign;
-  const form = useForm({ defaultValues: { executeParams: signProps.operation.estimates } });
 
   /**
    * FA1/2 are impossible to get here because we don't parse them
@@ -203,7 +206,7 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
   const renderField = (key: keyof typeof formFields) => formFields[key];
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent data-testid={operationType}>
         <form>
           <Header
@@ -233,6 +236,7 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
           <ModalFooter>
             <SignButton
               isLoading={calculatedProps.isSigning}
+              isOuterFormValid={isOuterFormValid}
               network={network}
               onSubmit={onSign}
               signer={signProps.operation.signer}
@@ -240,6 +244,6 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

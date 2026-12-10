@@ -1,7 +1,6 @@
+import { FormSubmitButton, useAppForm } from "@maroni/components";
 import {
   Box,
-  Button,
-  FormControl,
   ModalBody,
   ModalCloseButton,
   ModalContent,
@@ -11,26 +10,21 @@ import {
 } from "@maroni/components/ui";
 import { useSelectedNetwork } from "@maroni/state";
 import { type RawPkh } from "@maroni/tezos";
-import { FormProvider, useForm } from "react-hook-form";
 
 import colors from "../../style/colors";
 import { OwnedImplicitAccountsAutocomplete } from "../AddressAutocomplete";
-import { FormErrorMessage } from "../FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, validateAddress } from "../FormFields";
 
 export const BuyTezForm = ({ recipient: defaultRecipient = "" }: { recipient?: RawPkh }) => {
   const network = useSelectedNetwork();
   const isMainnet = network.name === "mainnet";
   const title = isMainnet ? "Buy Tez" : "Request Tez from faucet";
 
-  const form = useForm<{ address: string }>({
-    mode: "onBlur",
+  const form = useAppForm({
     defaultValues: {
       address: defaultRecipient,
     },
   });
-  const {
-    formState: { isValid, errors },
-  } = form;
 
   let actionURL = network.buyTezUrl;
   if (network.buyTezUrl && isMainnet) {
@@ -38,7 +32,7 @@ export const BuyTezForm = ({ recipient: defaultRecipient = "" }: { recipient?: R
   }
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
         <form action={actionURL} rel="noreferrer noopener" target="_blank">
           <ModalCloseButton />
@@ -52,32 +46,37 @@ export const BuyTezForm = ({ recipient: defaultRecipient = "" }: { recipient?: R
                 Please select the recipient account.
               </Text>
               <ModalBody>
-                <FormControl
-                  data-testid="buy-tez-selector"
-                  isInvalid={!!errors.address}
-                  paddingY={5}
+                <form.AppField
+                  name="address"
+                  validators={{
+                    onMount: ({ value }) => validateAddress(value),
+                    onChange: ({ value }) => validateAddress(value),
+                  }}
                 >
-                  <OwnedImplicitAccountsAutocomplete
-                    allowUnknown={false}
-                    inputName="address"
-                    isDisabled={!!defaultRecipient}
-                    label="Recipient Account"
-                  />
-                  {errors.address && <FormErrorMessage>{errors.address.message}</FormErrorMessage>}
-                </FormControl>
+                  {() => (
+                    <FormFieldControl data-testid="buy-tez-selector" paddingY={5}>
+                      <OwnedImplicitAccountsAutocomplete
+                        allowUnknown={false}
+                        isDisabled={!!defaultRecipient}
+                        label="Recipient Account"
+                      />
+                      <FieldErrorMessage />
+                    </FormFieldControl>
+                  )}
+                </form.AppField>
               </ModalBody>
             </>
           )}
 
           <ModalFooter>
             <Box width="100%" data-testid="buy-tez-button">
-              <Button width="100%" marginBottom={2} isDisabled={!isValid} size="lg" type="submit">
+              <FormSubmitButton width="100%" marginBottom={2} size="lg">
                 {title}
-              </Button>
+              </FormSubmitButton>
             </Box>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

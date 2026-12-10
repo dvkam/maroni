@@ -1,15 +1,28 @@
-import { type PayloadAction, createSlice } from "@reduxjs/toolkit";
+import { type ActionLike, createPayloadAction } from "./actionCreator";
 
-export const sessionSlice = createSlice({
-  name: "session",
-  initialState: {
-    hasSession: false,
-  },
-  reducers: {
-    setHasSession: (state, action: PayloadAction<boolean>) => {
-      state.hasSession = action.payload;
-    },
-  },
-});
+type SessionState = {
+  hasSession: boolean;
+};
 
-export const { setHasSession } = sessionSlice.actions;
+const initialState: SessionState = {
+  hasSession: false,
+};
+
+export const setHasSession = createPayloadAction<boolean>("session/setHasSession");
+
+const sessionReducer = (state: SessionState = initialState, action: ActionLike): SessionState => {
+  if (setHasSession.match(action)) {
+    return {
+      ...state,
+      hasSession: action.payload,
+    };
+  }
+
+  return state;
+};
+
+export const sessionSlice = {
+  name: "session" as const,
+  reducer: sessionReducer,
+  actions: { setHasSession },
+};

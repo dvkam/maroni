@@ -8,11 +8,11 @@ import {
   prettyTezAmount,
   tezToMutez,
 } from "@maroni/tezos";
-import { Controller, FormProvider, useForm } from "react-hook-form";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { SignPage } from "./SignPage";
 import { colors, fontSizes, fontWeights, radii, spacing } from "../../../theme";
+import { useAppForm } from "../../form";
 import { ModalCloseButton } from "../../ModalCloseButton";
 import {
   useAddToBatchFormAction,
@@ -31,6 +31,21 @@ type FormValues = {
   recipient: RawPkh;
   prettyAmount: string;
 };
+
+const validateTezDecimals = makeValidateDecimals(TEZ_DECIMALS);
+
+const validateAmount = ({ value }: { value: string }): string | undefined => {
+  if (value.length === 0) {
+    return "Amount is required";
+  }
+  const result = validateTezDecimals(value);
+  return result === true ? undefined : result;
+};
+
+const validateRecipient = ({ value }: { value: string }): string | undefined =>
+  value.length === 0 ? "Recipient is required" : undefined;
+
+const normalizeDecimal = (text: string): string => text.replace(/,/g, ".");
 
 export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
   const getBalance = useGetAccountBalance();
@@ -66,18 +81,21 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
-  const form = useForm<FormValues>({
-    defaultValues: formDefaultValues(props),
-    mode: "onBlur",
+  const defaults: Partial<FormValues> = formDefaultValues(props);
+
+  const form = useAppForm({
+    defaultValues: {
+      sender: defaults.sender ?? "",
+      recipient: defaults.recipient ?? "",
+      prettyAmount: defaults.prettyAmount ?? "",
+    },
+    onSubmit: async ({ value }) => {
+      await onSingleSubmit(value);
+    },
   });
 
-  const {
-    formState: { errors },
-    handleSubmit,
-  } = form;
-
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <View>
         <ModalCloseButton />
         <View style={styles.content}>
@@ -92,66 +110,55 @@ export const FormPage = ({ ...props }: FormPageProps<FormValues>) => {
           </View>
           <View style={styles.section}>
             <Text style={styles.fieldLabel}>Amount</Text>
-            <Controller
-              control={form.control}
+            <form.AppField
               name="prettyAmount"
-              render={({ field }) => (
-                <TextInput
-                  ref={field.ref}
-                  editable={!isLoading}
-                  keyboardType="decimal-pad"
-                  onBlur={field.onBlur}
-                  onChangeText={text => field.onChange(text.replace(/,/g, "."))}
-                  placeholder="0.000000"
-                  style={styles.input}
-                  value={field.value}
-                />
-              )}
-              rules={{
-                required: "Amount is required",
-                validate: makeValidateDecimals(TEZ_DECIMALS),
+              validators={{
+                onMount: validateAmount,
+                onChange: validateAmount,
               }}
-            />
-            {errors.prettyAmount && (
-              <Text style={styles.errorText} testID="amount-error">
-                {errors.prettyAmount.message}
-              </Text>
-            )}
+            >
+              {field => (
+                <>
+                  <field.FormTextInput
+                    editable={!isLoading}
+                    keyboardType="decimal-pad"
+                    placeholder="0.000000"
+                    style={styles.input}
+                    transformText={normalizeDecimal}
+                  />
+                  <field.FormFieldError testID="amount-error" />
+                </>
+              )}
+            </form.AppField>
           </View>
           <View style={styles.section}>
             <Text style={styles.fieldLabel}>To</Text>
-            <Controller
-              control={form.control}
+            <form.AppField
               name="recipient"
-              render={({ field }) => (
-                <TextInput
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  onChangeText={field.onChange}
-                  placeholder="tz1..."
-                  style={styles.input}
-                  value={field.value}
-                />
-              )}
-              rules={{
-                required: "Recipient is required",
+              validators={{
+                onMount: validateRecipient,
+                onChange: validateRecipient,
               }}
-            />
-            {errors.recipient && (
-              <Text style={styles.errorText} testID="recipient-error">
-                {errors.recipient.message}
-              </Text>
-            )}
+            >
+              {field => (
+                <>
+                  <field.FormTextInput
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder="tz1..."
+                    style={styles.input}
+                  />
+                  <field.FormFieldError testID="recipient-error" />
+                </>
+              )}
+            </form.AppField>
           </View>
           <View style={styles.footer}>
-            <FormSubmitButton
-              isLoading={isLoading}
-              onPress={() => void handleSubmit(onSingleSubmit)()}
-            />
+            <FormSubmitButton isLoading={isLoading} onPress={() => void form.handleSubmit()} />
           </View>
         </View>
       </View>
-    </FormProvider>
+    </form.AppForm>
   );
 };
 
@@ -197,10 +204,6 @@ const styles = StyleSheet.create({
     fontSize: fontSizes.md,
     color: colors.textPrimary,
     backgroundColor: colors.background,
-  },
-  errorText: {
-    fontSize: fontSizes.xs,
-    color: colors.danger,
   },
   footer: {
     flexDirection: "row",

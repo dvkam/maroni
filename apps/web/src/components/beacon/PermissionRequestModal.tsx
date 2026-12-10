@@ -7,8 +7,6 @@ import {
   AspectRatio,
   Button,
   Flex,
-  FormControl,
-  FormErrorMessage,
   Heading,
   Image,
   Link,
@@ -22,7 +20,7 @@ import {
   type BeaconResponseInputMessage,
   type PermissionRequestOutput,
 } from "@ecadlabs/beacon-wallet";
-import { useDynamicModalContext } from "@maroni/components";
+import { useAppForm, useDynamicModalContext, useFormSelector } from "@maroni/components";
 import {
   WalletClient,
   useAddBeaconConnection,
@@ -30,12 +28,12 @@ import {
   useGetImplicitAccount,
 } from "@maroni/state";
 import { BeaconMessageType } from "@maroni/utils";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { CodeSandboxIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { OwnedImplicitAccountsAutocomplete } from "../AddressAutocomplete";
 import { ModalCloseButton } from "../CloseButton";
+import { FormFieldControl } from "../form/FormFieldControl";
 import { JsValueWrap } from "../JsValueWrap";
 
 export const PermissionRequestModal = ({ request }: { request: PermissionRequestOutput }) => {
@@ -44,17 +42,14 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
   const getAccount = useGetImplicitAccount();
   const { goBack } = useDynamicModalContext();
   const { handleAsyncAction } = useAsyncActionHandler();
-  const form = useForm<{ address: string }>({
-    mode: "onBlur",
+  const form = useAppForm({
+    defaultValues: { address: "" },
   });
-  const {
-    getValues,
-    formState: { errors, isValid },
-  } = form;
+  const isValid = useFormSelector(form.store, state => state.canSubmit && state.isValid);
 
   const grant = () =>
     handleAsyncAction(async () => {
-      const account = getAccount(getValues().address);
+      const account = getAccount(form.getFieldValue("address"));
       const response: BeaconResponseInputMessage = {
         type: BeaconMessageType.PermissionResponse,
         network: request.network,
@@ -137,16 +132,15 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
           </AccordionItem>
         </Accordion>
 
-        <FormProvider {...form}>
-          <FormControl marginTop="24px" isInvalid={!!errors.address}>
+        <form.AppForm>
+          <FormFieldControl marginTop="24px" name="address">
             <OwnedImplicitAccountsAutocomplete
               allowUnknown={false}
               inputName="address"
               label="Select Account"
             />
-            {errors.address && <FormErrorMessage>{errors.address.message}</FormErrorMessage>}
-          </FormControl>
-        </FormProvider>
+          </FormFieldControl>
+        </form.AppForm>
       </ModalBody>
       <ModalFooter>
         <Button width="100%" isDisabled={!isValid} onClick={grant} variant="primary">

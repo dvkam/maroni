@@ -1,24 +1,49 @@
 import {
-  Button,
-  FormControl,
+  FormSubmitButton,
+  getNetworkValidationScheme,
+  useAppForm,
+  useDynamicModalContext,
+} from "@maroni/components";
+import {
   FormLabel,
-  Input,
   ModalBody,
   ModalCloseButton,
   ModalContent,
   ModalFooter,
   ModalHeader,
 } from "@maroni/components/ui";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { getNetworkValidationScheme, useDynamicModalContext } from "@maroni/components";
 import { networksActions, useAvailableNetworks } from "@maroni/state";
 import { type Network } from "@maroni/tezos";
-import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
+import { z } from "zod";
 
-import { FormErrorMessage } from "../../../components/FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl, FormTextInput } from "../../../components/FormFields";
+
+type NetworkFormValues = {
+  name: string;
+  rpcUrl: string;
+  tzktApiUrl: string;
+  tzktExplorerUrl: string;
+  buyTezUrl: string;
+};
 
 const removeTrailingSlashes = (url: string) => url.replace(/\/+$/g, "");
+
+const sanitizeNetwork = (value: NetworkFormValues): NetworkFormValues => ({
+  name: removeTrailingSlashes(value.name),
+  rpcUrl: removeTrailingSlashes(value.rpcUrl),
+  tzktApiUrl: removeTrailingSlashes(value.tzktApiUrl),
+  tzktExplorerUrl: removeTrailingSlashes(value.tzktExplorerUrl),
+  buyTezUrl: value.buyTezUrl,
+});
+
+const rawNetworkFormSchema = z.object({
+  name: z.string(),
+  rpcUrl: z.string(),
+  tzktApiUrl: z.string(),
+  tzktExplorerUrl: z.string(),
+  buyTezUrl: z.string(),
+});
 
 export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
   const mode = network ? "edit" : "create";
@@ -27,86 +52,102 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
   const dispatch = useDispatch();
   const availableNetworks = useAvailableNetworks();
 
-  const {
-    formState: { errors, isValid },
-    register,
-    handleSubmit,
-  } = useForm<Network>({
-    mode: "onBlur",
-    ...(network !== undefined ? { defaultValues: network } : {}),
-    resolver: zodResolver(getNetworkValidationScheme(availableNetworks, network)),
+  const validationSchema = rawNetworkFormSchema
+    .transform(sanitizeNetwork)
+    .pipe(getNetworkValidationScheme(availableNetworks, network));
+
+  const form = useAppForm({
+    defaultValues: {
+      name: network?.name ?? "",
+      rpcUrl: network?.rpcUrl ?? "",
+      tzktApiUrl: network?.tzktApiUrl ?? "",
+      tzktExplorerUrl: network?.tzktExplorerUrl ?? "",
+      buyTezUrl: network?.buyTezUrl ?? "",
+    } as NetworkFormValues,
+    validators: {
+      onMount: validationSchema,
+      onChange: validationSchema,
+    },
+    onSubmit: ({ value }) => {
+      const sanitized = sanitizeNetwork(value);
+      dispatch(
+        networksActions.upsertNetwork(
+          network ? ({ ...network, ...sanitized } as Network) : sanitized
+        )
+      );
+      onClose();
+    },
   });
 
-  const onSubmit = (network: Network) => {
-    dispatch(networksActions.upsertNetwork(network));
-    onClose();
-  };
-
   return (
-    <ModalContent>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <ModalHeader textAlign="center">
-          {mode === "edit" ? "Edit" : "Add"} Network
-          <ModalCloseButton />
-        </ModalHeader>
-        <ModalBody>
-          {mode === "create" && (
-            <FormControl marginTop="32px" marginBottom="24px" isInvalid={!!errors.name}>
-              <FormLabel>Name</FormLabel>
-              <Input
-                placeholder="mainnet"
-                {...register("name", {
-                  setValueAs: removeTrailingSlashes,
-                })}
-              />
-              {errors.name && <FormErrorMessage>{errors.name.message}</FormErrorMessage>}
-            </FormControl>
-          )}
-          <FormControl marginBottom="24px" isInvalid={!!errors.rpcUrl}>
-            <FormLabel>RPC URL</FormLabel>
-            <Input
-              placeholder="https://prod.tcinfra.net/rpc/mainnet"
-              {...register("rpcUrl", {
-                setValueAs: removeTrailingSlashes,
-              })}
-            />
-            {errors.rpcUrl && <FormErrorMessage>{errors.rpcUrl.message}</FormErrorMessage>}
-          </FormControl>
-          <FormControl marginBottom="24px" isInvalid={!!errors.tzktApiUrl}>
-            <FormLabel>Tzkt API URL</FormLabel>
-            <Input
-              placeholder="https://api.shadownet.tzkt.io"
-              {...register("tzktApiUrl", {
-                setValueAs: removeTrailingSlashes,
-              })}
-            />
-            {errors.tzktApiUrl && <FormErrorMessage>{errors.tzktApiUrl.message}</FormErrorMessage>}
-          </FormControl>
-          <FormControl marginBottom="24px" isInvalid={!!errors.tzktExplorerUrl}>
-            <FormLabel>Tzkt Explorer URL</FormLabel>
-            <Input
-              placeholder="https://shadownet.tzkt.io"
-              {...register("tzktExplorerUrl", {
-                setValueAs: removeTrailingSlashes,
-              })}
-            />
-            {errors.tzktExplorerUrl && (
-              <FormErrorMessage>{errors.tzktExplorerUrl.message}</FormErrorMessage>
+    <form.AppForm>
+      <ModalContent>
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void form.handleSubmit();
+          }}
+        >
+          <ModalHeader textAlign="center">
+            {mode === "edit" ? "Edit" : "Add"} Network
+            <ModalCloseButton />
+          </ModalHeader>
+          <ModalBody>
+            {mode === "create" && (
+              <form.AppField name="name">
+                {() => (
+                  <FormFieldControl marginTop="32px" marginBottom="24px">
+                    <FormLabel>Name</FormLabel>
+                    <FormTextInput placeholder="mainnet" />
+                    <FieldErrorMessage />
+                  </FormFieldControl>
+                )}
+              </form.AppField>
             )}
-          </FormControl>
-
-          <FormControl isInvalid={!!errors.buyTezUrl}>
-            <FormLabel>Buy tez URL</FormLabel>
-            <Input placeholder="https://faucet.shadownet.teztnets.com" {...register("buyTezUrl")} />
-            {errors.buyTezUrl && <FormErrorMessage>{errors.buyTezUrl.message}</FormErrorMessage>}
-          </FormControl>
-          <ModalFooter>
-            <Button width="100%" isDisabled={!isValid} onClick={() => {}} type="submit">
-              {mode === "edit" ? "Save changes" : "Add network"}
-            </Button>
-          </ModalFooter>
-        </ModalBody>
-      </form>
-    </ModalContent>
+            <form.AppField name="rpcUrl">
+              {() => (
+                <FormFieldControl marginBottom="24px">
+                  <FormLabel>RPC URL</FormLabel>
+                  <FormTextInput placeholder="https://prod.tcinfra.net/rpc/mainnet" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
+              )}
+            </form.AppField>
+            <form.AppField name="tzktApiUrl">
+              {() => (
+                <FormFieldControl marginBottom="24px">
+                  <FormLabel>Tzkt API URL</FormLabel>
+                  <FormTextInput placeholder="https://api.shadownet.tzkt.io" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
+              )}
+            </form.AppField>
+            <form.AppField name="tzktExplorerUrl">
+              {() => (
+                <FormFieldControl marginBottom="24px">
+                  <FormLabel>Tzkt Explorer URL</FormLabel>
+                  <FormTextInput placeholder="https://shadownet.tzkt.io" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
+              )}
+            </form.AppField>
+            <form.AppField name="buyTezUrl">
+              {() => (
+                <FormFieldControl>
+                  <FormLabel>Buy tez URL</FormLabel>
+                  <FormTextInput placeholder="https://faucet.shadownet.teztnets.com" />
+                  <FieldErrorMessage />
+                </FormFieldControl>
+              )}
+            </form.AppField>
+            <ModalFooter>
+              <FormSubmitButton width="100%">
+                {mode === "edit" ? "Save changes" : "Add network"}
+              </FormSubmitButton>
+            </ModalFooter>
+          </ModalBody>
+        </form>
+      </ModalContent>
+    </form.AppForm>
   );
 };
