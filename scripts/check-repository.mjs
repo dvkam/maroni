@@ -88,6 +88,10 @@ async function checkDesktopWindow() {
       {
         __dirname: resolve(root, "apps/desktop/public"),
         require: name => {
+          if (/^\.\/[\w-]+$/.test(name)) {
+            // Electron-free helper modules shipped next to electron.js are loaded for real.
+            return require(resolve(root, "apps/desktop/public", `${name}.js`));
+          }
           assert(Object.hasOwn(modules, name), `Unexpected Electron dependency: ${name}`);
           return modules[name];
         },
