@@ -297,9 +297,7 @@ function createWindow() {
     } else if (process.platform === "win32" || process.platform === "linux") {
       // Protocol handler for windows & linux
       const argv = process.argv;
-      const index = argv.findIndex(
-        arg => arg.startsWith("umami://") || arg.startsWith("maroni://")
-      );
+      const index = argv.findIndex(arg => arg.startsWith("maroni://"));
       if (index !== -1) {
         mainWindow.webContents.send("deeplinkURL", argv[index]);
       }
@@ -389,11 +387,13 @@ function start() {
     log.error(e);
   }
 
-  for (const scheme of ["umami", "maroni"]) {
-    if (!app.isDefaultProtocolClient(scheme)) {
-      // Define custom protocol handler. Deep linking works on packaged versions of the application!
-      app.setAsDefaultProtocolClient(scheme);
-    }
+  if (!app.isDefaultProtocolClient("maroni")) {
+    // Define custom protocol handler. Deep linking works on packaged versions of the application!
+    app.setAsDefaultProtocolClient("maroni");
+  }
+  if (app.isDefaultProtocolClient("umami")) {
+    // Release legacy umami:// OS registration left over from earlier installs.
+    app.removeAsDefaultProtocolClient("umami");
   }
 
   // Quit when all windows are closed.
@@ -415,9 +415,7 @@ function start() {
       // argv: An array of the second instance's (command line / deep linked) arguments
       if (process.platform === "win32" || process.platform === "linux") {
         // Protocol handler for windows & linux
-        const index = argv.findIndex(
-          arg => arg.startsWith("umami://") || arg.startsWith("maroni://")
-        );
+        const index = argv.findIndex(arg => arg.startsWith("maroni://"));
         if (index !== -1) {
           mainWindow.webContents.send("deeplinkURL", argv[index]);
         }

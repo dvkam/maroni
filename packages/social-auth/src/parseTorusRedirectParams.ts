@@ -8,8 +8,12 @@
  * https://github.com/torusresearch/CustomAuth/blob/master/serviceworker/redirect.html
  */
 
+const MARONI_AUTH_PREFIX = "maroni://auth/";
+
 export const parseTorusRedirectParams = (url: string) => {
-  const params = new URLSearchParams(url.replace(/^(?:maroni|umami):\/\/auth\//, ""));
+  const params = url.startsWith(MARONI_AUTH_PREFIX)
+    ? new URLSearchParams(url.replace(/^maroni:\/\/auth\//, ""))
+    : new URLSearchParams();
   const instanceParams = {
     instanceId: params.get("instanceId"),
     verifier: params.get("verifier"),

@@ -13,7 +13,7 @@ class AuthClient extends Web3Auth {
     });
 
     const redirectUrl = makeRedirectUri({
-      scheme: "umami",
+      scheme: "maroni",
       path: "auth",
     });
 
