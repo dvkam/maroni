@@ -194,6 +194,7 @@ export const SessionLogin = () => {
               <Flex gap="10px" width="full">
                 <Button
                   flex={1}
+                  isDisabled={isResetting}
                   onClick={() => setConfirmingReset(false)}
                   size="sm"
                   type="button"

@@ -27,14 +27,18 @@ describe("<SessionLogin /> reset wallet", () => {
 
     await user.click(screen.getByRole("button", { name: "Forgot password? Reset wallet" }));
     const confirmReset = screen.getByRole("button", { name: "Reset wallet" });
+    const cancelReset = screen.getByRole("button", { name: "Cancel" });
     await user.click(confirmReset);
 
     expect(clearQueryCacheBeforeLeaving).toHaveBeenCalledTimes(1);
     expect(clearStorageWithReload).not.toHaveBeenCalled();
     expect(confirmReset).toBeDisabled();
+    expect(cancelReset).toBeDisabled();
 
     await user.click(confirmReset);
+    await user.click(cancelReset);
     expect(clearQueryCacheBeforeLeaving).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("reset-wallet-confirmation")).toBeVisible();
 
     finishClearing();
     await waitFor(() => expect(clearStorageWithReload).toHaveBeenCalledTimes(1));
