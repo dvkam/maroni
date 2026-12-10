@@ -11,12 +11,12 @@ import {
   Text,
   WarningIcon,
 } from "@maroni/components/ui";
-import { BeaconMessageType, type SignPayloadResponseInput } from "@ecadlabs/beacon-wallet";
+import { type SignPayloadResponseInput } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@maroni/components";
 import { decodeBeaconPayload } from "@maroni/core";
 import { WalletClient, WcScenarioType, useValidateWcRequest, walletKit } from "@maroni/state";
-import { useCustomToast } from "@maroni/utils";
+import { BeaconMessageType, useCustomToast } from "@maroni/utils";
 import { formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";

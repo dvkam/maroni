@@ -70,7 +70,6 @@
     "react-responsive-carousel": "^3.2.23",
     "redux": "^5.0.1",
     "redux-persist": "^6.0.0",
-    "sanitize-html": "^2.14.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {

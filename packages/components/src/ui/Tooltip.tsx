@@ -56,11 +56,12 @@ export const Tooltip = ({
       {isValidElement(children) ? (
         <BaseTooltip.Trigger
           closeDelay={closeDelay}
+          data-maroni-control=""
           delay={openDelay}
           render={children as ReactElement}
         />
       ) : (
-        <BaseTooltip.Trigger closeDelay={closeDelay} delay={openDelay}>
+        <BaseTooltip.Trigger closeDelay={closeDelay} data-maroni-control="" delay={openDelay}>
           <span>{children}</span>
         </BaseTooltip.Trigger>
       )}

@@ -6,7 +6,7 @@ import { MaroniLogoIcon } from "./assets/icons/MaroniLogo";
 import { getErrorContext } from "./imported/utils/getErrorContext";
 import { withTimeout } from "./imported/utils/withTimeout";
 import { sendResponse, sendSignPayloadErrorResponse, toTezosNetwork } from "./utils";
-import { makeToolkit } from "@maroni/tezos";
+import { getPublicKeyPairFromSk, makeToolkit } from "@maroni/tezos";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useColor } from "./imported/style/useColor";
 import { LoginButtonComponent } from "./LoginButtonComponent";
@@ -34,10 +34,17 @@ export const SignPayloadModalContent = () => {
   const onClick = async () => {
     setIsLoading(true);
     try {
+      const expectedPkh = getUserData()!.pkh;
       const { secretKey } = await withTimeout(
         async () => Auth.forIDP(getUserData()!.typeOfLogin).getCredentials(),
         SIGN_TIMEOUT
       );
+      const { pkh } = await getPublicKeyPairFromSk(secretKey);
+      if (pkh !== expectedPkh) {
+        throw new Error(
+          "You signed in with a different account. Sign in with the one this wallet account belongs to."
+        );
+      }
       const toolkit = await makeToolkit({
         type: "social",
         secretKey,
