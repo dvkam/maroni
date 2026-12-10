@@ -1,6 +1,6 @@
 import { Button, Center, Divider, Flex, Heading, Spinner, Text } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
-import { type PropsWithChildren, Suspense, lazy } from "react";
+import { type PropsWithChildren, Suspense } from "react";
 
 import { OnboardWithFacebookButton } from "./OnboardWithFacebookButton";
 import { OnboardWithGoogleButton } from "./OnboardWithGoogleButton";
@@ -8,16 +8,19 @@ import { OnboardWithRedditButton } from "./OnboardWithRedditButton";
 import { OnboardWithTwitterButton } from "./OnboardWithTwitterButton";
 import { useColor } from "../../../styles/useColor";
 import { trackAccountEvent, trackOnboardingEvent } from "../../../utils/analytics";
+import { lazyWithPreload } from "../../../utils/lazyWithPreload";
 import { AccountTileWrapper } from "../../AccountTile/AccountTileWrapper";
 import { useIsAccountVerified } from "../VerificationFlow";
 
-const ImportWallet = lazy(() => import("../ImportWallet").then(m => ({ default: m.ImportWallet })));
-const SetupPassword = lazy(() =>
-  import("../SetupPassword").then(m => ({ default: m.SetupPassword }))
+const ImportWallet = lazyWithPreload(() => import("../ImportWallet").then(m => m.ImportWallet));
+const SetupPassword = lazyWithPreload(() => import("../SetupPassword").then(m => m.SetupPassword));
+const NameAccountModal = lazyWithPreload(() =>
+  import("../../NameAccountModal").then(m => m.NameAccountModal)
 );
-const NameAccountModal = lazy(() =>
-  import("../../NameAccountModal").then(m => ({ default: m.NameAccountModal }))
-);
+
+/** Loads the modals the onboarding buttons open, so they open without a loading spinner. */
+export const preloadOnboardingModals = () =>
+  Promise.all([ImportWallet.preload(), SetupPassword.preload(), NameAccountModal.preload()]);
 
 const ModalSuspenseFallback = (
   <Center padding="48px">

@@ -105,7 +105,15 @@ export const AccountSelectorModal = () => {
     if (isDefaultAccount) {
       return getRemoveDefaultAccountDescription(type);
     } else if (isMnemonic) {
-      return `Are you sure you want to remove all accounts derived from the ${type}? You will need to manually import them again. \n\n<b>Make sure your mnemonic phrase is securely saved. Losing this phrase could result in permanent loss of access to your data.</b>`;
+      return (
+        <>
+          {`Are you sure you want to remove all accounts derived from the ${type}? You will need to manually import them again. \n\n`}
+          <b>
+            Make sure your mnemonic phrase is securely saved. Losing this phrase could result in
+            permanent loss of access to your data.
+          </b>
+        </>
+      );
     } else {
       return `Are you sure you want to remove all of your ${type}? You will need to manually import them again.`;
     }
