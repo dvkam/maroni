@@ -1,6 +1,5 @@
 import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type Delegation } from "@maroni/core";
-import { FormProvider } from "react-hook-form";
 
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
@@ -16,9 +15,9 @@ export const SignPage = (props: SignPageProps) => {
     useSignPageHelpers(initialOperations, mode);
   const baker = (operations.operations[0] as Delegation).recipient;
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <SignPageHeader {...props} operationsType={operations.type} signer={operations.signer} />
           <ModalBody>
             <FormLabel>From</FormLabel>
@@ -49,16 +48,21 @@ export const SignPage = (props: SignPageProps) => {
             <AdvancedSettingsAccordion />
           </ModalBody>
           <ModalFooter>
-            <SignButton
-              isDisabled={estimationFailed}
-              isLoading={isLoading}
-              onSubmit={onSign}
-              signer={signer}
-              text={headerText(operations.type, mode)}
-            />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isDisabled={estimationFailed}
+                  isLoading={isLoading}
+                  isOuterFormValid={canSubmit}
+                  onSubmit={onSign}
+                  signer={signer}
+                  text={headerText(operations.type, mode)}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

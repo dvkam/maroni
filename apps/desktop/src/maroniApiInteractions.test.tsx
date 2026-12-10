@@ -1,10 +1,9 @@
-import { type MaroniUi, installMaroniUi } from "@maroni/components";
+import { type MaroniUi, installMaroniUi, useAppForm } from "@maroni/components";
 import { mockImplicitContact, mockLedgerAccount, mockMnemonicAccount } from "@maroni/core";
 import { type MaroniStore, VERSION, addTestAccounts, makeStore } from "@maroni/state";
 import { mockFileInput } from "@maroni/test-utils";
 import { parseImplicitPkh } from "@maroni/tezos";
 import { getCombinedOperations, getRelatedTokenTransfers } from "@maroni/tzkt";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { AddressAutocomplete } from "./components/AddressAutocomplete";
 import { AddressPill } from "./components/AddressPill/AddressPill";
@@ -137,16 +136,19 @@ describe("desktop interactions that maroniApi could not drive before", () => {
   });
 
   const Destination = () => {
-    const form = useForm<{ destination: string }>({ defaultValues: { destination: "" } });
+    const form = useAppForm({ defaultValues: { destination: "" } });
     return (
-      <FormProvider {...form}>
-        <AddressAutocomplete
-          allowUnknown
-          contacts={[mockImplicitContact(0), contact]}
-          inputName="destination"
-          label="To"
-        />
-      </FormProvider>
+      <form.AppForm>
+        <form.AppField name="destination">
+          {() => (
+            <AddressAutocomplete
+              allowUnknown
+              contacts={[mockImplicitContact(0), contact]}
+              label="To"
+            />
+          )}
+        </form.AppField>
+      </form.AppForm>
     );
   };
 

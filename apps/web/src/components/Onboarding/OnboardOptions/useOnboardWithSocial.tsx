@@ -2,6 +2,7 @@ import { useDynamicModalContext } from "@maroni/components";
 import { withTimeout } from "@maroni/core";
 import { type IDP } from "@maroni/social-auth";
 import { useAsyncActionHandler, useRestoreSocial } from "@maroni/state";
+import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { minutesToMilliseconds } from "date-fns";
 import { useCallback } from "react";
@@ -32,10 +33,7 @@ export const useOnboardWithSocial = (idp: IDP, onAuth?: () => void) => {
       handleAsyncAction(
         async () => {
           trackSocialLoginButtonClick("onboarding", idp);
-          const [{ forIDP }, { getPublicKeyPairFromSk }] = await Promise.all([
-            import("@maroni/social-auth"),
-            import("@maroni/tezos"),
-          ]);
+          const { forIDP } = await import("@maroni/social-auth");
           const { secretKey, name, id, email } = await withTimeout(
             () => forIDP(idp).getCredentials(),
             LOGIN_TIMEOUT

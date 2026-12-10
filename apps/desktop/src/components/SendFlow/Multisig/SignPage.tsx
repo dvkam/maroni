@@ -1,6 +1,6 @@
+import { useAppForm, useDynamicModalContext, useFormSelector } from "@maroni/components";
 import { ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@maroni/components";
 import {
   type ApproveOrExecute,
   type EstimatedAccountOperations,
@@ -8,7 +8,6 @@ import {
   executeOperations,
 } from "@maroni/core";
 import { useAsyncActionHandler } from "@maroni/state";
-import { FormProvider, useForm } from "react-hook-form";
 
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { BatchModalBody } from "../BatchModalBody";
@@ -30,19 +29,24 @@ export const SignPage = ({
 }) => {
   const { handleAsyncAction } = useAsyncActionHandler();
   const { openWith } = useDynamicModalContext();
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { executeParams: operation.estimates },
   });
 
+  const executeParams = useFormSelector(form.store, state => state.values.executeParams);
+
   const estimatedOperations = {
     ...operation,
-    estimates: form.watch("executeParams"),
+    estimates: executeParams,
   };
 
   const approveOrExecute = (tezosToolkit: TezosToolkit) =>
     handleAsyncAction(
       async () => {
-        const { opHash } = await executeOperations(estimatedOperations, tezosToolkit);
+        const { opHash } = await executeOperations(
+          { ...operation, estimates: form.getFieldValue("executeParams") },
+          tezosToolkit
+        );
 
         return openWith(<SuccessStep hash={opHash} />);
       },
@@ -52,9 +56,9 @@ export const SignPage = ({
   const title = `${actionType.charAt(0).toUpperCase() + actionType.slice(1).toLowerCase()} transaction`;
 
   return (
-    <FormProvider {...form}>
+    <form.AppForm>
       <ModalContent>
-        <form>
+        <form onSubmit={e => e.preventDefault()}>
           <BatchModalBody
             operation={estimatedOperations}
             title={title}
@@ -64,10 +68,19 @@ export const SignPage = ({
           </BatchModalBody>
 
           <ModalFooter>
-            <SignButton onSubmit={approveOrExecute} signer={signer} text={title} />
+            <form.Subscribe selector={state => state.canSubmit}>
+              {canSubmit => (
+                <SignButton
+                  isOuterFormValid={canSubmit}
+                  onSubmit={approveOrExecute}
+                  signer={signer}
+                  text={title}
+                />
+              )}
+            </form.Subscribe>
           </ModalFooter>
         </form>
       </ModalContent>
-    </FormProvider>
+    </form.AppForm>
   );
 };

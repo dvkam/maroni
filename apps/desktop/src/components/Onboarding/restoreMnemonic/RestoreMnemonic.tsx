@@ -1,3 +1,4 @@
+import { FormSubmitButton, MnemonicWordField, useAppForm } from "@maroni/components";
 import {
   Box,
   Button,
@@ -8,13 +9,11 @@ import {
   Select,
   VStack,
 } from "@maroni/components/ui";
-import { MnemonicAutocomplete } from "@maroni/components";
 import { useAsyncActionHandler } from "@maroni/state";
 import { mnemonic1 } from "@maroni/test-utils";
 import { CustomError } from "@maroni/utils";
 import { validateMnemonic } from "bip39";
 import { useState } from "react";
-import { type FieldValues, FormProvider, useForm } from "react-hook-form";
 
 import { KeyIcon } from "../../../assets/icons";
 import { IS_DEV } from "../../../env";
@@ -24,19 +23,40 @@ import { type OnboardingStep } from "../OnboardingStep";
 
 const mnemonicSizes = [12, 15, 18, 24];
 
-export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
-  const form = useForm({
-    mode: "onBlur",
-  });
+const validateMnemonicWords = ({ value }: { value: { mnemonic: string[] } }): string | undefined =>
+  value.mnemonic.some(word => word.trim().length === 0)
+    ? "All seed phrase words are required"
+    : undefined;
 
-  const {
-    handleSubmit,
-    setValue,
-    trigger,
-    formState: { isValid },
-  } = form;
+export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
   const { handleAsyncAction } = useAsyncActionHandler();
   const [mnemonicSize, setMnemonicSize] = useState(24);
+
+  const onSubmit = (words: string[]) =>
+    handleAsyncAction(async () => {
+      const mnemonic = words.join(" ").trim();
+      if (!validateMnemonic(mnemonic)) {
+        throw new CustomError("Invalid Mnemonic");
+      }
+      goToStep({
+        type: "nameAccount",
+        account: { type: "mnemonic", mnemonic },
+      });
+      return Promise.resolve();
+    });
+
+  const form = useAppForm({
+    defaultValues: {
+      mnemonic: Array.from({ length: 24 }, () => ""),
+    },
+    validators: {
+      onMount: validateMnemonicWords,
+      onChange: validateMnemonicWords,
+    },
+    onSubmit: async ({ value }) => {
+      await onSubmit(value.mnemonic);
+    },
+  });
 
   const handleMnemonicSizeChange = (value: string) => {
     const size = Number(value);
@@ -44,42 +64,24 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
       return;
     }
 
-    setMnemonicSize(prevSize => {
-      // If the users reduces the size, we will trim the words down to the new size
-      if (prevSize > size) {
-        const maxSize = Math.max(...mnemonicSizes);
-        for (let index = size; index < maxSize; index++) {
-          setValue(`word${index}`, undefined);
-        }
-      }
-
-      return size;
-    });
-    return trigger();
+    const currentWords = form.getFieldValue("mnemonic");
+    const nextWords = Array.from({ length: size }, (_, index) => currentWords[index] ?? "");
+    setMnemonicSize(size);
+    form.setFieldValue("mnemonic", nextWords);
   };
 
   const pasteMnemonic = (mnemonic: string) =>
-    handleAsyncAction(async () => {
-      const words = mnemonic.split(" ");
+    handleAsyncAction(() => {
+      const words = mnemonic.trim().split(/\s+/);
       if (!mnemonicSizes.includes(words.length)) {
         throw new CustomError(`the mnemonic must be ${mnemonicSizes.join(", ")} words long`);
       }
-      words.slice(0, mnemonicSize).forEach((word, i) => {
-        setValue(`word${i}`, word);
-      });
-      return trigger();
-    });
-
-  const onSubmit = (data: FieldValues) =>
-    handleAsyncAction(async () => {
-      const mnemonic = Object.values(data).join(" ").trim();
-      if (!validateMnemonic(mnemonic)) {
-        throw new CustomError("Invalid Mnemonic");
-      }
-      goToStep({
-        type: "nameAccount",
-        account: { type: "mnemonic", mnemonic: mnemonic },
-      });
+      const currentWords = form.getFieldValue("mnemonic");
+      const nextWords = Array.from(
+        { length: mnemonicSize },
+        (_, i) => words[i] ?? currentWords[i] ?? ""
+      );
+      form.setFieldValue("mnemonic", nextWords);
       return Promise.resolve();
     });
 
@@ -90,8 +92,14 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
       title="Import Seed Phrase"
     >
       <Box overflowX="hidden">
-        <FormProvider {...form}>
-          <form onSubmit={handleSubmit(onSubmit)} style={{ width: "100%" }}>
+        <form.AppForm>
+          <form
+            onSubmit={event => {
+              event.preventDefault();
+              void form.handleSubmit();
+            }}
+            style={{ width: "100%" }}
+          >
             <VStack width="100%" spacing={4}>
               <Select
                 height="48px"
@@ -109,73 +117,81 @@ export const RestoreMnemonic = ({ goToStep }: { goToStep: (step: OnboardingStep)
               </Select>
 
               <Grid gridGap={3} gridTemplateColumns="repeat(3, 1fr)" paddingBottom="20px">
-                {Array.from({ length: mnemonicSize }, (_, index) => {
-                  const inputName = `word${index}`;
-                  return (
-                    <GridItem
-                      key={index}
-                      display="flex"
-                      height="38px"
-                      padding="4px"
-                      fontSize="sm"
-                      background={colors.gray[800]}
-                      border="1px solid"
-                      borderColor={colors.gray[500]}
-                      borderRadius="4px"
+                {Array.from({ length: mnemonicSize }, (_, index) => (
+                  <GridItem
+                    key={index}
+                    display="flex"
+                    height="38px"
+                    padding="4px"
+                    fontSize="sm"
+                    background={colors.gray[800]}
+                    border="1px solid"
+                    borderColor={colors.gray[500]}
+                    borderRadius="4px"
+                  >
+                    <Heading
+                      width="19px"
+                      marginRight="6px"
+                      paddingTop="6px"
+                      color={colors.gray[400]}
+                      textAlign="right"
+                      size="sm"
                     >
-                      <Heading
-                        width="19px"
-                        marginRight="6px"
-                        paddingTop="6px"
-                        color={colors.gray[400]}
-                        textAlign="right"
-                        size="sm"
-                      >
-                        {index + 1}
-                      </Heading>
+                      {index + 1}
+                    </Heading>
 
-                      <MnemonicAutocomplete
-                        inputName={inputName}
-                        inputProps={{
-                          paddingLeft: "2px",
-                          // eslint-disable-next-line @typescript-eslint/no-misused-promises
-                          onPaste: async e => {
-                            e.preventDefault();
-                            const mnemonic = await navigator.clipboard.readText();
-                            return pasteMnemonic(mnemonic);
-                          },
-                          border: "none",
-                          paddingRight: "36px",
-                          _placeholderShown: {
-                            paddingRight: "0",
-                          },
-                          _placeholder: {
-                            fontSize: "sm",
-                          },
-                          size: "xsmall",
-                        }}
-                        listProps={{
-                          width: "126px",
-                          marginTop: "38px",
-                          marginLeft: "-5px",
-                        }}
-                      />
-                    </GridItem>
-                  );
-                })}
+                    <form.AppField name={`mnemonic[${index}]`}>
+                      {() => (
+                        <MnemonicWordField
+                          inputProps={{
+                            paddingLeft: "2px",
+                            onPaste: event => {
+                              event.preventDefault();
+                              const pasted = event.clipboardData.getData("text");
+                              if (pasted) {
+                                void pasteMnemonic(pasted);
+                              } else {
+                                void navigator.clipboard.readText().then(pasteMnemonic);
+                              }
+                            },
+                            border: "none",
+                            paddingRight: "36px",
+                            _placeholderShown: {
+                              paddingRight: "0",
+                            },
+                            _placeholder: {
+                              fontSize: "sm",
+                            },
+                            size: "xsmall",
+                          }}
+                          listProps={{
+                            width: "126px",
+                            marginTop: "38px",
+                            marginLeft: "-5px",
+                          }}
+                        />
+                      )}
+                    </form.AppField>
+                  </GridItem>
+                ))}
               </Grid>
-              <Button width="100%" isDisabled={!isValid} size="lg" type="submit">
+              <FormSubmitButton width="100%" size="lg">
                 Continue
-              </Button>
+              </FormSubmitButton>
 
               {IS_DEV && (
-                <Button width="100%" onClick={() => pasteMnemonic(mnemonic1)} size="lg">
+                <Button
+                  width="100%"
+                  onClick={() => void pasteMnemonic(mnemonic1)}
+                  size="lg"
+                  type="button"
+                >
                   Enter test mnemonic (Dev only)
                 </Button>
               )}
             </VStack>
           </form>
-        </FormProvider>
+        </form.AppForm>
       </Box>
     </ModalContentWrapper>
   );

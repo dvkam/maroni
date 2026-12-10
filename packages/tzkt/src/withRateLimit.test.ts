@@ -52,6 +52,21 @@ describe("AsyncSemaphore", () => {
     expect(() => new AsyncSemaphore(0)).toThrow(RangeError);
     expect(() => new AsyncSemaphore(-1)).toThrow(RangeError);
   });
+
+  it("aborts a queued waiter on AbortSignal without leaking a semaphore slot", async () => {
+    const semaphore = new AsyncSemaphore(1);
+    const held = await semaphore.acquire();
+    const controller = new AbortController();
+
+    const queued = semaphore.acquire(controller.signal);
+    controller.abort();
+
+    await expect(queued).rejects.toMatchObject({ name: "AbortError" });
+
+    held.release();
+    const next = await semaphore.acquire();
+    next.release();
+  });
 });
 
 describe("withRateLimit", () => {
@@ -124,6 +139,37 @@ describe("withRateLimit", () => {
 
       await expect(withRateLimit(fn)).resolves.toBe("ok");
       expect(attempts).toBe(3);
+    });
+  });
+
+  describe("cancellation", () => {
+    it("rejects immediately with AbortError when signal is already aborted", async () => {
+      const controller = new AbortController();
+      controller.abort();
+      const fn = vi.fn(async () => Promise.resolve("ok"));
+
+      await expect(withRateLimit(fn, controller.signal)).rejects.toMatchObject({
+        name: "AbortError",
+      });
+      expect(fn).not.toHaveBeenCalled();
+    });
+
+    it("cancels backoff sleep immediately when signal aborts between retries", async () => {
+      vi.useFakeTimers();
+      try {
+        const controller = new AbortController();
+        const fn = vi.fn(async () => Promise.reject(new CustomError("Transient failure")));
+
+        const pending = withRateLimit(fn, controller.signal);
+        await vi.advanceTimersByTimeAsync(10);
+        expect(fn).toHaveBeenCalledTimes(1);
+
+        controller.abort();
+        await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+        expect(fn).toHaveBeenCalledTimes(1);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

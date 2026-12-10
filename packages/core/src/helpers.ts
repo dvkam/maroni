@@ -4,35 +4,12 @@ import { isValidMichelson } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
+import { makeMultisigProposeOperation } from "./lambda";
 import {
   type Operation,
   makeFA12TransactionParameter,
   makeFA2TransactionParameter,
-  makeMultisigProposeOperation,
 } from "./Operation";
-
-const shuffleArray = <T>(items: T[]): T[] => {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const temp = result[i]!;
-    result[i] = result[j]!;
-    result[j] = temp;
-  }
-  return result;
-};
-
-export const selectRandomElements = <T>(
-  arr: T[],
-  n: number
-): {
-  index: number;
-  value: T;
-}[] => {
-  const selected = shuffleArray(arr.map((value, index) => ({ value, index }))).slice(0, n);
-  selected.sort((a, b) => a.index - b.index);
-  return selected;
-};
 
 export const operationToTaquitoOperation = (operation: Operation): ParamsWithKind => {
   switch (operation.type) {

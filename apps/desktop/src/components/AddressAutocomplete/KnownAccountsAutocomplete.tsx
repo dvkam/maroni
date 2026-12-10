@@ -1,12 +1,9 @@
 import { useAllAccounts, useContactsForSelectedNetwork } from "@maroni/state";
-import { type FieldValues, type Path } from "react-hook-form";
 
 import { AddressAutocomplete } from "./AddressAutocomplete";
 import { type BaseProps } from "./BaseProps";
 
-export const KnownAccountsAutocomplete = <T extends FieldValues, U extends Path<T>>(
-  props: BaseProps<T, U>
-) => {
+export const KnownAccountsAutocomplete = (props: BaseProps) => {
   const contacts = useContactsForSelectedNetwork();
 
   const accounts = useAllAccounts().map(account => ({
