@@ -16,6 +16,7 @@ import { MAINNET } from "@maroni/tezos";
 
 import { App } from "./components/App/App";
 import { Menu } from "./components/Menu/Menu";
+import { preloadOnboardingModals } from "./components/Onboarding/OnboardOptions";
 import { FormPage as SendTezFormPage } from "./components/SendFlow/Tez/FormPage";
 import {
   act,
@@ -74,10 +75,10 @@ describe("Web UI regression baseline", () => {
   let store: MaroniStore;
 
   beforeAll(async () => {
-    await Promise.all([
-      import("./components/Onboarding/ImportWallet"),
-      import("./components/Onboarding/SetupPassword"),
-    ]);
+    // Importing the modal modules is not enough: a React.lazy component still suspends on its
+    // first render and shows its spinner for at least 300ms, which under CI load outlasted the
+    // 1s that `findBy*` waits. Preloaded, the modals render on the click itself.
+    await preloadOnboardingModals();
   });
 
   beforeEach(() => {
@@ -104,7 +105,7 @@ describe("Web UI regression baseline", () => {
       const importButton = queryControlElement(ui, "I already have a wallet");
       await user.click(importButton);
 
-      expect(await screen.findByText("Import wallet")).toBeVisible();
+      expect(screen.getByText("Import wallet")).toBeVisible();
       expect(screen.getByRole("dialog")).toBeVisible();
 
       const modalLabels = ui.list().map(item => item.label);
