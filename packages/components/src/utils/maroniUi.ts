@@ -49,12 +49,31 @@ export type MaroniControl = {
   expanded?: boolean;
 };
 
+/** A text file to choose in a file input. */
+export type MaroniFile = { name: string; content: string; type?: string };
+
 export type MaroniUi = {
   list(): MaroniControl[];
   target(id: string): string | null;
   invoke(id: string): boolean;
   setValue(id: string, value: string): boolean;
   pressKey(id: string, key: string): boolean;
+  /**
+   * Presses and releases the primary pointer on a control. With no id the press lands on the
+   * empty page, outside every control: what a person does to dismiss a popover, menu or overlay.
+   */
+  press(id?: string): boolean;
+  /** Moves the pointer onto a control, or off it again when `hovered` is false. */
+  hover(id: string, hovered?: boolean): boolean;
+  /** Presses a key that is not aimed at a control; it goes to whatever has focus. */
+  pressGlobalKey(key: string): boolean;
+  /** Chooses files in a file input, as the native file picker would. */
+  setFiles(id: string, files: MaroniFile[]): boolean;
+  /**
+   * Scrolls a control into view, or to `top` pixels inside it. A null id scrolls the page.
+   * A `top` beyond the content stops at the end.
+   */
+  scroll(id: string | null, top?: number): boolean;
 };
 
 const getRole = (element: Element): string => {
@@ -94,10 +113,17 @@ const createVisibilityCheck = (host: Window) => {
     return result;
   };
 
-  return (element: Element) =>
-    element.closest(hiddenSelector) !== null ||
-    getStyle(element).visibility !== "visible" ||
-    isCollapsed(element);
+  return (control: Element) => {
+    // A file input usually hides behind a styled button; it stays reachable while its parent shows.
+    const element = control.matches("input[type=file]")
+      ? (control.parentElement ?? control)
+      : control;
+    return (
+      element.closest(hiddenSelector) !== null ||
+      getStyle(element).visibility !== "visible" ||
+      isCollapsed(element)
+    );
+  };
 };
 
 const getPublicText = (isHidden: (element: Element) => boolean, element: Element): string => {
@@ -353,6 +379,115 @@ export const installMaroniUi = (host: Window): void => {
     return true;
   };
 
+  const press = (id?: string): boolean => {
+    const element = id === undefined ? document.body : resolveElement(id);
+    if (!element || !isElementEnabled(element)) {
+      return false;
+    }
+    const mouse = { bubbles: true, cancelable: true, composed: true, detail: 1 };
+    const pointer = { ...mouse, pointerId: 1, pointerType: "mouse", isPrimary: true };
+    // As in a browser, cancelling pointerdown drops the mouse events that would follow it.
+    const hasMouseEvents = element.dispatchEvent(
+      new view.PointerEvent("pointerdown", { ...pointer, buttons: 1 })
+    );
+    if (
+      hasMouseEvents &&
+      element.dispatchEvent(new view.MouseEvent("mousedown", { ...mouse, buttons: 1 }))
+    ) {
+      // A press focuses what it lands on; on the empty page nothing keeps focus.
+      const focused = id === undefined ? document.activeElement : element;
+      if (focused instanceof view.HTMLElement) {
+        focused[id === undefined ? "blur" : "focus"]();
+      }
+    }
+    element.dispatchEvent(new view.PointerEvent("pointerup", pointer));
+    if (hasMouseEvents) {
+      element.dispatchEvent(new view.MouseEvent("mouseup", mouse));
+    }
+    if (element instanceof view.HTMLElement) {
+      element.click();
+    } else {
+      element.dispatchEvent(new view.MouseEvent("click", mouse));
+    }
+    return true;
+  };
+
+  const hover = (id: string, hovered = true): boolean => {
+    const element = resolveElement(id);
+    if (!element) {
+      return false;
+    }
+    // Enter and leave events do not bubble: every ancestor the pointer crosses gets its own.
+    const crossed: Element[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      crossed[hovered ? "unshift" : "push"](node);
+    }
+    const init = { bubbles: true, cancelable: true, composed: true };
+    for (const [HoverEvent, kind] of [
+      [view.PointerEvent, "pointer"],
+      [view.MouseEvent, "mouse"],
+    ] as const) {
+      element.dispatchEvent(new HoverEvent(kind + (hovered ? "over" : "out"), init));
+      for (const node of crossed) {
+        node.dispatchEvent(new HoverEvent(kind + (hovered ? "enter" : "leave")));
+      }
+      // The pointer keeps moving: over the control, or over the page once it has left.
+      (hovered ? element : document.documentElement).dispatchEvent(
+        new HoverEvent(`${kind}move`, init)
+      );
+    }
+    return true;
+  };
+
+  const pressGlobalKey = (key: string): boolean => {
+    const element = document.activeElement ?? document.documentElement;
+    for (const type of ["keydown", "keypress", "keyup"]) {
+      element.dispatchEvent(new view.KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+    }
+    return true;
+  };
+
+  const setFiles = (id: string, files: MaroniFile[]): boolean => {
+    const element = resolveElement(id);
+    if (
+      !(element instanceof view.HTMLInputElement) ||
+      element.type !== "file" ||
+      !isElementEnabled(element) ||
+      !Array.isArray(files) ||
+      (files.length > 1 && !element.multiple)
+    ) {
+      return false;
+    }
+    const transfer = new view.DataTransfer();
+    for (const { name, content, type = "" } of files) {
+      transfer.items.add(new view.File([content], name, { type }));
+    }
+    element.focus();
+    element.files = transfer.files;
+    element.dispatchEvent(new view.Event("input", { bubbles: true }));
+    element.dispatchEvent(new view.Event("change", { bubbles: true }));
+    return true;
+  };
+
+  const scroll = (id: string | null, top?: number): boolean => {
+    if (id === null) {
+      host.scrollTo(0, top ?? 0);
+      document.dispatchEvent(new view.Event("scroll", { bubbles: true }));
+      return true;
+    }
+    const element = resolveElement(id);
+    if (!element) {
+      return false;
+    }
+    if (top === undefined) {
+      element.scrollIntoView({ block: "center" });
+    } else {
+      element.scrollTop = top;
+      element.dispatchEvent(new view.Event("scroll"));
+    }
+    return true;
+  };
+
   Object.defineProperty(host, "maroniApi", {
     value: Object.freeze({
       list,
@@ -360,6 +495,11 @@ export const installMaroniUi = (host: Window): void => {
       invoke,
       setValue,
       pressKey,
+      press,
+      hover,
+      pressGlobalKey,
+      setFiles,
+      scroll,
     } satisfies MaroniUi),
   });
 };
