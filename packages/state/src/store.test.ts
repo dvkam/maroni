@@ -1,7 +1,10 @@
 import { mockMnemonicAccount } from "@maroni/core";
-import { type WebStorage, persistStore } from "redux-persist";
+import { CustomError, type ErrorContext, getErrorContext } from "@maroni/utils";
+import { type Persistor, type WebStorage, persistStore } from "redux-persist";
 
+import { VERSION } from "./migrations";
 import { accountsSlice } from "./slices/accounts/accounts";
+import { errorsActions } from "./slices/errors";
 import { initializePersistence, makePersistedStore, makeStore } from "./store";
 
 const makeStorage = (entries: Map<string, string>): WebStorage => ({
@@ -55,4 +58,89 @@ test.each([
   } finally {
     persistor.pause();
   }
+});
+
+const persistedKeys = (entries: Map<string, string>) => {
+  const root: unknown = JSON.parse(entries.get("persist:root") ?? "{}");
+  return typeof root === "object" && root !== null ? Object.keys(root) : [];
+};
+
+type StartedStore = {
+  dispatch: (action: ReturnType<typeof errorsActions.add>) => unknown;
+  getErrors: () => ErrorContext[];
+  persistor: Persistor;
+};
+
+const startDesktopStore = (storage: WebStorage): StartedStore => {
+  const store = makePersistedStore(storage);
+  return {
+    dispatch: store.dispatch,
+    getErrors: () => store.getState().errors,
+    persistor: persistStore(store),
+  };
+};
+
+const startWebStore = (storage: WebStorage): StartedStore => {
+  const store = makeStore();
+  return {
+    dispatch: store.dispatch,
+    getErrors: () => store.getState().errors,
+    ...initializePersistence(store, "test password", storage),
+  };
+};
+
+describe("error log persistence", () => {
+  const address = "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h";
+  // What withRateLimit throws for a failed TzKT request: the response body ends up in the message.
+  const tzktErrorContext = () =>
+    getErrorContext(
+      new CustomError(`Fetching data from tzkt failed with: 404, {"address":"${address}"}`),
+      true
+    );
+
+  describe.each([
+    { platform: "desktop", start: startDesktopStore },
+    { platform: "web", start: startWebStore },
+  ])("on $platform", ({ start }) => {
+    test("keeps the error log in memory without writing it to storage", async () => {
+      const entries = new Map<string, string>();
+      const { dispatch, getErrors, persistor } = start(makeStorage(entries));
+
+      try {
+        await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+        dispatch(errorsActions.add(tzktErrorContext()));
+        await persistor.flush();
+
+        expect(getErrors()).toHaveLength(1);
+        expect(getErrors()[0]!.description).toContain(address);
+        expect(entries.get("persist:root")).toBeDefined();
+        expect(persistedKeys(entries)).not.toContain("errors");
+        expect(entries.get("persist:root")).not.toContain(address);
+      } finally {
+        persistor.pause();
+      }
+    });
+
+    test("removes an error log saved by an older version from storage", async () => {
+      const entries = new Map([
+        [
+          "persist:root",
+          JSON.stringify({
+            errors: JSON.stringify([tzktErrorContext()]),
+            _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+          }),
+        ],
+      ]);
+      const { persistor } = start(makeStorage(entries));
+
+      try {
+        await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+        // No flush and no further action: the write that follows rehydration must drop it.
+        await vi.waitFor(() => expect(entries.get("persist:root")).not.toContain(address));
+        expect(persistedKeys(entries)).not.toContain("errors");
+      } finally {
+        persistor.pause();
+      }
+    });
+  });
 });

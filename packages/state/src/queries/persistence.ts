@@ -204,6 +204,8 @@ export const attachQueryPersistence = (
   } = options;
 
   let isHydrating = false;
+  // Bumped by clear() so a hydration that is still reading storage cannot restore cleared data
+  let clearCount = 0;
   const lifecycle = { disposed: false };
   const isDisposed = (): boolean => lifecycle.disposed;
   let persistTimer: ReturnType<typeof setTimeout> | null = null;
@@ -266,9 +268,10 @@ export const attachQueryPersistence = (
     }
 
     isHydrating = true;
+    const clearCountAtStart = clearCount;
     try {
       const raw = await storage.getItem(storageKey);
-      if (!raw || isDisposed()) {
+      if (!raw || isDisposed() || clearCount !== clearCountAtStart) {
         onHydrated?.(false);
         return false;
       }
@@ -325,6 +328,7 @@ export const attachQueryPersistence = (
   };
 
   const clear = async (): Promise<void> => {
+    clearCount += 1;
     cancelScheduledPersist();
     await storage.removeItem(storageKey).catch(() => {});
   };
