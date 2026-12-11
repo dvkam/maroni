@@ -6,11 +6,13 @@ import { defaultDerivationPathTemplate, getDefaultDerivationPath } from "./deriv
 import { FakeSigner } from "./fakeSigner";
 import { isAccountRevealed } from "./fetch";
 import {
+  ChainMismatchError,
   SignerMismatchError,
   curveToDerivationType,
   decryptSecretKey,
   derivePublicKeyPair,
   deriveSecretKey,
+  fetchChainId,
   generateHash,
   getIPFSurl,
   getProofOfPossessionFromSk,
@@ -19,8 +21,9 @@ import {
   makeToolkit,
 } from "./helpers";
 import { isValidMichelson } from "./michelson";
-import { MAINNET } from "./Network";
+import { MAINNET, SHADOWNET } from "./Network";
 import { mockImplicitAddress } from "./testUtils";
+import { type Network } from "./types";
 
 vi.mock("@ledgerhq/hw-transport-webusb", () => ({
   default: {
@@ -37,6 +40,26 @@ const blsSecretKey = "BLsk1WMUygAiAwd5FSm5AuBdLzDd3b52JTd5jAVUZN6kzkrYCcjCdW";
 const ledgerReportsAddress = (pkh: string) => {
   const spy = vi.spyOn(LedgerSigner.prototype, "publicKeyHash").mockResolvedValue(pkh);
   onTestFinished(() => spy.mockRestore());
+};
+
+// Every RPC request is answered with `body`; no request leaves the test.
+const rpcAnswers = (body: () => Response) => {
+  const request = vi.fn<typeof fetch>(async () => Promise.resolve(body()));
+  vi.stubGlobal("fetch", request);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  return request;
+};
+
+const makeSecretKeyToolkit = async (network: Network) => {
+  const { pkh } = await getPublicKeyPairFromSk(secretKey);
+  return makeToolkit({
+    type: "secret_key",
+    network,
+    secretKey,
+    account: { address: { type: "implicit", pkh } },
+  });
 };
 
 describe("helpers", () => {
@@ -280,6 +303,76 @@ describe("helpers", () => {
       });
 
       await expect(toolkit.signer.publicKeyHash()).resolves.toBe(pkh);
+    });
+
+    describe("on a network with a recorded chain", () => {
+      const customNetwork = {
+        ...SHADOWNET,
+        name: "custom",
+        rpcUrl: "https://rpc.custom.example",
+        chainId: SHADOWNET.chainId,
+      };
+      it("refuses a custom network whose RPC now reports another chain, before anything is signed", async () => {
+        const sign = vi.spyOn(InMemorySigner.prototype, "sign");
+        onTestFinished(() => sign.mockRestore());
+        rpcAnswers(() => Response.json(MAINNET.chainId));
+
+        const result = makeSecretKeyToolkit(customNetwork);
+
+        await expect(result).rejects.toThrow(
+          "custom's RPC now points to a different chain. Nothing was sent. Check the RPC in Network settings."
+        );
+        await expect(result).rejects.toBeInstanceOf(ChainMismatchError);
+        expect(sign).not.toHaveBeenCalled();
+      });
+
+      it("returns the toolkit when the RPC reports the recorded chain, and asks only once", async () => {
+        const request = rpcAnswers(() => Response.json(SHADOWNET.chainId));
+
+        const toolkit = await makeSecretKeyToolkit(customNetwork);
+
+        // Taquito asks again before it signs an operation; the checked answer is reused.
+        await expect(toolkit.rpc.getChainId()).resolves.toBe(SHADOWNET.chainId);
+        expect(request.mock.calls.map(([url]) => url)).toEqual([
+          "https://rpc.custom.example/chains/main/chain_id",
+        ]);
+      });
+
+      it("refuses a built-in network's RPC on another chain when its chain id is first asked for", async () => {
+        const request = rpcAnswers(() => Response.json(SHADOWNET.chainId));
+        // A copy of Mainnet stored before chain ids were recorded is checked all the same.
+        const toolkit = await makeSecretKeyToolkit({ ...MAINNET, chainId: undefined });
+
+        // Making it asks nothing: the request is the one Taquito makes before it signs.
+        expect(request).not.toHaveBeenCalled();
+        await expect(toolkit.rpc.getChainId()).rejects.toBeInstanceOf(ChainMismatchError);
+        await expect(toolkit.rpc.getChainId()).rejects.toThrow(
+          "mainnet's RPC now points to a different chain. Nothing was sent."
+        );
+        expect(request).toHaveBeenCalledOnce();
+      });
+    });
+  });
+
+  describe("fetchChainId", () => {
+    it("returns the chain id the RPC reports", async () => {
+      const request = rpcAnswers(() => Response.json(SHADOWNET.chainId));
+
+      await expect(fetchChainId("https://rpc.custom.example")).resolves.toBe(SHADOWNET.chainId);
+      expect(request.mock.calls.map(([url]) => url)).toEqual([
+        "https://rpc.custom.example/chains/main/chain_id",
+      ]);
+    });
+
+    it.each([
+      { case: "an error", body: () => new Response("not found", { status: 404 }) },
+      { case: "something that is not a chain id", body: () => Response.json({ chain: "main" }) },
+    ])("refuses an RPC that answers with $case", async ({ body }) => {
+      rpcAnswers(body);
+
+      await expect(fetchChainId("https://rpc.custom.example")).rejects.toThrow(
+        "Maroni couldn't get a chain ID from this RPC. Check the RPC URL and try again."
+      );
     });
   });
 

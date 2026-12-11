@@ -13,13 +13,24 @@ import {
   useAvailableNetworks,
   useBuyTezUrl,
   useFindNetwork,
+  useRecordSelectedNetworkChainId,
   useSelectNetwork,
   useSelectedNetwork,
 } from "./network";
 import { makeQueryClient, setAccountStatesData } from "../queries";
 import { networksActions } from "../slices";
 import { type MaroniStore, makeStore } from "../store";
-import { act, renderHook } from "../testUtils";
+import { act, renderHook, waitFor } from "../testUtils";
+
+// Every RPC request is answered with `chainId`; no request leaves the test.
+const rpcReportsChain = (chainId: string) => {
+  const request = vi.fn<typeof fetch>(async () => Promise.resolve(Response.json(chainId)));
+  vi.stubGlobal("fetch", request);
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  return request;
+};
 
 let store: MaroniStore;
 let queryClient: QueryClient;
@@ -159,6 +170,49 @@ describe("networkHooks", () => {
       } = renderHook(() => useFindNetwork(), { store });
       expect(findNetwork("asdasd")).toEqual(undefined);
       expect(findNetwork("mainnetX")).toEqual(undefined);
+    });
+  });
+
+  describe("useRecordSelectedNetworkChainId", () => {
+    // Saved before Maroni recorded the chain of a network.
+    const storedNetwork = {
+      ...SHADOWNET,
+      name: "custom",
+      rpcUrl: "https://rpc.custom.example",
+      chainId: undefined,
+    };
+
+    it("records the chain a stored custom network reports when it is first used, and keeps it", async () => {
+      store.dispatch(networksActions.upsertNetwork(storedNetwork));
+      store.dispatch(networksActions.setCurrent(storedNetwork));
+      rpcReportsChain(SHADOWNET.chainId!);
+
+      const first = renderHook(() => useRecordSelectedNetworkChainId(), { store });
+
+      const recorded = { ...storedNetwork, chainId: SHADOWNET.chainId };
+      await waitFor(() => expect(store.getState().networks.current).toEqual(recorded));
+      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, recorded]);
+      first.unmount();
+
+      // The RPC has moved to another chain since: what was recorded first stays.
+      const request = rpcReportsChain(MAINNET.chainId!);
+      renderHook(() => useRecordSelectedNetworkChainId(), { store });
+
+      expect(request).not.toHaveBeenCalled();
+      expect(store.getState().networks.current).toEqual(recorded);
+    });
+
+    it.each([
+      { case: "a built-in network", network: MAINNET },
+      { case: "a network with a recorded chain", network: { ...SHADOWNET, name: "custom" } },
+    ])("asks nothing for $case", ({ network }) => {
+      store.dispatch(networksActions.upsertNetwork(network));
+      store.dispatch(networksActions.setCurrent(network));
+      const request = rpcReportsChain(MAINNET.chainId!);
+
+      renderHook(() => useRecordSelectedNetworkChainId(), { store });
+
+      expect(request).not.toHaveBeenCalled();
     });
   });
 });

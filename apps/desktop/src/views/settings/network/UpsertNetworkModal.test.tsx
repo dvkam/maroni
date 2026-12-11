@@ -1,14 +1,44 @@
 import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
-import { MAINNET, SHADOWNET } from "@maroni/tezos";
+import type * as MaroniTezosModule from "@maroni/tezos";
+import { MAINNET, SHADOWNET, fetchChainId } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { UpsertNetworkModal } from "./UpsertNetworkModal";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
 
+vi.mock("@maroni/tezos", async importOriginal => ({
+  ...(await importOriginal<typeof MaroniTezosModule>()),
+  fetchChainId: vi.fn(),
+}));
+
 const customNetwork = { ...SHADOWNET, name: "custom" };
+
+const CHAIN_CHANGED =
+  "This RPC is on a different chain than before. Operations prepared on the old one won't be sent.";
+
+const fillInCustomNetwork = async (user: ReturnType<typeof userEvent.setup>) => {
+  await act(() => user.clear(screen.getByLabelText("Name")));
+  await act(() => user.clear(screen.getByLabelText("RPC URL")));
+  await act(() => user.clear(screen.getByLabelText("Tzkt API URL")));
+  await act(() => user.clear(screen.getByLabelText("Tzkt Explorer URL")));
+  await act(() => user.clear(screen.getByLabelText("Buy tez URL")));
+  await act(() => user.type(screen.getByLabelText("Name"), customNetwork.name));
+  await act(() => user.type(screen.getByLabelText("RPC URL"), customNetwork.rpcUrl));
+  await act(() => user.type(screen.getByLabelText("Tzkt API URL"), customNetwork.tzktApiUrl));
+  await act(() =>
+    user.type(screen.getByLabelText("Tzkt Explorer URL"), customNetwork.tzktExplorerUrl!)
+  );
+  await act(() => user.type(screen.getByLabelText("Buy tez URL"), customNetwork.buyTezUrl!));
+
+  await waitFor(() => {
+    expect(screen.getByText("Add network")).toBeEnabled();
+  });
+};
 
 let store: MaroniStore;
 beforeEach(() => {
   store = makeStore();
+  vi.mocked(fetchChainId).mockResolvedValue(SHADOWNET.chainId!);
 });
 
 describe("<UpsertNetworkModal />", () => {
@@ -48,7 +78,53 @@ describe("<UpsertNetworkModal />", () => {
       expect(screen.getByText("Save changes")).toBeEnabled();
 
       await act(() => user.click(screen.getByText("Save changes")));
-      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, updatedNetwork]);
+      // The new RPC is on the recorded chain: saved without a warning.
+      await waitFor(() =>
+        expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, updatedNetwork])
+      );
+      expect(fetchChainId).toHaveBeenCalledExactlyOnceWith(updatedNetwork.rpcUrl);
+    });
+
+    describe("when the new RPC is on another chain", () => {
+      const changeRpc = async (user: ReturnType<typeof userEvent.setup>) => {
+        render(<UpsertNetworkModal network={customNetwork} />, { store });
+        await act(() => user.clear(screen.getByLabelText("RPC URL")));
+        await act(() => user.type(screen.getByLabelText("RPC URL"), updatedNetwork.rpcUrl));
+        await act(() => user.click(screen.getByText("Save changes")));
+      };
+
+      beforeEach(() => {
+        vi.mocked(fetchChainId).mockResolvedValue(MAINNET.chainId!);
+      });
+
+      it("warns and saves nothing, also when saved again", async () => {
+        const user = userEvent.setup();
+        await changeRpc(user);
+
+        await waitFor(() =>
+          expect(screen.getByTestId("network-save-notice")).toHaveTextContent(CHAIN_CHANGED)
+        );
+        await act(() => user.click(screen.getByText("Save changes")));
+
+        expect(fetchChainId).toHaveBeenCalledTimes(2);
+        expect(screen.getByTestId("network-save-notice")).toHaveTextContent(CHAIN_CHANGED);
+        expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, customNetwork]);
+      });
+
+      it("records the new chain when the user saves anyway", async () => {
+        const user = userEvent.setup();
+        await changeRpc(user);
+
+        await act(() => user.click(screen.getByRole("button", { name: "Save anyway" })));
+
+        await waitFor(() =>
+          expect(store.getState().networks.available).toEqual([
+            MAINNET,
+            SHADOWNET,
+            { ...customNetwork, rpcUrl: updatedNetwork.rpcUrl, chainId: MAINNET.chainId },
+          ])
+        );
+      });
     });
 
     it("ignores trailing slashes", async () => {
@@ -73,7 +149,9 @@ describe("<UpsertNetworkModal />", () => {
       expect(screen.getByText("Save changes")).toBeEnabled();
 
       await act(() => user.click(screen.getByText("Save changes")));
-      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, updatedNetwork]);
+      await waitFor(() =>
+        expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, updatedNetwork])
+      );
     });
   });
 
@@ -163,31 +241,33 @@ describe("<UpsertNetworkModal />", () => {
       });
     });
 
-    it("creates new network", async () => {
+    it("creates a new network with the chain its RPC reports", async () => {
       const user = userEvent.setup();
       render(<UpsertNetworkModal />, { store });
-
-      await act(() => user.clear(screen.getByLabelText("Name")));
-      await act(() => user.clear(screen.getByLabelText("RPC URL")));
-      await act(() => user.clear(screen.getByLabelText("Tzkt API URL")));
-      await act(() => user.clear(screen.getByLabelText("Tzkt Explorer URL")));
-      await act(() => user.clear(screen.getByLabelText("Buy tez URL")));
-      await act(() => user.type(screen.getByLabelText("Name"), customNetwork.name));
-      await act(() => user.type(screen.getByLabelText("RPC URL"), customNetwork.rpcUrl));
-      await act(() => user.type(screen.getByLabelText("Tzkt API URL"), customNetwork.tzktApiUrl));
-      await act(() =>
-        user.type(screen.getByLabelText("Tzkt Explorer URL"), customNetwork.tzktExplorerUrl!)
-      );
-      await act(() => user.type(screen.getByLabelText("Buy tez URL"), customNetwork.buyTezUrl!));
-
-      await waitFor(() => {
-        expect(screen.getByText("Add network")).toBeEnabled();
-      });
+      await fillInCustomNetwork(user);
 
       fireEvent.click(screen.getByText("Add network"));
       await waitFor(() => {
         expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, customNetwork]);
       });
+      expect(fetchChainId).toHaveBeenCalledExactlyOnceWith(customNetwork.rpcUrl);
+    });
+
+    it("does not save a network whose RPC reports no chain", async () => {
+      const message =
+        "Maroni couldn't get a chain ID from this RPC. Check the RPC URL and try again.";
+      vi.mocked(fetchChainId).mockRejectedValue(new CustomError(message));
+      const user = userEvent.setup();
+      render(<UpsertNetworkModal />, { store });
+      await fillInCustomNetwork(user);
+
+      fireEvent.click(screen.getByText("Add network"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("network-save-notice")).toHaveTextContent(message)
+      );
+      expect(screen.queryByRole("button", { name: "Save anyway" })).not.toBeInTheDocument();
+      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET]);
     });
   });
 });

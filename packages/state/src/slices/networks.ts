@@ -1,4 +1,10 @@
-import { DefaultNetworks, MAINNET, type Network, isDefault } from "@maroni/tezos";
+import {
+  DefaultNetworks,
+  MAINNET,
+  type Network,
+  isDefault,
+  isEtherlinkMichelson,
+} from "@maroni/tezos";
 
 import { type ActionLike, createEmptyAction, createPayloadAction } from "./actionCreator";
 
@@ -17,6 +23,10 @@ export const networksActions = {
   setCurrent: createPayloadAction<Network>("networks/setCurrent"),
   upsertNetwork: createPayloadAction<Network>("networks/upsertNetwork"),
   removeNetwork: createPayloadAction<Network>("networks/removeNetwork"),
+  /** Records the chain a custom network saved without one is on, as its RPC reported it. */
+  recordChainId: createPayloadAction<{ name: string; rpcUrl: string; chainId: string }>(
+    "networks/recordChainId"
+  ),
 };
 
 const networksReducer = (state: State = initialState, action: ActionLike): State => {
@@ -50,6 +60,25 @@ const networksReducer = (state: State = initialState, action: ActionLike): State
       ...state,
       available,
       current,
+    };
+  }
+
+  if (networksActions.recordChainId.match(action)) {
+    const { name, rpcUrl, chainId } = action.payload;
+    // Only a network that still has the RPC that reported the chain, and no chain recorded yet:
+    // the user may have edited it while the RPC was being asked.
+    const record = (network: Network): Network =>
+      !isEtherlinkMichelson(network) &&
+      !isDefault(network) &&
+      network.name === name &&
+      network.rpcUrl === rpcUrl &&
+      network.chainId === undefined
+        ? { ...network, chainId }
+        : network;
+    return {
+      ...state,
+      available: state.available.map(record),
+      current: record(state.current),
     };
   }
 
