@@ -12,7 +12,7 @@ import {
   Text,
   useToast,
 } from "@maroni/components/ui";
-import { type Operation, makeAccountOperations } from "@maroni/core";
+import { makeAccountOperations, parseBatchCsvRows } from "@maroni/core";
 import {
   estimateAndUpdateBatch,
   useAppDispatch,
@@ -26,7 +26,6 @@ import { type RawPkh } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import Papa, { type ParseResult } from "papaparse";
 
-import { parseOperation } from "./utils";
 import colors from "../../style/colors";
 import { OwnedAccountsAutocomplete } from "../AddressAutocomplete";
 import { FieldErrorMessage, FormFieldControl, validateAddress } from "../FormFields";
@@ -65,24 +64,23 @@ export const CSVFileUploadForm = () => {
         );
       }
 
-      const operations: Operation[] = [];
-      for (let i = 0; i < rows.data.length; i++) {
-        const row = rows.data[i];
-        if (!row) {
-          continue;
-        }
-        try {
-          operations.push(parseOperation(senderAccount.address, row, getToken));
-        } catch (error: unknown) {
-          throw new CustomError(
-            `Error at row #${i + 1}: ${error instanceof Error ? error.message : String(error)}`
-          );
-        }
+      const { operations, errors } = parseBatchCsvRows(rows.data, {
+        sender: senderAccount.address,
+        getToken,
+      });
+      const [firstError] = errors;
+      if (firstError !== undefined) {
+        // Nothing is added unless every row is usable.
+        const others = errors.length - 1;
+        throw new CustomError(
+          `Error at row #${firstError.rowNumber}: ${firstError.error}` +
+            (others > 0 ? ` (and in ${others} more ${others === 1 ? "row" : "rows"})` : "")
+        );
       }
 
       await dispatch(
         estimateAndUpdateBatch(
-          makeAccountOperations(senderAccount, getSigner(senderAccount), operations),
+          makeAccountOperations(senderAccount, getSigner(senderAccount), [...operations]),
           network
         )
       );

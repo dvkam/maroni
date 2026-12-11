@@ -1,6 +1,7 @@
 export * from "./accounts";
 export * from "./announcement";
 export * from "./batches";
+export * from "./batchTemplates";
 export * from "./beacon";
 export * from "./contacts";
 export * from "./errors";
