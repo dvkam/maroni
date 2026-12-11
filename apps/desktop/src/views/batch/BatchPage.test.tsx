@@ -45,6 +45,18 @@ describe("<BatchPage />", () => {
     expect(screen.getByText("There are no batch transactions to show...")).toBeVisible();
   });
 
+  it("describes the batch file columns without an external link", () => {
+    render(<BatchPage />, { store });
+
+    expect(
+      screen.getByText(
+        "Each CSV row is recipient, amount for tez, or recipient, amount, token contract, optional token ID for a token, with amounts in whole units."
+      )
+    ).toBeVisible();
+    expect(screen.queryByText("See file specs")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("hides empty batch message when batches are present", () => {
     store.dispatch(
       batchesActions.add({

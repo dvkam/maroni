@@ -1,4 +1,6 @@
 import { createWalletKit, walletKit } from "@maroni/state";
+import { WcErrorCode } from "@maroni/utils";
+import { type WalletKitTypes } from "@reown/walletkit";
 
 import { WalletConnectProvider, useOnWalletConnect } from "./WalletConnectProvider";
 import { render, screen, userEvent, waitFor } from "../../testUtils";
@@ -10,6 +12,7 @@ vi.mock("@maroni/state", async () => ({
     on: vi.fn(),
     off: vi.fn(),
     pair: vi.fn(),
+    rejectSession: vi.fn(),
   },
 }));
 
@@ -135,5 +138,43 @@ describe("WalletConnectProvider", () => {
 
     await waitFor(() => expect(createWalletKit).toHaveBeenCalledTimes(1));
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it("tells the dApp that Maroni supports one required network per proposal", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <WalletConnectProvider>
+        <Connect />
+      </WalletConnectProvider>
+    );
+    await waitFor(() => expect(databases).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "Connect" }));
+    const receiveProposal = vi
+      .mocked(walletKit.on)
+      .mock.calls.find(([event]) => event === "session_proposal")?.[1] as
+      | ((proposal: WalletKitTypes.SessionProposal) => void)
+      | undefined;
+    expect(receiveProposal).toBeDefined();
+
+    receiveProposal?.({
+      id: 7,
+      params: {
+        requiredNamespaces: { "tezos:mainnet": {}, "tezos:ghostnet": {} },
+        optionalNamespaces: {},
+      },
+    } as unknown as WalletKitTypes.SessionProposal);
+
+    await waitFor(() =>
+      expect(walletKit.rejectSession).toHaveBeenCalledWith({
+        id: 7,
+        reason: {
+          code: WcErrorCode.UNSUPPORTED_CHAINS,
+          message: expect.stringContaining(
+            "Maroni supports only one network per request, got required networks: tezos:mainnet,tezos:ghostnet"
+          ),
+        },
+      })
+    );
   });
 });

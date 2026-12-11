@@ -20,7 +20,7 @@ export const AppsMenu = ({
             <Flex alignItems="center" flexWrap="wrap" marginTop="12px">
               <Box as="span" fontSize="lg">
                 Connect with Apps using a Pairing request via Beacon or WalletConnect.{" "}
-                <InfoMark label="To get the connect link, open the dApp and click on the QR code to copy the connect URL. Then, return to the Umami Wallet and click the 'Connect' button." />
+                <InfoMark label="To get the connect link, open the dApp and click on the QR code to copy the connect URL. Then, return to the Maroni Wallet and click the 'Connect' button." />
               </Box>
             </Flex>
           </Flex>

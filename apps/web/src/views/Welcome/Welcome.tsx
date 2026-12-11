@@ -101,8 +101,6 @@ export const Welcome = () => {
                   <PrivacyLink />
                   <Divider height="24px" color={color("300")} orientation="vertical" />
                   <SupportLink />
-                  <Divider height="24px" color={color("300")} orientation="vertical" />
-                  <CommunityLink />
                 </Flex>
 
                 <Copyright />
@@ -145,10 +143,6 @@ export const Welcome = () => {
             fontSize="14px"
           >
             <SupportLink />
-            <Divider height="24px" color={color("300")} orientation="vertical" />
-            <CommunityLink />
-            <Divider height="24px" color={color("300")} orientation="vertical" />
-            <ArticlesLink />
           </GridItem>
         </>
       )}
@@ -169,24 +163,8 @@ const PrivacyLink = (props: LinkProps) => (
 );
 
 const SupportLink = (props: LinkProps) => (
-  <Link href="mailto:umami-support@trili.tech" isExternal {...props}>
+  <Link href="mailto:support@maroni.wtf" isExternal {...props}>
     Support
-  </Link>
-);
-
-const CommunityLink = (props: LinkProps) => (
-  <Link
-    href="https://join.slack.com/t/tezos-dev/shared_invite/zt-1ur1ymxrp-G_X_bFHrvWXwoeiy53J8lg"
-    isExternal
-    {...props}
-  >
-    Community
-  </Link>
-);
-
-const ArticlesLink = (props: LinkProps) => (
-  <Link href="https://medium.com/umamiwallet" isExternal {...props}>
-    Articles
   </Link>
 );
 

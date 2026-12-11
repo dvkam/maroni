@@ -22,21 +22,11 @@ export const HelpView = () => (
       <TopBar title="Help" />
     </GridItem>
     <GridItem gridArea="main" marginTop={1}>
-      <HelpCard title="Learn More">
-        <HelpLinkRow about="Browse Articles" externalLink="https://medium.com/umamiwallet" />
-      </HelpCard>
-
       <HelpCard title="Need Help?">
         <HelpLinkRow
           about="Contact our Support Team"
-          externalLink="mailto:umami-support@trili.tech"
-          linkDescription="umami-support@trili.tech"
-        />
-
-        <HelpLinkRow
-          about="Get in touch with the Community"
-          externalLink="https://join.slack.com/t/tezos-dev/shared_invite/zt-1ur1ymxrp-G_X_bFHrvWXwoeiy53J8lg"
-          linkDescription="Slack #Umami"
+          externalLink="mailto:support@maroni.wtf"
+          linkDescription="support@maroni.wtf"
         />
       </HelpCard>
 

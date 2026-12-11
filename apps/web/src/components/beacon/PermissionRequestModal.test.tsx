@@ -34,6 +34,15 @@ beforeEach(() => {
 });
 
 describe("<PermissionRequestModal />", () => {
+  it("sends suspicious dApp reports to the Maroni support address", async () => {
+    await renderInModal(<PermissionRequestModal request={request} />, store);
+
+    expect(screen.getByRole("link", { name: "Report" })).toHaveAttribute(
+      "href",
+      "mailto:support@maroni.wtf"
+    );
+  });
+
   it("requires the account", async () => {
     await renderInModal(<PermissionRequestModal request={request} />, store);
     const grantButton = screen.getByRole("button", { name: "Allow" });

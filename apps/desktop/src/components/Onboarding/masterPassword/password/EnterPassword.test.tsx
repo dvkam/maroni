@@ -16,6 +16,13 @@ const checkPasswords = async (password: string, expected: boolean) => {
 };
 
 describe("<EnterPassword />", () => {
+  test("names Maroni in the title and subtitle", () => {
+    render(fixture(false));
+
+    expect(screen.getByText("Maroni Master Password")).toBeVisible();
+    expect(screen.getByText("Enter your master password for Maroni.")).toBeVisible();
+  });
+
   describe("Form", () => {
     test("Working verification", async () => {
       render(fixture(false));

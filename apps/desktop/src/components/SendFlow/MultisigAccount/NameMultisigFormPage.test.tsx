@@ -63,7 +63,7 @@ describe("NameMultisigFormPage", () => {
 
       expect(
         screen.getByText(
-          "Name your account. The account name will only appear in your local Umami app."
+          "Name your account. The account name will only appear in your local Maroni app."
         )
       ).toBeInTheDocument();
     });
