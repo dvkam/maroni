@@ -31,8 +31,8 @@ import { type Network, formatPkh, networkDisplayName, prettyTezAmount } from "@m
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 
 import styles from "./BatchCart.module.css";
-import { operationsText } from "./BatchCartButton";
 import { useDescribeOperation } from "./describeOperation";
+import { operationsText } from "./operationsText";
 import { useRowKeys } from "./useRowKeys";
 import { ChevronDownIcon, CopyIcon, TrashIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";

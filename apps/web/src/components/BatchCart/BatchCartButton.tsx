@@ -3,10 +3,8 @@ import { useDynamicDrawerContext } from "@maroni/components";
 import { summarizeBatchCart, useAsyncActionHandler, useBatches } from "@maroni/state";
 
 import styles from "./BatchCartButton.module.css";
+import { operationsText } from "./operationsText";
 import { LayersIcon } from "../../assets/icons";
-
-/** "1 operation", "3 operations". */
-export const operationsText = (count: number) => `${count} operation${count === 1 ? "" : "s"}`;
 
 // Two digits fit the badge; a longer batch still reads as large.
 const badgeText = (count: number) => (count > 99 ? "99+" : String(count));
