@@ -1,8 +1,8 @@
 import { mockMnemonicAccount } from "@maroni/core";
 import { CustomError, type ErrorContext, getErrorContext } from "@maroni/utils";
-import { type WebStorage } from "redux-persist";
 
 import { VERSION } from "./migrations";
+import { type KeyValueStorage as WebStorage } from "./persistence/persistor";
 import { accountsSlice } from "./slices/accounts/accounts";
 import { errorsActions } from "./slices/errors";
 import { initializePersistence, makePersistedStore, makeStore, persistStore } from "./store";
@@ -35,8 +35,8 @@ test("reloads saved accounts after persistence is initialized on an existing sto
   const nextStore = makeStore();
   const { persistor: nextPersistor } = initializePersistence(nextStore, password, storage);
   await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
-  expect(getItem).toHaveBeenCalledWith("persist:root");
-  expect(getItem).toHaveBeenCalledWith("persist:accounts");
+  expect(getItem).toHaveBeenCalledWith("maroni:persist:v1:root");
+  expect(getItem).toHaveBeenCalledWith("maroni:persist:v1:accounts");
   expect(nextStore.getState().accounts.items).toEqual([account]);
   nextPersistor.pause();
 });
@@ -96,15 +96,16 @@ test.each([
   }
 });
 
-const persistedKeys = (entries: Map<string, string>) => {
-  const root: unknown = JSON.parse(entries.get("persist:root") ?? "{}");
+const persistedKeys = (entries: Map<string, string>, rootKey: string) => {
+  const root: unknown = JSON.parse(entries.get(rootKey) ?? "{}");
   return typeof root === "object" && root !== null ? Object.keys(root) : [];
 };
+
+const everythingStored = (entries: Map<string, string>) => Array.from(entries.values()).join("\n");
 
 type StartedStore = {
   dispatch: (action: ReturnType<typeof errorsActions.add>) => unknown;
   getErrors: () => ErrorContext[];
-  // The plain-storage persistor on desktop, redux-persist's on web.
   persistor: {
     getState: () => { bootstrapped: boolean };
     flush: () => Promise<unknown>;
@@ -140,9 +141,9 @@ describe("error log persistence", () => {
     );
 
   describe.each([
-    { platform: "desktop", start: startDesktopStore },
-    { platform: "web", start: startWebStore },
-  ])("on $platform", ({ start }) => {
+    { platform: "desktop", start: startDesktopStore, rootKey: "persist:root" },
+    { platform: "web", start: startWebStore, rootKey: "maroni:persist:v1:root" },
+  ])("on $platform", ({ start, rootKey }) => {
     test("keeps the error log in memory without writing it to storage", async () => {
       const entries = new Map<string, string>();
       const { dispatch, getErrors, persistor } = start(makeStorage(entries));
@@ -154,9 +155,9 @@ describe("error log persistence", () => {
 
         expect(getErrors()).toHaveLength(1);
         expect(getErrors()[0]!.description).toContain(address);
-        expect(entries.get("persist:root")).toBeDefined();
-        expect(persistedKeys(entries)).not.toContain("errors");
-        expect(entries.get("persist:root")).not.toContain(address);
+        expect(entries.get(rootKey)).toBeDefined();
+        expect(persistedKeys(entries, rootKey)).not.toContain("errors");
+        expect(everythingStored(entries)).not.toContain(address);
       } finally {
         persistor.pause();
       }
@@ -177,8 +178,12 @@ describe("error log persistence", () => {
       try {
         await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
         // No flush and no further action: the write that follows rehydration must drop it.
-        await vi.waitFor(() => expect(entries.get("persist:root")).not.toContain(address));
-        expect(persistedKeys(entries)).not.toContain("errors");
+        // On web this also covers the older layout: its record is gone once the new one is saved.
+        await vi.waitFor(() => {
+          expect(entries.get(rootKey)).toBeDefined();
+          expect(everythingStored(entries)).not.toContain(address);
+        });
+        expect(persistedKeys(entries, rootKey)).not.toContain("errors");
       } finally {
         persistor.pause();
       }

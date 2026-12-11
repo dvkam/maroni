@@ -1,4 +1,12 @@
-import { type MigrationManifest, type MigrationState } from "../createAsyncMigrate";
+/** A stored record with the version marker that is written next to its fields. */
+export type PersistedRecord = { _persist: { version: number; rehydrated: boolean } };
+
+export type MigrationState = PersistedRecord | Record<string, unknown> | undefined;
+
+/** Migrations by the version they bring a record to. */
+export type MigrationManifest = {
+  [version: string]: (state: MigrationState) => MigrationState | Promise<MigrationState>;
+};
 
 const NO_VERSION = -1;
 

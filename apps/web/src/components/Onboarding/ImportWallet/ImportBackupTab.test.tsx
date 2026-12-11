@@ -1,6 +1,6 @@
 import { mockMnemonicAccount } from "@maroni/core";
 import { encrypt } from "@maroni/crypto";
-import { NONCE_NAME, createUserNonce, mockToast } from "@maroni/state";
+import { NONCE_NAME, WRAPPED_NONCE_KEY, mockToast, unlockOrCreateUserNonce } from "@maroni/state";
 import { backup, fileUploadMock } from "@maroni/test-utils";
 
 import { ImportBackupTab } from "./ImportBackupTab";
@@ -104,15 +104,18 @@ describe("<ImportBackupTab />", () => {
       const password = "test backup password";
       const key = "test persistence key";
       const account = mockMnemonicAccount(0);
-      createUserNonce(key);
-      const encryptedNonce = localStorage.getItem(NONCE_NAME);
+      // A nonce wrapped with the backup's key, taken out of this browser's storage again.
+      await unlockOrCreateUserNonce(key);
+      const wrappedNonce = localStorage.getItem(WRAPPED_NONCE_KEY);
+      localStorage.clear();
+      sessionStorage.clear();
       const file = fileUploadMock({
         "persist:accounts": JSON.stringify({
           defaultAccount: JSON.stringify(account),
           seedPhrases: JSON.stringify({ [account.seedFingerPrint]: await encrypt(key, password) }),
           items: JSON.stringify("unreadable ciphertext"),
         }),
-        user_requirements_nonce: failure === "missing nonce" ? null : encryptedNonce,
+        [WRAPPED_NONCE_KEY]: failure === "missing nonce" ? null : wrappedNonce,
       });
       localStorage.setItem("persist:accounts", "existing accounts");
       localStorage.setItem("persist:root", "existing settings");

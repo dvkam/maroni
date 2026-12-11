@@ -6,9 +6,12 @@ import {
   isValidContractPkh,
   isValidImplicitPkh,
 } from "@maroni/tezos";
-import { type PersistedState } from "redux-persist";
 
-import { type MigrationManifest, type MigrationState } from "./createAsyncMigrate";
+import {
+  type MigrationManifest,
+  type MigrationState,
+  type PersistedRecord,
+} from "./persistence/migrate";
 import { announcementInitialState as announcementsInitialState } from "./slices/announcement";
 
 const identity = <T>(value: T): T => value;
@@ -20,7 +23,7 @@ const EMAIL_LIKE = /^[^\s@]+@[^\s@]+$/;
 
 type MigrationNetwork = Network & { buyTezUrl?: string; rpcUrl: string };
 type MigrationContact = { pkh: string; network?: string | undefined; [key: string]: unknown };
-type MainStoreMigrationState = NonNullable<PersistedState> & {
+type MainStoreMigrationState = PersistedRecord & {
   multisigs: { labelsMap: Record<string, unknown> };
   announcement?: typeof announcementsInitialState;
   networks: { current: MigrationNetwork; available: MigrationNetwork[] };
@@ -53,7 +56,7 @@ type MigrationAccount = {
   signInIdentity?: string;
 };
 
-type AccountsMigrationState = NonNullable<PersistedState> & {
+type AccountsMigrationState = PersistedRecord & {
   items: MigrationAccount[];
 };
 
@@ -64,7 +67,7 @@ type Migration11Network = {
   tzktExplorerUrl?: string | undefined;
   buyTezUrl?: string | undefined;
 };
-type Migration11State = NonNullable<PersistedState> & {
+type Migration11State = PersistedRecord & {
   networks: { current: Migration11Network; available: Migration11Network[] };
   assets?: { accountStates?: Record<string, unknown> };
   protocolSettings?: Record<
@@ -77,7 +80,7 @@ type Migration11State = NonNullable<PersistedState> & {
   >;
 };
 
-type Migration12State = NonNullable<PersistedState> & {
+type Migration12State = PersistedRecord & {
   assets?: unknown;
   protocolSettings?: unknown;
   tokens?: unknown;

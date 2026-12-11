@@ -25,7 +25,20 @@ import {
   persistStore,
 } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
-import { NONCE_NAME, createUserNonce } from "../utils/localEncryptionKey";
+import { NONCE_NAME, unlockOrCreateUserNonce } from "../utils/localEncryptionKey";
+
+// A first login in a browser without a wallet: creates the nonce and stores it wrapped.
+const startWebSession = async (key: string) => {
+  sessionStorage.clear();
+  return unlockOrCreateUserNonce(key);
+};
+
+// What the web client's backup download puts into the file.
+const exportWebStorage = () => ({
+  "maroni:persist:v1:accounts": localStorage.getItem("maroni:persist:v1:accounts") ?? "",
+  "maroni:persist:v1:root": localStorage.getItem("maroni:persist:v1:root"),
+  "maroni:nonce:v1": localStorage.getItem("maroni:nonce:v1"),
+});
 
 const invalidBackup = {
   invalid: "backup",
@@ -162,7 +175,7 @@ describe("<RestoreBackupFile />", () => {
 
     it("prepares an encrypted web export that rehydrates at the next startup", async () => {
       const key = "test persistence key";
-      const nonce = createUserNonce(key);
+      const nonce = await startWebSession(key);
       const account = mockMnemonicAccount(0);
       const { persistor } = initializePersistence(store, nonce);
       await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
@@ -171,20 +184,24 @@ describe("<RestoreBackupFile />", () => {
       const defaultAccount = store.getState().accounts.defaultAccount;
       await persistor.flush();
       persistor.pause();
-      const serializedAccounts = localStorage.getItem("persist:accounts");
-      expect(serializedAccounts).not.toBeNull();
-      const exported = {
-        "persist:accounts": serializedAccounts ?? "",
-        "persist:root": localStorage.getItem("persist:root"),
-        user_requirements_nonce: localStorage.getItem(NONCE_NAME),
-      };
+      const exported = exportWebStorage();
+      expect(exported["maroni:persist:v1:accounts"]).not.toBe("");
+      // Nothing is left under the keys of the older layout.
+      expect(localStorage.getItem("persist:accounts")).toBeNull();
+      expect(localStorage.getItem(NONCE_NAME)).toBeNull();
 
       await expect(
         prepareWebBackup(
-          { ...exported, "persist:root": JSON.stringify({ contacts: '"unreadable ciphertext"' }) },
+          {
+            ...exported,
+            "maroni:persist:v1:root": JSON.stringify({ contacts: "unreadable ciphertext" }),
+          },
           key
         )
       ).rejects.toThrow("Invalid backup file.");
+      await expect(prepareWebBackup(exported, "another key")).rejects.toThrow(
+        "Invalid backup file."
+      );
 
       const staged = await prepareWebBackup(exported, key);
       await reloadWithBackup(staged.backup, persistor);
@@ -201,7 +218,7 @@ describe("<RestoreBackupFile />", () => {
 
     it("round-trips social accounts with and without a key backup time through a web export", async () => {
       const key = "test persistence key";
-      const nonce = createUserNonce(key);
+      const nonce = await startWebSession(key);
       const social = mockSocialAccount(0, "backed-up@example.com");
       const backedUp = { ...social, backedUpAt: "2026-12-09T10:00:00.000Z" };
       const notBackedUp = mockSocialAccount(1, "not-backed-up@example.com", "reddit");
@@ -218,11 +235,7 @@ describe("<RestoreBackupFile />", () => {
       );
       await persistor.flush();
       persistor.pause();
-      const exported = {
-        "persist:accounts": localStorage.getItem("persist:accounts") ?? "",
-        "persist:root": localStorage.getItem("persist:root"),
-        user_requirements_nonce: localStorage.getItem(NONCE_NAME),
-      };
+      const exported = exportWebStorage();
 
       const staged = await prepareWebBackup(exported, key);
       await reloadWithBackup(staged.backup, persistor);
@@ -278,7 +291,7 @@ describe("<RestoreBackupFile />", () => {
 
     it("round-trips a social account's sign-in identity through a web export, unencrypted nowhere", async () => {
       const key = "test persistence key";
-      const nonce = createUserNonce(key);
+      const nonce = await startWebSession(key);
       const renamed = {
         ...mockSocialAccount(0, "Main"),
         signInIdentity: "dana.private@example.com",
@@ -291,13 +304,9 @@ describe("<RestoreBackupFile />", () => {
       store.dispatch(accountsActions.setDefaultAccount());
       await persistor.flush();
       persistor.pause();
-      const exported = {
-        "persist:accounts": localStorage.getItem("persist:accounts") ?? "",
-        "persist:root": localStorage.getItem("persist:root"),
-        user_requirements_nonce: localStorage.getItem(NONCE_NAME),
-      };
+      const exported = exportWebStorage();
       // Items are encrypted; the unencrypted default account must not leak the email.
-      expect(exported["persist:accounts"]).not.toContain("dana.private");
+      expect(exported["maroni:persist:v1:accounts"]).not.toContain("dana.private");
 
       const staged = await prepareWebBackup(exported, key);
       await reloadWithBackup(staged.backup, persistor);

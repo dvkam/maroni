@@ -90,7 +90,7 @@ export default defineConfig({
     testTimeout: timeouts[workspace] ?? 5000,
     server: {
       deps: {
-        inline: ["redux-persist-transform-encrypt", /@testing-library\/react-native/],
+        inline: [/@testing-library\/react-native/],
       },
     },
     // ReactPlayer lazy-loads CommonJS modules through extensionless paths.
@@ -109,7 +109,6 @@ export default defineConfig({
         // Files marked with `/* istanbul ignore file */` (stripped before coverage instrumentation)
         "**/packages/social-auth/src/{Email,Facebook,Google,Reddit,Twitter}Auth.ts",
         "**/packages/data-polling/src/useGetOperations.tsx",
-        "**/packages/state/src/createAsyncMigrate.ts",
         "**/packages/core/src/execute.ts",
         "**/apps/desktop/src/{index,Router}.tsx",
         "**/apps/desktop/src/components/Onboarding/FakeAccount.tsx",

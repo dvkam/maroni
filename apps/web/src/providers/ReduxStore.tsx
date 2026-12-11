@@ -1,7 +1,6 @@
-import { getOrCreateUserNonce, initializePersistence } from "@maroni/state";
+import { StoreHydrationGate, getUserNonce, initializePersistence } from "@maroni/state";
 import { type PropsWithChildren } from "react";
 import { Provider } from "react-redux";
-import { PersistGate } from "redux-persist/integration/react";
 
 import { clearPersistor, persistor, setupPersistor } from "../utils/persistor";
 import { clearQueryCacheOfLockedWallet } from "../utils/queryCache";
@@ -15,7 +14,9 @@ export const ReduxStore = ({ children }: PropsWithChildren) => (
 );
 
 const ReduxStoreContent = ({ children }: PropsWithChildren) => {
-  const nonce = getOrCreateUserNonce();
+  // The key of an unlocked tab. Reading it is synchronous, so a locked wallet renders its
+  // first screen without waiting for anything.
+  const nonce = getUserNonce();
 
   if (!nonce) {
     clearPersistor();
@@ -30,15 +31,15 @@ const ReduxStoreContent = ({ children }: PropsWithChildren) => {
     setupPersistor(persistor);
 
     return (
-      <PersistGate loading={null} persistor={persistor}>
+      <StoreHydrationGate loading={null} persistor={persistor}>
         {children}
-      </PersistGate>
+      </StoreHydrationGate>
     );
   }
 
   return (
-    <PersistGate loading={null} persistor={persistor}>
+    <StoreHydrationGate loading={null} persistor={persistor}>
       {children}
-    </PersistGate>
+    </StoreHydrationGate>
   );
 };

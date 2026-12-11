@@ -7,6 +7,13 @@ import { CustomError } from "@maroni/utils";
 import { type BackupCredentials, type BackupLoginAccount } from "./backup";
 import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
+import {
+  LEGACY_ACCOUNTS_KEY,
+  LEGACY_ROOT_KEY,
+  WEB_ACCOUNTS_KEY,
+  WEB_ROOT_KEY,
+} from "../persistence/webLayout";
+import { NONCE_NAME, WRAPPED_NONCE_KEY, hasStoredNonce } from "../utils/localEncryptionKey";
 
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
 
@@ -31,7 +38,7 @@ const parseEncryptedRecord = (raw: string): Record<string, EncryptedData> => {
   return result;
 };
 
-const isOnboarded = () => !!localStorage.getItem("user_requirements_nonce");
+const isOnboarded = () => hasStoredNonce();
 
 export const useHandleSession = () => {
   const isSessionActive = useAppSelector(state => !!state.accounts.current);
@@ -40,7 +47,8 @@ export const useHandleSession = () => {
 };
 
 export const clearSessionKey = () => {
-  localStorage.removeItem("user_requirements_nonce");
+  localStorage.removeItem(WRAPPED_NONCE_KEY);
+  localStorage.removeItem(NONCE_NAME);
   window.location.reload();
 };
 
@@ -135,10 +143,21 @@ export const useLoginToWallet = (
   };
 };
 
+// Everything the web client stores about a wallet, in the current and in the older layout.
+const WALLET_STORAGE_KEYS = [
+  WEB_ACCOUNTS_KEY,
+  WEB_ROOT_KEY,
+  WRAPPED_NONCE_KEY,
+  LEGACY_ACCOUNTS_KEY,
+  LEGACY_ROOT_KEY,
+  NONCE_NAME,
+];
+
 export const clearStorage = () => {
-  localStorage.removeItem("persist:accounts");
-  localStorage.removeItem("persist:root");
-  localStorage.removeItem("user_requirements_nonce");
+  for (const key of WALLET_STORAGE_KEYS) {
+    localStorage.removeItem(key);
+    localStorage.removeItem(`${key}:unreadable`);
+  }
 };
 
 export const clearStorageWithReload = () => {

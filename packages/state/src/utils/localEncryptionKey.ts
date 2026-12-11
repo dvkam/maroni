@@ -1,63 +1,93 @@
-import Aes from "crypto-js/aes";
-import CryptoJsCore from "crypto-js/core";
+import { CustomError } from "@maroni/utils";
 
+import { isEnvelope, unwrapNonce, wrapNonce } from "../persistence/cryptoEnvelope";
+import { decryptLegacyAes } from "../persistence/legacyUmamiBackup";
+
+/**
+ * The "nonce" is the random key the web client's stored state is encrypted with.
+ *
+ * - While a tab is unlocked it sits in sessionStorage under `NONCE_NAME`.
+ * - In localStorage it is kept wrapped with the decrypted seed phrase or secret key of the
+ *   default account (the "secret" below), under `WRAPPED_NONCE_KEY`.
+ * - Older versions and Umami kept it under `NONCE_NAME` in localStorage too, wrapped with
+ *   crypto-js. That copy is still read and is replaced by the new one on the first unlock.
+ */
 export const NONCE_NAME = "user_requirements_nonce";
+export const WRAPPED_NONCE_KEY = "maroni:nonce:v1";
 
-export const getOrCreateUserNonce = (password?: string): string | null => {
-  const nonce = getUserNonce();
-  if (nonce) {
-    return nonce;
-  }
-  if (password) {
-    const decryptedNonce = decryptUserNonce(password);
-    if (decryptedNonce) {
-      return decryptedNonce;
-    }
-    return createUserNonce(password);
-  }
-
-  return null;
-};
+const WRONG_SECRET =
+  "This wallet's saved data could not be unlocked. Log in with the account it was set up with, or reset the wallet.";
 
 export const getUserNonce = (): string | null => sessionStorage.getItem(NONCE_NAME) ?? "";
 
-export const decryptBackupNonce = (encryptedNonce: string, password: string): string | null => {
+/** Whether a wallet has been set up in this browser. */
+export const hasStoredNonce = (): boolean =>
+  Boolean(localStorage.getItem(WRAPPED_NONCE_KEY) ?? localStorage.getItem(NONCE_NAME));
+
+/** Unwraps a nonce in either format. Null when the secret does not fit. */
+export const decryptBackupNonce = async (
+  wrappedNonce: string,
+  secret: string
+): Promise<string | null> => {
+  if (!isEnvelope(wrappedNonce)) {
+    return decryptLegacyAes(wrappedNonce, secret);
+  }
   try {
-    const bytes = Aes.decrypt(encryptedNonce, password);
-    const nonce = bytes.toString(CryptoJsCore.enc.Utf8);
-    return nonce === "" ? null : nonce;
+    return await unwrapNonce(wrappedNonce, secret);
   } catch {
     return null;
   }
 };
 
-export const decryptUserNonce = (password: string): string | null => {
-  const encryptedNonce = localStorage.getItem(NONCE_NAME);
-  if (!encryptedNonce) {
-    return null;
-  }
-
-  try {
-    const nonce = decryptBackupNonce(encryptedNonce, password);
-    if (nonce !== null) {
-      sessionStorage.setItem(NONCE_NAME, nonce);
-    }
-    return nonce;
-  } catch {
-    return null;
-  }
-};
-
-export const createUserNonce = (password: string): string => {
-  const randomBytes = crypto.getRandomValues(new Uint8Array(32));
-  const nonce = Array.from(randomBytes)
-    .map(b => b.toString(16).padStart(2, "0"))
+const createNonce = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(32)))
+    .map(byte => byte.toString(16).padStart(2, "0"))
     .join("");
 
-  const encrypted = Aes.encrypt(nonce, password).toString();
-  localStorage.setItem(NONCE_NAME, encrypted);
+// Stores the nonce wrapped with the secret, after checking that it can be unwrapped again.
+const storeWrapped = async (nonce: string, secret: string): Promise<void> => {
+  const wrapped = await wrapNonce(nonce, secret);
+  if ((await unwrapNonce(wrapped, secret)) !== nonce) {
+    throw new Error("The wrapped nonce does not unwrap to the nonce.");
+  }
+  localStorage.setItem(WRAPPED_NONCE_KEY, wrapped);
+};
+
+/**
+ * Returns the nonce for this tab, unwrapping the stored one with `secret`, or creating one
+ * when this browser has none yet.
+ *
+ * A stored nonce is never replaced: when it exists and `secret` does not unwrap it, this
+ * throws. Replacing it would make everything encrypted with it unreadable for good.
+ */
+export const unlockOrCreateUserNonce = async (secret: string): Promise<string> => {
+  const unlocked = getUserNonce();
+  if (unlocked) {
+    return unlocked;
+  }
+
+  const wrapped = localStorage.getItem(WRAPPED_NONCE_KEY);
+  const legacy = localStorage.getItem(NONCE_NAME);
+  let nonce: string;
+  if (wrapped) {
+    try {
+      nonce = await unwrapNonce(wrapped, secret);
+    } catch {
+      throw new CustomError(WRONG_SECRET);
+    }
+  } else if (legacy) {
+    const decrypted = await decryptLegacyAes(legacy, secret);
+    if (decrypted === null) {
+      throw new CustomError(WRONG_SECRET);
+    }
+    nonce = decrypted;
+    await storeWrapped(nonce, secret);
+    localStorage.removeItem(NONCE_NAME);
+  } else {
+    nonce = createNonce();
+    await storeWrapped(nonce, secret);
+  }
 
   sessionStorage.setItem(NONCE_NAME, nonce);
-
   return nonce;
 };

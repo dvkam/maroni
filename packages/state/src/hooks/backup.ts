@@ -2,14 +2,29 @@ import { type IDP } from "@maroni/social-auth";
 import { CustomError } from "@maroni/utils";
 import { createMemoryQueryStorage } from "../queries/storage";
 import { type AccountsState } from "../slices";
+import {
+  LEGACY_ACCOUNTS_KEY,
+  LEGACY_ROOT_KEY,
+  WEB_ACCOUNTS_KEY,
+  WEB_ROOT_KEY,
+} from "../persistence/webLayout";
 import { initializePersistence, makePersistedStore, makeStore, persistStore } from "../store";
-import { decryptBackupNonce } from "../utils/localEncryptionKey";
+import { NONCE_NAME, WRAPPED_NONCE_KEY, decryptBackupNonce } from "../utils/localEncryptionKey";
 
-export type Backup = {
-  "persist:accounts": string;
-  "persist:root": string | null;
-  user_requirements_nonce: string | null;
-};
+// A backup file is a copy of the storage entries a wallet lives in. Desktop, Umami and older
+// web versions use the first three; the web client now uses the last three.
+const BACKUP_KEYS = [
+  LEGACY_ACCOUNTS_KEY,
+  LEGACY_ROOT_KEY,
+  NONCE_NAME,
+  WEB_ACCOUNTS_KEY,
+  WEB_ROOT_KEY,
+  WRAPPED_NONCE_KEY,
+] as const;
+
+type BackupKey = (typeof BACKUP_KEYS)[number];
+
+export type Backup = Partial<Record<BackupKey, string | null>>;
 
 export type AccountsBackup = Record<keyof AccountsState, string>;
 
@@ -25,10 +40,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 const invalidBackup = () => new CustomError("Invalid backup file.");
-
-const throwRestoreError = () => {
-  throw invalidBackup();
-};
 
 const parseBackupJson = (text: string): unknown => {
   try {
@@ -80,25 +91,36 @@ const parseBackup = (value: unknown) => {
   if (!isRecord(value)) {
     throw invalidBackup();
   }
-  const accounts = value["persist:accounts"];
-  const root = value["persist:root"] ?? null;
-  const nonce = value["user_requirements_nonce"] ?? null;
-  if (
-    typeof accounts !== "string" ||
-    (root !== null && (typeof root !== "string" || !isRecord(parseBackupJson(root)))) ||
-    (nonce !== null && typeof nonce !== "string")
-  ) {
+  // The three original keys are always listed; the web client's own only where the file has them.
+  const backup: Backup = {
+    [LEGACY_ACCOUNTS_KEY]: null,
+    [LEGACY_ROOT_KEY]: null,
+    [NONCE_NAME]: null,
+  };
+  for (const key of BACKUP_KEYS) {
+    const entry = value[key] ?? null;
+    if (entry === null) {
+      continue;
+    }
+    if (typeof entry !== "string") {
+      throw invalidBackup();
+    }
+    backup[key] = entry;
+  }
+  for (const key of [LEGACY_ROOT_KEY, WEB_ROOT_KEY] as const) {
+    const root = backup[key];
+    if (typeof root === "string" && !isRecord(parseBackupJson(root))) {
+      throw invalidBackup();
+    }
+  }
+  const accounts = backup[WEB_ACCOUNTS_KEY] ?? backup[LEGACY_ACCOUNTS_KEY];
+  if (typeof accounts !== "string") {
     throw invalidBackup();
   }
   const parsedAccounts = parseBackupJson(accounts);
   if (!isRecord(parsedAccounts)) {
     throw invalidBackup();
   }
-  const backup: Backup = {
-    "persist:accounts": accounts,
-    "persist:root": root,
-    user_requirements_nonce: nonce,
-  };
   return { backup, parsedAccounts };
 };
 
@@ -167,8 +189,7 @@ const isRestorableAccount = (value: unknown): boolean => {
   }
 };
 
-// What this file needs from a persistor. The plain-storage persistor (desktop, mobile) and the
-// redux-persist one that web still uses both provide it.
+// What this file needs from a persistor.
 type RunningPersistor = {
   getState: () => { bootstrapped: boolean };
   subscribe: (listener: () => void) => () => void;
@@ -192,15 +213,31 @@ const waitForRehydration = async (persistor: RunningPersistor): Promise<void> =>
 };
 
 const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
+  // The plain layout (desktop) is read and written under the same keys. A web backup may be
+  // in either layout and always leaves here in the current one.
+  const [accountsKey, rootKey] =
+    nonce === undefined
+      ? ([LEGACY_ACCOUNTS_KEY, LEGACY_ROOT_KEY] as const)
+      : ([WEB_ACCOUNTS_KEY, WEB_ROOT_KEY] as const);
+
   const storage = createMemoryQueryStorage();
-  await storage.setItem("persist:accounts", backup["persist:accounts"]);
-  if (backup["persist:root"] !== null) {
-    const root = parseBackupJson(backup["persist:root"]);
+  for (const key of [LEGACY_ACCOUNTS_KEY, WEB_ACCOUNTS_KEY] as const) {
+    const accounts = backup[key];
+    if (typeof accounts === "string") {
+      await storage.setItem(key, accounts);
+    }
+  }
+  for (const key of [LEGACY_ROOT_KEY, WEB_ROOT_KEY] as const) {
+    const serializedRoot = backup[key];
+    if (typeof serializedRoot !== "string") {
+      continue;
+    }
+    const root = parseBackupJson(serializedRoot);
     if (!isRecord(root)) {
       throw invalidBackup();
     }
     if (Object.keys(root).length > 0) {
-      await storage.setItem("persist:root", backup["persist:root"]);
+      await storage.setItem(key, serializedRoot);
     }
   }
   const rehydration = { failed: false };
@@ -216,10 +253,10 @@ const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
       const desktopStore = makePersistedStore(storage, recordRestoreError);
       return { store: desktopStore, persistor: persistStore(desktopStore) };
     }
-    const webStore = makeStore(recordRestoreError);
+    const webStore = makeStore();
     return {
       store: webStore,
-      ...initializePersistence(webStore, nonce, storage, throwRestoreError),
+      ...initializePersistence(webStore, nonce, storage, recordRestoreError),
     };
   })();
 
@@ -246,15 +283,22 @@ const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
 
     // Serialize the already migrated state so startup reads the validated version.
     await persistor.flush();
-    const stagedAccounts = await storage.getItem("persist:accounts");
+    const stagedAccounts = await storage.getItem(accountsKey);
     if (stagedAccounts === null) {
       throw invalidBackup();
     }
-    return {
-      "persist:accounts": stagedAccounts,
-      "persist:root": await storage.getItem("persist:root"),
-      user_requirements_nonce: backup.user_requirements_nonce,
+    // Every key is listed, so that restoring removes what the backup does not have.
+    const staged: Backup = {
+      [LEGACY_ACCOUNTS_KEY]: null,
+      [LEGACY_ROOT_KEY]: null,
+      [WEB_ACCOUNTS_KEY]: null,
+      [WEB_ROOT_KEY]: null,
+      [NONCE_NAME]: backup[NONCE_NAME] ?? null,
+      [WRAPPED_NONCE_KEY]: backup[WRAPPED_NONCE_KEY] ?? null,
     };
+    staged[accountsKey] = stagedAccounts;
+    staged[rootKey] = await storage.getItem(rootKey);
+    return staged;
   } finally {
     persistor.pause();
   }
@@ -264,8 +308,8 @@ export const prepareDesktopBackup = async (text: string): Promise<Backup> =>
   stageBackup(parseBackup(parseBackupJson(text)).backup);
 
 export const prepareWebBackup = async (backup: Backup, key: string) => {
-  const encryptedNonce = backup.user_requirements_nonce;
-  const nonce = encryptedNonce === null ? null : decryptBackupNonce(encryptedNonce, key);
+  const wrappedNonce = backup[WRAPPED_NONCE_KEY] ?? backup[NONCE_NAME] ?? null;
+  const nonce = wrappedNonce === null ? null : await decryptBackupNonce(wrappedNonce, key);
   if (nonce === null) {
     throw invalidBackup();
   }
@@ -281,11 +325,7 @@ const writeBackupEntry = ([key, value]: readonly [string, string | null]) => {
 };
 
 const restoreBackupFile = (backup: Backup, reload: () => void) => {
-  const entries = [
-    ["persist:accounts", backup["persist:accounts"]],
-    ["persist:root", backup["persist:root"]],
-    ["user_requirements_nonce", backup.user_requirements_nonce],
-  ] as const;
+  const entries = BACKUP_KEYS.map(key => [key, backup[key] ?? null] as const);
   const previous = entries.map(([key]) => [key, localStorage.getItem(key)] as const);
   const writtenKeys = new Set<string>();
 
@@ -321,11 +361,18 @@ export const reloadWithBackup = async (
 };
 
 export const useDownloadBackupFile = () => () => {
-  const storage = {
-    "persist:accounts": localStorage.getItem("persist:accounts"),
-    "persist:root": localStorage.getItem("persist:root"),
-    user_requirements_nonce: localStorage.getItem("user_requirements_nonce"),
+  const storage: Backup = {
+    [LEGACY_ACCOUNTS_KEY]: localStorage.getItem(LEGACY_ACCOUNTS_KEY),
+    [LEGACY_ROOT_KEY]: localStorage.getItem(LEGACY_ROOT_KEY),
+    [NONCE_NAME]: localStorage.getItem(NONCE_NAME),
   };
+  // The web client's own layout, listed only where it is in use.
+  for (const key of [WEB_ACCOUNTS_KEY, WEB_ROOT_KEY, WRAPPED_NONCE_KEY] as const) {
+    const value = localStorage.getItem(key);
+    if (value !== null) {
+      storage[key] = value;
+    }
+  }
 
   const rawBackup = JSON.stringify(storage);
 

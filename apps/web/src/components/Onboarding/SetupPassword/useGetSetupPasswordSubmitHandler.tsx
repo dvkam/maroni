@@ -29,7 +29,7 @@ const useGetSecretKeyHandler = () => {
       allFormValues.current["secretKeyPassword"] as string
     );
     await restoreFromSecretKey(secretKey, password, DEFAULT_ACCOUNT_LABEL);
-    setupPersistence(secretKey);
+    await setupPersistence(secretKey);
   };
 };
 
@@ -58,7 +58,7 @@ const useGetMnemonicHandler = () => {
       isVerified: !isNewMnemonic,
     });
 
-    setupPersistence(mnemonic);
+    await setupPersistence(mnemonic);
     const firstAccount = accounts[0];
     if (isNewMnemonic && firstAccount) {
       dispatch(accountsActions.setPassword(password));

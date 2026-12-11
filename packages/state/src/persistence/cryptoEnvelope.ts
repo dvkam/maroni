@@ -1,11 +1,13 @@
 /**
  * The one place that encrypts persisted web state and the key ("nonce") it is encrypted with.
  *
- * - State slices are encrypted with a key derived from the random 256-bit nonce (HKDF-SHA256).
- * - The nonce itself is stored encrypted under the user's password. A password has far less
- *   entropy than the nonce, so that key is stretched with PBKDF2, at the same cost the seed
- *   phrases use. Anything cheaper would let someone with a copy of the storage test password
- *   guesses against the wrapped nonce instead of against the seed phrases.
+ * - State slices are encrypted with a key derived from the random 256-bit nonce.
+ * - The nonce itself is stored encrypted under the decrypted seed phrase or secret key of the
+ *   wallet's default account, which the login flow obtains by decrypting it with the password.
+ *
+ * Both derive their key with HKDF-SHA256, which is fast and therefore only fit for inputs that
+ * cannot be guessed. Neither of the two is a password; the password is only ever used, with
+ * PBKDF2, on the seed phrases and secret keys themselves.
  *
  * Both use AES-256-GCM. The associated data names what is being decrypted and is computed by
  * the reader from what it asked for; it is never read from the stored envelope. A slice
@@ -18,12 +20,10 @@ const FORMAT = "enc1";
 
 const SALT_SIZE = 16;
 const IV_SIZE = 12;
-const NONCE_KDF_ITERATIONS = 600000;
 
 const SLICE_ALG = "hkdf-aes-gcm";
-const NONCE_ALG = "pbkdf2-aes-gcm";
 
-type Algorithm = typeof SLICE_ALG | typeof NONCE_ALG;
+type Algorithm = typeof SLICE_ALG;
 
 type Envelope = {
   v: 1;
@@ -98,23 +98,6 @@ const deriveSliceKey = async (
   const material = await crypto.subtle.importKey("raw", utf8(nonce), "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(
     { name: "HKDF", hash: "SHA-256", salt, info: context },
-    material,
-    { name: "AES-GCM", length: 256 },
-    false,
-    [usage]
-  );
-};
-
-const deriveNonceKey = async (
-  password: string,
-  salt: Uint8Array<ArrayBuffer>,
-  usage: "encrypt" | "decrypt"
-): Promise<CryptoKey> => {
-  const material = await crypto.subtle.importKey("raw", utf8(password), "PBKDF2", false, [
-    "deriveKey",
-  ]);
-  return crypto.subtle.deriveKey(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: NONCE_KDF_ITERATIONS },
     material,
     { name: "AES-GCM", length: 256 },
     false,
@@ -197,11 +180,22 @@ export const decryptSlice = async (
   );
 };
 
-export const wrapNonce = async (nonce: string, password: string): Promise<string> =>
-  seal(NONCE_ALG, nonce, nonceContext(), async salt => deriveNonceKey(password, salt, "encrypt"));
-
-/** Throws when the password is wrong or the stored value is not a wrapped nonce. */
-export const unwrapNonce = async (serialized: string, password: string): Promise<string> =>
-  open(NONCE_ALG, serialized, nonceContext(), async salt =>
-    deriveNonceKey(password, salt, "decrypt")
+/**
+ * `secret` is the decrypted seed phrase or secret key of the wallet's default account, never a
+ * password: the key derivation used here is fast and only safe for a secret that cannot be
+ * guessed.
+ */
+export const wrapNonce = async (nonce: string, secret: string): Promise<string> => {
+  const context = nonceContext();
+  return seal(SLICE_ALG, nonce, context, async salt =>
+    deriveSliceKey(secret, salt, context, "encrypt")
   );
+};
+
+/** Throws when the secret is wrong or the stored value is not a wrapped nonce. */
+export const unwrapNonce = async (serialized: string, secret: string): Promise<string> => {
+  const context = nonceContext();
+  return open(SLICE_ALG, serialized, context, async salt =>
+    deriveSliceKey(secret, salt, context, "decrypt")
+  );
+};
