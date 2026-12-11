@@ -1,7 +1,7 @@
 import { type ElementType, type SVGProps, forwardRef } from "react";
 
 import styles from "./styles/ui.module.css";
-import { type StyleProps, splitStyleProps, withStyledClass } from "./styleProps";
+import { type StyleProps, useStyleProps, withStyledClass } from "./styleProps";
 
 export type IconProps = Omit<
   SVGProps<SVGSVGElement>,
@@ -17,7 +17,7 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
   { as: AsComponent, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props, {
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props, {
     preserveSvgAttrs: true,
   });
   const resolvedClassName = withStyledClass(styles["icon"] ?? "", hasStyledClass, className);

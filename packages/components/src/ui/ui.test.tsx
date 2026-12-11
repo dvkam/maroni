@@ -120,6 +120,11 @@ import {
 } from "./index";
 import { act, fireEvent, render, renderHook, screen } from "../testUtils";
 
+// jsdom's window is 1024px wide, at the lg breakpoint (an index in BREAKPOINTS).
+const JSDOM_BREAKPOINT = 3;
+
+const splitStyles = (props: Record<string, unknown>) => splitStyleProps(props, JSDOM_BREAKPOINT);
+
 const ModeConsumer = () => {
   const { colorMode, toggleColorMode, setColorMode } = useColorMode();
   const val = useColorModeValue("light-val", "dark-val");
@@ -219,22 +224,22 @@ const WrappedItem = ({ title, content }: { title: string; content: string }) => 
 
 describe("Base UI + CSS Modules UI primitives", () => {
   it("resolves style props, colors, spacing, and responsive values", () => {
-    expect(resolveResponsive({ base: "sm", md: "md", lg: "lg" })).toBe("lg");
-    expect(resolveResponsive(["a", "b"])).toBe("b");
-    expect(resolveResponsive("plain")).toBe("plain");
-    expect(resolveResponsive<string>(undefined)).toBeUndefined();
+    expect(resolveResponsive({ base: "sm", md: "md", lg: "lg" }, JSDOM_BREAKPOINT)).toBe("lg");
+    expect(resolveResponsive(["a", "b"], JSDOM_BREAKPOINT)).toBe("b");
+    expect(resolveResponsive("plain", JSDOM_BREAKPOINT)).toBe("plain");
+    expect(resolveResponsive<string>(undefined, JSDOM_BREAKPOINT)).toBeUndefined();
 
-    expect(resolveColor("white")).toBe("var(--maroni-color-white)");
-    expect(resolveColor("gray.500")).toBe("var(--maroni-color-gray-500)");
-    expect(resolveColor("#123456")).toBe("#123456");
-    expect(resolveColor(undefined)).toBeUndefined();
+    expect(resolveColor("white", JSDOM_BREAKPOINT)).toBe("var(--maroni-color-white)");
+    expect(resolveColor("gray.500", JSDOM_BREAKPOINT)).toBe("var(--maroni-color-gray-500)");
+    expect(resolveColor("#123456", JSDOM_BREAKPOINT)).toBe("#123456");
+    expect(resolveColor(undefined, JSDOM_BREAKPOINT)).toBeUndefined();
 
-    expect(resolveSpace(4)).toBe("16px");
-    expect(resolveSpace("full")).toBe("100%");
-    expect(resolveSpace("12px")).toBe("12px");
-    expect(resolveSpace(undefined)).toBeUndefined();
+    expect(resolveSpace(4, JSDOM_BREAKPOINT)).toBe("16px");
+    expect(resolveSpace("full", JSDOM_BREAKPOINT)).toBe("100%");
+    expect(resolveSpace("12px", JSDOM_BREAKPOINT)).toBe("12px");
+    expect(resolveSpace(undefined, JSDOM_BREAKPOINT)).toBeUndefined();
 
-    const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps({
+    const { style, dataAttrs, hasStyledClass, rest } = splitStyles({
       bg: "white",
       color: "gray.700",
       p: 4,
@@ -597,7 +602,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
   it("covers styleProps, hooks, modal/drawer/menu/popover/form/toast branches", () => {
     // StyleProps branches: responsive values, numbers, spacing, borders, flex, grid, typography, pseudo styles
-    const s1 = splitStyleProps({
+    const s1 = splitStyles({
       w: { base: "100%", md: 10 },
       h: "full",
       minW: 0,
@@ -767,7 +772,7 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(s1.hasStyledClass).toBe(true);
     expect(s1.style.WebkitLineClamp).toBe(2);
 
-    const s2 = splitStyleProps({
+    const s2 = splitStyles({
       fontSize: "lg",
       borderRadius: "md",
       zIndex: 99,

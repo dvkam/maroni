@@ -21,7 +21,7 @@ export const App = () => {
     return (
       <Suspense
         fallback={
-          <Center minHeight="100vh">
+          <Center minHeight="var(--maroni-viewport-height)">
             <Spinner />
           </Center>
         }

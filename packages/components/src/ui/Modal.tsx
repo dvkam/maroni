@@ -9,14 +9,16 @@ import {
   useMemo,
 } from "react";
 
+import { useBreakpoint } from "./breakpoints";
 import { CloseButton, type CloseButtonProps } from "./Primitives";
 import styles from "./styles/ui.module.css";
 import {
   type StyleProps,
   type ThemingProps,
   cx,
+  isResponsiveValue,
   resolveResponsive,
-  splitStyleProps,
+  useStyleProps,
   withStyledClass,
 } from "./styleProps";
 
@@ -67,7 +69,8 @@ export const Modal = ({
   motionPreset,
   children,
 }: ModalProps) => {
-  const resolvedSize = resolveResponsive(size);
+  const breakpoint = useBreakpoint(isResponsiveValue(size));
+  const resolvedSize = resolveResponsive(size, breakpoint);
   const isStill = motionPreset === "none";
   const contextValue = useMemo(
     () => ({ size: resolvedSize, onClose, inModal: true, isStill }),
@@ -101,7 +104,7 @@ export const ModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(functi
   ref
 ) {
   const { inModal, isStill } = useContext(ModalContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   if (!inModal) {
     return (
       <div
@@ -140,7 +143,7 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(functi
   ref
 ) {
   const { size, inModal, isStill } = useContext(ModalContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
 
   if (!inModal) {
     return (
@@ -194,7 +197,7 @@ export const ModalHeader = forwardRef<HTMLElement, ModalHeaderProps>(function Mo
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <header
       ref={ref}
@@ -214,7 +217,7 @@ export const ModalBody = forwardRef<HTMLDivElement, ModalBodyProps>(function Mod
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -234,7 +237,7 @@ export const ModalFooter = forwardRef<HTMLElement, ModalFooterProps>(function Mo
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <footer
       ref={ref}

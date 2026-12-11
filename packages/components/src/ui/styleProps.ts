@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode } from "react";
 
+import { BREAKPOINTS, useBreakpoint } from "./breakpoints";
 import styles from "./styles/ui.module.css";
 
 export type ResponsiveObject<T> = {
@@ -343,20 +344,27 @@ const isResponsiveObject = (value: unknown): value is ResponsiveObject<unknown> 
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
-  ("base" in value ||
-    "sm" in value ||
-    "md" in value ||
-    "lg" in value ||
-    "xl" in value ||
-    "2xl" in value);
+  BREAKPOINTS.some(([key]) => key in value);
 
-export const resolveResponsive = <T>(value: ResponsiveValue<T> | undefined): T | undefined => {
-  if (value === undefined) {
-    return undefined;
-  }
+/** Whether a prop's value differs by breakpoint: a responsive object or array. */
+export const isResponsiveValue = (value: unknown): boolean =>
+  Array.isArray(value) || isResponsiveObject(value);
+
+/**
+ * The value of a responsive prop at a breakpoint (an index in BREAKPOINTS, as useBreakpoint
+ * gives it): the value of that breakpoint or of the nearest narrower one that has a value, and
+ * undefined below the narrowest one given. An array lists values from `base` up; `null` in it
+ * skips a breakpoint. A plain value holds at every breakpoint.
+ */
+export function resolveResponsive<T>(
+  value: ResponsiveValue<T> | undefined,
+  breakpoint: number
+): T | undefined;
+export function resolveResponsive(value: unknown, breakpoint: number): unknown;
+export function resolveResponsive(value: unknown, breakpoint: number): unknown {
   if (Array.isArray(value)) {
-    for (let i = value.length - 1; i >= 0; i--) {
-      const entry = value[i];
+    for (let index = Math.min(breakpoint, value.length - 1); index >= 0; index--) {
+      const entry: unknown = value[index];
       if (entry !== null && entry !== undefined) {
         return entry;
       }
@@ -364,56 +372,30 @@ export const resolveResponsive = <T>(value: ResponsiveValue<T> | undefined): T |
     return undefined;
   }
   if (isResponsiveObject(value)) {
-    const isDesktopViewport =
-      typeof window !== "undefined" &&
-      typeof window.innerWidth === "number" &&
-      window.innerWidth >= 768;
-    if (isDesktopViewport) {
-      return value.xl ?? value.lg ?? value.md ?? value.sm ?? value.base;
-    }
-    return value.base ?? value.sm ?? value.md ?? value.lg ?? value.xl;
-  }
-  return value;
-};
-
-const unwrapResponsive = (value: unknown): unknown => {
-  if (value === undefined) {
-    return undefined;
-  }
-  if (Array.isArray(value)) {
-    for (let i = value.length - 1; i >= 0; i--) {
-      const entry: unknown = value[i];
+    for (let index = breakpoint; index >= 0; index--) {
+      const key = BREAKPOINTS[index]?.[0];
+      const entry: unknown = key === undefined ? undefined : value[key];
       if (entry !== null && entry !== undefined) {
         return entry;
       }
     }
     return undefined;
   }
-  if (isResponsiveObject(value)) {
-    const isDesktopViewport =
-      typeof window !== "undefined" &&
-      typeof window.innerWidth === "number" &&
-      window.innerWidth >= 768;
-    if (isDesktopViewport) {
-      return value.xl ?? value.lg ?? value.md ?? value.sm ?? value.base;
-    }
-    return value.base ?? value.sm ?? value.md ?? value.lg ?? value.xl;
-  }
   return value;
-};
+}
 
-const resolveString = (value: unknown): string | undefined => {
-  const raw = unwrapResponsive(value);
+const resolveString = (value: unknown, breakpoint: number): string | undefined => {
+  const raw = resolveResponsive(value, breakpoint);
   return typeof raw === "string" ? raw : undefined;
 };
 
-const resolveNumber = (value: unknown): number | undefined => {
-  const raw = unwrapResponsive(value);
+const resolveNumber = (value: unknown, breakpoint: number): number | undefined => {
+  const raw = resolveResponsive(value, breakpoint);
   return typeof raw === "number" ? raw : undefined;
 };
 
-const resolveStringOrNumber = (value: unknown): string | number | undefined => {
-  const raw = unwrapResponsive(value);
+const resolveStringOrNumber = (value: unknown, breakpoint: number): string | number | undefined => {
+  const raw = resolveResponsive(value, breakpoint);
   return typeof raw === "string" || typeof raw === "number" ? raw : undefined;
 };
 
@@ -423,8 +405,8 @@ const isPseudoStyleObject = (value: unknown): value is PseudoStyleProps =>
 const isCSSPropertiesObject = (value: unknown): value is CSSProperties =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-export const resolveColor = (value: unknown): string | undefined => {
-  const raw = resolveStringOrNumber(value);
+export const resolveColor = (value: unknown, breakpoint: number): string | undefined => {
+  const raw = resolveStringOrNumber(value, breakpoint);
   if (raw === undefined) {
     return undefined;
   }
@@ -434,8 +416,8 @@ export const resolveColor = (value: unknown): string | undefined => {
 
 const NUMERIC_TOKEN_RE = /^-?\d+(\.\d+)?$/;
 
-export const resolveSpace = (value: unknown): string | number | undefined => {
-  const raw = resolveStringOrNumber(value);
+export const resolveSpace = (value: unknown, breakpoint: number): string | number | undefined => {
+  const raw = resolveStringOrNumber(value, breakpoint);
   if (raw === undefined) {
     return undefined;
   }
@@ -453,8 +435,8 @@ export const resolveSpace = (value: unknown): string | number | undefined => {
   return raw;
 };
 
-const resolveSize = (value: unknown): string | number | undefined => {
-  const raw = resolveStringOrNumber(value);
+const resolveSize = (value: unknown, breakpoint: number): string | number | undefined => {
+  const raw = resolveStringOrNumber(value, breakpoint);
   if (raw === undefined) {
     return undefined;
   }
@@ -472,8 +454,8 @@ const resolveSize = (value: unknown): string | number | undefined => {
   return raw;
 };
 
-const resolveRadius = (value: unknown): string | number | undefined => {
-  const raw = resolveStringOrNumber(value);
+const resolveRadius = (value: unknown, breakpoint: number): string | number | undefined => {
+  const raw = resolveStringOrNumber(value, breakpoint);
   if (raw === undefined) {
     return undefined;
   }
@@ -483,8 +465,8 @@ const resolveRadius = (value: unknown): string | number | undefined => {
   return RADIUS_TOKENS[raw] ?? raw;
 };
 
-const resolveFontSize = (value: unknown): string | number | undefined => {
-  const raw = resolveStringOrNumber(value);
+const resolveFontSize = (value: unknown, breakpoint: number): string | number | undefined => {
+  const raw = resolveStringOrNumber(value, breakpoint);
   if (raw === undefined) {
     return undefined;
   }
@@ -713,9 +695,17 @@ export type SplitStyleResult<T extends Record<string, unknown>> = {
 
 type CSSVarStyle = CSSProperties & Record<string, string | number | undefined>;
 
+type SplitStyleOptions = { preserveSvgAttrs?: boolean };
+
+/**
+ * Splits style props from the other props and turns them into an inline style, with responsive
+ * values taken at `breakpoint` (an index in BREAKPOINTS). Components use useStyleProps, which
+ * passes the window's breakpoint and follows it.
+ */
 export const splitStyleProps = (
   props: Record<string, unknown>,
-  options?: { preserveSvgAttrs?: boolean }
+  breakpoint: number,
+  options?: SplitStyleOptions
 ): SplitStyleResult<Record<string, unknown>> => {
   const style: CSSVarStyle = {};
   const dataAttrs: Record<string, string> = {};
@@ -743,37 +733,37 @@ export const splitStyleProps = (
     switch (key) {
       case "width":
       case "w":
-        style.width = resolveSize(rawValue);
+        style.width = resolveSize(rawValue, breakpoint);
         break;
       case "minWidth":
       case "minW":
-        style.minWidth = resolveSize(rawValue);
+        style.minWidth = resolveSize(rawValue, breakpoint);
         break;
       case "maxWidth":
       case "maxW":
-        style.maxWidth = resolveSize(rawValue);
+        style.maxWidth = resolveSize(rawValue, breakpoint);
         break;
       case "height":
       case "h":
-        style.height = resolveSize(rawValue);
+        style.height = resolveSize(rawValue, breakpoint);
         break;
       case "minHeight":
       case "minH":
-        style.minHeight = resolveSize(rawValue);
+        style.minHeight = resolveSize(rawValue, breakpoint);
         break;
       case "maxHeight":
       case "maxH":
-        style.maxHeight = resolveSize(rawValue);
+        style.maxHeight = resolveSize(rawValue, breakpoint);
         break;
       case "boxSize": {
-        const s = resolveSize(rawValue);
+        const s = resolveSize(rawValue, breakpoint);
         style.width = s;
         style.height = s;
         break;
       }
       case "display":
       case "d": {
-        const display = resolveString(rawValue);
+        const display = resolveString(rawValue, breakpoint);
         if (display !== undefined) {
           Reflect.set(style, "display", display);
         }
@@ -781,79 +771,79 @@ export const splitStyleProps = (
       }
       case "margin":
       case "m":
-        style.margin = resolveSpace(rawValue);
+        style.margin = resolveSpace(rawValue, breakpoint);
         break;
       case "marginTop":
       case "mt":
-        style.marginTop = resolveSpace(rawValue);
+        style.marginTop = resolveSpace(rawValue, breakpoint);
         break;
       case "marginRight":
       case "mr":
       case "marginEnd":
-        style.marginRight = resolveSpace(rawValue);
+        style.marginRight = resolveSpace(rawValue, breakpoint);
         break;
       case "marginBottom":
       case "mb":
-        style.marginBottom = resolveSpace(rawValue);
+        style.marginBottom = resolveSpace(rawValue, breakpoint);
         break;
       case "marginLeft":
       case "ml":
       case "marginStart":
-        style.marginLeft = resolveSpace(rawValue);
+        style.marginLeft = resolveSpace(rawValue, breakpoint);
         break;
       case "marginX":
       case "mx": {
-        const v = resolveSpace(rawValue);
+        const v = resolveSpace(rawValue, breakpoint);
         style.marginLeft = v;
         style.marginRight = v;
         break;
       }
       case "marginY":
       case "my": {
-        const v = resolveSpace(rawValue);
+        const v = resolveSpace(rawValue, breakpoint);
         style.marginTop = v;
         style.marginBottom = v;
         break;
       }
       case "padding":
       case "p":
-        style.padding = resolveSpace(rawValue);
+        style.padding = resolveSpace(rawValue, breakpoint);
         break;
       case "paddingTop":
       case "pt":
-        style.paddingTop = resolveSpace(rawValue);
+        style.paddingTop = resolveSpace(rawValue, breakpoint);
         break;
       case "paddingRight":
       case "pr":
       case "paddingEnd":
-        style.paddingRight = resolveSpace(rawValue);
+        style.paddingRight = resolveSpace(rawValue, breakpoint);
         break;
       case "paddingBottom":
       case "pb":
-        style.paddingBottom = resolveSpace(rawValue);
+        style.paddingBottom = resolveSpace(rawValue, breakpoint);
         break;
       case "paddingLeft":
       case "pl":
       case "paddingStart":
-        style.paddingLeft = resolveSpace(rawValue);
+        style.paddingLeft = resolveSpace(rawValue, breakpoint);
         break;
       case "paddingX":
       case "px": {
-        const v = resolveSpace(rawValue);
+        const v = resolveSpace(rawValue, breakpoint);
         style.paddingLeft = v;
         style.paddingRight = v;
         break;
       }
       case "paddingY":
       case "py": {
-        const v = resolveSpace(rawValue);
+        const v = resolveSpace(rawValue, breakpoint);
         style.paddingTop = v;
         style.paddingBottom = v;
         break;
       }
       case "alignItems":
       case "align": {
-        const alignItems = resolveString(rawValue);
+        const alignItems = resolveString(rawValue, breakpoint);
         if (alignItems !== undefined) {
           Reflect.set(style, "alignItems", alignItems);
         }
@@ -861,7 +851,7 @@ export const splitStyleProps = (
       }
       case "justifyContent":
       case "justify": {
-        const justifyContent = resolveString(rawValue);
+        const justifyContent = resolveString(rawValue, breakpoint);
         if (justifyContent !== undefined) {
           Reflect.set(style, "justifyContent", justifyContent);
         }
@@ -870,7 +860,7 @@ export const splitStyleProps = (
       case "flexDirection":
       case "flexDir":
       case "direction": {
-        const flexDirection = resolveString(rawValue);
+        const flexDirection = resolveString(rawValue, breakpoint);
         if (flexDirection !== undefined) {
           Reflect.set(style, "flexDirection", flexDirection);
         }
@@ -878,7 +868,7 @@ export const splitStyleProps = (
       }
       case "flexWrap":
       case "wrap": {
-        const flexWrap = resolveString(rawValue);
+        const flexWrap = resolveString(rawValue, breakpoint);
         if (flexWrap !== undefined) {
           Reflect.set(style, "flexWrap", flexWrap);
         }
@@ -886,118 +876,118 @@ export const splitStyleProps = (
       }
       case "gap":
       case "gridGap":
-        style.gap = resolveSpace(rawValue);
+        style.gap = resolveSpace(rawValue, breakpoint);
         break;
       case "rowGap":
       case "gridRowGap":
-        style.rowGap = resolveSpace(rawValue);
+        style.rowGap = resolveSpace(rawValue, breakpoint);
         break;
       case "columnGap":
       case "gridColumnGap":
-        style.columnGap = resolveSpace(rawValue);
+        style.columnGap = resolveSpace(rawValue, breakpoint);
         break;
       case "colSpan": {
-        const n = resolveNumber(rawValue);
+        const n = resolveNumber(rawValue, breakpoint);
         if (n !== undefined) {
           style.gridColumn = `span ${n} / span ${n}`;
         }
         break;
       }
       case "rowSpan": {
-        const n = resolveNumber(rawValue);
+        const n = resolveNumber(rawValue, breakpoint);
         if (n !== undefined) {
           style.gridRow = `span ${n} / span ${n}`;
         }
         break;
       }
       case "colStart":
-        style.gridColumnStart = resolveNumber(rawValue);
+        style.gridColumnStart = resolveNumber(rawValue, breakpoint);
         break;
       case "colEnd":
-        style.gridColumnEnd = resolveNumber(rawValue);
+        style.gridColumnEnd = resolveNumber(rawValue, breakpoint);
         break;
       case "rowStart":
-        style.gridRowStart = resolveNumber(rawValue);
+        style.gridRowStart = resolveNumber(rawValue, breakpoint);
         break;
       case "rowEnd":
-        style.gridRowEnd = resolveNumber(rawValue);
+        style.gridRowEnd = resolveNumber(rawValue, breakpoint);
         break;
       case "position":
       case "pos": {
-        const position = resolveString(rawValue);
+        const position = resolveString(rawValue, breakpoint);
         if (position !== undefined) {
           Reflect.set(style, "position", position);
         }
         break;
       }
       case "top":
-        style.top = resolveSpace(rawValue);
+        style.top = resolveSpace(rawValue, breakpoint);
         break;
       case "right":
       case "insetEnd":
-        style.right = resolveSpace(rawValue);
+        style.right = resolveSpace(rawValue, breakpoint);
         break;
       case "bottom":
-        style.bottom = resolveSpace(rawValue);
+        style.bottom = resolveSpace(rawValue, breakpoint);
         break;
       case "left":
       case "insetStart":
-        style.left = resolveSpace(rawValue);
+        style.left = resolveSpace(rawValue, breakpoint);
         break;
       case "inset":
-        style.inset = resolveSpace(rawValue);
+        style.inset = resolveSpace(rawValue, breakpoint);
         break;
       case "insetX": {
-        const v = resolveSpace(rawValue);
+        const v = resolveSpace(rawValue, breakpoint);
         style.left = v;
         style.right = v;
         break;
       }
       case "insetY": {
-        const v = resolveSpace(rawValue);
+        const v = resolveSpace(rawValue, breakpoint);
         style.top = v;
         style.bottom = v;
         break;
       }
       case "color":
-        style.color = resolveColor(rawValue);
+        style.color = resolveColor(rawValue, breakpoint);
         break;
       case "background":
       case "bg":
       case "bgGradient":
-        style.background = resolveColor(rawValue);
+        style.background = resolveColor(rawValue, breakpoint);
         break;
       case "backgroundColor":
       case "bgColor":
-        style.backgroundColor = resolveColor(rawValue);
+        style.backgroundColor = resolveColor(rawValue, breakpoint);
         break;
       case "backgroundImage":
       case "bgImage":
-        style.backgroundImage = resolveString(rawValue);
+        style.backgroundImage = resolveString(rawValue, breakpoint);
         break;
       case "backgroundSize":
       case "bgSize":
-        style.backgroundSize = resolveString(rawValue);
+        style.backgroundSize = resolveString(rawValue, breakpoint);
         break;
       case "backgroundPosition":
       case "bgPosition":
-        style.backgroundPosition = resolveString(rawValue);
+        style.backgroundPosition = resolveString(rawValue, breakpoint);
         break;
       case "backgroundRepeat":
       case "bgRepeat":
-        style.backgroundRepeat = resolveString(rawValue);
+        style.backgroundRepeat = resolveString(rawValue, breakpoint);
         break;
       case "fill":
-        style.fill = resolveColor(rawValue);
+        style.fill = resolveColor(rawValue, breakpoint);
         break;
       case "stroke":
-        style.stroke = resolveColor(rawValue);
+        style.stroke = resolveColor(rawValue, breakpoint);
         break;
       case "fontSize":
-        style.fontSize = resolveFontSize(rawValue);
+        style.fontSize = resolveFontSize(rawValue, breakpoint);
         break;
       case "noOfLines": {
-        const n = resolveNumber(rawValue);
+        const n = resolveNumber(rawValue, breakpoint);
         if (n !== undefined) {
           style.overflow = "hidden";
           style.textOverflow = "ellipsis";
@@ -1015,110 +1005,113 @@ export const splitStyleProps = (
         }
         break;
       case "borderColor":
-        style.borderColor = resolveColor(rawValue);
+        style.borderColor = resolveColor(rawValue, breakpoint);
         break;
       case "borderTopColor":
-        style.borderTopColor = resolveColor(rawValue);
+        style.borderTopColor = resolveColor(rawValue, breakpoint);
         break;
       case "borderRightColor":
-        style.borderRightColor = resolveColor(rawValue);
+        style.borderRightColor = resolveColor(rawValue, breakpoint);
         break;
       case "borderBottomColor":
-        style.borderBottomColor = resolveColor(rawValue);
+        style.borderBottomColor = resolveColor(rawValue, breakpoint);
         break;
       case "borderLeftColor":
-        style.borderLeftColor = resolveColor(rawValue);
+        style.borderLeftColor = resolveColor(rawValue, breakpoint);
         break;
       case "borderX": {
-        const v = resolveStringOrNumber(rawValue);
+        const v = resolveStringOrNumber(rawValue, breakpoint);
         style.borderLeft = v;
         style.borderRight = v;
         break;
       }
       case "borderY": {
-        const v = resolveStringOrNumber(rawValue);
+        const v = resolveStringOrNumber(rawValue, breakpoint);
         style.borderTop = v;
         style.borderBottom = v;
         break;
       }
       case "borderRadius":
       case "rounded":
-        style.borderRadius = resolveRadius(rawValue);
+        style.borderRadius = resolveRadius(rawValue, breakpoint);
         break;
       case "borderTopRadius": {
-        const v = resolveRadius(rawValue);
+        const v = resolveRadius(rawValue, breakpoint);
         style.borderTopLeftRadius = v;
         style.borderTopRightRadius = v;
         break;
       }
       case "borderBottomRadius": {
-        const v = resolveRadius(rawValue);
+        const v = resolveRadius(rawValue, breakpoint);
         style.borderBottomLeftRadius = v;
         style.borderBottomRightRadius = v;
         break;
       }
       case "borderLeftRadius": {
-        const v = resolveRadius(rawValue);
+        const v = resolveRadius(rawValue, breakpoint);
         style.borderTopLeftRadius = v;
         style.borderBottomLeftRadius = v;
         break;
       }
       case "borderRightRadius": {
-        const v = resolveRadius(rawValue);
+        const v = resolveRadius(rawValue, breakpoint);
         style.borderTopRightRadius = v;
         style.borderBottomRightRadius = v;
         break;
       }
       case "borderTopLeftRadius":
-        style.borderTopLeftRadius = resolveRadius(rawValue);
+        style.borderTopLeftRadius = resolveRadius(rawValue, breakpoint);
         break;
       case "borderTopRightRadius":
-        style.borderTopRightRadius = resolveRadius(rawValue);
+        style.borderTopRightRadius = resolveRadius(rawValue, breakpoint);
         break;
       case "borderBottomLeftRadius":
-        style.borderBottomLeftRadius = resolveRadius(rawValue);
+        style.borderBottomLeftRadius = resolveRadius(rawValue, breakpoint);
         break;
       case "borderBottomRightRadius":
-        style.borderBottomRightRadius = resolveRadius(rawValue);
+        style.borderBottomRightRadius = resolveRadius(rawValue, breakpoint);
         break;
       case "boxShadow":
       case "shadow":
-        style.boxShadow = resolveString(rawValue);
+        style.boxShadow = resolveString(rawValue, breakpoint);
         break;
       case "_hover": {
         if (!isPseudoStyleObject(rawValue)) {
           break;
         }
         const h = rawValue;
-        const hoverBg = resolveColor(h.bg ?? h.background ?? h.backgroundColor ?? h.bgColor);
+        const hoverBg = resolveColor(
+          h.bg ?? h.background ?? h.backgroundColor ?? h.bgColor,
+          breakpoint
+        );
         if (hoverBg !== undefined) {
           style["--u-hover-bg"] = hoverBg;
           dataAttrs["data-has-hover-bg"] = "true";
           hasStyledClass = true;
         }
-        const hoverColor = resolveColor(h.color);
+        const hoverColor = resolveColor(h.color, breakpoint);
         if (hoverColor !== undefined) {
           style["--u-hover-color"] = hoverColor;
           dataAttrs["data-has-hover-color"] = "true";
           hasStyledClass = true;
         }
-        const hoverBorder = resolveColor(h.borderColor);
+        const hoverBorder = resolveColor(h.borderColor, breakpoint);
         if (hoverBorder !== undefined) {
           style["--u-hover-border"] = hoverBorder;
           dataAttrs["data-has-hover-border"] = "true";
           hasStyledClass = true;
         }
         if (h.opacity !== undefined) {
-          style["--u-hover-opacity"] = String(resolveResponsive(h.opacity));
+          style["--u-hover-opacity"] = String(resolveResponsive(h.opacity, breakpoint));
           dataAttrs["data-has-hover-opacity"] = "true";
           hasStyledClass = true;
         }
         if (h.textDecoration !== undefined) {
-          style["--u-hover-decoration"] = String(resolveResponsive(h.textDecoration));
+          style["--u-hover-decoration"] = String(resolveResponsive(h.textDecoration, breakpoint));
           dataAttrs["data-has-hover-decoration"] = "true";
           hasStyledClass = true;
         }
-        const hoverStroke = resolveColor(h.stroke);
+        const hoverStroke = resolveColor(h.stroke, breakpoint);
         if (hoverStroke !== undefined) {
           style["--u-hover-stroke"] = hoverStroke;
           dataAttrs["data-has-hover-stroke"] = "true";
@@ -1131,7 +1124,7 @@ export const splitStyleProps = (
         if (!isPseudoStyleObject(rawValue)) {
           break;
         }
-        const focusBorder = resolveColor(rawValue.borderColor);
+        const focusBorder = resolveColor(rawValue.borderColor, breakpoint);
         if (focusBorder !== undefined) {
           style["--u-focus-border"] = focusBorder;
           dataAttrs["data-has-focus-border"] = "true";
@@ -1144,7 +1137,8 @@ export const splitStyleProps = (
           break;
         }
         const activeBg = resolveColor(
-          rawValue.bg ?? rawValue.background ?? rawValue.backgroundColor
+          rawValue.bg ?? rawValue.background ?? rawValue.backgroundColor,
+          breakpoint
         );
         if (activeBg !== undefined) {
           style["--u-active-bg"] = activeBg;
@@ -1169,14 +1163,14 @@ export const splitStyleProps = (
         // Handled via static CSS Module rules rather than runtime CSS-in-JS
         break;
       case "z-index": {
-        const zIndex = resolveStringOrNumber(rawValue);
+        const zIndex = resolveStringOrNumber(rawValue, breakpoint);
         if (zIndex !== undefined) {
           Reflect.set(style, "zIndex", zIndex);
         }
         break;
       }
       default: {
-        const resolved = resolveStringOrNumber(rawValue);
+        const resolved = resolveStringOrNumber(rawValue, breakpoint);
         if (resolved !== undefined) {
           style[key] = resolved;
         }
@@ -1192,6 +1186,35 @@ export const splitStyleProps = (
     dataAttrs,
     hasStyledClass,
     rest,
+  };
+};
+
+const hasResponsiveStyleProp = (props: Record<string, unknown>): boolean =>
+  Object.entries(props).some(
+    ([key, value]) =>
+      STYLE_PROP_KEYS.has(key) &&
+      (isResponsiveValue(value) ||
+        (key.startsWith("_") &&
+          isPseudoStyleObject(value) &&
+          Object.values(value).some(isResponsiveValue)))
+  );
+
+/**
+ * splitStyleProps at the window's breakpoint, which is also returned for the component's own
+ * responsive props, such as a size or a spacing: list those in `responsive`. Only a component
+ * with a responsive value follows the window, and it re-renders only when the window crosses a
+ * breakpoint.
+ */
+export const useStyleProps = (
+  props: Record<string, unknown>,
+  options?: SplitStyleOptions & { responsive?: readonly unknown[] }
+): SplitStyleResult<Record<string, unknown>> & { breakpoint: number } => {
+  const breakpoint = useBreakpoint(
+    hasResponsiveStyleProp(props) || (options?.responsive?.some(isResponsiveValue) ?? false)
+  );
+  return {
+    ...splitStyleProps(props, breakpoint, options),
+    breakpoint,
   };
 };
 

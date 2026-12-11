@@ -2,7 +2,7 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { type ReactElement, type ReactNode, isValidElement } from "react";
 
 import styles from "./styles/ui.module.css";
-import { type StyleProps, splitStyleProps, withStyledClass } from "./styleProps";
+import { type StyleProps, useStyleProps, withStyledClass } from "./styleProps";
 
 export type TooltipProps = StyleProps & {
   label?: ReactNode;
@@ -39,6 +39,8 @@ export const Tooltip = ({
   className,
   ...props
 }: TooltipProps) => {
+  const { style, dataAttrs, hasStyledClass } = useStyleProps(props);
+
   if (
     label === undefined ||
     label === null ||
@@ -48,8 +50,6 @@ export const Tooltip = ({
   ) {
     return <>{children}</>;
   }
-
-  const { style, dataAttrs, hasStyledClass } = splitStyleProps(props);
 
   return (
     <BaseTooltip.Root open={isOpen}>

@@ -16,7 +16,7 @@ import {
   type StyleProps,
   type ThemingProps,
   cx,
-  splitStyleProps,
+  useStyleProps,
   withStyledClass,
 } from "./styleProps";
 
@@ -76,7 +76,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
     [isControlled, onChange]
   );
 
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const contextValue = useMemo(
     () => ({ selectedIndex, setSelectedIndex, variant, isFitted, isLazy }),
     [selectedIndex, setSelectedIndex, variant, isFitted, isLazy]
@@ -110,7 +110,7 @@ export const TabList = forwardRef<HTMLDivElement, TabListProps>(function TabList
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
 
   return (
     <BaseTabs.List
@@ -138,7 +138,7 @@ export const Tab = forwardRef<HTMLButtonElement, TabProps>(function Tab(
   ref
 ) {
   const { isFitted } = useTabsContext();
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
 
   if (Component !== undefined) {
     return (
@@ -176,7 +176,7 @@ export const TabPanels = forwardRef<HTMLDivElement, TabPanelsProps>(function Tab
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -200,7 +200,7 @@ export const TabPanel = forwardRef<HTMLDivElement, TabPanelProps>(function TabPa
   ref
 ) {
   const { isLazy } = useTabsContext();
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BaseTabs.Panel
       ref={ref}

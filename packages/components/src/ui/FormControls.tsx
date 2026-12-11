@@ -79,7 +79,7 @@ import {
   type StyleProps,
   type ThemingProps,
   cx,
-  splitStyleProps,
+  useStyleProps,
   withStyledClass,
 } from "./styleProps";
 
@@ -139,7 +139,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   const currentChecked = isControlled ? controlledChecked : internalChecked;
   const isDis = Boolean(isDisabled ?? disabled);
 
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
 
   return (
     <label
@@ -276,7 +276,7 @@ export const RadioGroup = forwardRef<HTMLDivElement, RadioGroupProps>(function R
     [isControlled, onChange]
   );
 
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const contextValue = useMemo(
     () => ({ value: currentValue, onChange: handleChange, name, isDisabled }),
     [currentValue, handleChange, name, isDisabled]
@@ -343,7 +343,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     isChecked ?? checked ?? (group.value !== undefined ? group.value === value : false);
   const effectiveName = name ?? group.name;
 
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
 
   return (
     <label
@@ -429,7 +429,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const currentChecked = isControlled ? controlledChecked : internalChecked;
   const isDis = Boolean(isDisabled ?? disabled);
 
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const {
     "aria-label": ariaLabel,
     "aria-labelledby": ariaLabelledBy,

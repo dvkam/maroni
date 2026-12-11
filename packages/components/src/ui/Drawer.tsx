@@ -15,7 +15,7 @@ import {
   type StyleProps,
   type ThemingProps,
   cx,
-  splitStyleProps,
+  useStyleProps,
   withStyledClass,
 } from "./styleProps";
 
@@ -79,7 +79,7 @@ export const DrawerOverlay = forwardRef<HTMLDivElement, DrawerOverlayProps>(func
   { className, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BaseDialog.Backdrop
       ref={ref}
@@ -98,7 +98,7 @@ export const DrawerContent = forwardRef<HTMLDivElement, DrawerContentProps>(func
   ref
 ) {
   const { placement } = useContext(DrawerContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BaseDialog.Viewport
       className={cx(styles["drawerViewport"], placement === "left" && styles["drawerViewportLeft"])}
@@ -125,7 +125,7 @@ export const DrawerHeader = forwardRef<HTMLElement, DrawerHeaderProps>(function 
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <header
       ref={ref}
@@ -148,7 +148,7 @@ export const DrawerBody = forwardRef<HTMLDivElement, DrawerBodyProps>(function D
   { as: Component = "div", className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -168,7 +168,7 @@ export const DrawerFooter = forwardRef<HTMLElement, DrawerFooterProps>(function 
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <footer
       ref={ref}

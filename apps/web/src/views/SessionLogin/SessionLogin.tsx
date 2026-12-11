@@ -121,7 +121,11 @@ export const SessionLogin = () => {
 
   return (
     <form.AppForm>
-      <Flex alignItems={{ base: "end", md: "center" }} justifyContent="center" minHeight="100vh">
+      <Flex
+        alignItems={{ base: "end", md: "center" }}
+        justifyContent="center"
+        minHeight="var(--maroni-viewport-height)"
+      >
         <Flex
           alignItems="center"
           alignContent="start"

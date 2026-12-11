@@ -38,7 +38,7 @@ export const Welcome = () => {
      'copyright tezos-logo social'
     `,
       }}
-      minHeight="100vh"
+      minHeight="var(--maroni-viewport-height)"
       padding={{ base: "24px 0 84px 0", md: "24px 46px 96px 46px" }}
       data-testid="welcome-view"
     >

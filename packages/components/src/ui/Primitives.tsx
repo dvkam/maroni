@@ -34,7 +34,7 @@ import {
   cx,
   resolveResponsive,
   resolveSpace,
-  splitStyleProps,
+  useStyleProps,
   withStyledClass,
 } from "./styleProps";
 
@@ -75,7 +75,7 @@ export const Box = forwardRef<HTMLElement, BoxProps>(function Box(
   { as: Component = "div", className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -95,7 +95,7 @@ export const Flex = forwardRef<HTMLElement, FlexProps>(function Flex(
   { as: Component = "div", className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -113,7 +113,7 @@ export const Center = forwardRef<HTMLElement, BoxProps>(function Center(
   { as: Component = "div", className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -145,8 +145,10 @@ export const VStack = forwardRef<HTMLElement, StackProps>(function VStack(
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const gap = style.gap ?? resolveSpace(spacing);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [spacing],
+  });
+  const gap = style.gap ?? resolveSpace(spacing, breakpoint);
   return (
     <Component
       ref={ref}
@@ -172,8 +174,10 @@ export const HStack = forwardRef<HTMLElement, StackProps>(function HStack(
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const gap = style.gap ?? resolveSpace(spacing);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [spacing],
+  });
+  const gap = style.gap ?? resolveSpace(spacing, breakpoint);
   return (
     <Component
       ref={ref}
@@ -199,8 +203,10 @@ export const Stack = forwardRef<HTMLElement, StackProps>(function Stack(
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const gap = style.gap ?? resolveSpace(spacing);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [spacing],
+  });
+  const gap = style.gap ?? resolveSpace(spacing, breakpoint);
   return (
     <Component
       ref={ref}
@@ -238,16 +244,24 @@ export const Grid = forwardRef<HTMLElement, GridProps>(function Grid(
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [templateColumns, templateRows, templateAreas, autoFlow, autoColumns, autoRows],
+  });
   const gridStyle = {
     ...(templateColumns !== undefined
-      ? { gridTemplateColumns: resolveResponsive(templateColumns) }
+      ? { gridTemplateColumns: resolveResponsive(templateColumns, breakpoint) }
       : {}),
-    ...(templateRows !== undefined ? { gridTemplateRows: resolveResponsive(templateRows) } : {}),
-    ...(templateAreas !== undefined ? { gridTemplateAreas: resolveResponsive(templateAreas) } : {}),
-    ...(autoFlow !== undefined ? { gridAutoFlow: resolveResponsive(autoFlow) } : {}),
-    ...(autoColumns !== undefined ? { gridAutoColumns: resolveResponsive(autoColumns) } : {}),
-    ...(autoRows !== undefined ? { gridAutoRows: resolveResponsive(autoRows) } : {}),
+    ...(templateRows !== undefined
+      ? { gridTemplateRows: resolveResponsive(templateRows, breakpoint) }
+      : {}),
+    ...(templateAreas !== undefined
+      ? { gridTemplateAreas: resolveResponsive(templateAreas, breakpoint) }
+      : {}),
+    ...(autoFlow !== undefined ? { gridAutoFlow: resolveResponsive(autoFlow, breakpoint) } : {}),
+    ...(autoColumns !== undefined
+      ? { gridAutoColumns: resolveResponsive(autoColumns, breakpoint) }
+      : {}),
+    ...(autoRows !== undefined ? { gridAutoRows: resolveResponsive(autoRows, breakpoint) } : {}),
     ...style,
   };
   return (
@@ -269,7 +283,7 @@ export const GridItem = forwardRef<HTMLElement, GridItemProps>(function GridItem
   { as: Component = "div", className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -305,9 +319,11 @@ export const SimpleGrid = forwardRef<HTMLElement, SimpleGridProps>(function Simp
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const cols = resolveResponsive(columns);
-  const minW = resolveSpace(minChildWidth);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [columns, spacing, spacingX, spacingY, minChildWidth],
+  });
+  const cols = resolveResponsive(columns, breakpoint);
+  const minW = resolveSpace(minChildWidth, breakpoint);
   const gridTemplateColumns =
     minW !== undefined && minW !== ""
       ? `repeat(auto-fit, minmax(${minW}, 1fr))`
@@ -321,9 +337,9 @@ export const SimpleGrid = forwardRef<HTMLElement, SimpleGridProps>(function Simp
       className={withStyledClass(styles["grid"] ?? "", hasStyledClass, className)}
       style={{
         ...(gridTemplateColumns ? { gridTemplateColumns } : {}),
-        ...(spacing !== undefined ? { gap: resolveSpace(spacing) } : {}),
-        ...(spacingX !== undefined ? { columnGap: resolveSpace(spacingX) } : {}),
-        ...(spacingY !== undefined ? { rowGap: resolveSpace(spacingY) } : {}),
+        ...(spacing !== undefined ? { gap: resolveSpace(spacing, breakpoint) } : {}),
+        ...(spacingX !== undefined ? { columnGap: resolveSpace(spacingX, breakpoint) } : {}),
+        ...(spacingY !== undefined ? { rowGap: resolveSpace(spacingY, breakpoint) } : {}),
         ...style,
       }}
       {...dataAttrs}
@@ -344,15 +360,17 @@ export const Wrap = forwardRef<HTMLElement, WrapProps>(function Wrap(
   { as: Component = "div", spacing, spacingX, spacingY, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [spacing, spacingX, spacingY],
+  });
   return (
     <Component
       ref={ref}
       className={withStyledClass(styles["wrap"] ?? "", hasStyledClass, className)}
       style={{
-        ...(spacing !== undefined ? { gap: resolveSpace(spacing) } : {}),
-        ...(spacingX !== undefined ? { columnGap: resolveSpace(spacingX) } : {}),
-        ...(spacingY !== undefined ? { rowGap: resolveSpace(spacingY) } : {}),
+        ...(spacing !== undefined ? { gap: resolveSpace(spacing, breakpoint) } : {}),
+        ...(spacingX !== undefined ? { columnGap: resolveSpace(spacingX, breakpoint) } : {}),
+        ...(spacingY !== undefined ? { rowGap: resolveSpace(spacingY, breakpoint) } : {}),
         ...style,
       }}
       {...dataAttrs}
@@ -367,7 +385,7 @@ export const WrapItem = forwardRef<HTMLElement, BoxProps>(function WrapItem(
   { as: Component = "div", className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -390,8 +408,10 @@ export const Square = forwardRef<HTMLElement, SquareProps>(function Square(
   { as: Component = "div", size, centerContent: _center, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const dim = size !== undefined ? resolveSpace(size) : undefined;
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [size],
+  });
+  const dim = size !== undefined ? resolveSpace(size, breakpoint) : undefined;
   return (
     <Component
       ref={ref}
@@ -409,8 +429,10 @@ export const Circle = forwardRef<HTMLElement, SquareProps>(function Circle(
   { as: Component = "div", size, centerContent: _center, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const dim = size !== undefined ? resolveSpace(size) : undefined;
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [size],
+  });
+  const dim = size !== undefined ? resolveSpace(size, breakpoint) : undefined;
   return (
     <Component
       ref={ref}
@@ -432,7 +454,7 @@ export const AspectRatio = forwardRef<HTMLElement, AspectRatioProps>(function As
   { as: Component = "div", ratio = 4 / 3, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -460,8 +482,10 @@ export const Text = forwardRef<HTMLElement, TextProps>(function Text(
   { as: Component = "p", size, variant: _variant, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const resolvedSize = resolveResponsive(size);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [size],
+  });
+  const resolvedSize = resolveResponsive(size, breakpoint);
   return (
     <Component
       ref={ref}
@@ -489,8 +513,10 @@ export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(function Hea
   { as: Component = "h2", size = "xl", variant: _variant, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const resolvedSize = resolveResponsive(size);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [size],
+  });
+  const resolvedSize = resolveResponsive(size, breakpoint);
   return (
     <Component
       ref={ref}
@@ -553,8 +579,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const resolvedSize = resolveResponsive(size);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [size],
+  });
+  const resolvedSize = resolveResponsive(size, breakpoint);
   const isButtonDisabled = Boolean(isDisabled ?? disabled ?? isLoading);
   const effectiveType = Component === "button" ? (type ?? "button") : type;
 
@@ -622,7 +650,7 @@ export const CloseButton = forwardRef<HTMLButtonElement, CloseButtonProps>(funct
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <button
       ref={ref}
@@ -667,7 +695,7 @@ export const FormControl = forwardRef<HTMLDivElement, FormControlProps>(function
 ) {
   const autoId = useId();
   const id = idProp ?? autoId;
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const contextValue = useMemo(
     () => ({ id, isInvalid, isDisabled, isRequired, isReadOnly }),
     [id, isInvalid, isDisabled, isRequired, isReadOnly]
@@ -699,8 +727,10 @@ export const FormLabel = forwardRef<HTMLLabelElement, FormLabelProps>(function F
   ref
 ) {
   const ctx = useContext(FormControlContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const resolvedSize = resolveResponsive(size);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [size],
+  });
+  const resolvedSize = resolveResponsive(size, breakpoint);
 
   return (
     <label
@@ -725,10 +755,10 @@ export type FormErrorMessageProps = BoxProps;
 export const FormErrorMessage = forwardRef<HTMLDivElement, FormErrorMessageProps>(
   function FormErrorMessage({ className, children, ...props }, ref) {
     const ctx = useContext(FormControlContext);
+    const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
     if (ctx.isInvalid === false) {
       return null;
     }
-    const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
     return (
       <div
         ref={ref}
@@ -777,7 +807,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   ref
 ) {
   const ctx = useContext(FormControlContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const invalid = isInvalid ?? ctx.isInvalid;
 
   return (
@@ -806,7 +836,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
   { size: _size, variant: _variant, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -824,7 +854,7 @@ export const InputRightElement = forwardRef<HTMLDivElement, BoxProps>(function I
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -842,7 +872,7 @@ export const InputLeftElement = forwardRef<HTMLDivElement, BoxProps>(function In
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -883,7 +913,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   ref
 ) {
   const ctx = useContext(FormControlContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const invalid = isInvalid ?? ctx.isInvalid;
 
   return (
@@ -931,7 +961,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   ref
 ) {
   const ctx = useContext(FormControlContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const invalid = isInvalid ?? ctx.isInvalid;
 
   return (
@@ -964,7 +994,7 @@ export const Divider = forwardRef<HTMLDivElement, DividerProps>(function Divider
   { orientation = "horizontal", className, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BaseSeparator
       ref={ref}
@@ -993,7 +1023,7 @@ export const Image = forwardRef<HTMLImageElement, ImageProps>(function Image(
   { fallbackSrc: _fallbackSrc, fallback: _fallback, fit, className, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps({
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps({
     ...(fit !== undefined ? { objectFit: fit } : {}),
     ...props,
   });
@@ -1030,7 +1060,7 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <Component
       ref={ref}
@@ -1056,7 +1086,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   { variant: _variant, size: _size, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1074,7 +1104,7 @@ export const CardBody = forwardRef<HTMLDivElement, BoxProps>(function CardBody(
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1092,7 +1122,7 @@ export const CardHeader = forwardRef<HTMLDivElement, BoxProps>(function CardHead
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1110,7 +1140,7 @@ export const CardFooter = forwardRef<HTMLDivElement, BoxProps>(function CardFoot
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1140,7 +1170,9 @@ export const List = forwardRef<HTMLUListElement, ListProps>(function List(
   { spacing, variant, size: _size, styleType, stylePosition, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [spacing],
+  });
   return (
     <ul
       ref={ref}
@@ -1152,7 +1184,7 @@ export const List = forwardRef<HTMLUListElement, ListProps>(function List(
       role="list"
       style={{
         ...(spacing !== undefined
-          ? { display: "flex", flexDirection: "column", gap: resolveSpace(spacing) }
+          ? { display: "flex", flexDirection: "column", gap: resolveSpace(spacing, breakpoint) }
           : {}),
         ...(styleType ? { listStyleType: styleType } : {}),
         ...(stylePosition !== undefined ? { listStylePosition: stylePosition } : {}),
@@ -1170,7 +1202,9 @@ export const UnorderedList = forwardRef<HTMLUListElement, ListProps>(function Un
   { spacing, variant, size: _size, styleType, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [spacing],
+  });
   return (
     <ul
       ref={ref}
@@ -1181,7 +1215,7 @@ export const UnorderedList = forwardRef<HTMLUListElement, ListProps>(function Un
       )}
       style={{
         ...(spacing !== undefined
-          ? { display: "flex", flexDirection: "column", gap: resolveSpace(spacing) }
+          ? { display: "flex", flexDirection: "column", gap: resolveSpace(spacing, breakpoint) }
           : {}),
         ...(styleType ? { listStyleType: styleType } : {}),
         ...style,
@@ -1204,7 +1238,9 @@ export const OrderedList = forwardRef<HTMLOListElement, OrderedListProps>(functi
   { spacing, variant, size: _size, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [spacing],
+  });
   return (
     <ol
       ref={ref}
@@ -1215,7 +1251,7 @@ export const OrderedList = forwardRef<HTMLOListElement, OrderedListProps>(functi
       )}
       style={{
         ...(spacing !== undefined
-          ? { display: "flex", flexDirection: "column", gap: resolveSpace(spacing) }
+          ? { display: "flex", flexDirection: "column", gap: resolveSpace(spacing, breakpoint) }
           : {}),
         ...style,
       }}
@@ -1231,7 +1267,7 @@ export const ListItem = forwardRef<HTMLLIElement, BoxProps>(function ListItem(
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <li
       ref={ref}
@@ -1259,7 +1295,7 @@ export const TableContainer = forwardRef<HTMLDivElement, BoxProps>(function Tabl
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1281,7 +1317,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
   { variant: _variant, size: _size, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <table
       ref={ref}
@@ -1299,7 +1335,7 @@ export const Thead = forwardRef<HTMLTableSectionElement, BoxProps>(function Thea
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <thead
       ref={ref}
@@ -1317,7 +1353,7 @@ export const Tbody = forwardRef<HTMLTableSectionElement, BoxProps>(function Tbod
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <tbody
       ref={ref}
@@ -1335,7 +1371,7 @@ export const Tr = forwardRef<HTMLTableRowElement, BoxProps>(function Tr(
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <tr
       ref={ref}
@@ -1356,7 +1392,7 @@ export const Th = forwardRef<HTMLTableCellElement, ThProps>(function Th(
   { isNumeric, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <th
       ref={ref}
@@ -1377,7 +1413,7 @@ export const Td = forwardRef<HTMLTableCellElement, TdProps>(function Td(
   { isNumeric, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <td
       ref={ref}
@@ -1413,7 +1449,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1436,7 +1472,7 @@ export const AlertTitle = forwardRef<HTMLDivElement, BoxProps>(function AlertTit
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1454,7 +1490,7 @@ export const AlertDescription = forwardRef<HTMLDivElement, BoxProps>(function Al
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -1479,7 +1515,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
   { src, name, icon, size: _size, variant: _variant, className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const initials = name
     ? name
         .split(" ")
@@ -1514,8 +1550,10 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
   { thickness, speed, emptyColor, size = "md", label = "Loading...", className, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const resolvedSize = resolveResponsive(size);
+  const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
+    responsive: [size],
+  });
+  const resolvedSize = resolveResponsive(size, breakpoint);
   const dim =
     resolvedSize === "xs"
       ? "12px"
@@ -1562,10 +1600,10 @@ export const SlideFade = forwardRef<HTMLDivElement, SlideFadeProps>(function Sli
   { in: isIn = true, offsetX = 0, offsetY = 8, unmountOnExit, className, children, ...props },
   ref
 ) {
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   if (!isIn && unmountOnExit) {
     return null;
   }
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
   const tx = motionOffset(offsetX);
   const ty = motionOffset(offsetY);
 
@@ -1612,7 +1650,7 @@ export const chakra: ChakraFactory = new Proxy(chakraTarget, {
       { className, children, ...props },
       ref
     ) {
-      const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+      const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
       return createElement(
         prop,
         {
