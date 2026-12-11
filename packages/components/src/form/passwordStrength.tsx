@@ -1,6 +1,7 @@
 import { CheckmarkIcon } from "../assets/icons";
-import { PASSWORD_MIN_LENGTH } from "../hooks/usePasswordValidation";
 import { List, ListIcon, ListItem, Text } from "../ui";
+
+export const PASSWORD_MIN_LENGTH = 12;
 
 export type PasswordValidationPath = "minlength" | "uppercase" | "number" | "special";
 

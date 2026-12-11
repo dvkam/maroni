@@ -25,6 +25,7 @@ export {
 export { FormSubmitButton, type FormSubmitButtonProps } from "./FormSubmitButton";
 export { MnemonicWordField, type MnemonicWordFieldProps } from "./MnemonicWordField";
 export {
+  PASSWORD_MIN_LENGTH,
   PasswordStrengthBar,
   type PasswordStrengthBarProps,
   type PasswordRequirement,

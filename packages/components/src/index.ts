@@ -15,6 +15,7 @@ export {
   MnemonicWordField,
   type MnemonicWordFieldProps,
   type MultiFormCache,
+  PASSWORD_MIN_LENGTH,
   type PasswordRequirement,
   PasswordStrengthBar,
   type PasswordStrengthBarProps,
