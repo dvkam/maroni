@@ -33,7 +33,7 @@ type SignButtonProps = {
   isLoading?: boolean;
   isDisabled?: boolean;
   isOuterFormValid?: boolean;
-  text?: string; // TODO: after FillStep migration change to the header value from SignPage
+  text?: string;
 } & SignButtonNetwork;
 
 export const SignButton = ({
