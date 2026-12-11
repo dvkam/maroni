@@ -26,6 +26,7 @@ import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import { useAppDispatch } from "./useAppDispatch";
 import { accountsActions } from "../slices";
 import { restoreFromSecretKey } from "../thunks";
+import { withPasswordAttempt } from "../utils/passwordAttempts";
 
 const { removeMnemonicAndAccounts, removeNonMnemonicAccounts, addAccount } = accountsActions;
 
@@ -129,7 +130,9 @@ export const useDeriveMnemonicAccount = () => {
     if (!encryptedSeedphrase) {
       throw new CustomError(`No seedphrase found with fingerprint: ${fingerPrint}`);
     }
-    const seedphrase = await decrypt(encryptedSeedphrase, password);
+    const seedphrase = await withPasswordAttempt(async () =>
+      decrypt(encryptedSeedphrase, password)
+    );
 
     const existingGroupAccounts = implicitAccounts.filter(
       (acc): acc is MnemonicAccount =>

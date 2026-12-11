@@ -2,6 +2,7 @@
   "name": "@maroni/crypto",
   "description": "Key encryption, derivation, and backup crypto for Maroni",
   "type": "module",
+  "sideEffects": false,
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -36,7 +37,6 @@
   "dependencies": {
     "@maroni/utils": "workspace:^",
     "@taquito/utils": "25.2.0",
-    "date-fns": "^4.1.0",
     "react-native-quick-crypto": "^0.7.11"
   },
   "devDependencies": {
@@ -46,13 +46,5 @@
     "madge": "^8.0.0",
     "tsdown": "0.22.2",
     "typescript": "7.1.1-rc"
-  },
-  "peerDependencies": {
-    "@react-native-async-storage/async-storage": ">=2.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@react-native-async-storage/async-storage": {
-      "optional": true
-    }
   }
 }
