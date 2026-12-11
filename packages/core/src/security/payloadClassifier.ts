@@ -14,11 +14,20 @@ const hexToBytes = (hex: string): Uint8Array => {
 
 // Tab, line feed and carriage return are part of ordinary text; other control characters are
 // a sign that the bytes are not a message meant to be read.
-const isReadable = (text: string): boolean =>
-  Array.from(text).every(character => {
-    const code = character.codePointAt(0) ?? 0;
-    return code === 9 || code === 10 || code === 13 || (code >= 32 && code !== 127);
-  });
+const isReadable = (text: string): boolean => {
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index);
+    if (code !== 9 && code !== 10 && code !== 13 && (code < 32 || code === 127)) {
+      return false;
+    }
+  }
+  return true;
+};
+
+// The first byte that marks what a baker signs: 11 a block, 12 a pre-attestation, 13 an
+// attestation, and 01 and 02 for a block and an endorsement in older protocols. All of them are
+// control characters, so they never begin readable text.
+const CONSENSUS_PREFIXES = new Set(["01", "02", "11", "12", "13"]);
 
 /** The text the bytes spell, if they are valid UTF-8 and readable. Any language, not only ASCII. */
 const readText = (hex: string): string | undefined => {
@@ -94,6 +103,20 @@ export const classifyPayload = (
     const text = hex.startsWith("05") ? readPackedString(hex) : readText(hex);
     if (text !== undefined) {
       return { classification: classifyText(text), findings: [] };
+    }
+    if (CONSENSUS_PREFIXES.has(hex.slice(0, 2))) {
+      return {
+        classification: opaque,
+        findings: [
+          {
+            code: "RAW_OPERATION_SIGN_PAYLOAD",
+            severity: "critical",
+            title: "This is a baker's block or attestation, not a message",
+            detail:
+              "The data to sign is what a baker signs to take part in consensus. No app needs it signed as a message. If your key is a baker's key, a signature on it can get the baker's deposit taken away (slashed). Do not sign it.",
+          },
+        ],
+      };
     }
     if (hex.startsWith("05")) {
       return {

@@ -2,12 +2,14 @@ import { type SigningType } from "@maroni/utils";
 
 import { findLookalike } from "./addressPoisoning";
 import { inspectApprovals } from "./approvalInspection";
-import { collectAddresses } from "./micheline";
-import { hostOf, inspectOrigin } from "./originChecks";
+import { collectAddresses, isUnnamedEntrypointCall } from "./micheline";
+import { hostOf, inspectOrigin, shownHost } from "./originChecks";
 import { classifyPayload } from "./payloadClassifier";
 import { simulateOperations } from "./simulateOperations";
 import { bundledThreatList } from "./threatList";
+import { readTokenTransfers } from "./tokenTransfers";
 import {
+  type PayloadClassification,
   type PayloadPreflightReport,
   type PreflightContext,
   type PreflightReport,
@@ -52,35 +54,87 @@ const destinationOf = (operation: Operation): string | undefined => {
   }
 };
 
-/** Every address an operation names, including the ones inside a contract call's arguments. */
-const addressesIn = (operation: Operation): string[] => {
-  const addresses = [destinationOf(operation)];
-  if (operation.type === "fa1.2" || operation.type === "fa2") {
-    addresses.push(operation.contract.pkh);
+/** The recipients of a token transfer that the batch asks a token contract for directly. */
+const tokenRecipientsOf = (operation: Operation): string[] => {
+  if (operation.type !== "contract_call" || operation.entrypoint !== "transfer") {
+    return [];
   }
-  if (operation.type === "contract_call") {
-    addresses.push(...collectAddresses(operation.args));
-  }
-  return addresses.filter(address => address !== undefined);
+  const transfers = readTokenTransfers(operation.contract.pkh, operation.args) ?? [];
+  return transfers.map(({ to }) => to.address);
+};
+
+const unreadableCall = (contract: string): SecurityFinding => ({
+  code: "UNREADABLE_CONTRACT_CALL",
+  severity: "critical",
+  title: "Calls a contract in a way that could not be read",
+  detail: `This operation calls ${contract} in a form this app cannot read, so it cannot tell what the call does. It may change who can move your tokens, or move them. Treat it as doing so unless you know what the app is asking for.`,
+  relatedAddress: contract,
+});
+
+const uncheckedOperation: SecurityFinding = {
+  code: "UNREADABLE_CONTRACT_CALL",
+  severity: "critical",
+  title: "This operation could not be read",
+  detail:
+    "This app could not check what this operation does. It may change who can move your tokens, or move them. Treat it as doing so unless you know what the app is asking for.",
 };
 
 const inspectOperations = (
-  { operations }: AccountOperations,
+  { operations, sender }: AccountOperations,
   context: PreflightContext,
   threatList: ThreatListAdapter
 ): SecurityFinding[] => {
   const trusted = new Set(context.trustedAddresses.map(({ pkh }) => pkh));
   const known = [...context.trustedAddresses, ...(context.recentOutgoingAddresses ?? [])];
+  const findings: SecurityFinding[] = [];
 
-  const findings = inspectApprovals(operations, {
+  // Every address the operations name, including the ones inside a call's arguments.
+  const addresses = new Set<string>();
+  // The operations whose arguments can be read in full; only these are looked into further.
+  const readable: Operation[] = [];
+  for (const operation of operations) {
+    const destination = destinationOf(operation);
+    if (destination !== undefined) {
+      addresses.add(destination);
+    }
+    if (operation.type === "fa1.2" || operation.type === "fa2") {
+      addresses.add(operation.contract.pkh);
+    }
+    if (operation.type !== "contract_call") {
+      readable.push(operation);
+      continue;
+    }
+    const inArguments = collectAddresses(operation.args);
+    for (const address of inArguments ?? []) {
+      addresses.add(address);
+    }
+    if (
+      inArguments === undefined ||
+      isUnnamedEntrypointCall(operation.entrypoint, operation.args)
+    ) {
+      findings.push(unreadableCall(operation.contract.pkh));
+    } else {
+      readable.push(operation);
+    }
+  }
+
+  const approvals = inspectApprovals(readable, {
+    sender: sender.address.pkh,
     isTrusted: pkh => trusted.has(pkh),
     tokenBalances: context.tokenBalances,
   });
+  for (const finding of approvals) {
+    findings.push(finding);
+  }
 
+  const recipients = [
+    ...operations.map(destinationOf).filter(destination => destination !== undefined),
+    ...readable.flatMap(tokenRecipientsOf),
+  ];
   const lookalikes = new Set<string>();
-  for (const destination of operations.map(destinationOf)) {
-    const imitated = destination === undefined ? undefined : findLookalike(destination, known);
-    if (destination !== undefined && imitated !== undefined && !lookalikes.has(destination)) {
+  for (const destination of recipients) {
+    const imitated = findLookalike(destination, known);
+    if (imitated !== undefined && !lookalikes.has(destination)) {
       lookalikes.add(destination);
       findings.push({
         code: "ADDRESS_POISONING_MATCH",
@@ -94,7 +148,7 @@ const inspectOperations = (
     }
   }
 
-  for (const address of new Set(operations.flatMap(addressesIn))) {
+  for (const address of addresses) {
     if (threatList.hasAddress(address)) {
       findings.push({
         code: "BLOCKLISTED_ADDRESS",
@@ -139,13 +193,19 @@ const named = (
  * whether anything about them matches a known way of taking a user's funds.
  *
  * Never throws. A simulation that fails or times out yields no balance changes at all and a
- * warning, and leaves the other findings in place.
+ * warning, and leaves the other findings in place. Operations that cannot be inspected at all
+ * yield a finding that recommends blocking.
  */
 export const runOperationPreflight = async (
   operations: AccountOperations,
   context: PreflightContext
 ): Promise<PreflightReport> => {
-  const findings = inspectOperations(operations, context, context.threatList ?? bundledThreatList);
+  let findings: SecurityFinding[];
+  try {
+    findings = inspectOperations(operations, context, context.threatList ?? bundledThreatList);
+  } catch {
+    findings = [uncheckedOperation];
+  }
 
   let balanceChanges: SimulatedBalanceDelta[] = [];
   if (operations.type === "proposal") {
@@ -175,16 +235,40 @@ export const runOperationPreflight = async (
   return { verdict: verdictOf(findings), balanceChanges, findings: mostSevereFirst(findings) };
 };
 
-/**
- * Checks a payload before it is signed. Runs no network request, so it can be called while
- * rendering.
- */
-export const runPayloadPreflight = (input: {
+type PayloadInput = {
   payload: string;
   signingType: SigningType;
   originUrl?: string;
   threatList?: ThreatListAdapter;
-}): PayloadPreflightReport => {
+};
+
+/**
+ * A sign-in message names the site it signs the user in to. When another site asks for it,
+ * that site can use the signature to sign in there as the user.
+ */
+const signInForAnotherSite = (
+  originUrl: string | undefined,
+  site: string
+): SecurityFinding | undefined => {
+  if (originUrl === undefined || originUrl.trim() === "") {
+    return undefined;
+  }
+  const requester = hostOf(originUrl);
+  const signedInTo = hostOf(site);
+  if (requester !== undefined && requester === signedInTo) {
+    return undefined;
+  }
+  const from = shownHost(requester ?? originUrl.trim());
+  const to = shownHost(signedInTo ?? site);
+  return {
+    code: "SIGN_IN_SITE_MISMATCH",
+    severity: "critical",
+    title: "The sign-in message is for another site",
+    detail: `${from} asks you to sign a message that signs you in to ${to}. With this signature, ${from} could sign in to ${to} as you. Sign only if you are signing in to ${to} itself.`,
+  };
+};
+
+const checkPayload = (input: PayloadInput): PayloadPreflightReport => {
   const threatList = input.threatList ?? bundledThreatList;
   const { classification, findings } = classifyPayload(input.payload, input.signingType);
 
@@ -201,6 +285,42 @@ export const runPayloadPreflight = (input: {
       findings.push(...inspectOrigin(origin, threatList));
     }
   }
+  if (classification.kind === "siwt") {
+    const mismatch = signInForAnotherSite(input.originUrl, classification.domain);
+    if (mismatch !== undefined) {
+      findings.push(mismatch);
+    }
+  }
 
   return { verdict: verdictOf(findings), classification, findings: mostSevereFirst(findings) };
+};
+
+/**
+ * Checks a payload before it is signed. Runs no network request, so it can be called while
+ * rendering.
+ *
+ * Never throws. A payload that cannot be checked yields a finding that recommends blocking.
+ */
+export const runPayloadPreflight = (input: PayloadInput): PayloadPreflightReport => {
+  try {
+    return checkPayload(input);
+  } catch {
+    const classification: PayloadClassification = {
+      kind: "opaque_hex",
+      byteLength: typeof input.payload === "string" ? Math.floor(input.payload.length / 2) : 0,
+    };
+    return {
+      verdict: "block_recommended",
+      classification,
+      findings: [
+        {
+          code: "OPAQUE_HEX_PAYLOAD",
+          severity: "critical",
+          title: "The data to sign could not be read",
+          detail:
+            "This app could not check the data to sign. Your signature could authorise something you cannot see. Sign only if you know what this app uses it for.",
+        },
+      ],
+    };
+  }
 };

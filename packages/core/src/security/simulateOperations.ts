@@ -2,7 +2,8 @@ import { type Network, TEZ, TEZ_DECIMALS, makeToolkit } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { BigNumber } from "bignumber.js";
 
-import { isRecord, pairLeaves, readAddress, readNat } from "./micheline";
+import { isRecord, isUnnamedEntrypointCall } from "./micheline";
+import { type TokenMovement, readTokenTransfers } from "./tokenTransfers";
 import { type SimulatedBalanceDelta } from "./types";
 import { type AccountOperations } from "../AccountOperations";
 
@@ -13,70 +14,29 @@ export const STUB_SIGNATURE =
 
 const incomplete = () => new CustomError("The simulation did not return a complete result.");
 
-type TokenMovement = {
-  readonly kind: "fa1.2" | "fa2";
-  readonly contract: string;
-  readonly tokenId: string;
-  readonly from: string;
-  readonly to: string;
-  readonly amount: BigNumber;
-};
+// A balance change in mutez. Far more digits than all tez in existence, and few enough that a
+// value like "1e9999999" is refused instead of expanded.
+const MUTEZ = /^-?\d{1,30}$/;
 
-// FA2: a list of `Pair from [Pair to (Pair token_id amount), ...]`.
-const readFa2Transfers = (contract: string, value: unknown[]): TokenMovement[] | undefined => {
-  const movements: TokenMovement[] = [];
-  for (const item of value) {
-    const parts = isRecord(item) && item["prim"] === "Pair" ? item["args"] : item;
-    if (!Array.isArray(parts) || parts.length !== 2 || !Array.isArray(parts[1])) {
-      return undefined;
-    }
-    const from = readAddress(parts[0]);
-    for (const transfer of parts[1]) {
-      const leaves = pairLeaves(transfer);
-      const to = readAddress(leaves[0]);
-      const tokenId = readNat(leaves[1]);
-      const amount = readNat(leaves[2]);
-      if (
-        leaves.length !== 3 ||
-        from === undefined ||
-        to === undefined ||
-        tokenId === undefined ||
-        amount === undefined
-      ) {
-        return undefined;
-      }
-      movements.push({ kind: "fa2", contract, tokenId: tokenId.toFixed(), from, to, amount });
-    }
-  }
-  return movements;
-};
-
-// FA1.2: `Pair from (Pair to value)`.
-const readFa12Transfer = (contract: string, value: unknown): TokenMovement[] | undefined => {
-  const leaves = pairLeaves(value);
-  const from = readAddress(leaves[0]);
-  const to = readAddress(leaves[1]);
-  const amount = readNat(leaves[2]);
-  if (leaves.length !== 3 || from === undefined || to === undefined || amount === undefined) {
-    return undefined;
-  }
-  return [{ kind: "fa1.2", contract, tokenId: "0", from, to, amount }];
-};
-
-/** The token transfers a transaction asks a contract for, if it is a call of `transfer`. */
+/**
+ * The token transfers a transaction asks a contract for, if it is a call of `transfer`.
+ *
+ * Throws for a call of `default` with a `Left` or `Right` value: it may be a transfer that
+ * cannot be recognised, and a list without it would be incomplete.
+ */
 const readTokenMovements = (transaction: Record<string, unknown>): TokenMovement[] => {
   const { destination, parameters } = transaction;
-  if (
-    typeof destination !== "string" ||
-    !isRecord(parameters) ||
-    parameters["entrypoint"] !== "transfer"
-  ) {
+  if (!isRecord(parameters)) {
     return [];
   }
-  const { value } = parameters;
-  const fa2 = Array.isArray(value) ? readFa2Transfers(destination, value) : undefined;
-  // A `transfer` entrypoint with another shape belongs to something that is not a token.
-  return fa2 ?? readFa12Transfer(destination, value) ?? [];
+  const { entrypoint, value } = parameters;
+  if (isUnnamedEntrypointCall(entrypoint, value)) {
+    throw incomplete();
+  }
+  if (typeof destination !== "string" || entrypoint !== "transfer") {
+    return [];
+  }
+  return readTokenTransfers(destination, value) ?? [];
 };
 
 const requireApplied = (result: unknown): Record<string, unknown> => {
@@ -90,7 +50,8 @@ const requireApplied = (result: unknown): Record<string, unknown> => {
  * Turns the node's answer to a simulation into what changes for `owner`: tez moved and burned
  * (the network fee is left out, a simulation does not set a real one) and tokens transferred.
  *
- * Throws unless every operation, including the ones contracts make in turn, was applied.
+ * Throws unless every operation, including the ones contracts make in turn, was applied and
+ * could be read.
  */
 export const readBalanceChanges = (response: unknown, owner: string): SimulatedBalanceDelta[] => {
   if (!isRecord(response) || !Array.isArray(response["contents"])) {
@@ -103,7 +64,11 @@ export const readBalanceChanges = (response: unknown, owner: string): SimulatedB
     const updates = result["balance_updates"];
     for (const update of Array.isArray(updates) ? updates : []) {
       if (isRecord(update) && update["kind"] === "contract" && update["contract"] === owner) {
-        tez = tez.plus(BigNumber(String(update["change"])));
+        const change = String(update["change"]);
+        if (!MUTEZ.test(change)) {
+          throw incomplete();
+        }
+        tez = tez.plus(BigNumber(change));
       }
     }
   };
@@ -113,10 +78,12 @@ export const readBalanceChanges = (response: unknown, owner: string): SimulatedB
       const key = `${movement.contract}:${movement.tokenId}`;
       const entry = tokens.get(key) ?? { movement, total: BigNumber(0) };
       tokens.set(key, entry);
-      if (movement.from === owner) {
+      // Compared with the entrypoint: a ledger keyed by address keeps tokens sent to
+      // `owner%foo` under that value, not under the owner's own address.
+      if (movement.from.key === owner) {
         entry.total = entry.total.minus(movement.amount);
       }
-      if (movement.to === owner) {
+      if (movement.to.key === owner) {
         entry.total = entry.total.plus(movement.amount);
       }
     }

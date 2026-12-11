@@ -1,6 +1,6 @@
 import { BigNumber } from "bignumber.js";
 
-import { isRecord, pairLeaves, readAddress, readNat } from "./micheline";
+import { type AddressValue, isRecord, pairLeaves, readAddressValue, readNat } from "./micheline";
 import { type SecurityFinding } from "./types";
 import { type Operation } from "../Operation";
 
@@ -10,7 +10,7 @@ const UNLIMITED_ALLOWANCE = BigNumber(2).pow(128);
 type OperatorRecord = {
   readonly contract: string;
   readonly operator: string;
-  /** Grants that are still in place at this point of the batch. */
+  /** Token ids whose grant is still in place at this point of the batch. */
   readonly standing: Set<string>;
   revokedAGrant: boolean;
 };
@@ -30,9 +30,79 @@ const unreadableOperatorUpdate = (contract: string): SecurityFinding => ({
   relatedAddress: contract,
 });
 
+const unreadableAllowance = (contract: string, spender: string | undefined): SecurityFinding => ({
+  code: "FA12_APPROVE_SPENDER",
+  severity: "critical",
+  title: "Lets another address spend your tokens, in a way that could not be read",
+  detail: `This operation sets how much ${
+    spender ?? "another address"
+  } may spend of your tokens in ${contract}, but the amount is not in a form this app can read. Treat it as letting them spend all of your tokens.`,
+  relatedAddress: spender ?? contract,
+});
+
+type OperatorUpdate = {
+  readonly add: boolean;
+  readonly operator: AddressValue;
+  readonly tokenId: string;
+};
+
+/**
+ * One entry of an FA2 `update_operators` list: `Left (Pair owner operator token_id)` adds an
+ * operator, `Right` with the same fields removes one.
+ *
+ * The owner has to be the sender. A contract that orders the fields differently would put
+ * another address in the owner's place, and reading that address as the operator could take
+ * one of the user's own addresses for the one being given control.
+ */
+const readOperatorUpdate = (entry: unknown, sender: string): OperatorUpdate | undefined => {
+  if (!isRecord(entry) || (entry["prim"] !== "Left" && entry["prim"] !== "Right")) {
+    return undefined;
+  }
+  const leaves = pairLeaves(entry["args"]);
+  if (leaves?.length !== 3) {
+    return undefined;
+  }
+  const owner = readAddressValue(leaves[0]);
+  const operator = readAddressValue(leaves[1]);
+  const tokenId = readNat(leaves[2]);
+  if (owner?.key !== sender || operator === undefined || tokenId === undefined) {
+    return undefined;
+  }
+  return { add: entry["prim"] === "Left", operator, tokenId: tokenId.toFixed() };
+};
+
+type Allowance =
+  | { readonly kind: "allowance"; readonly spender: AddressValue; readonly value: BigNumber }
+  | { readonly kind: "unreadable"; readonly spender?: string }
+  | { readonly kind: "other" };
+
+/**
+ * The argument of an `approve` call. Other contracts have an `approve` entrypoint too (a
+ * multisig takes a proposal number), so only the FA1.2 shape, two fields of which the first is
+ * an address, is an allowance. With that shape, an amount that cannot be read is unreadable,
+ * not something else.
+ */
+const readAllowance = (args: unknown): Allowance => {
+  const leaves = pairLeaves(args);
+  if (leaves === undefined) {
+    return { kind: "unreadable" };
+  }
+  const spender = readAddressValue(leaves[0]);
+  if (leaves.length !== 2 || spender === undefined) {
+    return { kind: "other" };
+  }
+  const value = readNat(leaves[1]);
+  return value === undefined
+    ? { kind: "unreadable", spender: spender.address }
+    : { kind: "allowance", spender, value };
+};
+
 /**
  * Looks at FA2 `update_operators` and FA1.2 `approve` calls in a batch, in order, and reports
  * permissions that end up with an address the user does not know.
+ *
+ * Grants and revocations are paired by the full address value, entrypoint included, as the
+ * token contract pairs them. Whether an address is known is decided on the address alone.
  *
  * It only sees calls made directly by the batch. A permission granted from inside another
  * contract's code is not visible here.
@@ -40,6 +110,8 @@ const unreadableOperatorUpdate = (contract: string): SecurityFinding => ({
 export const inspectApprovals = (
   operations: readonly Operation[],
   context: {
+    /** The address the operations run from: the owner of the tokens they can give away. */
+    readonly sender: string;
     readonly isTrusted: (pkh: string) => boolean;
     readonly tokenBalances?: ReadonlyMap<string, string> | undefined;
   }
@@ -60,58 +132,45 @@ export const inspectApprovals = (
         continue;
       }
       for (const entry of operation.args) {
-        const action = isRecord(entry) ? entry["prim"] : undefined;
-        const [owner, operatorLeaf, tokenLeaf, ...rest] = pairLeaves(
-          isRecord(entry) ? entry["args"] : undefined
-        );
-        const operator = readAddress(operatorLeaf);
-        const tokenId = readNat(tokenLeaf);
-        if (
-          (action !== "Left" && action !== "Right") ||
-          readAddress(owner) === undefined ||
-          operator === undefined ||
-          tokenId === undefined ||
-          rest.length > 0
-        ) {
+        const update = readOperatorUpdate(entry, context.sender);
+        if (update === undefined) {
           findings.push(unreadableOperatorUpdate(contract));
           continue;
         }
-        const key = `${contract}|${operator}`;
+        const key = `${contract}|${update.operator.key}`;
         const record = operators.get(key) ?? {
           contract,
-          operator,
+          operator: update.operator.address,
           standing: new Set<string>(),
           revokedAGrant: false,
         };
         operators.set(key, record);
-        const grant = `${readAddress(owner)}:${tokenId.toFixed()}`;
-        if (action === "Left") {
-          record.standing.add(grant);
-        } else if (record.standing.delete(grant)) {
+        if (update.add) {
+          record.standing.add(update.tokenId);
+        } else if (record.standing.delete(update.tokenId)) {
           record.revokedAGrant = true;
         }
       }
     }
 
     if (operation.entrypoint === "approve") {
-      const leaves = pairLeaves(operation.args);
-      const spender = readAddress(leaves[0]);
-      const value = readNat(leaves[1]);
-      // Other contracts have an `approve` entrypoint too (a multisig takes a proposal number).
-      // Only the FA1.2 shape, an address and an amount, is an allowance.
-      if (leaves.length !== 2 || spender === undefined || value === undefined) {
+      const allowance = readAllowance(operation.args);
+      if (allowance.kind === "unreadable") {
+        findings.push(unreadableAllowance(contract, allowance.spender));
+      }
+      if (allowance.kind !== "allowance") {
         continue;
       }
-      const key = `${contract}|${spender}`;
+      const key = `${contract}|${allowance.spender.key}`;
       const record = allowances.get(key) ?? {
         contract,
-        spender,
-        latest: value,
+        spender: allowance.spender.address,
+        latest: allowance.value,
         wasNonZero: false,
       };
       allowances.set(key, record);
-      record.latest = value;
-      record.wasNonZero ||= value.isGreaterThan(0);
+      record.latest = allowance.value;
+      record.wasNonZero ||= allowance.value.isGreaterThan(0);
     }
   }
 

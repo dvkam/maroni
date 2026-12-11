@@ -8,6 +8,11 @@ import { type ThreatListAdapter } from "./types";
 const BUNDLED_ADDRESS_HASHES: readonly string[] = [];
 const BUNDLED_DOMAIN_HASHES: readonly string[] = [];
 
+// The longest name DNS allows, and how many of a name's last labels are compared. An entry is
+// a site's domain or a name a few levels below it, so an entry of more labels is not matched.
+const MAX_HOST_LENGTH = 253;
+const MAX_LABELS = 10;
+
 export const hashThreatListEntry = (entry: string): string =>
   bytesToHex(sha256(utf8ToBytes(entry)));
 
@@ -28,9 +33,15 @@ export const createThreatList = (entries: {
       if (domains.size === 0) {
         return false;
       }
-      // "app.scam.example" is listed when "scam.example" is.
-      const labels = hostname.toLowerCase().split(".");
-      for (let from = 0; from < labels.length - 1; from++) {
+      // "app.scam.example" is listed when "scam.example" is. Only the end of the name can match
+      // an entry, so a very long name, which the requesting app chooses, is not hashed in full.
+      const tail = hostname.length > MAX_HOST_LENGTH ? hostname.slice(-MAX_HOST_LENGTH) : hostname;
+      const labels = tail.toLowerCase().split(".");
+      if (tail !== hostname) {
+        // The first label may have been cut in two.
+        labels.shift();
+      }
+      for (let from = Math.max(0, labels.length - MAX_LABELS); from < labels.length - 1; from++) {
         if (domains.has(hashThreatListEntry(labels.slice(from).join(".")))) {
           return true;
         }

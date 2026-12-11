@@ -15,7 +15,9 @@ export type SecurityFindingCode =
   | "PACKED_MICHELINE_PAYLOAD"
   | "OPAQUE_HEX_PAYLOAD"
   | "RAW_OPERATION_SIGN_PAYLOAD"
-  | "SIMULATION_UNAVAILABLE";
+  | "SIGN_IN_SITE_MISMATCH"
+  | "SIMULATION_UNAVAILABLE"
+  | "UNREADABLE_CONTRACT_CALL";
 
 export type SecurityFinding = {
   readonly code: SecurityFindingCode;
