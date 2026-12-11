@@ -1,0 +1,144 @@
+import { type Page, expect } from "@playwright/test";
+
+import { catalogControl, expectFullyCataloged } from "./maroniApi";
+import { PASSWORD, SEED_PHRASE } from "./wallet";
+
+type Options = {
+  /** Check the catalog of every screen on the way (once per screen across the suite is enough). */
+  checkCatalog?: boolean;
+};
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+export const welcomeHeading = (page: Page) =>
+  page.getByRole("heading", { name: "Welcome to Maroni", exact: true });
+
+export const signedInLayout = (page: Page) => page.getByTestId("signed-in-layout");
+
+/**
+ * Imports the fixture seed phrase on the welcome screen of a fresh browser and sets the test
+ * password, up to the signed-in app with the browser security tips accepted.
+ */
+export const importSeedPhrase = async (page: Page, { checkCatalog = false }: Options = {}) => {
+  await page.goto("/");
+  await expect(welcomeHeading(page)).toBeVisible();
+  if (checkCatalog) {
+    await expectFullyCataloged(page, "welcome");
+  }
+
+  await button(page, "I already have a wallet").click();
+  const importDialog = page.getByRole("dialog");
+  await expect(importDialog.getByRole("heading", { name: "Import wallet" })).toBeVisible();
+  await expect(importDialog.getByRole("tab", { name: "Seed phrase" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  // The form starts at 24 words, the length of the fixture seed phrase.
+  await expect(importDialog.getByRole("button", { name: "24 word seed phrase" })).toBeVisible();
+  if (checkCatalog) {
+    await expectFullyCataloged(page, "seed phrase import");
+  }
+
+  // The words are blurred until this overlay is clicked. It is a plain element with a click
+  // handler and no role or accessible name, so only the catalog can find it.
+  await (await catalogControl(page, "Show seed phrase form")).click();
+  for (const [index, word] of SEED_PHRASE.split(" ").entries()) {
+    await importDialog.getByRole("textbox", { name: `word #${index + 1}`, exact: true }).fill(word);
+  }
+  await button(page, "Next").click();
+
+  await expect(page.getByRole("heading", { name: "Almost there" })).toBeVisible();
+  if (checkCatalog) {
+    await expectFullyCataloged(page, "password setup");
+  }
+  await page.getByLabel("Set password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm password", { exact: true }).fill(PASSWORD);
+  await button(page, "Import wallet").click();
+
+  await expect(signedInLayout(page)).toBeVisible();
+  await acceptSecurityTips(page, { checkCatalog });
+};
+
+// A new wallet is shown these tips once, shortly after it opens.
+const acceptSecurityTips = async (page: Page, { checkCatalog = false }: Options) => {
+  const tips = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("heading", { name: "Browser extension security tips" }) });
+  await expect(tips).toBeVisible();
+  if (checkCatalog) {
+    await expectFullyCataloged(page, "browser security tips");
+  }
+  const proceed = tips.getByRole("button", { name: "Continue", exact: true });
+  await expect(proceed).toBeDisabled();
+  await tips.getByRole("checkbox", { name: "I understand and accept the risks." }).check();
+  await proceed.click();
+  await expect(tips).toBeHidden();
+};
+
+// Where the web app keeps a wallet in the browser: the encrypted state and the wrapped nonce
+// under "maroni:*" (packages/state/src/persistence/webLayout.ts, utils/localEncryptionKey.ts),
+// the older "persist:*" layout, the password attempt counter (packages/crypto), and the nonce
+// of an unlocked tab and its expiry in sessionStorage (apps/web/src/utils/sessionExpiry.ts).
+const WALLET_LOCAL_KEY = /^(?:maroni:|persist:|user_requirements_nonce$)/;
+const WALLET_SESSION_KEYS = new Set(["user_requirements_nonce", "sessionExpiresAt"]);
+// The unencrypted query cache: balances and history (apps/web/src/providers/ReactQueryProvider.tsx).
+const QUERY_CACHE = { database: "maroni-web-query-cache", store: "cache" };
+
+/** What the browser holds of a wallet: storage keys, and the number of cached query records. */
+export const readWalletStorage = async (page: Page) => {
+  const stored = await page.evaluate(async ({ database, store }) => {
+    // Opening a database that does not exist would create it, so look it up first.
+    const exists = (await indexedDB.databases()).some(info => info.name === database);
+    const cachedRecords = exists
+      ? await new Promise<number>((resolve, reject) => {
+          const open = indexedDB.open(database);
+          open.addEventListener("error", () => {
+            reject(open.error ?? new Error(`Cannot open ${database}`));
+          });
+          open.addEventListener("success", () => {
+            const db = open.result;
+            if (!db.objectStoreNames.contains(store)) {
+              db.close();
+              resolve(0);
+              return;
+            }
+            const count = db.transaction(store).objectStore(store).count();
+            count.addEventListener("error", () => {
+              reject(count.error ?? new Error(`Cannot count ${store}`));
+            });
+            count.addEventListener("success", () => {
+              db.close();
+              resolve(count.result);
+            });
+          });
+        })
+      : 0;
+    return {
+      local: Object.keys(localStorage),
+      session: Object.keys(sessionStorage),
+      cachedRecords,
+    };
+  }, QUERY_CACHE);
+  return {
+    local: stored.local.filter(key => WALLET_LOCAL_KEY.test(key)).toSorted(),
+    session: stored.session.filter(key => WALLET_SESSION_KEYS.has(key)).toSorted(),
+    cachedRecords: stored.cachedRecords,
+  };
+};
+
+/**
+ * Waits until the browser holds the wallet, so that a later check that it is gone means
+ * something. The app writes its state shortly after a change, not during it.
+ */
+export const expectWalletStored = async (page: Page) => {
+  await expect
+    .poll(async () => (await readWalletStorage(page)).local)
+    .toEqual(expect.arrayContaining(["maroni:nonce:v1", "maroni:persist:v1:accounts"]));
+};
+
+/** Waits until nothing of the wallet is left in the browser's storage. */
+export const expectWalletRemoved = async (page: Page) => {
+  await expect
+    .poll(async () => readWalletStorage(page))
+    .toEqual({ local: [], session: [], cachedRecords: 0 });
+};

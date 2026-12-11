@@ -1,0 +1,96 @@
+name: Web UI Flows
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  web-flows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - run: pnpm ci
+
+      # The job always runs and succeeds when nothing relevant changed, so it can become a
+      # required check without blocking unrelated pull requests.
+      - name: Check if the web app or its flow tests are affected
+        id: affected
+        run: |
+          run="true"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            run="false"
+            for package in @maroni/web @maroni/web-e2e; do
+              result=$(node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" --check-package "$package")
+              if [ "$result" != "true" ] && [ "$result" != "false" ]; then
+                echo "Unexpected affected result for $package: '$result'" >&2
+                exit 1
+              fi
+              if [ "$result" = "true" ]; then
+                run="true"
+              fi
+            done
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+      # Same browser build and cache as wire-budget.yaml: Playwright 1.65.2's Chromium Headless Shell
+      # (build 1255, Chrome for Testing 159.0.8154.6). `playwright install` hung after the download on
+      # this runner, so fetch the zip.
+      - name: Cache Chromium Headless Shell
+        if: steps.affected.outputs.run == 'true'
+        id: cache-chrome
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/umami-wire-chrome/1255
+          key: umami-wire-chrome-headless-shell-1255-linux
+
+      - name: Install Chromium Headless Shell
+        if: steps.affected.outputs.run == 'true' && steps.cache-chrome.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.cache/umami-wire-chrome/1255"
+          curl -fsSL "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip" -o /tmp/chromium-headless-shell.zip
+          unzip -q /tmp/chromium-headless-shell.zip -d "$HOME/.cache/umami-wire-chrome/1255"
+          rm -f /tmp/chromium-headless-shell.zip
+
+      # The web app, and the workspace packages the tests import in Node (the seed phrase from
+      # @maroni/test-utils, address derivation from @maroni/tezos).
+      - name: Build @maroni/web and the suite's dependencies
+        if: steps.affected.outputs.run == 'true'
+        run: pnpm exec turbo run build --filter=@maroni/web --filter=@maroni/web-e2e^...
+
+      - name: Run web UI flow tests
+        if: steps.affected.outputs.run == 'true'
+        run: |
+          export MARONI_CHROMIUM_EXECUTABLE="$HOME/.cache/umami-wire-chrome/1255/chrome-headless-shell-linux64/chrome-headless-shell"
+          pnpm --filter @maroni/web-e2e run test:flows
+
+      - name: Upload Playwright report and traces
+        if: failure() && steps.affected.outputs.run == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-flows-playwright-report
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            apps/web-e2e/playwright-report/
+            apps/web-e2e/test-results/
