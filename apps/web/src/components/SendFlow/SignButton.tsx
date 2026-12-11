@@ -32,8 +32,8 @@ import {
   useRefreshSignInIdentity,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, getPublicKeyPairFromSk, isTz5Address, makeToolkit } from "@maroni/tezos";
-import { CustomError, useCustomToast } from "@maroni/utils";
+import { type Network, SignerMismatchError, isTz5Address, makeToolkit } from "@maroni/tezos";
+import { useCustomToast } from "@maroni/utils";
 import { useEffect } from "react";
 
 const SignPasswordField = () => {
@@ -106,13 +106,15 @@ export const SignButton = ({
   const onMnemonicSign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
       const secretKey = await getSecretKey(signer as MnemonicAccount, password);
-      return onSubmit(await makeToolkit({ type: "mnemonic", secretKey, network }));
+      return onSubmit(await makeToolkit({ type: "mnemonic", secretKey, network, account: signer }));
     });
 
   const onSecretKeySign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
       const secretKey = await getSecretKey(signer as SecretKeyAccount, password);
-      return onSubmit(await makeToolkit({ type: "secret_key", secretKey, network }));
+      return onSubmit(
+        await makeToolkit({ type: "secret_key", secretKey, network, account: signer })
+      );
     });
 
   const form = useAppForm({
@@ -136,14 +138,12 @@ export const SignButton = ({
       const socialSigner = signer as SocialAccount;
       const { forIDP } = await loadSocialAuth();
       const { secretKey, email, name } = await forIDP(socialSigner.idp).getCredentials();
-      const { pkh } = await getPublicKeyPairFromSk(secretKey);
-      if (pkh !== signer.address.pkh) {
-        throw new CustomError(
-          "You signed in with a different account. Sign in with the one this wallet account belongs to."
-        );
-      }
-      refreshSignInIdentity(socialSigner, { pkh, email, name });
-      return onSubmit(await makeToolkit({ type: "social", secretKey, network }));
+      // makeToolkit refuses a sign-in that is not the one this account belongs to.
+      const toolkit = await makeToolkit({ type: "social", secretKey, network, account: signer });
+      // The address of the key that signed in, so the identity is only recorded for its account.
+      const signedInPkh = await toolkit.signer.publicKeyHash();
+      refreshSignInIdentity(socialSigner, { pkh: signedInPkh, email, name });
+      return onSubmit(toolkit);
     });
 
   const onLedgerSign = async () =>
@@ -164,10 +164,14 @@ export const SignButton = ({
           })
         );
       },
-      error => ({
-        description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,
-        status: "error",
-      })
+      // A mismatch message already says which Ledger to connect; the generic hint would contradict it.
+      error =>
+        error instanceof SignerMismatchError
+          ? {}
+          : {
+              description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,
+              status: "error",
+            }
     ).finally(() => toast.close?.("ledger-sign-toast"));
 
   switch (signer.type) {

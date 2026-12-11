@@ -49,7 +49,7 @@ describe("<SignButton /> social signing", () => {
         expect.objectContaining({
           status: "error",
           description:
-            "You signed in with a different account. Sign in with the one this wallet account belongs to.",
+            "You're signed in with an account that doesn't own this wallet account. Nothing was signed. Sign in with the account you used when you added it.",
         })
       )
     );

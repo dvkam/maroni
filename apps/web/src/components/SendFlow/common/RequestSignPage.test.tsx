@@ -170,6 +170,7 @@ describe("<SingleSignPage />", () => {
       type: "mnemonic",
       secretKey: "secretKey",
       network: GHOSTNET,
+      account: mockImplicitAccount(0),
     });
 
     if (sdkType === "beacon") {
@@ -318,6 +319,7 @@ describe("batch handling", () => {
       type: "mnemonic",
       secretKey: "secretKey",
       network: GHOSTNET,
+      account: mockImplicitAccount(0),
     });
 
     await waitFor(() =>
