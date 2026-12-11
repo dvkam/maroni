@@ -98,6 +98,17 @@ const signerMismatchMessage = (type: Exclude<SignerConfig["type"], "fake">): str
 };
 
 /**
+ * Thrown by `makeToolkit` when the key that would sign is not the account's. Its message already
+ * tells the user what to do, so callers show it as it is, without generic advice of their own.
+ */
+export class SignerMismatchError extends CustomError {
+  constructor(type: Exclude<SignerConfig["type"], "fake">) {
+    super(signerMismatchMessage(type));
+    this.name = "SignerMismatchError";
+  }
+}
+
+/**
  * Makes the toolkit that signs for `config.account`.
  *
  * It throws unless the key it was given (or the connected Ledger) is the key of that account.
@@ -116,7 +127,7 @@ export const makeToolkit = async (config: SignerConfig) => {
   // Before any request to the network, so a wrong key is refused offline too.
   const signer = await makeSigner(config);
   if (config.type !== "fake" && (await signer.publicKeyHash()) !== config.account.address.pkh) {
-    throw new CustomError(signerMismatchMessage(config.type));
+    throw new SignerMismatchError(config.type);
   }
   const { TezosToolkit } = await import("@taquito/taquito");
   const toolkit = new TezosToolkit(config.network.rpcUrl);

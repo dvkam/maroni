@@ -32,7 +32,7 @@ import {
   useRefreshSignInIdentity,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
+import { type Network, SignerMismatchError, isTz5Address, makeToolkit } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { useEffect } from "react";
 
@@ -140,7 +140,9 @@ export const SignButton = ({
       const { secretKey, email, name } = await forIDP(socialSigner.idp).getCredentials();
       // makeToolkit refuses a sign-in that is not the one this account belongs to.
       const toolkit = await makeToolkit({ type: "social", secretKey, network, account: signer });
-      refreshSignInIdentity(socialSigner, { pkh: signer.address.pkh, email, name });
+      // The address of the key that signed in, so the identity is only recorded for its account.
+      const signedInPkh = await toolkit.signer.publicKeyHash();
+      refreshSignInIdentity(socialSigner, { pkh: signedInPkh, email, name });
       return onSubmit(toolkit);
     });
 
@@ -162,10 +164,14 @@ export const SignButton = ({
           })
         );
       },
-      error => ({
-        description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,
-        status: "error",
-      })
+      // A mismatch message already says which Ledger to connect; the generic hint would contradict it.
+      error =>
+        error instanceof SignerMismatchError
+          ? {}
+          : {
+              description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,
+              status: "error",
+            }
     ).finally(() => toast.close?.("ledger-sign-toast"));
 
   switch (signer.type) {
