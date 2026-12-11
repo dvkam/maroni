@@ -5,6 +5,7 @@ import { mockMnemonicAccount } from "@maroni/core";
 import { type IDP } from "@maroni/social-auth";
 import {
   type MaroniStore,
+  MaroniStoreProvider,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -14,7 +15,6 @@ import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { ToastProvider } from "@maroni/utils";
 import { useRouter } from "expo-router";
 import { Text, TouchableOpacity, View } from "react-native";
-import { Provider } from "react-redux";
 
 import { AppleAuth } from "./AppleAuth";
 import { FacebookAuth } from "./FacebookAuth";
@@ -154,9 +154,9 @@ describe("mobile auth services", () => {
       store.dispatch(accountsActions.setCurrent(account.address.pkh));
 
       await render(
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <RedirectHarness />
-        </Provider>
+        </MaroniStoreProvider>
       );
 
       await waitFor(() => {
@@ -181,9 +181,9 @@ describe("mobile auth services", () => {
       const store = makeStore();
 
       await render(
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <RedirectHarness />
-        </Provider>
+        </MaroniStoreProvider>
       );
 
       await waitFor(() => {
@@ -208,9 +208,9 @@ describe("mobile auth services", () => {
       const store = makeStore();
 
       await render(
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <RedirectHarness />
-        </Provider>
+        </MaroniStoreProvider>
       );
 
       expect(push).not.toHaveBeenCalled();
@@ -244,9 +244,9 @@ describe("mobile auth services", () => {
       render(
         <ToastProvider toast={() => undefined}>
           <QueryClientProvider client={makeQueryClient()}>
-            <Provider store={store}>
+            <MaroniStoreProvider store={store}>
               <AuthHarness />
-            </Provider>
+            </MaroniStoreProvider>
           </QueryClientProvider>
         </ToastProvider>
       );

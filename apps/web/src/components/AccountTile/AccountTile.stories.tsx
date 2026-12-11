@@ -1,9 +1,8 @@
 import { Flex, IconButton, Text } from "@maroni/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
-import { makeStore } from "@maroni/state";
+import { MaroniStoreProvider, makeStore } from "@maroni/state";
 import { prettyTezAmount } from "@maroni/tezos";
 import { type PropsWithChildren, type ReactNode } from "react";
-import { Provider } from "react-redux";
 
 import { AccountTile } from "./AccountTile";
 import { SelectorIcon, ThreeDotsIcon } from "../../assets/icons";
@@ -89,7 +88,7 @@ const meta: Meta<StoryProps> = {
     }
 
     return (
-      <Provider store={store}>
+      <MaroniStoreProvider store={store}>
         <AccountTile
           width="full"
           minWidth="300px"
@@ -99,7 +98,7 @@ const meta: Meta<StoryProps> = {
         >
           {children}
         </AccountTile>
-      </Provider>
+      </MaroniStoreProvider>
     );
   },
 };

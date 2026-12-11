@@ -1,5 +1,14 @@
-import { type TypedUseSelectorHook, useSelector } from "react-redux";
+import { useSelector } from "@tanstack/react-store";
 
 import type { RootState } from "../store";
+import { useMaroniStore } from "../storeContext";
 
-export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
+/**
+ * Reads a value from the store and re-renders when it changes. "Changes" means `!==` unless
+ * `compare` says otherwise; a selector that builds a new array or object on every call should
+ * pass one, or the component re-renders on every store change.
+ */
+export const useAppSelector = <TSelected>(
+  selector: (state: RootState) => TSelected,
+  compare?: (a: TSelected, b: TSelected) => boolean
+): TSelected => useSelector(useMaroniStore(), selector, compare ? { compare } : undefined);

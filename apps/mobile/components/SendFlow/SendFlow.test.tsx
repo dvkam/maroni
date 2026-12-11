@@ -17,6 +17,7 @@ import {
 } from "@maroni/core";
 import {
   type MaroniStore,
+  MaroniStoreProvider,
   accountsActions,
   addTestAccount,
   estimateAndUpdateBatch,
@@ -29,7 +30,6 @@ import { ToastProvider } from "@maroni/utils";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
-import { Provider } from "react-redux";
 
 import {
   useAddToBatchFormAction,
@@ -102,9 +102,9 @@ vi.mock("@maroni/state", async () => {
 const Wrapper = ({ store, children }: { store: MaroniStore; children: ReactNode }) => (
   <ToastProvider toast={mockToast}>
     <QueryClientProvider client={makeQueryClient()}>
-      <Provider store={store}>
+      <MaroniStoreProvider store={store}>
         <ModalProvider>{children}</ModalProvider>
-      </Provider>
+      </MaroniStoreProvider>
     </QueryClientProvider>
   </ToastProvider>
 );
@@ -257,6 +257,7 @@ describe("SendFlow utilities, hooks, and components", () => {
           type: "mnemonic",
           secretKey: "edskDecryptedKey",
           network: MAINNET,
+          account: mnemonicAccount,
         });
         expect(onSubmit).toHaveBeenCalledTimes(1);
       });
@@ -279,6 +280,7 @@ describe("SendFlow utilities, hooks, and components", () => {
           type: "secret_key",
           secretKey: "edskDecryptedKey",
           network: MAINNET,
+          account: secretKeyAccount,
         });
         expect(onSubmit).toHaveBeenCalledTimes(1);
       });
@@ -302,6 +304,7 @@ describe("SendFlow utilities, hooks, and components", () => {
           type: "social",
           secretKey: SOCIAL_SECRET_KEY,
           network: MAINNET,
+          account: signer,
         });
         expect(onSubmit).toHaveBeenCalledTimes(1);
       });
@@ -310,6 +313,9 @@ describe("SendFlow utilities, hooks, and components", () => {
     it("does not sign when the user signs in with a different social account", async () => {
       const signer = await socialSignerFor(SOCIAL_SECRET_KEY);
       mockSocialCredentials(OTHER_SOCIAL_SECRET_KEY);
+      // The real makeToolkit: it is what refuses the wrong sign-in.
+      const actual = await vi.importActual<typeof MaroniTezosModule>("@maroni/tezos");
+      vi.mocked(makeToolkit).mockImplementationOnce(actual.makeToolkit);
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
@@ -324,11 +330,10 @@ describe("SendFlow utilities, hooks, and components", () => {
           expect.objectContaining({
             status: "error",
             description:
-              "You signed in with a different account. Sign in with the one this wallet account belongs to.",
+              "You're signed in with an account that doesn't own this wallet account. Nothing was signed. Sign in with the account you used when you added it.",
           })
         )
       );
-      expect(makeToolkit).not.toHaveBeenCalled();
       expect(onSubmit).not.toHaveBeenCalled();
     });
 

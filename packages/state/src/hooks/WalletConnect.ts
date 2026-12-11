@@ -1,10 +1,10 @@
 import { WalletConnectError, WcErrorCode } from "@maroni/utils";
 import { type ErrorResponse } from "@walletconnect/jsonrpc-utils";
-import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";
 import { wcActions } from "../slices";
 import { walletKit } from "../walletConnect";
+import { useAppDispatch } from "./useAppDispatch";
 
 // get a toggle to monitor updates in peer list
 export const useGetWcPeerListToggle = () => {
@@ -14,7 +14,7 @@ export const useGetWcPeerListToggle = () => {
 
 // report that the peer list is updated
 export const useToggleWcPeerListUpdated = () => {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   return () => dispatch(wcActions.togglePeerListUpdated());
 };
 

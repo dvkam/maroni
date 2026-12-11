@@ -42,7 +42,7 @@ export const useOnboardWithSocial = (idp: IDP, onAuth?: () => void) => {
           restoreSocial(pk, pkh, email || name || id, idp, getSignInIdentity({ email, name }));
 
           // Initialize persistence with the secret key
-          setupPersistence(secretKey);
+          await setupPersistence(secretKey);
 
           trackSuccessfulSocialConnection("onboarding", idp);
           toast({ description: `Successfully added ${name || id} account`, status: "success" });
@@ -76,7 +76,7 @@ export const useLoginWithSocial = (idp: IDP) => {
             () => forIDP(idp).getCredentials(),
             LOGIN_TIMEOUT
           );
-          setupPersistence(secretKey);
+          await setupPersistence(secretKey);
         },
         { title: "Social login failed" }
       ),

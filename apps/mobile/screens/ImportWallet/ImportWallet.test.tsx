@@ -5,6 +5,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockMnemonicAccount } from "@maroni/core";
 import {
   type MaroniStore,
+  MaroniStoreProvider,
   accountsActions,
   addTestAccount,
   generate24WordMnemonic,
@@ -20,7 +21,6 @@ import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import { type ReactNode } from "react";
 import { Text, TouchableOpacity } from "react-native";
-import { Provider } from "react-redux";
 
 import { MnemonicPasswordModal } from "./components/MnemonicPasswordModal";
 import { ImportWallet } from "./ImportWallet";
@@ -60,9 +60,9 @@ vi.mock("@maroni/tezos", async () => {
 const Wrapper = ({ store, children }: { store: MaroniStore; children: ReactNode }) => (
   <ToastProvider toast={() => undefined}>
     <QueryClientProvider client={makeQueryClient()}>
-      <Provider store={store}>
+      <MaroniStoreProvider store={store}>
         <ModalProvider>{children}</ModalProvider>
-      </Provider>
+      </MaroniStoreProvider>
     </QueryClientProvider>
   </ToastProvider>
 );

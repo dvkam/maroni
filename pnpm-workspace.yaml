@@ -35,6 +35,3 @@ minimumReleaseAgeExclude:
   - "@tanstack/query-devtools@5.108.6"
   - "@tanstack/react-query-devtools@5.108.6"
   - "@tanstack/react-query@5.108.6"
-
-patchedDependencies:
-  redux-persist@6.0.0: patches/redux-persist@6.0.0.patch

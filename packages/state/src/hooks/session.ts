@@ -1,5 +1,5 @@
 import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
-import { type EncryptedData, decrypt } from "@maroni/crypto";
+import { type EncryptedData, PASSWORD_ATTEMPTS_STORAGE_KEY, decrypt } from "@maroni/crypto";
 import { type IDP } from "@maroni/social-auth";
 import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
@@ -7,6 +7,14 @@ import { CustomError } from "@maroni/utils";
 import { type BackupCredentials, type BackupLoginAccount } from "./backup";
 import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
+import {
+  LEGACY_ACCOUNTS_KEY,
+  LEGACY_ROOT_KEY,
+  WEB_ACCOUNTS_KEY,
+  WEB_ROOT_KEY,
+} from "../persistence/webLayout";
+import { NONCE_NAME, WRAPPED_NONCE_KEY, hasStoredNonce } from "../utils/localEncryptionKey";
+import { withPasswordAttempt } from "../utils/passwordAttempts";
 
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
 
@@ -31,7 +39,23 @@ const parseEncryptedRecord = (raw: string): Record<string, EncryptedData> => {
   return result;
 };
 
-const isOnboarded = () => !!localStorage.getItem("user_requirements_nonce");
+const isOnboarded = () => hasStoredNonce();
+
+/**
+ * The stored accounts record of the web client, as text, for the screens that run before the
+ * wallet is unlocked. Its `defaultAccount`, `seedPhrases` and `secretKeys` fields are readable
+ * without the nonce in both layouts. The current layout wins; the older one is only there
+ * until the first login has moved it over.
+ */
+export const readStoredAccountsRecord = (): string | null => {
+  for (const key of [WEB_ACCOUNTS_KEY, LEGACY_ACCOUNTS_KEY]) {
+    const record = localStorage.getItem(key);
+    if (record !== null && record !== "") {
+      return record;
+    }
+  }
+  return null;
+};
 
 export const useHandleSession = () => {
   const isSessionActive = useAppSelector(state => !!state.accounts.current);
@@ -40,7 +64,8 @@ export const useHandleSession = () => {
 };
 
 export const clearSessionKey = () => {
-  localStorage.removeItem("user_requirements_nonce");
+  localStorage.removeItem(WRAPPED_NONCE_KEY);
+  localStorage.removeItem(NONCE_NAME);
   window.location.reload();
 };
 
@@ -59,7 +84,7 @@ const useLoginWithPassword = (
           throw new Error("Missing encrypted mnemonic for default account");
         }
 
-        const result = await decrypt(mnemonic, data.password);
+        const result = await withPasswordAttempt(async () => decrypt(mnemonic, data.password));
         await setupPersistence(result);
       } else if (defaultAccount?.type === "secret_key") {
         const secretKey = parseEncryptedRecord(accounts.secretKeys)[defaultAccount.address.pkh];
@@ -67,7 +92,7 @@ const useLoginWithPassword = (
           throw new Error("Missing encrypted secret key for default account");
         }
 
-        const result = await decrypt(secretKey, data.password);
+        const result = await withPasswordAttempt(async () => decrypt(secretKey, data.password));
         await setupPersistence(result);
       }
     });
@@ -135,10 +160,23 @@ export const useLoginToWallet = (
   };
 };
 
+// Everything the web client stores about a wallet, in the current and in the older layout.
+const WALLET_STORAGE_KEYS = [
+  WEB_ACCOUNTS_KEY,
+  WEB_ROOT_KEY,
+  WRAPPED_NONCE_KEY,
+  LEGACY_ACCOUNTS_KEY,
+  LEGACY_ROOT_KEY,
+  NONCE_NAME,
+];
+
 export const clearStorage = () => {
-  localStorage.removeItem("persist:accounts");
-  localStorage.removeItem("persist:root");
-  localStorage.removeItem("user_requirements_nonce");
+  for (const key of WALLET_STORAGE_KEYS) {
+    localStorage.removeItem(key);
+    localStorage.removeItem(`${key}:unreadable`);
+  }
+  // The count of wrong passwords belongs to the wallet being removed.
+  localStorage.removeItem(PASSWORD_ATTEMPTS_STORAGE_KEY);
 };
 
 export const clearStorageWithReload = () => {

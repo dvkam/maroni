@@ -1,11 +1,10 @@
-import { type Action, type ThunkAction } from "@reduxjs/toolkit";
 import { type Account } from "@maroni/core";
 
 import { accountsActions, multisigsActions } from "../slices";
-import { type RootState } from "../store";
+import { type MaroniThunk } from "../store";
 
 export const renameAccount =
-  (account: Account, newName: string): ThunkAction<void, RootState, unknown, Action> =>
+  (account: Account, newName: string): MaroniThunk<void> =>
   (dispatch, getState) => {
     const { accounts, multisigs, contacts } = getState();
 

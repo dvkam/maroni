@@ -1,7 +1,6 @@
 import { mockLedgerAccount } from "@maroni/core";
-import { VERSION, makePersistedStore } from "@maroni/state";
+import { VERSION, makePersistedStore, persistStore } from "@maroni/state";
 import { fileUploadMock } from "@maroni/test-utils";
-import { persistStore } from "redux-persist";
 
 import { RestoreBackupFile } from "./RestoreBackupFile";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";

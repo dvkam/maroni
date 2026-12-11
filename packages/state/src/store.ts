@@ -1,144 +1,164 @@
-import { type Middleware, configureStore } from "@reduxjs/toolkit";
-import { REHYDRATE, type Storage, persistReducer, persistStore } from "redux-persist";
+import { Store } from "@tanstack/react-store";
 
-import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
-import { accountsSlice } from "./slices/accounts/accounts";
+import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
+import {
+  type KeyValueStorage,
+  type PersistableStore,
+  type StorePersistor,
+  createPersistor,
+} from "./persistence/persistor";
+import { webLayout } from "./persistence/webLayout";
+import {
+  ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+  PERSISTED_ROOT_SLICES,
+  type RootState,
+  WEB_PERSISTED_ROOT_SLICES,
+  makePersistedReducer,
+} from "./reducer";
+import { type ActionLike } from "./slices/actionCreator";
 import { deepFreeze } from "./utils/deepFreeze";
 
-const middleware = {
-  serializableCheck: {
-    // Needed to remove warning
-    // https://github.com/rt2zz/redux-persist/issues/988#issuecomment-552242978
-    ignoredActions: [
-      "persist/FLUSH",
-      "persist/REHYDRATE",
-      "persist/PAUSE",
-      "persist/PERSIST",
-      "persist/PURGE",
-      "persist/REGISTER",
-    ],
+export type { RootState } from "./reducer";
+
+/** A function that is dispatched instead of an action and may dispatch and read state itself. */
+export type MaroniThunk<TResult> = (dispatch: AppDispatch, getState: () => RootState) => TResult;
+
+export type AppDispatch = {
+  <TResult>(thunk: MaroniThunk<TResult>): TResult;
+  <TAction extends ActionLike>(action: TAction): TAction;
+};
+
+/**
+ * The wallet's client state. It changes only through `dispatch`: an action goes through the
+ * slice reducers, a thunk gets `dispatch` and `getState`. The state container underneath is
+ * not exposed.
+ */
+export type MaroniStore = {
+  getState: () => RootState;
+  /** Same as `getState`; the name `@tanstack/react-store` reads from. */
+  get: () => RootState;
+  dispatch: AppDispatch;
+  subscribe: (listener: (state: RootState) => void) => { unsubscribe: () => void };
+};
+
+// Outside production every state is frozen, so a reducer or a component that changes state in
+// place fails loudly in development and in tests.
+const guard = (state: RootState): RootState =>
+  process.env["NODE_ENV"] === "production" ? state : deepFreeze(state);
+
+const createStore = (): MaroniStore => {
+  const reduce = makePersistedReducer();
+  const state = new Store<RootState>(guard(reduce(undefined, { type: "@@maroni/init" })));
+  const getState = () => state.get();
+  let reducing = false;
+
+  function dispatch<TResult>(thunk: MaroniThunk<TResult>): TResult;
+  function dispatch<TAction extends ActionLike>(action: TAction): TAction;
+  function dispatch(actionOrThunk: MaroniThunk<unknown> | ActionLike): unknown {
+    // The state a reducer returns replaces whatever was set while it ran, so a dispatch from
+    // inside a reducer would be lost without a trace.
+    if (reducing) {
+      throw new Error("Reducers may not dispatch actions.");
+    }
+    if (typeof actionOrThunk === "function") {
+      return actionOrThunk(dispatch, getState);
+    }
+    state.setState(previous => {
+      reducing = true;
+      try {
+        return guard(reduce(previous, actionOrThunk));
+      } finally {
+        reducing = false;
+      }
+    });
+    return actionOrThunk;
+  }
+
+  return {
+    getState,
+    get: getState,
+    dispatch,
+    subscribe: listener => state.subscribe(listener),
+  };
+};
+
+// What the persistor needs from a store: the same state and dispatch, with a subscription it
+// can drop by calling a function.
+const persistable = (store: MaroniStore): PersistableStore => ({
+  getState: store.getState,
+  dispatch: store.dispatch,
+  subscribe: listener => {
+    const subscription = store.subscribe(listener);
+    return () => subscription.unsubscribe();
   },
+});
+
+const localStorageAdapter: KeyValueStorage = {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: key => localStorage.removeItem(key),
 };
 
-const observeRehydration = (onRestoreError: ((error: unknown) => void) | undefined): Middleware[] =>
-  onRestoreError === undefined
-    ? []
-    : [
-        () => next => action => {
-          if (
-            typeof action === "object" &&
-            action !== null &&
-            "type" in action &&
-            action.type === REHYDRATE
-          ) {
-            if ("err" in action && action.err !== undefined) {
-              onRestoreError(action.err);
-            }
-            try {
-              return next(action);
-            } catch (error) {
-              onRestoreError(error);
-              return undefined;
-            }
-          }
-          return next(action);
-        },
-      ];
+// Store for the web client. It starts in memory; `initializePersistence` connects it to
+// storage once the user has logged in and the key to the stored state is known.
+export const makeStore = (): MaroniStore => createStore();
 
-const devFreezeState: Middleware[] =
-  process.env["NODE_ENV"] === "production"
-    ? []
-    : [
-        api => next => action => {
-          const result = next(action);
-          deepFreeze(api.getState());
-          return result;
-        },
-      ];
-
-// Create initial store without persistence
-export const makeStore = (onRestoreError?: (error: unknown) => void) => {
-  const rootReducer = makeReducer();
-
-  const store = configureStore({
-    reducer: rootReducer,
-    middleware: getDefaultMiddleware =>
-      getDefaultMiddleware(middleware).concat([
-        ...observeRehydration(onRestoreError),
-        ...devFreezeState,
-      ]),
-  });
-  if (process.env["NODE_ENV"] !== "production") {
-    deepFreeze(store.getState());
-  }
-  return store;
+type PersistenceOptions = {
+  storage: KeyValueStorage;
+  onRestoreError: ((error: unknown) => void) | undefined;
 };
 
-// Store with persistence baked in at creation (the desktop v2.3.8 model):
-// rehydrates existing plain-JSON localStorage at boot, no login step
+const persistenceOptions = new WeakMap<object, PersistenceOptions>();
+
+// Store for the clients without a login step (desktop, mobile): its state is kept as plain
+// JSON in storage, in the layout desktop v2.3.8 shipped. `persistStore` starts reading it.
 export const makePersistedStore = (
-  storage?: Storage,
+  storage: KeyValueStorage = localStorageAdapter,
   onRestoreError?: (error: unknown) => void
-) => {
-  const store = configureStore({
-    reducer: makePersistedReducer(storage),
-    middleware: getDefaultMiddleware =>
-      getDefaultMiddleware(middleware).concat([
-        ...observeRehydration(onRestoreError),
-        ...devFreezeState,
-      ]),
-  });
-  if (process.env["NODE_ENV"] !== "production") {
-    deepFreeze(store.getState());
-  }
+): MaroniStore => {
+  const store = createStore();
+  persistenceOptions.set(store, { storage, onRestoreError });
   return store;
 };
 
-// Initialize persistence after authentication
+/** Reads the stored state into a store made by `makePersistedStore` and keeps it saved. */
+export const persistStore = (store: MaroniStore): StorePersistor => {
+  const options = persistenceOptions.get(store);
+  if (!options) {
+    throw new Error("persistStore needs a store made by makePersistedStore");
+  }
+  return createPersistor(persistable(store), {
+    storage: options.storage,
+    version: VERSION,
+    rootSlices: PERSISTED_ROOT_SLICES,
+    accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+    migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+    onRestoreError: options.onRestoreError,
+  });
+};
+
+/**
+ * Connects the web store to storage after login. `nonce` is the key the stored state is
+ * encrypted with; see `persistence/webLayout.ts` for the layout.
+ */
 export const initializePersistence = (
-  store: ReturnType<typeof makeStore>,
-  password: string,
-  storage?: Storage,
-  onRestoreError?: (error: Error) => void
-) => {
-  const configs = makePersistConfigs(storage, password, onRestoreError);
-  if (!configs) {
+  store: MaroniStore,
+  nonce: string,
+  storage: KeyValueStorage = localStorageAdapter,
+  onRestoreError?: (error: unknown) => void
+): { persistor: StorePersistor } => {
+  if (!nonce) {
     throw new Error("Failed to create persistence configuration");
   }
-
-  const { rootPersistConfig, accountsPersistConfig } = configs;
-  const rootReducer = makeReducer();
-
-  // Create persisted reducers
-  const persistedRootReducer = persistReducer<ReturnType<typeof rootReducer>>(
-    rootPersistConfig,
-    rootReducer
-  );
-  const persistedAccountsReducer = persistReducer<ReturnType<typeof accountsSlice.reducer>>(
-    accountsPersistConfig,
-    accountsSlice.reducer
-  );
-
-  // Combine persisted reducers
-  const finalReducer: Parameters<typeof store.replaceReducer>[0] = (state, action) => {
-    const rootState = persistedRootReducer(state, action);
-
-    if (state?.accounts) {
-      const accountsState = persistedAccountsReducer(state.accounts, action);
-      return { ...rootState, accounts: accountsState };
-    }
-
-    return rootState;
+  return {
+    persistor: createPersistor(persistable(store), {
+      storage,
+      version: VERSION,
+      rootSlices: WEB_PERSISTED_ROOT_SLICES,
+      accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+      migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+      layout: webLayout(nonce),
+      onRestoreError,
+    }),
   };
-
-  // Update store's reducer
-  store.replaceReducer(finalReducer);
-
-  const persistor = persistStore(store);
-
-  return { persistor };
 };
-
-export type MaroniStore = ReturnType<typeof makeStore>;
-export type RootState = ReturnType<MaroniStore["getState"]>;
-export type AppDispatch = MaroniStore["dispatch"];

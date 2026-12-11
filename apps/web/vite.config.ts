@@ -46,14 +46,8 @@ const dedupeIdenticalPackages = (): Plugin => {
 // These libraries only `require("crypto")` as a fallback for runtimes without Web Crypto
 // (`crypto.getRandomValues`), which never applies in the browsers this app supports. If it did, each
 // of them throws instead of falling back to an insecure source. Bundling the branch anyway pulls in
-// the whole `crypto` polyfill (crypto-browserify, browserify-sign, asn1.js, public-encrypt, ...),
-// which otherwise landed in the entry chunk because of crypto-js.
+// the whole `crypto` polyfill (crypto-browserify, browserify-sign, asn1.js, public-encrypt, ...).
 const nodeCryptoFallbacks = [
-  {
-    file: /[\\/]node_modules[\\/]crypto-js[\\/]core\.js$/,
-    fallback: "crypto = require('crypto');",
-    replacement: "crypto = undefined;",
-  },
   {
     file: /[\\/]node_modules[\\/](?:.+[\\/])?@stablelib[\\/]random[\\/]lib[\\/]source[\\/]node\.js$/,
     fallback: 'const nodeCrypto = require("crypto");',

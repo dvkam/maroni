@@ -46,7 +46,9 @@ beforeEach(() => {
 });
 
 vi.mock("./removeAccountDependencies");
-vi.mock("@maroni/crypto", () => ({
+// Only the two functions are replaced; the attempt limiter around `decrypt` is the real one.
+vi.mock("@maroni/crypto", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/crypto")),
   encrypt: vi.fn(),
   decrypt: vi.fn(),
 }));

@@ -9,12 +9,13 @@ import { decrypt } from "@maroni/crypto";
 import { type RawPkh, deriveSecretKey } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { useEffect } from "react";
-import { useDispatch } from "react-redux";
 
 import { useGetAccountBalance } from "./assets";
 import { useMultisigAccounts } from "./multisig";
 import { useAppSelector } from "./useAppSelector";
 import { type AccountsState, accountsActions } from "../slices";
+import { useAppDispatch } from "./useAppDispatch";
+import { withPasswordAttempt } from "../utils/passwordAttempts";
 
 export const useSeedPhrases = () => useAppSelector(s => s.accounts.seedPhrases);
 
@@ -101,7 +102,7 @@ export const useValidateMasterPassword = () => {
   }
 
   return async (password: string) => {
-    await decrypt(encrypted, password);
+    await withPasswordAttempt(async () => decrypt(encrypted, password));
     return;
   };
 };
@@ -186,7 +187,7 @@ export const useGetSecretKey = () => {
         throw new CustomError(`Missing secret key for account ${account.address.pkh}`);
       }
 
-      return decrypt(encryptedSecretKey, password);
+      return withPasswordAttempt(async () => decrypt(encryptedSecretKey, password));
     }
 
     const mnemonic = await getDecryptedMnemonic(account, password);
@@ -196,7 +197,7 @@ export const useGetSecretKey = () => {
 
 export const useCurrentAccount = (): ImplicitAccount | undefined => {
   const currentAccountAddress = useAppSelector(s => s.accounts.current);
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const accounts = useImplicitAccounts();
 
   const currentAccount = accounts.find(account => account.address.pkh === currentAccountAddress);
@@ -230,7 +231,7 @@ export const useGetDecryptedMnemonic = () => {
       throw new CustomError(`Missing seedphrase for account ${account.address.pkh}`);
     }
 
-    return decrypt(encryptedMnemonic, password);
+    return withPasswordAttempt(async () => decrypt(encryptedMnemonic, password));
   };
 };
 

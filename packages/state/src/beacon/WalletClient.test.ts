@@ -5,7 +5,6 @@ import {
   type WalletRequestOutputMessage,
 } from "@ecadlabs/beacon-wallet";
 import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-utils";
-import { type Persistor } from "redux-persist";
 
 import type * as WalletClientModule from "./WalletClient";
 
@@ -190,15 +189,7 @@ describe("WalletClient lifecycle after destroy and logout", () => {
   it("recreates WalletClient cleanly after logout()", async () => {
     mockWindowLocation();
     window.location.replace = vi.fn<typeof window.location.replace>();
-    const persistor: Persistor = {
-      pause: vi.fn<() => void>(),
-      persist: vi.fn<() => void>(),
-      purge: vi.fn(),
-      flush: vi.fn(),
-      dispatch: vi.fn(),
-      getState: vi.fn(),
-      subscribe: vi.fn(),
-    };
+    const persistor = { pause: vi.fn<() => void>() };
 
     try {
       const { WalletClient, logout } = await loadWalletClientModule();

@@ -1,9 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { makePersistedStore } from "@maroni/state";
-import { persistStore } from "redux-persist";
+import { createKeyValueAttemptStorage } from "@maroni/crypto";
+import { configurePasswordAttemptStorage, makePersistedStore, persistStore } from "@maroni/state";
 
-// The persisted reducers register with the persistor and report REHYDRATE; without them
-// `bootstrapped` never turns true and the PersistGate in app/_layout.tsx never opens.
+// The count of wrong passwords is kept on the device, so that restarting the app does not
+// clear a lock.
+configurePasswordAttemptStorage(createKeyValueAttemptStorage(AsyncStorage));
+
+// The persistor reads the stored state into the store; until it has, `bootstrapped` stays
+// false and the StoreHydrationGate in app/_layout.tsx keeps showing its loader.
 const store = makePersistedStore(AsyncStorage);
 export const persistor = persistStore(store);
 

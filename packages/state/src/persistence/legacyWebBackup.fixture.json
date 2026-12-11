@@ -1,0 +1,59 @@
+{
+  "key": "test persistence key",
+  "nonce": "2e1911709210d2429e981569bb3df4d9cdac4dd238f4da0b804cd870404705f1",
+  "expected": {
+    "items": [
+      {
+        "curve": "ed25519",
+        "derivationPath": "44'/1729'/0'/0'",
+        "derivationPathTemplate": "44'/1729'/?'/0'",
+        "type": "mnemonic",
+        "address": {
+          "type": "implicit",
+          "pkh": "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h"
+        },
+        "pk": "edpkuwYWCugiYG7nMnVUdopFmyc3sbMSiLqsJHTQgGtVhtSdLSw6H0",
+        "seedFingerPrint": "mockPrint",
+        "isVerified": true,
+        "label": "Account"
+      },
+      {
+        "type": "social",
+        "label": "dana.k@example.com",
+        "address": {
+          "type": "implicit",
+          "pkh": "tz1UZFB9kGauB6F5c2gfJo4hVcvrD8MeJ3Vf"
+        },
+        "pk": "edpkuwYWCugiYG7nMnVUdopFmyc3sbMSiLqsJHTQgGtVhtSdLSw6H1",
+        "idp": "google",
+        "backedUpAt": "2026-12-09T10:00:00.000Z"
+      }
+    ],
+    "defaultAccount": {
+      "curve": "ed25519",
+      "derivationPath": "44'/1729'/0'/0'",
+      "derivationPathTemplate": "44'/1729'/?'/0'",
+      "type": "mnemonic",
+      "address": {
+        "type": "implicit",
+        "pkh": "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h"
+      },
+      "pk": "********",
+      "seedFingerPrint": "mockPrint",
+      "isVerified": true,
+      "label": "Account"
+    },
+    "contacts": {
+      "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h": {
+        "name": "Alice",
+        "pkh": "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h",
+        "network": "mainnet"
+      }
+    }
+  },
+  "backup": {
+    "persist:accounts": "{\"items\":\"\\\"U2FsdGVkX1+KdYAGrDuXrZG6pq6n+3ZPVLxVKZ5Mevn2h0QlVGqoXRJBfNE/+PcSIlRV56vGpYHmhTpEQDyhMZqjJwIk/Hg/jRqhw5OcARdXGm8v5uvTJz/g8rFPLidIzlVNj2nTi5s6lblhsDBsvjurVzSBVt0ZaE1a6K3b2qpPbvYw/lUie0YpjuYHmsQE3X76+ov/RNpnhtDnE0k8xaNY+jFDKp48LlBibWOt83S8vUwAr0iFYOQ4psQvIDoDpXdj5PehLQpsd+UFsr/eu9mBf/Sgw+pRimAm8p4t8S9okMCAXw14iQiUxA27t2OkmLBvGxz4Y5jMCW8Z9PNVwtuG0L6ErtwET2YQnOuOIqWCczl6M9ZS+0MS9RcE4zBQIEUYAfsYoLJK6MtVBnfmAyajWIDsY6pt0l/0deZR+YjOIzzVR1pMh/Kei3TdiOeqzpuMR6Nf3DkuxpZ1EewU6uOCopMgnNGqUIj1WauEsUG/LUAzrN9pU0ykeomO+bSU4Acpk6bNRhH1h0T7qEINMq1rOgTnLBi4tU/rmdpnpjGxiUDytPC598s9gH93Ha48hcXKgCFV28Ty2hOlqxhxNTp+PizKJUkZB20jGCePlqD5sC+O53uy3/Qfm89DhufWXtqzXAcA2VZBoctQdVRfMLavG2KRIg/2Dvr6fPVxZoCsSQEVLzt/kcakAA158s0Y+okHdKBDLPtz6Q8lLBYvh5I0XcmHgAosPKJXHE7laexLWN43en2/w/5+TKcYG2Wy\\\"\",\"seedPhrases\":\"{}\",\"secretKeys\":\"{}\",\"alerts\":\"\\\"U2FsdGVkX1/8wgvRO5QllcTcTCOYz0rjwDudoBpQnoor5K1gdWvYtjS6sF/iMWMCx/yeNEdVALy0NpU+BNDIcYu/Fbsg2fs1r2TsuE2iOxAQ8QJb1szqz6UfNZJun09J\\\"\",\"_persist\":\"\\\"U2FsdGVkX1+OwgBn068ys4eDzTenFjUpqx1WQz7J+ZNYZVx9a0A4XdANY/aGN+xoFKh6I/QKp4XaaZMVASUV/A==\\\"\",\"defaultAccount\":\"{\\\"curve\\\":\\\"ed25519\\\",\\\"derivationPath\\\":\\\"44'/1729'/0'/0'\\\",\\\"derivationPathTemplate\\\":\\\"44'/1729'/?'/0'\\\",\\\"type\\\":\\\"mnemonic\\\",\\\"address\\\":{\\\"type\\\":\\\"implicit\\\",\\\"pkh\\\":\\\"tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h\\\"},\\\"pk\\\":\\\"********\\\",\\\"seedFingerPrint\\\":\\\"mockPrint\\\",\\\"isVerified\\\":true,\\\"label\\\":\\\"Account\\\"}\"}",
+    "persist:root": "{\"batches\":\"\\\"U2FsdGVkX18Hh3lfNg4cg1Ur1qqxlmLJQ7XyqMZuLK6jATCQcq/k/Z9QbLR1moxK\\\"\",\"beacon\":\"{}\",\"walletconnect\":\"{\\\"peerListUpdatedToggle\\\":false}\",\"contacts\":\"\\\"U2FsdGVkX1/Hibe1nCkpPPPoFh//xaxLgR6mpPe5HgLSYkU2K8U0byzA2oEwf8qfx5/j0vGZb8H3pYv4M1kBnknlUN18h8cQIk/T82GUpf0JEwn7ES64tGpyXv72TzAQWWmU1pFc17N4H/fBdN9gwTMvqfLZ8r83ZX616HzywrHFNkYKjQTxcUmhEvppSz1J\\\"\",\"multisigs\":\"\\\"U2FsdGVkX1/ivlDa37t2Zbd5qbsaT4CgjzO7vEDo6lRHRimBt/qUlHb2CnijCwMF\\\"\",\"networks\":\"\\\"U2FsdGVkX1+wmyuYdyi3hur14sTnPeiWgX9C5K0ivGo1uIsgs9+UzkdRFhBKG2OFIOipyP+kjp64xc7dg0UsxoRUF3yWbMsPkps5fQJSn1BPkYdH3b/7YtinuRlRgwdzHGxjqsqf2PDbg6MqzpKc0XhqYB/acaa0ry0o1XJufAal+1bAaZHKP61q3sRdeC1mYYA3hsnTnye+RzbldCpCymFOUEXz7R/3D6KeZRGGalKPaSeWNWdP+PdLz5vNYoQu6yzSJN2XFe3ADDdaFMS7riBwokm27d0D9PqmAUuM6JKkr5eVKCNLekU49+gHONqZDps5r7EKtfvgyUYHH8+3vIUB+5yqwTMrkowWR+LvAJg8cjV4WKBnRgdXgaO/1oN8OmvdkSpi953GcYQf+eK+fLWzvHKW1jB+2hwAE2cGhBmLdYxUjTTJAc1vhyfrxhy6lXSoNJxRea/KbI9/6yvkbxU8Wn7O8/rCnahui4zKwl653aK3/630yd1bK67Eb1N3fjooB9BD6jzCCYpWPVrzw007j5VfQNTxtKB5fP3F+7vyqZR3eU+xIfdxtD6v2oWPmhaZOFORRHooE0Q4Nn76T9KiiAToAISkJINW7tsgXGD89NBlc7pNPm3I3vT5Jr7GSaBCmmIf41CTpv0se5mbN9tp7Nqvp8akk6i7Eczea9kVbBOTR/Pm4mIDdXS3Byr+7I+XWiaopek59OdqWC6ZnTvMkj/6gsTOp7p53+iFfW5OHK9Cm6rQ6zf6iZi2XfkoOFqZ3D04rJsnf5T9ElpCNQ==\\\"\",\"_persist\":\"{\\\"version\\\":13,\\\"rehydrated\\\":true}\"}",
+    "user_requirements_nonce": "U2FsdGVkX1+NYEU+ih9QnOICwFSxXegM8+rtP71XdCUkkUNro5iEWKaxoD2Qs9JwCWoh84fdiApGsNkoGQSiFpO+g25e0XKNweOGy0DalHpeSEYnyrMthN45OJLwqz7P"
+  }
+}

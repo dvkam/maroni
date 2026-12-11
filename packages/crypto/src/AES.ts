@@ -1,8 +1,8 @@
 import { buf2hex, hex2Bytes } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
-import { differenceInMinutes } from "date-fns";
 
 import { AES_MODE } from "./AES_MODE";
+import { DECRYPTION_ERROR } from "./decryptionError";
 import { derivePasswordBasedKeyV1, derivePasswordBasedKeyV2 } from "./KDF";
 import { type EncryptedData } from "./types";
 // NIST recommends a salt size of at least 128 bits (16 bytes)
@@ -34,9 +34,10 @@ export const encrypt = async (data: string, password: string): Promise<Encrypted
 
 type DecryptMode = "V1" | "V2";
 
-export const TOO_MANY_ATTEMPTS_ERROR =
-  "Too many unsuccessful attempts. Please wait a few minutes before trying again.";
-
+/**
+ * Decrypts with the password, and does nothing else: it keeps no count of wrong passwords.
+ * Limiting attempts is the job of whoever asks the user for the password (`withAttemptLimit`).
+ */
 export const decrypt = async (
   data: EncryptedData,
   password: string,
@@ -44,15 +45,6 @@ export const decrypt = async (
 ): Promise<string> => {
   const { iv, salt, data: encrypted } = data;
   try {
-    if (getAttemptsCount() >= 3) {
-      const minutesSinceLastAttempt = differenceInMinutes(
-        new Date(),
-        new Date(localStorage.getItem("failedDecryptTime")!)
-      );
-      if (minutesSinceLastAttempt < 5) {
-        throw new CustomError(TOO_MANY_ATTEMPTS_ERROR);
-      }
-    }
     const derivedKey =
       mode === "V2"
         ? await derivePasswordBasedKeyV2(password, hex2Bytes(salt))
@@ -65,18 +57,8 @@ export const decrypt = async (
       derivedKey,
       new Uint8Array(hex2Bytes(encrypted))
     );
-    setAttemptsCount(0);
-    localStorage.removeItem("failedDecryptTime");
     return Buffer.from(decrypted).toString("utf-8");
-  } catch (err: unknown) {
-    if (err instanceof Error && err.message === TOO_MANY_ATTEMPTS_ERROR) {
-      throw err;
-    }
-    setAttemptsCount(getAttemptsCount() + 1);
-    localStorage.setItem("failedDecryptTime", new Date().toISOString());
-    throw new CustomError("Error decrypting data: Invalid password");
+  } catch {
+    throw new CustomError(DECRYPTION_ERROR);
   }
 };
-
-const getAttemptsCount = () => Number(localStorage.getItem("passwordAttempts") ?? 0);
-const setAttemptsCount = (count: number) => localStorage.setItem("passwordAttempts", String(count));

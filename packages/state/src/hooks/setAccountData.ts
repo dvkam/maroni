@@ -12,7 +12,6 @@ import { type IDP } from "@maroni/social-auth";
 import { derivePublicKeyPair, getDerivationPathNextIndex, makeDerivationPath } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { useCallback } from "react";
-import { useDispatch } from "react-redux";
 
 import {
   useGetAccountsByFingerPrint,
@@ -27,6 +26,7 @@ import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import { useAppDispatch } from "./useAppDispatch";
 import { accountsActions } from "../slices";
 import { restoreFromSecretKey } from "../thunks";
+import { withPasswordAttempt } from "../utils/passwordAttempts";
 
 const { removeMnemonicAndAccounts, removeNonMnemonicAccounts, addAccount } = accountsActions;
 
@@ -47,7 +47,7 @@ const { removeMnemonicAndAccounts, removeNonMnemonicAccounts, addAccount } = acc
 export const useRestoreFromMnemonic = () => {
   const network = useSelectedNetwork();
   const restoreRevealedMnemonicAccounts = useRestoreRevealedMnemonicAccounts();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   return async ({
     mnemonic,
@@ -111,7 +111,7 @@ export const useDeriveMnemonicAccount = () => {
   const encryptedMnemonics = useSeedPhrases();
   const implicitAccounts = useImplicitAccounts();
   const getNextAvailableAccountLabels = useGetNextAvailableAccountLabels();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   return async ({
     fingerPrint,
@@ -130,7 +130,9 @@ export const useDeriveMnemonicAccount = () => {
     if (!encryptedSeedphrase) {
       throw new CustomError(`No seedphrase found with fingerprint: ${fingerPrint}`);
     }
-    const seedphrase = await decrypt(encryptedSeedphrase, password);
+    const seedphrase = await withPasswordAttempt(async () =>
+      decrypt(encryptedSeedphrase, password)
+    );
 
     const existingGroupAccounts = implicitAccounts.filter(
       (acc): acc is MnemonicAccount =>

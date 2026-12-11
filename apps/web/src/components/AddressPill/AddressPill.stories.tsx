@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { mockMultisigAccount } from "@maroni/core";
 import {
+  MaroniStoreProvider,
   addTestAccount,
   contactsActions,
   makeQueryClient,
@@ -17,7 +18,6 @@ import {
   mockImplicitAddress,
   parsePkh,
 } from "@maroni/tezos";
-import { Provider } from "react-redux";
 
 import { AddressPill } from "./AddressPill";
 import { dark, light } from "../../styles/colors";
@@ -60,9 +60,9 @@ export const OwnedAccount: Story = {
   },
   decorators: Story => (
     <QueryClientProvider client={makeQueryClient()}>
-      <Provider store={makeStore()}>
+      <MaroniStoreProvider store={makeStore()}>
         <Story />
-      </Provider>
+      </MaroniStoreProvider>
     </QueryClientProvider>
   ),
 };
@@ -78,9 +78,9 @@ export const MultisigAccount: Story = {
     addTestAccount(store, mockMultisigAccount(0), queryClient);
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Story />
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },
@@ -101,9 +101,9 @@ export const FromContacts: Story = {
     );
     return (
       <QueryClientProvider client={makeQueryClient()}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Story />
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },
@@ -115,9 +115,9 @@ export const UnknownImplicit: Story = {
   },
   decorators: Story => (
     <QueryClientProvider client={makeQueryClient()}>
-      <Provider store={makeStore()}>
+      <MaroniStoreProvider store={makeStore()}>
         <Story />
-      </Provider>
+      </MaroniStoreProvider>
     </QueryClientProvider>
   ),
 };
@@ -128,9 +128,9 @@ export const UnknownContract: Story = {
   },
   decorators: Story => (
     <QueryClientProvider client={makeQueryClient()}>
-      <Provider store={makeStore()}>
+      <MaroniStoreProvider store={makeStore()}>
         <Story />
-      </Provider>
+      </MaroniStoreProvider>
     </QueryClientProvider>
   ),
 };
@@ -147,9 +147,9 @@ export const Baker: Story = {
     ]);
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Story />
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },
@@ -167,9 +167,9 @@ export const UnknownFA2: Story = {
 
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Story />
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },
@@ -194,9 +194,9 @@ export const FA2FromContacts: Story = {
 
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Story />
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },
@@ -214,9 +214,9 @@ export const UnknownFA12: Story = {
 
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Story />
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },
@@ -241,9 +241,9 @@ export const FA12FromContacts: Story = {
 
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Story />
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },

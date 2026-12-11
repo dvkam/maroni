@@ -1,5 +1,4 @@
-import { useDispatch } from "react-redux";
-
 import { type AppDispatch } from "../store";
+import { useMaroniStore } from "../storeContext";
 
-export const useAppDispatch: () => AppDispatch = useDispatch;
+export const useAppDispatch = (): AppDispatch => useMaroniStore().dispatch;
