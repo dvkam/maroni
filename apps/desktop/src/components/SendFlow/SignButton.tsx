@@ -187,6 +187,7 @@ export const SignButton = ({
                   }}
                   size="lg"
                   type="submit"
+                  variant="primary"
                 >
                   {text || "Submit Transaction"}
                 </Button>
@@ -203,6 +204,7 @@ export const SignButton = ({
           isLoading={Boolean(isLoading)}
           onClick={onSocialSign}
           size="lg"
+          variant="primary"
         >
           {text || "Sign with social"}
         </Button>
@@ -215,6 +217,7 @@ export const SignButton = ({
           isLoading={Boolean(isLoading)}
           onClick={onLedgerSign}
           size="lg"
+          variant="primary"
         >
           {text || "Sign with Ledger"}
         </Button>

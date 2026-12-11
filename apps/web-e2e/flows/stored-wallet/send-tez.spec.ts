@@ -136,6 +136,41 @@ test("a transfer reaches the sign page with the recipient, amount and fee of the
   expect(simulations(network)).toHaveLength(1);
 });
 
+test("in a short window the sign page opens at its top and scrolls to Confirm, the page behind staying put", async ({
+  page,
+  network,
+}) => {
+  network.answer(MAINNET_RPC_HOST, nodePreparingTransfers());
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await openUnlockedSendForm(page);
+  await prepareSend(page, { amount: AMOUNT, recipient: RECIPIENT });
+
+  const sign = signPage(page);
+  const confirm = sign.getByRole("button", { name: "Confirm transaction", exact: true });
+  expect((await sign.boundingBox())?.height, "the sign page against the window").toBeGreaterThan(
+    560
+  );
+  // The modal's viewport, the dialog's parent, is what scrolls.
+  const modalScroll = async () => sign.evaluate(element => element.parentElement?.scrollTop ?? 0);
+  const pageScroll = async () => page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
+  expect(await modalScroll()).toBe(0);
+  await expect.poll(async () => (await sign.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0);
+  await expect(
+    sign.getByRole("heading", { name: "Confirm Transaction", exact: true })
+  ).toBeInViewport();
+  await expect(sign.getByRole("button", { name: "Close", exact: true })).toBeInViewport();
+  await expect(confirm).not.toBeInViewport();
+
+  const pageBefore = await pageScroll();
+  await page.mouse.move(640, 280);
+  await expect(async () => {
+    await page.mouse.wheel(0, 400);
+    await expect(confirm).toBeInViewport({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  expect(await modalScroll()).toBeGreaterThan(0);
+  expect(await pageScroll()).toBe(pageBefore);
+});
+
 test("the send form keeps a wrong recipient and too large an amount from continuing", async ({
   page,
   network,

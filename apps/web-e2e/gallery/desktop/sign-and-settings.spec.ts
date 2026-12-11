@@ -1,6 +1,7 @@
-import { type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 
 import { GALLERY_TIME, openState, record, screenshot } from "../capture";
+import { expectPayloadReadable, resolvedColor } from "../layout";
 import { expect, test } from "../test";
 
 // The fixture wallet's password (apps/desktop/gallery/fixtures.ts).
@@ -36,6 +37,90 @@ test("Sign stays disabled until the risk of an operation offered as a message is
   await expect(signButton(page)).toBeDisabled();
 
   await record(browser, testInfo, galleryApp, { ...shot, state: "tick-the-gate" }, tickTheGate);
+});
+
+// The sign button of every sign page is the desktop's primary button when it can be pressed,
+// like Submit Batch on the batch page, and the disabled button of the theme when it cannot.
+const expectSignButtonStates = async (page: Page, dialog: Locator, name: string) => {
+  const sign = dialog.getByRole("button", { name, exact: true });
+  const password = dialog.getByLabel("Password", { exact: true });
+  // Away from every button, so that none shows its hover colour.
+  await page.mouse.move(0, 0);
+
+  await password.clear();
+  await expect(sign).toBeDisabled();
+  await expect(sign).toHaveCSS(
+    "background-color",
+    await resolvedColor(page, "var(--maroni-color-gray-500)")
+  );
+  await expect(sign).toHaveCSS("color", await resolvedColor(page, "var(--maroni-color-gray-450)"));
+
+  await password.fill(PASSWORD);
+  await expect(sign).toBeEnabled();
+  await expect(sign).toHaveCSS(
+    "background-color",
+    await resolvedColor(page, "var(--maroni-color-blue)")
+  );
+  await expect(sign).toHaveCSS("color", "rgb(255, 255, 255)");
+};
+
+test("the sign button is the primary action when it can be pressed, and plainly inactive when not", async ({
+  page,
+  galleryApp,
+}) => {
+  await openState(
+    page,
+    galleryApp,
+    { entry: "signing-checks/sign-payload", state: "clear", theme: "desktop" },
+    ["No problems found"]
+  );
+  await expectSignButtonStates(page, page.getByRole("dialog"), "Sign");
+
+  await openState(
+    page,
+    galleryApp,
+    { entry: "signing-checks/operation", state: "clear", theme: "desktop" },
+    ["No problems found"]
+  );
+  const operationDialog = page.getByRole("dialog");
+  await expectSignButtonStates(
+    page,
+    operationDialog,
+    (await operationDialog.getByRole("button").last().textContent()) ?? ""
+  );
+
+  await openState(
+    page,
+    galleryApp,
+    { entry: "batch/page", state: "three-transfers", theme: "desktop" },
+    ["3 operations"]
+  );
+  const submitBatch = page.getByRole("button", { name: "Submit Batch", exact: true });
+  await expect(submitBatch).toHaveCSS(
+    "background-color",
+    await resolvedColor(page, "var(--maroni-color-blue)")
+  );
+  await submitBatch.click();
+  await expectSignButtonStates(page, page.getByRole("dialog"), "Submit Batch");
+});
+
+test("the payload wraps in its box, and a payload taller than the box scrolls and says so", async ({
+  page,
+  galleryApp,
+}) => {
+  for (const { state, text, scrolls } of [
+    { state: "gated", text: "Signing this is not recommended", scrolls: false },
+    { state: "clear", text: "No problems found", scrolls: false },
+    { state: "gated-long", text: "Signing this is not recommended", scrolls: true },
+  ]) {
+    await openState(
+      page,
+      galleryApp,
+      { entry: "signing-checks/sign-payload", state, theme: "desktop" },
+      [text]
+    );
+    await expectPayloadReadable(page.getByRole("dialog"), { scrolls });
+  }
 });
 
 test("the wait after three wrong passwords counts down with the clock in Settings", async ({

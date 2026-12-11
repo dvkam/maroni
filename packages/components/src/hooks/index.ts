@@ -1,3 +1,4 @@
+export { useContentOverflow } from "./useContentOverflow";
 export { useRowKeys } from "./useRowKeys";
 export * from "./useSaveNetwork";
 export * from "./useStepHistory";

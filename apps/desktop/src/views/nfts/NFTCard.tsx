@@ -68,12 +68,15 @@ export const NFTCard = ({
                 not absolute as the other ones which makes the card grow as we resize the window */}
             <Image {...nftImageCommonProps} zIndex={2} opacity="0" />
 
-            {/* this image adds a background blur */}
+            {/* this image adds a background blur. The two absolute images are pinned to the
+                left edge as well as the top: without it, each sits where it would follow the
+                inline image above, one picture's width to the right, over the next tile. */}
             <Image
               {...nftImageCommonProps}
               position="absolute"
               zIndex={0}
               top="0"
+              left="0"
               filter="blur(20px)"
             />
 
@@ -83,6 +86,7 @@ export const NFTCard = ({
               position="absolute"
               zIndex={1}
               top="0"
+              left="0"
               data-testid="nft-image"
             />
           </Box>

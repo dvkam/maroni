@@ -21,11 +21,12 @@ import {
   WhatChangesCard,
   checkMessageToSign,
   isSigningGated,
+  useContentOverflow,
   useDynamicModalContext,
 } from "@maroni/components";
 import { decodeBeaconPayload } from "@maroni/core";
 import { WalletClient, useGetImplicitAccount } from "@maroni/state";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { WarningIcon } from "../../assets/icons";
 import { SignButton } from "../../components/SendFlow/SignButton";
@@ -38,6 +39,8 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
   const toast = useToast();
   const [showRaw, setShowRaw] = useState(false);
   const [riskAcknowledged, setRiskAcknowledged] = useState(false);
+  const payloadBox = useContentOverflow();
+  const scrollHintId = useId();
 
   const { result: parsedPayload, error: parsingError } = decodeBeaconPayload(
     request.payload,
@@ -86,19 +89,37 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
             </Flex>
           )}
         </Flex>
+        {/* Everything signed must be readable: long words and hex wrap instead of running past
+            the box, and a payload taller than the box scrolls inside it and says so. */}
         <Box
+          ref={payloadBox.ref}
           overflowY="auto"
           maxHeight="300px"
           padding="15px"
           border="1px solid"
           borderColor={colors.gray[500]}
           borderRadius="4px"
+          aria-describedby={payloadBox.overflows ? scrollHintId : undefined}
+          aria-label="Payload"
           backgroundColor={colors.gray[800]}
+          role="region"
+          tabIndex={0}
         >
-          <Text color={colors.gray[450]} size="md">
+          <Text
+            color={colors.gray[450]}
+            whiteSpace="pre-wrap"
+            overflowWrap="anywhere"
+            data-testid="payload"
+            size="md"
+          >
             {showRaw ? request.payload : parsedPayload.trim()}
           </Text>
         </Box>
+        {payloadBox.overflows && (
+          <Text id={scrollHintId} marginTop="4px" color="text.secondary" size="xs">
+            Scroll the box to read the whole payload.
+          </Text>
+        )}
         {parsingError && (
           <Flex alignItems="center" gap="4px" marginTop="4px">
             <WarningIcon width="15px" height="15px" />

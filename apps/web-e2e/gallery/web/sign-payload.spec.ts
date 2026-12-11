@@ -1,6 +1,7 @@
 import { type Page } from "@playwright/test";
 
 import { openState, record, screenshot } from "../capture";
+import { expectPayloadReadable } from "../layout";
 import { expect, test } from "../test";
 
 const ENTRY = "signing-checks/sign-payload";
@@ -34,6 +35,20 @@ test("Sign stays disabled until the risk of an operation offered as a message is
   await expect(signButton(page)).toBeDisabled();
 
   await record(browser, testInfo, galleryApp, { ...shot, state: "tick-the-gate" }, tickTheGate);
+});
+
+test("the payload wraps in its box, and a payload taller than the box scrolls and says so", async ({
+  page,
+  galleryApp,
+}) => {
+  for (const { state, text, scrolls } of [
+    { state: "gated", text: "Signing this is not recommended", scrolls: false },
+    { state: "gated-verified-site", text: "I verified the risk and want to sign", scrolls: false },
+    { state: "gated-long", text: "Signing this is not recommended", scrolls: true },
+  ]) {
+    await openState(page, galleryApp, { entry: ENTRY, state, theme: "light" }, [text]);
+    await expectPayloadReadable(page.getByRole("dialog"), { scrolls });
+  }
 });
 
 test("a wrong password is said at the field, and the third one starts a wait", async ({
