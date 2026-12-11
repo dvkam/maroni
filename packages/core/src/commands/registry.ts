@@ -1,3 +1,4 @@
+import { CommandError } from "./CommandError";
 import {
   type CommandContext,
   type CommandDefinition,
@@ -6,6 +7,7 @@ import {
   type CommandResult,
   type SensitiveGate,
   type StandardSchemaIssue,
+  type StandardSchemaResult,
   type StandardSchemaV1,
 } from "./types";
 
@@ -37,8 +39,25 @@ const describeIssues = (issues: readonly StandardSchemaIssue[]): string =>
 const validate = async (schema: StandardSchemaV1, value: unknown) =>
   schema["~standard"].validate(value);
 
-const errorMessage = (error: unknown): string =>
-  error instanceof Error && error.message !== "" ? error.message : "The command failed.";
+const GENERIC_FAILURE = "The command failed.";
+
+/**
+ * The text a caller gets for something a command, its loader, the gate or `summarizeInput`
+ * threw. An outside caller gets only what a command chose to tell it with a `CommandError`;
+ * any other message can describe the app's internals. Whatever was thrown can be a Proxy or
+ * have a throwing `message` getter, so reading it falls back to the generic text.
+ */
+const thrownMessage = (error: unknown, external: boolean): string => {
+  try {
+    if (error instanceof CommandError || (!external && error instanceof Error)) {
+      const message: unknown = error.message;
+      return typeof message === "string" && message !== "" ? message : GENERIC_FAILURE;
+    }
+    return GENERIC_FAILURE;
+  } catch {
+    return GENERIC_FAILURE;
+  }
+};
 
 /**
  * Creates a registry of named commands.
@@ -48,7 +67,10 @@ const errorMessage = (error: unknown): string =>
  */
 export const createCommandRegistry = (options: {
   sensitiveGate: SensitiveGate;
-  /** Also validate what handlers return. Meant for development and tests. */
+  /**
+   * Also validate what handlers return to `dispatchPrivileged`. Meant for development and tests;
+   * `dispatchExternal` always validates.
+   */
   validateOutput?: boolean;
 }): CommandRegistry => {
   const { sensitiveGate, validateOutput = false } = options;
@@ -72,18 +94,33 @@ export const createCommandRegistry = (options: {
   };
 
   const dispatch = async <TOutput>(
-    id: string,
+    id: unknown,
     rawInput: unknown,
-    ctx: CommandContext,
+    ctx: CommandContext | null | undefined,
     external: boolean
   ): Promise<CommandResult<TOutput>> => {
+    // Plain JavaScript can pass anything as the id. Only a string names a command, and nothing
+    // else is put into a message, where converting it could throw.
+    if (typeof id !== "string") {
+      return failure("UNKNOWN_COMMAND", "There is no such command.");
+    }
     const entry = entries.get(id);
     if (entry === undefined) {
       return failure("UNKNOWN_COMMAND", `There is no command "${id}".`);
     }
+    const context = ctx ?? {};
     try {
       const definition = await entry.resolve();
-      const input = await validate(definition.input, rawInput);
+      let input: StandardSchemaResult<unknown>;
+      try {
+        input = await validate(definition.input, rawInput);
+      } catch (error) {
+        // Input that throws while the schema reads it (a getter, a Proxy) is the caller's to fix.
+        return failure(
+          "INVALID_INPUT",
+          external ? "The input could not be read." : thrownMessage(error, false)
+        );
+      }
       if (input.issues !== undefined) {
         return failure("INVALID_INPUT", describeIssues(input.issues));
       }
@@ -94,25 +131,51 @@ export const createCommandRegistry = (options: {
           return failure("SENSITIVE_DENIED", `Command "${id}" cannot be confirmed.`);
         }
         const summary = definition.summarizeInput(input.value);
-        if (!(await sensitiveGate({ commandId: id, summary }))) {
+        // Only an explicit yes confirms; any other answer, from a gate written in plain
+        // JavaScript for example, is a refusal.
+        const answer: unknown = await sensitiveGate({ commandId: id, summary });
+        if (answer !== true) {
           return failure("SENSITIVE_DENIED", `Command "${id}" was not confirmed.`);
+        }
+        // The user may take a while to answer. The command they confirmed is the one that runs,
+        // or nothing does.
+        const current = entries.get(id);
+        if (current === undefined) {
+          return failure("UNKNOWN_COMMAND", `There is no command "${id}".`);
+        }
+        if (current !== entry) {
+          return failure(
+            "SENSITIVE_DENIED",
+            `Command "${id}" changed while it was being confirmed.`
+          );
+        }
+        if (context.signal?.aborted === true) {
+          return failure("EXECUTION_FAILED", `Command "${id}" was cancelled.`);
         }
       }
 
-      const data = await definition.handler(input.value, ctx);
-      if (validateOutput) {
-        const output = await validate(definition.output, data);
-        if (output.issues !== undefined) {
-          return failure(
-            "EXECUTION_FAILED",
-            `Command "${id}" returned an unexpected result: ${describeIssues(output.issues)}`
-          );
-        }
+      const data = await definition.handler(input.value, context);
+      // An outside caller always gets a checked result; for the app's own UI it is optional.
+      if (!external && !validateOutput) {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the caller names the result type; the command's output schema is what describes it
+        return { ok: true, data: data as TOutput };
       }
+      const output = await validate(definition.output, data);
+      if (output.issues !== undefined) {
+        // The issues describe what the app produced, which is not for an outside caller.
+        return failure(
+          "EXECUTION_FAILED",
+          external
+            ? `Command "${id}" returned an unexpected result.`
+            : `Command "${id}" returned an unexpected result: ${describeIssues(output.issues)}`
+        );
+      }
+      // An outside caller gets only what the output schema let through (a schema can strip
+      // keys); the app's own UI gets the handler's value as it is.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the caller names the result type; the command's output schema is what describes it
-      return { ok: true, data: data as TOutput };
+      return { ok: true, data: (external ? output.value : data) as TOutput };
     } catch (error) {
-      return failure("EXECUTION_FAILED", errorMessage(error));
+      return failure("EXECUTION_FAILED", thrownMessage(error, external));
     }
   };
 

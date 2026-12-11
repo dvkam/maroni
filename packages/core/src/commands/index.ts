@@ -1,3 +1,4 @@
+export { CommandError } from "./CommandError";
 export { createCommandRegistry } from "./registry";
 export type {
   CommandContext,

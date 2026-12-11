@@ -87,6 +87,10 @@ export type CommandRegistry = {
   list: () => readonly CommandMeta[];
   /** For the app's own UI: runs a command without the confirmation step. Never put on `window`. */
   dispatchPrivileged: CommandDispatch;
-  /** For callers outside the app's UI: sensitive commands are confirmed by the user first. */
+  /**
+   * For callers outside the app's UI: sensitive commands are confirmed by the user first. The
+   * caller gets only what the command's output schema accepts, and of what a command throws,
+   * only the message of a `CommandError`.
+   */
   dispatchExternal: CommandDispatch;
 };

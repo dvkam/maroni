@@ -31,6 +31,20 @@ const snapshot = (fields: Partial<MaroniStateSnapshot> = {}): MaroniStateSnapsho
   ...fields,
 });
 
+// The API as a script in the page sees it: any argument goes. A method's parameters are compared
+// both ways, so the typed API fits here.
+type UntypedApi = {
+  dispatch(id: unknown, input?: unknown): Promise<unknown>;
+  subscribe(listener: unknown): () => void;
+};
+const untyped = (api: MaroniApi): UntypedApi => api;
+
+const doNothing = (): void => undefined;
+
+const throwingListener = () => {
+  throw new Error("listener failed");
+};
+
 const commands: CommandMeta[] = [
   { id: "onboarding.openImport", description: "Open the import dialog", sensitivity: "public" },
   { id: "batch.add", description: "Add a transfer to the batch", sensitivity: "sensitive" },
@@ -181,5 +195,236 @@ describe("window.maroniApi with an app attached", () => {
 
     expect(getApi()).toBe(before);
     expect(getApi().state().network).toBe("shadownet");
+
+    // `installMaroniUi` hands back no detach function; attaching the same binding again returns
+    // one, which disconnects it before the next test.
+    attachMaroniCommandBus(window, app.binding)();
+    expect(app.listenerCount()).toBe(0);
+    expect(getApi().state().network).toBe("");
+  });
+
+  it("reports every state field as a primitive of its declared type", () => {
+    const odd = {
+      network: 42,
+      isReadOnlyNetwork: "yes",
+      isOnboarded: 0,
+      accountCount: "3",
+      batchCount: { valueOf: () => 9 },
+      vaultLocked: 1,
+      activeModal: { id: "import-wallet" },
+    };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an app whose state does not hold the declared types
+    const app = makeBinding(odd as unknown as MaroniStateSnapshot);
+    const detach = attachMaroniCommandBus(window, app.binding);
+    const listener = vi.fn<MaroniStateListener>();
+    const unsubscribe = getApi().subscribe(listener);
+
+    const expected = {
+      network: "42",
+      isReadOnlyNetwork: true,
+      isOnboarded: false,
+      accountCount: 3,
+      // An object is not converted: that would run its own code.
+      batchCount: 0,
+      vaultLocked: true,
+      activeModal: null,
+    };
+    expect(getApi().state()).toEqual(expected);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
+    app.change({
+      ...odd,
+      network: { toString: () => "mainnet" },
+    } as unknown as MaroniStateSnapshot);
+    expect(listener).toHaveBeenCalledExactlyOnceWith({ ...expected, network: "" });
+
+    unsubscribe();
+    detach();
+  });
+});
+
+describe("window.maroniApi.subscribe", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("does not keep something that is not a function, and returns an unsubscribe that does nothing", () => {
+    const app = makeBinding();
+    const detach = attachMaroniCommandBus(window, app.binding);
+
+    for (const value of [42, "listener", null, undefined, { call: () => undefined }]) {
+      const unsubscribe = untyped(getApi()).subscribe(value);
+      expect(unsubscribe).toBeTypeOf("function");
+      expect(() => {
+        app.change(snapshot({ batchCount: 2 }));
+      }).not.toThrow();
+      expect(unsubscribe).not.toThrow();
+    }
+    detach();
+  });
+
+  it("keeps a throwing listener out of the app and the other listeners, and reports its error in the page", () => {
+    vi.useFakeTimers();
+    const app = makeBinding();
+    const detach = attachMaroniCommandBus(window, app.binding);
+    const before = vi.fn<MaroniStateListener>();
+    const after = vi.fn<MaroniStateListener>();
+    const unsubscribers = [before, throwingListener, after].map(listener =>
+      getApi().subscribe(listener)
+    );
+
+    expect(() => {
+      app.change(snapshot({ batchCount: 2 }));
+    }).not.toThrow();
+    expect(before).toHaveBeenCalledOnce();
+    expect(after).toHaveBeenCalledOnce();
+    // The error is thrown again from a timer, outside the app's store update.
+    expect(() => {
+      vi.runOnlyPendingTimers();
+    }).toThrow("listener failed");
+
+    unsubscribers.forEach(unsubscribe => {
+      unsubscribe();
+    });
+    detach();
+  });
+
+  it("calls the listeners present when the state changed, once each", () => {
+    const app = makeBinding();
+    const detach = attachMaroniCommandBus(window, app.binding);
+    const api = getApi();
+    const added: MaroniStateListener[] = [];
+    const unsubscribers: (() => void)[] = [];
+    const late = vi.fn<MaroniStateListener>();
+    let unsubscribeLate: () => void = doNothing;
+    // Subscribes a new listener every time it is called, and removes the one after it.
+    const growing = vi.fn<MaroniStateListener>(() => {
+      const listener = vi.fn<MaroniStateListener>();
+      added.push(listener);
+      unsubscribers.push(api.subscribe(listener));
+      unsubscribeLate();
+    });
+    unsubscribers.push(api.subscribe(growing));
+    unsubscribeLate = api.subscribe(late);
+
+    app.change(snapshot({ batchCount: 2 }));
+
+    expect(growing).toHaveBeenCalledOnce();
+    expect(added).toHaveLength(1);
+    expect(added[0]).not.toHaveBeenCalled();
+    expect(late).not.toHaveBeenCalled();
+
+    // A listener added during one change hears the next.
+    app.change(snapshot({ batchCount: 3 }));
+    expect(added[0]).toHaveBeenCalledExactlyOnceWith(snapshot({ batchCount: 3 }));
+
+    unsubscribers.forEach(unsubscribe => {
+      unsubscribe();
+    });
+    detach();
+  });
+});
+
+describe("window.maroniApi.dispatch", () => {
+  it("answers an id that is not a string as an unknown command, attached or not", async () => {
+    const throwingToString = {
+      toString: () => {
+        throw new Error("toString");
+      },
+    };
+    const ids = [Symbol("batch.add"), throwingToString, 42, null];
+    const unknownCommand = {
+      ok: false,
+      code: "UNKNOWN_COMMAND",
+      message: "There is no such command.",
+    };
+
+    for (const id of ids) {
+      await expect(untyped(getApi()).dispatch(id)).resolves.toEqual(unknownCommand);
+    }
+    const app = makeBinding();
+    const detach = attachMaroniCommandBus(window, app.binding);
+    for (const id of ids) {
+      await expect(untyped(getApi()).dispatch(id)).resolves.toEqual(unknownCommand);
+    }
+    expect(app.dispatchExternal).not.toHaveBeenCalled();
+    detach();
+  });
+
+  it("hands the registry a copy of the input, taken when dispatch is called", async () => {
+    const app = makeBinding();
+    const detach = attachMaroniCommandBus(window, app.binding);
+    const { promise: answered, resolve: answer } = Promise.withResolvers<undefined>();
+    const received: unknown[] = [];
+    app.dispatchExternal.mockImplementationOnce(async (_id, input) => {
+      // The user is asked to confirm; meanwhile the page changes the object it passed.
+      await answered;
+      received.push(input);
+      return { ok: true, data: null };
+    });
+    const input = { to: "tz1Alice", amount: 5 };
+
+    const pending = getApi().dispatch("batch.add", input);
+    input.to = "tz1Mallory";
+    answer(undefined);
+    await pending;
+
+    expect(received).toEqual([{ to: "tz1Alice", amount: 5 }]);
+    detach();
+  });
+
+  it("runs no getter of the page's inside the app, and refuses input that cannot be copied", async () => {
+    const app = makeBinding();
+    const detach = attachMaroniCommandBus(window, app.binding);
+    const api = getApi();
+    let reads = 0;
+    const withGetter = {
+      get amount() {
+        reads += 1;
+        return 5;
+      },
+    };
+
+    await api.dispatch("batch.add", withGetter);
+    expect(reads).toBe(1);
+    expect(
+      Object.getOwnPropertyDescriptor(app.dispatchExternal.mock.calls[0]?.[1], "amount")
+    ).toEqual({ value: 5, writable: true, enumerable: true, configurable: true });
+
+    for (const input of [new Proxy({ amount: 5 }, {}), { amount: 5, onConfirm: () => undefined }]) {
+      await expect(api.dispatch("batch.add", input)).resolves.toEqual({
+        ok: false,
+        code: "INVALID_INPUT",
+        message: "The input must be plain data that can be copied.",
+      });
+    }
+    expect(app.dispatchExternal).toHaveBeenCalledOnce();
+    detach();
+  });
+
+  it("hands the page a copy of the result, and a failure for one it cannot copy", async () => {
+    const app = makeBinding();
+    const detach = attachMaroniCommandBus(window, app.binding);
+    const api = getApi();
+    const data = { queued: true };
+
+    app.dispatchExternal.mockResolvedValueOnce({ ok: true, data });
+    const result = await api.dispatch("batch.add", {});
+    expect(result).toEqual({ ok: true, data: { queued: true } });
+    expect(result.ok && result.data).not.toBe(data);
+
+    app.dispatchExternal.mockResolvedValueOnce({ ok: true, data: { undo: () => undefined } });
+    await expect(api.dispatch("batch.add", {})).resolves.toEqual({
+      ok: false,
+      code: "EXECUTION_FAILED",
+      message: "The command's result cannot be copied.",
+    });
+
+    app.dispatchExternal.mockRejectedValueOnce(new Error("Database at /home/alice is locked"));
+    await expect(api.dispatch("batch.add", {})).resolves.toEqual({
+      ok: false,
+      code: "EXECUTION_FAILED",
+      message: "The command failed.",
+    });
+    detach();
   });
 });

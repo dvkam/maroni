@@ -3,6 +3,7 @@ export * from "./AccountOperations";
 export type * from "./Contact";
 // The command registry. Its handler map, lazy loading and validation helpers stay private.
 export {
+  CommandError,
   type CommandContext,
   type CommandDefinition,
   type CommandDispatch,
