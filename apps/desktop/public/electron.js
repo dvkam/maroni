@@ -375,7 +375,11 @@ function start() {
   }
 
   // Check for app updates, download and notify UI if update is available to be installed.
+  // The update is installed only when the user clicks "Update Maroni" (see updatePolicy.js).
+  const { UPDATER_SETTINGS, initialUpdateState, reduceUpdateEvent } = require("./updatePolicy");
   autoUpdater.logger = log;
+  autoUpdater.autoDownload = UPDATER_SETTINGS.autoDownload;
+  autoUpdater.autoInstallOnAppQuit = UPDATER_SETTINGS.autoInstallOnAppQuit;
   autoUpdater.on("error", () => {
     // Already logged by autoUpdater.logger; listener prevents unhandled EventEmitter error events.
   });
@@ -450,7 +454,7 @@ function start() {
   });
 
   // Send event to UI when app update is ready to be installed.
-  // If the update installation won't be triggered by the user, it will be applied the next time the app starts.
+  // Nothing is installed until the user triggers it (autoInstallOnAppQuit is false).
   autoUpdater.on("update-downloaded", event => {
     log.info(`Umami update ${event.version} downloaded and ready to be installed`);
     if (mainWindow) {
@@ -458,8 +462,29 @@ function start() {
     }
   });
 
-  // Listen to install-app-update event from UI, start update on getting the event.
-  ipcMain.on("install-app-update", () => autoUpdater.quitAndInstall());
+  // Remember a downloaded update, so that a renderer that starts listening later is still told about it
+  // and so that install-app-update only installs what was actually downloaded.
+  let updateState = initialUpdateState();
+  const applyUpdateEvent = updateEvent => {
+    const { state, action } = reduceUpdateEvent(updateState, updateEvent);
+    updateState = state;
+    return action;
+  };
+  autoUpdater.on("update-downloaded", event => {
+    applyUpdateEvent({ type: "downloaded", version: event.version });
+  });
+  ipcMain.on("app-update-listener-ready", ipcEvent => {
+    if (applyUpdateEvent({ type: "renderer-listening" }) === "notify-renderer") {
+      ipcEvent.sender.send("app-update-downloaded");
+    }
+  });
+
+  // Listen to install-app-update event from UI (the user clicked "Update Maroni"), start update on getting the event.
+  ipcMain.on("install-app-update", () => {
+    if (applyUpdateEvent({ type: "install-requested" }) === "quit-and-install") {
+      autoUpdater.quitAndInstall();
+    }
+  });
 
   ipcMain.on("clipboard-write", (_, text) => {
     clipboard.writeText(text);

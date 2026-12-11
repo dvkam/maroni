@@ -229,6 +229,31 @@ function checkToolVersions() {
   assert(nodeSteps && pnpmSteps, "Expected workflows to set up Node and pnpm");
 }
 
+// A tag or branch can be moved to new code by whoever controls the action; a commit SHA cannot.
+// Dependabot's github-actions entry keeps the pins and their version comments current.
+function checkWorkflowPins() {
+  const path = ".github/workflows";
+  const pinned = /^(?:[\w.-]+\/[\w.\/-]+@[0-9a-f]{40}|docker:\/\/[^\s@]+@sha256:[0-9a-f]{64})$/;
+  const problems = [];
+  for (const file of readdirSync(resolve(root, path)).filter(file => /\.ya?ml$/.test(file))) {
+    for (const [index, line] of read(`${path}/${file}`).split(/\r?\n/).entries()) {
+      const where = `${file}:${index + 1}`;
+      const uses = /^[\s-]*uses:\s*["']?([^\s"'#]+)/.exec(line)?.[1];
+      if (uses && !uses.startsWith("./") && !pinned.test(uses)) {
+        problems.push(`${where}: ${uses} is not pinned to a full commit SHA`);
+      }
+      if (/^\s*permissions:\s*["']?write-all\b/.test(line)) {
+        problems.push(`${where}: permissions: write-all; grant only the scopes the job uses`);
+      }
+    }
+  }
+  assert.equal(
+    problems.length,
+    0,
+    `Workflow supply-chain rules (${problems.length}):\n${problems.join("\n")}`
+  );
+}
+
 const todo = /^\s*(?:TODO|FIXME)\b/i;
 const task =
   /(?:\b[A-Z][A-Z0-9]+-\d+\b|(?:^|\s|\()#\d+\b|https:\/\/(?:github\.com\/[^/\s]+\/[^/\s]+\/(?:issues|pull)\/\d+\b|linear\.app\/[^/\s]+\/issue\/|app\.asana\.com\/0\/\d+\/\d+\b))/;
@@ -915,6 +940,7 @@ for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
   ["OAuth redirect exact origins", checkOAuthRedirectOrigins],
   ["Desktop DevTools default", checkDesktopWindow],
+  ["Workflow action pins and permissions", checkWorkflowPins],
   ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],
   ["Workspace package descriptions", checkWorkspaceDescriptions],

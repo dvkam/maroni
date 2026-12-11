@@ -13,7 +13,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   onDeeplink: callback => ipcRenderer.on("deeplinkURL", callback),
 
   // Notify UI if app update is available to be installed.
-  onAppUpdateDownloaded: callback => ipcRenderer.on("app-update-downloaded", callback),
+  // The main process repeats the notification if the update finished downloading before this listener existed.
+  onAppUpdateDownloaded: callback => {
+    ipcRenderer.on("app-update-downloaded", callback);
+    ipcRenderer.send("app-update-listener-ready");
+  },
 
   // Notify Electron that app update should be installed.
   installAppUpdateAndQuit: () => ipcRenderer.send("install-app-update"),
