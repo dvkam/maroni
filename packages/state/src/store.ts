@@ -1,7 +1,24 @@
 import { type Middleware, configureStore } from "@reduxjs/toolkit";
-import { REHYDRATE, type Storage, persistReducer, persistStore } from "redux-persist";
+import {
+  REHYDRATE,
+  type Storage,
+  persistReducer,
+  persistStore as startReduxPersist,
+} from "redux-persist";
 
-import { makePersistConfigs, makePersistedReducer, makeReducer } from "./reducer";
+import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
+import {
+  type KeyValueStorage,
+  type StorePersistor,
+  createPersistor,
+} from "./persistence/persistor";
+import {
+  ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+  PERSISTED_ROOT_SLICES,
+  makePersistConfigs,
+  makePersistedReducer,
+  makeReducer,
+} from "./reducer";
 import { accountsSlice } from "./slices/accounts/accounts";
 import { deepFreeze } from "./utils/deepFreeze";
 
@@ -74,24 +91,50 @@ export const makeStore = (onRestoreError?: (error: unknown) => void) => {
   return store;
 };
 
-// Store with persistence baked in at creation (the desktop v2.3.8 model):
-// rehydrates existing plain-JSON localStorage at boot, no login step
+const localStorageAdapter: KeyValueStorage = {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: key => localStorage.removeItem(key),
+};
+
+type PersistenceOptions = {
+  storage: KeyValueStorage;
+  onRestoreError: ((error: unknown) => void) | undefined;
+};
+
+const persistenceOptions = new WeakMap<object, PersistenceOptions>();
+
+// Store for the clients without a login step (desktop, mobile): its state is kept as plain
+// JSON in storage, in the layout desktop v2.3.8 shipped. `persistStore` starts reading it.
 export const makePersistedStore = (
-  storage?: Storage,
+  storage: KeyValueStorage = localStorageAdapter,
   onRestoreError?: (error: unknown) => void
 ) => {
   const store = configureStore({
-    reducer: makePersistedReducer(storage),
-    middleware: getDefaultMiddleware =>
-      getDefaultMiddleware(middleware).concat([
-        ...observeRehydration(onRestoreError),
-        ...devFreezeState,
-      ]),
+    reducer: makePersistedReducer(),
+    middleware: getDefaultMiddleware => getDefaultMiddleware(middleware).concat(devFreezeState),
   });
   if (process.env["NODE_ENV"] !== "production") {
     deepFreeze(store.getState());
   }
+  persistenceOptions.set(store, { storage, onRestoreError });
   return store;
+};
+
+/** Reads the stored state into a store made by `makePersistedStore` and keeps it saved. */
+export const persistStore = (store: ReturnType<typeof makePersistedStore>): StorePersistor => {
+  const options = persistenceOptions.get(store);
+  if (!options) {
+    throw new Error("persistStore needs a store made by makePersistedStore");
+  }
+  return createPersistor(store, {
+    storage: options.storage,
+    version: VERSION,
+    rootSlices: PERSISTED_ROOT_SLICES,
+    accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+    migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+    onRestoreError: options.onRestoreError,
+  });
 };
 
 // Initialize persistence after authentication
@@ -134,7 +177,7 @@ export const initializePersistence = (
   // Update store's reducer
   store.replaceReducer(finalReducer);
 
-  const persistor = persistStore(store);
+  const persistor = startReduxPersist(store);
 
   return { persistor };
 };

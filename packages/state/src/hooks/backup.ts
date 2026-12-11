@@ -1,10 +1,8 @@
 import { type IDP } from "@maroni/social-auth";
 import { CustomError } from "@maroni/utils";
-import { type Persistor, persistStore } from "redux-persist";
-
 import { createMemoryQueryStorage } from "../queries/storage";
 import { type AccountsState } from "../slices";
-import { initializePersistence, makePersistedStore, makeStore } from "../store";
+import { initializePersistence, makePersistedStore, makeStore, persistStore } from "../store";
 import { decryptBackupNonce } from "../utils/localEncryptionKey";
 
 export type Backup = {
@@ -169,7 +167,17 @@ const isRestorableAccount = (value: unknown): boolean => {
   }
 };
 
-const waitForRehydration = async (persistor: Persistor): Promise<void> => {
+// What this file needs from a persistor. The plain-storage persistor (desktop, mobile) and the
+// redux-persist one that web still uses both provide it.
+type RunningPersistor = {
+  getState: () => { bootstrapped: boolean };
+  subscribe: (listener: () => void) => () => void;
+  flush: () => Promise<unknown>;
+  pause: () => void;
+  persist: () => void;
+};
+
+const waitForRehydration = async (persistor: RunningPersistor): Promise<void> => {
   if (persistor.getState().bootstrapped) {
     return;
   }
@@ -200,7 +208,10 @@ const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
     rehydration.failed = true;
   };
 
-  const { store, persistor } = (() => {
+  const { store, persistor } = ((): {
+    store: { getState: () => { accounts: unknown } };
+    persistor: RunningPersistor;
+  } => {
     if (nonce === undefined) {
       const desktopStore = makePersistedStore(storage, recordRestoreError);
       return { store: desktopStore, persistor: persistStore(desktopStore) };
@@ -296,7 +307,7 @@ const restoreBackupFile = (backup: Backup, reload: () => void) => {
 
 export const reloadWithBackup = async (
   backup: Backup,
-  persistor: Pick<Persistor, "pause" | "flush" | "persist"> | null,
+  persistor: Pick<RunningPersistor, "pause" | "flush" | "persist"> | null,
   reload: () => void = () => window.location.reload()
 ) => {
   persistor?.pause();

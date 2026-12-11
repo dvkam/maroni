@@ -6,7 +6,6 @@ import type {
   WalletClient as WalletClientClass,
   WalletResponseInputMessage,
 } from "@ecadlabs/beacon-wallet";
-import { type Persistor } from "redux-persist";
 
 import { clearAllPersistedQueryCaches } from "../queries/persistence";
 
@@ -236,7 +235,7 @@ export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnv
 };
 
 export const logout = async (
-  persistor: Persistor,
+  persistor: { pause: () => void },
   keepLocalStorageKeys: readonly string[] = []
 ) => {
   try {
