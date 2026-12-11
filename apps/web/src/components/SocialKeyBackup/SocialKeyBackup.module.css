@@ -1,0 +1,170 @@
+/*
+ * Motion for the key backup surfaces. Only transform, opacity and filter animate; colour changes
+ * use `ease`, everything else the app's --ease-out curve. Keyboard-triggered changes and the key
+ * text itself are not animated beyond the one reveal fade.
+ */
+
+/* A new step enters; the old one is unmounted at once. The first step gets no class, so it does
+   not animate inside the modal's own opening animation. */
+.step {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+}
+
+@starting-style {
+  .step {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.segment {
+  transition: background-color 200ms ease;
+}
+
+.mono {
+  font-family: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.balance {
+  text-wrap: balance;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Groups of six for copying by hand. Margins, not spaces, so copied text stays one string. */
+.keyGroup {
+  display: inline-block;
+  margin-inline-end: 10px;
+}
+
+.decoy {
+  filter: blur(7px);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.keyReveal {
+  transition:
+    filter 200ms ease,
+    opacity 200ms ease;
+}
+
+@starting-style {
+  .keyReveal {
+    filter: blur(4px);
+    opacity: 0.6;
+  }
+}
+
+/* Two icons in one cell; the shown one scales and unblurs in. */
+.swap {
+  display: grid;
+  flex: none;
+}
+
+.swapIcon {
+  grid-area: 1 / 1;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out),
+    filter 200ms var(--ease-out);
+}
+
+.swapIcon[data-shown="false"] {
+  opacity: 0;
+  transform: scale(0.3);
+  filter: blur(3px);
+}
+
+.pop {
+  transition:
+    opacity 300ms var(--ease-out),
+    transform 300ms var(--ease-out);
+}
+
+@starting-style {
+  .pop {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.spinner {
+  animation: keyBackupSpin 0.7s linear infinite;
+}
+
+@keyframes keyBackupSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.focusRing:focus-visible {
+  outline: 2px solid var(--maroni-color-gray-900);
+  outline-offset: 2px;
+}
+
+.amberLine {
+  border-radius: 12px;
+  touch-action: manipulation;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .amberLine:hover {
+    background-color: rgba(217, 119, 6, 0.1);
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No movement; fades stay. Presses dim instead of scaling. */
+  .step,
+  .pop {
+    transition: opacity 220ms ease;
+  }
+
+  @starting-style {
+    .step,
+    .pop {
+      transform: none;
+    }
+  }
+
+  .swapIcon {
+    transition: opacity 150ms ease;
+  }
+
+  .swapIcon[data-shown="false"] {
+    transform: none;
+    filter: none;
+  }
+
+  .press:active:not(:disabled),
+  .amberLine:active {
+    opacity: 0.8;
+  }
+
+  .spinner {
+    animation-duration: 1.6s;
+  }
+}

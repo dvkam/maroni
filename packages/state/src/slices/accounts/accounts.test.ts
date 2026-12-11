@@ -308,4 +308,33 @@ describe("accountsSlice", () => {
       ).toEqual({ ...ledger, label: "new ledger label" });
     });
   });
+
+  describe("setBackedUpAt", () => {
+    const backedUpAt = "2026-12-09T10:00:00.000Z";
+
+    it("records the backup time on a social account only", () => {
+      const social = mockSocialAccount(0);
+      const otherSocial = mockSocialAccount(1);
+      store.dispatch(accountsActions.addAccount(social));
+      store.dispatch(accountsActions.addAccount(otherSocial));
+
+      store.dispatch(accountsActions.setBackedUpAt({ pkh: social.address.pkh, backedUpAt }));
+
+      expect(store.getState().accounts.items).toEqual([{ ...social, backedUpAt }, otherSocial]);
+    });
+
+    it("ignores accounts that are not social", () => {
+      const accounts = [mockMnemonicAccount(0), mockLedgerAccount(1), mockSecretKeyAccount(2)];
+      for (const account of accounts) {
+        store.dispatch(accountsActions.addAccount(account));
+      }
+
+      for (const account of accounts) {
+        store.dispatch(accountsActions.setBackedUpAt({ pkh: account.address.pkh, backedUpAt }));
+      }
+      store.dispatch(accountsActions.setBackedUpAt({ pkh: "tz1unknown", backedUpAt }));
+
+      expect(store.getState().accounts.items).toEqual(accounts);
+    });
+  });
 });

@@ -3,8 +3,10 @@ import { type LedgerAccount, type SecretKeyAccount, type SocialAccount } from "@
 import { logout, useAppSelector, useRemoveAccount } from "@maroni/state";
 import { type ReactNode } from "react";
 
+import { RemoveSocialAccountWithoutBackup } from "./RemoveSocialAccountWithoutBackup";
 import { persistor } from "../../utils/persistor";
 import { ConfirmationModal } from "../ConfirmationModal";
+import { needsKeyBackup, useLatestAccount } from "../SocialKeyBackup";
 
 type RemoveAccountModalProps = {
   account: SocialAccount | LedgerAccount | SecretKeyAccount;
@@ -34,7 +36,8 @@ export const getRemoveDefaultAccountDescription = (type: string): ReactNode => {
   );
 };
 
-export const RemoveAccountModal = ({ account }: RemoveAccountModalProps) => {
+export const RemoveAccountModal = ({ account: openedWith }: RemoveAccountModalProps) => {
+  const account = useLatestAccount(openedWith);
   const isDefaultAccount = useAppSelector(
     state => state.accounts.defaultAccount?.address.pkh === account.address.pkh
   );
@@ -62,12 +65,30 @@ export const RemoveAccountModal = ({ account }: RemoveAccountModalProps) => {
     }
   };
 
+  const onSubmit = async () => await handleRemoveAccount(isDefaultAccount, account);
+
+  if (needsKeyBackup(account)) {
+    return (
+      <RemoveSocialAccountWithoutBackup
+        account={account}
+        offBoardNote={isDefaultAccount ? description : undefined}
+        removeLabel={isDefaultAccount ? "Remove anyway & off-board" : "Remove anyway"}
+        onRemove={async () => {
+          await onSubmit();
+          if (isDefaultAccount) {
+            onClose();
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <ConfirmationModal
       buttonLabel={buttonLabel}
       closeOnSubmit={isDefaultAccount}
       description={description}
-      onSubmit={async () => await handleRemoveAccount(isDefaultAccount, account)}
+      onSubmit={onSubmit}
       title="Remove account"
     />
   );

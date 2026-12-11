@@ -4,8 +4,11 @@ import {
   type SecretKeyAccount,
   type SocialAccount,
   mockImplicitAccount,
+  mockLedgerAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
+  mockSecretKeyAccount,
+  mockSocialAccount,
 } from "@maroni/core";
 import { useSelectedNetwork } from "@maroni/state";
 import { MAINNET } from "@maroni/tezos";
@@ -15,6 +18,10 @@ import { AccountSelectorPopover } from "./AccountSelectorPopover";
 import { RemoveAccountModal } from "./RemoveAccountModal";
 import { RenameAccountPage } from "./RenameAccountModal";
 import { act, dynamicModalContextMock, render, screen, userEvent, waitFor } from "../../testUtils";
+import { SocialKeyBackupModal } from "../SocialKeyBackup";
+
+// Opening the key backup loads sign-in code; keep the real provider SDK out of this test.
+vi.mock("@maroni/social-auth", () => ({ forIDP: vi.fn() }));
 
 vi.mock("@maroni/state", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
@@ -119,6 +126,38 @@ describe("AccountSelectorPopover", () => {
 
     await act(() => user.click(screen.getByLabelText("Account actions")));
     await waitFor(() => expect(screen.queryByText("Remove")).not.toBeInTheDocument());
+  });
+
+  it("offers 'Back up secret key' for a social account without a backup", async () => {
+    const { openWith } = dynamicModalContextMock;
+    const user = userEvent.setup();
+
+    render(<AccountSelectorPopover account={mockAccount} />);
+
+    await act(async () => {
+      await user.click(screen.getByLabelText("Account actions"));
+      await user.click(screen.getByText("Back up secret key"));
+    });
+
+    expect(openWith).toHaveBeenCalledWith(
+      <SocialKeyBackupModal account={mockAccount as SocialAccount} />
+    );
+  });
+
+  it.each([
+    ["a backed-up social", { ...mockSocialAccount(0), backedUpAt: "2026-12-09T10:00:00.000Z" }],
+    ["a mnemonic", mockMnemonicAccount(0)],
+    ["a ledger", mockLedgerAccount(0)],
+    ["a secret key", mockSecretKeyAccount(0)],
+    ["a multisig", mockMultisigAccount(0)],
+  ])("has no 'Back up secret key' item for %s account", async (_, account) => {
+    const user = userEvent.setup();
+
+    render(<AccountSelectorPopover account={account} />);
+
+    await act(() => user.click(screen.getByLabelText("Account actions")));
+    await waitFor(() => expect(screen.getByText("Account info")).toBeVisible());
+    expect(screen.queryByText("Back up secret key")).not.toBeInTheDocument();
   });
 
   it("opens correct URL in new tab when 'View in TzKT' button is clicked", async () => {

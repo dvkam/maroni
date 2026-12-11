@@ -17,6 +17,9 @@ import { SetupPassword } from "../SetupPassword";
 
 type FormValues = { secretKey: string; secretKeyPassword: string };
 
+// Keys copied by hand are often written in groups or across lines.
+const removeWhitespace = (value: string) => value.replace(/\s+/g, "");
+
 const SecretKeyField = ({ field }: { field: AnyFieldApi }) => {
   const raw = useFormSelector(field.store, state => state.value);
   const value = typeof raw === "string" ? raw : "";
@@ -31,7 +34,7 @@ const SecretKeyField = ({ field }: { field: AnyFieldApi }) => {
         fontSize="18px"
         name={field.name}
         onBlur={field.handleBlur}
-        onChange={event => field.handleChange(event.target.value)}
+        onChange={event => field.handleChange(removeWhitespace(event.target.value))}
         value={value}
         _focusVisible={{
           outline: "none",

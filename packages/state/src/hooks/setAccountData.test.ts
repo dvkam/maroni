@@ -25,6 +25,7 @@ import {
   useRemoveMnemonic,
   useRemoveNonMnemonic,
   useRestoreFromMnemonic,
+  useSetSocialAccountBackedUp,
 } from "./setAccountData";
 import { accountsActions } from "../slices";
 import { type MaroniStore, makeStore } from "../store";
@@ -457,5 +458,23 @@ describe("useRemoveAccount", () => {
     act(() => removeAccount(mockSocialAccount(5)));
 
     expect(mockedRemoveAccountsDependencies).toHaveBeenCalledWith([mockSocialAccount(5)]);
+  });
+});
+
+describe("useSetSocialAccountBackedUp", () => {
+  it("stores the backup time as an ISO string", () => {
+    const account = mockSocialAccount(0);
+    addTestAccount(store, account);
+    const {
+      result: { current: setBackedUp },
+    } = renderHook(() => useSetSocialAccountBackedUp(), { store });
+
+    act(() => {
+      setBackedUp(account.address.pkh, new Date("2026-12-09T10:00:00.000Z"));
+    });
+
+    expect(store.getState().accounts.items).toEqual([
+      { ...account, backedUpAt: "2026-12-09T10:00:00.000Z" },
+    ]);
   });
 });

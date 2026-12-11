@@ -1,4 +1,4 @@
-import { mockSocialAccount } from "@maroni/core";
+import { mockLedgerAccount, mockSocialAccount } from "@maroni/core";
 import {
   type MaroniStore,
   accountsActions,
@@ -17,8 +17,17 @@ import {
   userEvent,
   waitFor,
 } from "../../testUtils";
+import { SocialKeyBackupModal } from "../SocialKeyBackup";
 
-const accounts = [mockSocialAccount(0), mockSocialAccount(1)] as const;
+// Opening the key backup loads sign-in code; keep the real provider SDK out of this test.
+vi.mock("@maroni/social-auth", () => ({ forIDP: vi.fn() }));
+
+const backedUpAt = "2026-12-09T10:00:00.000Z";
+// Backed-up social accounts get the standard dialog; see "without a key backup" below.
+const accounts = [
+  { ...mockSocialAccount(0), backedUpAt },
+  { ...mockSocialAccount(1), backedUpAt },
+] as const;
 
 let store: MaroniStore;
 
@@ -92,5 +101,91 @@ describe("<RemoveAccountModal />", () => {
     await act(() => user.click(screen.getByText("Remove")));
 
     expect(goBack).toHaveBeenCalled();
+  });
+
+  it("keeps the standard dialog for other account types", async () => {
+    const ledger = mockLedgerAccount(2);
+    addTestAccounts(store, [...accounts, ledger]);
+    store.dispatch(accountsActions.setDefaultAccount());
+    await renderInModal(<RemoveAccountModal account={ledger} />, store);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText(text => text.includes("Are you sure you want to remove this account?"))
+      ).toBeVisible()
+    );
+    expect(screen.queryByText("Back up first")).not.toBeInTheDocument();
+  });
+
+  describe("for a social account without a key backup", () => {
+    const social = mockSocialAccount(1, "dana.k@example.com");
+
+    beforeEach(() => {
+      addTestAccounts(store, [accounts[0], social]);
+      store.dispatch(accountsActions.setDefaultAccount());
+    });
+
+    it("says what is at stake and focuses 'Back up first'", async () => {
+      await renderInModal(<RemoveAccountModal account={social} />, store);
+
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Remove dana.k@example.com without a backup?",
+      });
+      expect(dialog).toHaveAccessibleDescription(
+        "Maroni keeps no copy of this account's secret key. Once it is removed, signing in with Google as dana.k@example.com is the only way back to it."
+      );
+      expect(screen.getByText("If you lose that Google account, the funds are gone")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Back up first" })).toHaveFocus();
+      expect(screen.getByRole("button", { name: "Remove anyway" })).toBeVisible();
+    });
+
+    it("opens the key backup from 'Back up first'", async () => {
+      const user = userEvent.setup();
+      const { openWith } = dynamicModalContextMock;
+      await renderInModal(<RemoveAccountModal account={social} />, store);
+
+      await act(() => user.click(screen.getByRole("button", { name: "Back up first" })));
+
+      expect(openWith).toHaveBeenCalledWith(<SocialKeyBackupModal account={social} />);
+      expect(mockRemoveAccount).not.toHaveBeenCalled();
+    });
+
+    it("still removes the account with 'Remove anyway'", async () => {
+      const user = userEvent.setup();
+      const { goBack } = dynamicModalContextMock;
+      await renderInModal(<RemoveAccountModal account={social} />, store);
+
+      await act(() => user.click(screen.getByRole("button", { name: "Remove anyway" })));
+
+      expect(mockRemoveAccount).toHaveBeenCalledWith(social);
+      expect(goBack).toHaveBeenCalled();
+    });
+
+    it("switches to the standard dialog once the key is backed up", async () => {
+      await renderInModal(<RemoveAccountModal account={social} />, store);
+      await screen.findByText("Back up first");
+
+      act(() => {
+        store.dispatch(accountsActions.setBackedUpAt({ pkh: social.address.pkh, backedUpAt }));
+      });
+
+      await waitFor(() => expect(screen.queryByText("Back up first")).not.toBeInTheDocument());
+      expect(screen.getByText("Remove")).toBeVisible();
+    });
+  });
+
+  it("warns about the backup and the off-boarding for a default social account", async () => {
+    const social = mockSocialAccount(0);
+    addTestAccount(store, social);
+    store.dispatch(accountsActions.setDefaultAccount());
+    await renderInModal(<RemoveAccountModal account={social} />, store);
+
+    await waitFor(() => expect(screen.getByText("Back up first")).toBeVisible());
+    expect(screen.getByRole("button", { name: "Remove anyway & off-board" })).toBeVisible();
+    expect(
+      screen.getByText(text =>
+        text.includes("Removing your default account will off-board you from Umami")
+      )
+    ).toBeVisible();
   });
 });

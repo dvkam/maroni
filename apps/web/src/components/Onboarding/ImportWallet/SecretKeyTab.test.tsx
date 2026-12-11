@@ -2,7 +2,14 @@ import { fireEvent } from "@testing-library/react";
 import { mockToast } from "@maroni/state";
 
 import { SecretKeyTab } from "./SecretKeyTab";
-import { act, render, screen, userEvent, waitFor } from "../../../testUtils";
+import {
+  act,
+  dynamicModalContextMock,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from "../../../testUtils";
 
 const ENCRYPTED_SECRET_KEY =
   "edesk1GXwWmGjXiLHBKxGBxwmNvG21vKBh6FBxc4CyJ8adQQE2avP5vBB57ZUZ93Anm7i4k8RmsHaPzVAvpnHkFF";
@@ -83,6 +90,24 @@ describe("<SecretKeyTab />", () => {
     await act(() => user.type(screen.getByLabelText("Secret key"), ENCRYPTED_SECRET_KEY));
 
     expect(screen.getByLabelText("Password")).toBeVisible();
+  });
+
+  it("accepts a key written in groups or across lines", async () => {
+    const user = userEvent.setup();
+    const { openWith } = dynamicModalContextMock;
+    const groups = UNENCRYPTED_SECRET_KEY.match(/.{1,6}/g) ?? [];
+    const handWritten = `  ${groups.slice(0, 8).join(" ")}\n${groups.slice(8).join(" ")}\n`;
+
+    render(<SecretKeyTab />);
+
+    await act(async () => {
+      await user.click(screen.getByLabelText("Secret key"));
+      await user.paste(handWritten);
+    });
+    await act(() => user.click(screen.getByRole("button", { name: "Next" })));
+
+    await waitFor(() => expect(openWith).toHaveBeenCalledTimes(1));
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
   it("doesn't show the password field when the secret key is not encrypted", async () => {

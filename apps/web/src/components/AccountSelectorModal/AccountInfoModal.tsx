@@ -12,6 +12,7 @@ import {
 import { type Account } from "@maroni/core";
 import { QRCode } from "react-qrcode-logo";
 
+import { SocialAccountInfo } from "./SocialAccountInfo";
 import { CopyIcon } from "../../assets/icons";
 import { light } from "../../styles/colors";
 import { useColor } from "../../styles/useColor";
@@ -23,7 +24,14 @@ type AccountInfoModalProps = {
   account: Account;
 };
 
-export const AccountInfoModal = ({ account }: AccountInfoModalProps) => {
+export const AccountInfoModal = ({ account }: AccountInfoModalProps) =>
+  account.type === "social" ? (
+    <SocialAccountInfo account={account} />
+  ) : (
+    <ReceiveInfo account={account} />
+  );
+
+const ReceiveInfo = ({ account }: AccountInfoModalProps) => {
   const color = useColor();
 
   return (

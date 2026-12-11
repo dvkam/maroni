@@ -1,7 +1,7 @@
 import { Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
 import { type ImplicitAccount } from "@maroni/core";
 import { getAddressSchemeBadge, truncate } from "@maroni/tezos";
-import { type PropsWithChildren } from "react";
+import { type PropsWithChildren, type ReactNode } from "react";
 
 import { AccountTileIcon } from "./AccountTileIcon";
 import { AccountTileWrapper } from "./AccountTileWrapper";
@@ -12,8 +12,15 @@ export const AccountTile = ({
   account,
   children,
   size = "sm",
+  nameAdornment,
   ...props
-}: PropsWithChildren<{ account: ImplicitAccount; size?: "xs" | "sm" }> & FlexProps) => {
+}: PropsWithChildren<{
+  account: ImplicitAccount;
+  size?: "xs" | "sm";
+  /** Shown right after the account name, e.g. a status icon. */
+  nameAdornment?: ReactNode;
+}> &
+  FlexProps) => {
   const color = useColor();
   const address = account.address.pkh;
   const schemeBadge = getAddressSchemeBadge(address);
@@ -61,6 +68,7 @@ export const AccountTile = ({
               <Heading color={color("900")} size="sm">
                 {account.type === "social" ? truncate(account.label, 28) : account.label}
               </Heading>
+              {nameAdornment}
               {schemeBadge && (
                 <Text
                   as="span"

@@ -194,6 +194,83 @@ describe("<RestoreBackupFile />", () => {
       }
     });
 
+    it("round-trips social accounts with and without a key backup time through a web export", async () => {
+      const key = "test persistence key";
+      const nonce = createUserNonce(key);
+      const social = mockSocialAccount(0, "backed-up@example.com");
+      const backedUp = { ...social, backedUpAt: "2026-12-09T10:00:00.000Z" };
+      const notBackedUp = mockSocialAccount(1, "not-backed-up@example.com", "reddit");
+      const { persistor } = initializePersistence(store, nonce);
+      await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+      store.dispatch(accountsActions.addAccount(notBackedUp));
+      store.dispatch(accountsActions.addAccount(social));
+      store.dispatch(accountsActions.setDefaultAccount());
+      store.dispatch(
+        accountsActions.setBackedUpAt({
+          pkh: backedUp.address.pkh,
+          backedUpAt: backedUp.backedUpAt,
+        })
+      );
+      await persistor.flush();
+      persistor.pause();
+      const exported = {
+        "persist:accounts": localStorage.getItem("persist:accounts") ?? "",
+        "persist:root": localStorage.getItem("persist:root"),
+        user_requirements_nonce: localStorage.getItem(NONCE_NAME),
+      };
+
+      const staged = await prepareWebBackup(exported, key);
+      await reloadWithBackup(staged.backup, persistor);
+      const nextStore = makeStore();
+      const { persistor: nextPersistor } = initializePersistence(nextStore, staged.nonce);
+      try {
+        await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+        expect(nextStore.getState().accounts.items).toEqual([notBackedUp, backedUp]);
+        expect(nextStore.getState().accounts.items[0]).not.toHaveProperty("backedUpAt");
+      } finally {
+        nextPersistor.pause();
+      }
+    });
+
+    it.each([
+      ["without a key backup time", mockSocialAccount(0)],
+      [
+        "with a key backup time",
+        { ...mockSocialAccount(0), backedUpAt: "2026-12-09T10:00:00.000Z" },
+      ],
+    ])("restores a desktop backup with a social account %s", async (_, account) => {
+      const exported = {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([account]),
+          _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+        }),
+      };
+
+      const staged = await prepareDesktopBackup(JSON.stringify(exported));
+      await reloadWithBackup(staged, null);
+      const nextStore = makePersistedStore();
+      const nextPersistor = persistStore(nextStore);
+      try {
+        await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+        expect(nextStore.getState().accounts.items).toEqual([account]);
+      } finally {
+        nextPersistor.pause();
+      }
+    });
+
+    it("rejects a social account whose key backup time is not a string", async () => {
+      const exported = {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([{ ...mockSocialAccount(0), backedUpAt: 1765274400000 }]),
+          _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+        }),
+      };
+
+      await expect(prepareDesktopBackup(JSON.stringify(exported))).rejects.toThrow(
+        "Invalid backup file."
+      );
+    });
+
     it("restores the original wallet and resumes persistence when reload fails", async () => {
       localStorage.setItem("persist:accounts", "original accounts");
       localStorage.setItem("persist:root", "original settings");

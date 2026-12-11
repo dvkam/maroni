@@ -69,6 +69,8 @@ export const accountsActions = {
   setIsVerified: createPayloadAction<{ pkh: RawPkh; isVerified: boolean }>(
     "accounts/setIsVerified"
   ),
+  // Use useSetSocialAccountBackedUp from hooks/setAccountData.
+  setBackedUpAt: createPayloadAction<{ pkh: RawPkh; backedUpAt: string }>("accounts/setBackedUpAt"),
   setPassword: createPayloadAction<string>("accounts/setPassword"),
   setAlerts: createPayloadAction<{ key: keyof AccountsState["alerts"]; value: boolean }>(
     "accounts/setAlerts"
@@ -227,6 +229,20 @@ const accountsReducer = (
       ...state,
       items: state.items.map((item, idx) =>
         idx === index && item.type === "mnemonic" ? { ...item, isVerified } : item
+      ),
+    };
+  }
+
+  if (accountsActions.setBackedUpAt.match(action)) {
+    const { pkh, backedUpAt } = action.payload;
+    const index = state.items.findIndex(item => item.address.pkh === pkh && item.type === "social");
+    if (index === -1) {
+      return state;
+    }
+    return {
+      ...state,
+      items: state.items.map((item, idx) =>
+        idx === index && item.type === "social" ? { ...item, backedUpAt } : item
       ),
     };
   }
