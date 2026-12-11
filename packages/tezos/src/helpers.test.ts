@@ -15,6 +15,7 @@ import {
   getProofOfPossessionFromSk,
   getPublicKeyPairFromSk,
   makeSigner,
+  makeToolkit,
 } from "./helpers";
 import { isValidMichelson } from "./michelson";
 import { MAINNET } from "./Network";
@@ -134,9 +135,14 @@ describe("helpers", () => {
     it.each(["social" as const, "mnemonic" as const, "secret_key" as const])(
       "returns an InMemorySigner for %s config",
       async type => {
-        expect(await makeSigner({ type, network: MAINNET, secretKey })).toBeInstanceOf(
-          InMemorySigner
-        );
+        expect(
+          await makeSigner({
+            type,
+            network: MAINNET,
+            secretKey,
+            account: { address: mockImplicitAddress(0) },
+          })
+        ).toBeInstanceOf(InMemorySigner);
       }
     );
 
@@ -179,10 +185,68 @@ describe("helpers", () => {
       const signer = await makeSigner({
         type: "ledger",
         network: MAINNET,
-        account: { derivationPath: defaultDerivationPathTemplate, curve: "ed25519" },
+        account: {
+          address: mockImplicitAddress(0),
+          derivationPath: defaultDerivationPathTemplate,
+          curve: "ed25519",
+        },
       });
 
       expect(signer).toBeInstanceOf(LedgerSigner);
+    });
+  });
+
+  describe("makeToolkit", () => {
+    const otherAccount = { address: mockImplicitAddress(1) };
+
+    it.each(["mnemonic" as const, "secret_key" as const])(
+      "refuses a %s key that is not the account's, before anything is signed",
+      async type => {
+        await expect(
+          makeToolkit({ type, network: MAINNET, secretKey, account: otherAccount })
+        ).rejects.toThrow(
+          "The saved key for this account doesn't match its address. Nothing was signed."
+        );
+      }
+    );
+
+    it("refuses a social sign-in that is not the account's", async () => {
+      await expect(
+        makeToolkit({ type: "social", network: MAINNET, secretKey, account: otherAccount })
+      ).rejects.toThrow(
+        "You're signed in with an account that doesn't own this wallet account. Nothing was signed."
+      );
+    });
+
+    it("refuses a Ledger that holds another account", async () => {
+      vi.spyOn(LedgerSigner.prototype, "publicKeyHash").mockResolvedValue(
+        mockImplicitAddress(2).pkh
+      );
+
+      await expect(
+        makeToolkit({
+          type: "ledger",
+          network: MAINNET,
+          account: {
+            address: mockImplicitAddress(0),
+            derivationPath: defaultDerivationPathTemplate,
+            curve: "ed25519",
+          },
+        })
+      ).rejects.toThrow("This Ledger doesn't hold the key for this account. Nothing was signed.");
+    });
+
+    it("returns a toolkit that signs as the account when the key is the account's", async () => {
+      const { pkh } = await getPublicKeyPairFromSk(secretKey);
+
+      const toolkit = await makeToolkit({
+        type: "secret_key",
+        network: MAINNET,
+        secretKey,
+        account: { address: { type: "implicit", pkh } },
+      });
+
+      await expect(toolkit.signer.publicKeyHash()).resolves.toBe(pkh);
     });
   });
 

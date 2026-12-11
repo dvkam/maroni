@@ -16,8 +16,7 @@ import {
   useGetSecretKey,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, getPublicKeyPairFromSk, isTz5Address, makeToolkit } from "@maroni/tezos";
-import { CustomError } from "@maroni/utils";
+import { type Network, isTz5Address, makeToolkit } from "@maroni/tezos";
 
 import { FieldErrorMessage, FormFieldControl } from "../FormFields";
 import { PasswordInput, validatePassword } from "../PasswordInput";
@@ -57,13 +56,15 @@ export const SignButton = ({
   const onMnemonicSign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
       const secretKey = await getSecretKey(signer as MnemonicAccount, password);
-      return onSubmit(await makeToolkit({ type: "mnemonic", secretKey, network }));
+      return onSubmit(await makeToolkit({ type: "mnemonic", secretKey, network, account: signer }));
     });
 
   const onSecretKeySign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
       const secretKey = await getSecretKey(signer as SecretKeyAccount, password);
-      return onSubmit(await makeToolkit({ type: "secret_key", secretKey, network }));
+      return onSubmit(
+        await makeToolkit({ type: "secret_key", secretKey, network, account: signer })
+      );
     });
 
   const passwordForm = useAppForm({
@@ -80,13 +81,8 @@ export const SignButton = ({
   const onSocialSign = async () =>
     handleAsyncAction(async () => {
       const { secretKey } = await Auth.forIDP((signer as SocialAccount).idp).getCredentials();
-      const { pkh } = await getPublicKeyPairFromSk(secretKey);
-      if (pkh !== signer.address.pkh) {
-        throw new CustomError(
-          "You signed in with a different account. Sign in with the one this wallet account belongs to."
-        );
-      }
-      return onSubmit(await makeToolkit({ type: "social", secretKey, network }));
+      // makeToolkit refuses a sign-in that is not the one this account belongs to.
+      return onSubmit(await makeToolkit({ type: "social", secretKey, network, account: signer }));
     });
 
   const onLedgerSign = async () =>
