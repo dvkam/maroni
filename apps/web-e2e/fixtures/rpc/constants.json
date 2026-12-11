@@ -1,0 +1,7 @@
+{
+  "consensus_rights_delay": 2,
+  "denunciation_period": 1,
+  "slashing_delay": 1,
+  "unstake_finalization_delay": 4,
+  "tz5_account_enable": false
+}

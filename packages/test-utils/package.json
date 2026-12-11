@@ -22,6 +22,12 @@
       "types": "./dist/fa2Tokens.d.ts",
       "import": "./dist/fa2Tokens.js",
       "require": "./dist/fa2Tokens.cjs"
+    },
+    "./mnemonic": {
+      "@maroni/source": "./src/mnemonic.ts",
+      "types": "./dist/mnemonic.d.ts",
+      "import": "./dist/mnemonic.js",
+      "require": "./dist/mnemonic.cjs"
     }
   },
   "scripts": {

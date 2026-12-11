@@ -58,6 +58,12 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/vitest.config.mts"],
       "dependsOn": ["^build:quick"]
     },
+    "test:flows": {
+      "cache": false,
+      "dependsOn": ["^build", "@maroni/web#build"],
+      "env": ["CI"],
+      "passThroughEnv": ["MARONI_CHROMIUM_EXECUTABLE"]
+    },
     "test:e2e": {
       "dependsOn": ["build"],
       "env": ["CI", "TZKT_SYNC_IMAGE", "TZKT_API_IMAGE", "OPEN_BROWSER", "PRINT_BROWSER_LOGS"],
