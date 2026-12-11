@@ -1,5 +1,10 @@
-import { Box, Flex, Heading, SimpleGrid } from "@maroni/components/ui";
-import { useDynamicDrawerContext } from "@maroni/components";
+import { Flex, Heading, SimpleGrid } from "@maroni/components/ui";
+import {
+  useDynamicDrawerContext,
+  useVirtualWindow,
+  virtualListItemProps,
+  virtualSlots,
+} from "@maroni/components";
 import { fullId } from "@maroni/core";
 import { BigNumber } from "bignumber.js";
 
@@ -12,22 +17,47 @@ import { VerifyMessage, useIsAccountVerified } from "../../components/Onboarding
 import { ViewOverlay } from "../../components/ViewOverlay/ViewOverlay";
 import { useColor } from "../../styles/useColor";
 
+/**
+ * A tile costs six elements, and nine with a count and a failed image, so past this many tiles
+ * the grid alone could pass 1,800 elements. Larger collections render only the rows on screen;
+ * smaller ones render every tile.
+ */
+export const NFTS_WINDOW_THRESHOLD = 200;
+
+// A row before it is measured: a 241px square, the gap under it and two lines of text.
+const ESTIMATED_NFT_ROW_HEIGHT = 290;
+
+// Between two and five columns. `auto-fill` keeps the empty tracks of a short last row, so a
+// tile is as wide in a collection of one as in one of thousands.
+const GRID_TEMPLATE_COLUMNS = {
+  base: "repeat(auto-fill, minmax(min(100%/2, max(157px, 100%/5)), 1fr))",
+  md: "repeat(auto-fill, minmax(min(100%/2, max(236px, 100%/5)), 1fr))",
+};
+
 export const NFTs = () => {
   const isVerified = useIsAccountVerified();
   const color = useColor();
   const { openWith } = useDynamicDrawerContext();
   const { nfts, options: nftFilterOptions, getCheckboxProps, selected } = useNFTFilter();
   const totalCount = nfts.reduce((acc, nft) => acc.plus(nft.balance), BigNumber(0)).toNumber();
-
-  const gridTemplateColumns = {
-    base: "repeat(auto-fit, minmax(min(100%/2, max(157px, 100%/5)), 1fr))",
-    md: "repeat(auto-fit, minmax(min(100%/2, max(236px, 100%/5)), 1fr))",
-  };
+  const count = nfts.length;
+  const {
+    ref,
+    isWindowed,
+    window: nftWindow,
+  } = useVirtualWindow<HTMLElement>({
+    count,
+    enabled: count > NFTS_WINDOW_THRESHOLD,
+    estimatedRowHeight: ESTIMATED_NFT_ROW_HEIGHT,
+    layout: "grid",
+    estimatedColumns: 4,
+    overscan: 2,
+  });
 
   return (
     <>
       <Flex zIndex={1} flexDirection="column" flexGrow={1} gap={{ base: "12px", md: "30px" }}>
-        {nfts.length ? (
+        {count ? (
           <>
             <Flex alignItems="flex-start" justifyContent="space-between">
               <NFTFilter
@@ -43,21 +73,37 @@ export const NFTs = () => {
               </Flex>
             </Flex>
             <SimpleGrid
-              gridTemplateColumns={gridTemplateColumns}
+              ref={ref}
+              gridTemplateColumns={GRID_TEMPLATE_COLUMNS}
               spacingX="12px"
               spacingY={{ base: "18px", md: "30px" }}
+              data-testid="nft-grid"
+              {...(isWindowed ? { role: "list", "aria-label": "NFTs" } : {})}
             >
-              {nfts.map(nft => (
-                <NFTCard
-                  key={fullId(nft)}
-                  nft={nft}
-                  onClick={() => openWith(<NFTDrawer nft={nft} />)}
-                />
-              ))}
-              {/* empty boxes to make up to a full row */}
-              {Array.from({ length: 4 - (nfts.length % 4) }, (_, index) => (
-                <Box key={index} />
-              ))}
+              {virtualSlots(nftWindow).map(slot => {
+                if (slot.kind === "space") {
+                  return (
+                    <div
+                      key={slot.key}
+                      style={{ gridColumn: "1 / -1", height: slot.height }}
+                      aria-hidden
+                    />
+                  );
+                }
+                const nft = nfts[slot.index];
+                return (
+                  nft && (
+                    <NFTCard
+                      key={fullId(nft)}
+                      nft={nft}
+                      onClick={() => openWith(<NFTDrawer nft={nft} />)}
+                      {...(isWindowed
+                        ? { itemProps: virtualListItemProps(slot.index, count) }
+                        : {})}
+                    />
+                  )
+                );
+              })}
             </SimpleGrid>
           </>
         ) : isVerified ? (
@@ -72,7 +118,7 @@ export const NFTs = () => {
           <VerifyMessage />
         )}
       </Flex>
-      {!nfts.length && <ViewOverlay iconType="nfts" />}
+      {!count && <ViewOverlay iconType="nfts" />}
     </>
   );
 };
