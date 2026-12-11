@@ -3,6 +3,17 @@ export * from "./utils";
 export * from "./components";
 export * from "./utils/maroniUi";
 export * from "./ui/index";
+// The apps' command registries. The confirmation modal is not exported: the gate loads it when
+// it first asks.
+export {
+  type AppCommand,
+  type AppCommandBusOptions,
+  COMMAND_CONFIRMATION_MODAL_ID,
+  type OpenConfirmation,
+  bindAppCommands,
+  createPersonConfirmationGate,
+  lazyAppCommand,
+} from "./commands";
 // Activity export dialogs. Only the apps' lazily loaded dialogs use these.
 export {
   ActivityExportAnnouncer,

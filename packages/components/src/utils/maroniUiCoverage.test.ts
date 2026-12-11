@@ -111,6 +111,12 @@ const imperativeInteractions: Record<string, keyof MaroniUi | { harness: string 
   "apps/web/src/components/AccountSelectorModal/AccountSelectorModal.tsx IntersectionObserver":
     "scroll",
   "apps/web/src/components/Header/Header.tsx IntersectionObserver": "scroll",
+  // Confirm reacts only to a trusted click, which no script can produce. `invoke` reaches the
+  // button and is ignored on purpose: a command dispatched through maroniApi is confirmed by the
+  // person alone.
+  "packages/components/src/commands/CommandConfirmation.tsx click": {
+    harness: "only the person's own click or key press confirms a command",
+  },
   "packages/components/src/ui/Hooks.ts change": {
     harness: "media queries follow the viewport size and the OS theme",
   },
