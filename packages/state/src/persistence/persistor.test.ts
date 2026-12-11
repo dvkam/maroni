@@ -46,6 +46,12 @@ const parseFields = (text: string | undefined): Record<string, string> => {
 
 const contact = { name: "Alice", pkh: "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h", network: "mainnet" };
 const metadata = JSON.stringify({ version: VERSION, rehydrated: true });
+const storedRoot = JSON.stringify({
+  contacts: JSON.stringify({ [contact.pkh]: contact }),
+  _persist: metadata,
+});
+const storedAccounts = (account: ReturnType<typeof mockMnemonicAccount>) =>
+  JSON.stringify({ items: JSON.stringify([account]), _persist: metadata });
 
 describe("createPersistor", () => {
   it("writes the layout redux-persist used", async () => {
@@ -119,31 +125,145 @@ describe("createPersistor", () => {
 
   it.each([
     ["text that is not JSON", "not json"],
+    ['the text "undefined"', "undefined"],
     ["a field that is not serialized", JSON.stringify({ items: [], _persist: metadata })],
     ["a field that holds broken JSON", JSON.stringify({ items: "[", _persist: metadata })],
-  ])("leaves storage alone when the stored accounts are %s", async (_name, stored) => {
-    const entries = new Map([["persist:accounts", stored]]);
-    const storage = makeStorage(entries);
+  ])("keeps a copy of stored accounts that are %s and goes on saving", async (_name, stored) => {
+    const entries = new Map([
+      ["persist:accounts", stored],
+      ["persist:root", storedRoot],
+    ]);
     const onRestoreError = vi.fn<(error: unknown) => void>();
+    const account = mockMnemonicAccount(0);
 
-    const { store, persistor } = await start(storage, onRestoreError);
-    store.dispatch(accountsActions.addAccount(mockMnemonicAccount(0)));
+    const { store, persistor } = await start(makeStorage(entries), onRestoreError);
+    store.dispatch(accountsActions.addAccount(account));
     await persistor.flush();
+    persistor.pause();
 
     expect(persistor.getState()).toEqual({ bootstrapped: true, failed: true });
     expect(onRestoreError).toHaveBeenCalledTimes(1);
-    expect(storage.setItem).not.toHaveBeenCalled();
-    expect(entries.get("persist:accounts")).toBe(stored);
-    expect(store.getState().accounts.items).toHaveLength(1);
+    expect(entries.get("persist:accounts:unreadable")).toBe(stored);
+    expect(parseFields(entries.get("persist:accounts"))["items"]).toBe(JSON.stringify([account]));
+    // The other record is not affected.
+    expect(store.getState().contacts).toEqual({ [contact.pkh]: contact });
   });
 
-  it("writes again after a failed read once the storage has been purged", async () => {
-    const entries = new Map([["persist:accounts", "not json"]]);
+  it("loads the accounts when the other record cannot be read", async () => {
+    const account = mockMnemonicAccount(0);
+    const entries = new Map([
+      ["persist:root", "undefined"],
+      ["persist:accounts", storedAccounts(account)],
+    ]);
+
+    const { store, persistor } = await start(makeStorage(entries), () => {});
+    await persistor.flush();
+    persistor.pause();
+
+    expect(store.getState().accounts.items).toEqual([account]);
+    expect(entries.get("persist:root:unreadable")).toBe("undefined");
+    expect(parseFields(entries.get("persist:root"))["_persist"]).toBe(metadata);
+  });
+
+  it("leaves a record alone when an earlier unreadable copy is already kept", async () => {
+    const entries = new Map([
+      ["persist:accounts", "not json"],
+      ["persist:accounts:unreadable", "an older wallet"],
+    ]);
+
+    const { store, persistor } = await start(makeStorage(entries), () => {});
+    store.dispatch(accountsActions.addAccount(mockMnemonicAccount(0)));
+    store.dispatch(contactsActions.upsert(contact));
+    await persistor.flush();
+    persistor.pause();
+
+    expect(entries.get("persist:accounts")).toBe("not json");
+    expect(entries.get("persist:accounts:unreadable")).toBe("an older wallet");
+    expect(parseFields(entries.get("persist:root"))["contacts"]).toContain(contact.pkh);
+  });
+
+  it("leaves a record alone when the storage could not be asked for it", async () => {
+    const stored = storedAccounts(mockMnemonicAccount(0));
+    const entries = new Map([["persist:accounts", stored]]);
+    const storage = makeStorage(entries);
+    storage.getItem.mockImplementation(async (key: string) =>
+      key === "persist:accounts"
+        ? Promise.reject(new Error("storage is down"))
+        : Promise.resolve(entries.get(key) ?? null)
+    );
+    const onRestoreError = vi.fn<(error: unknown) => void>();
+
+    const { store, persistor } = await start(storage, onRestoreError);
+    store.dispatch(accountsActions.addAccount(mockMnemonicAccount(1)));
+    await persistor.flush();
+    persistor.pause();
+
+    expect(onRestoreError).toHaveBeenCalledTimes(1);
+    expect(entries.get("persist:accounts")).toBe(stored);
+    expect(entries.has("persist:accounts:unreadable")).toBe(false);
+    expect(entries.has("persist:root")).toBe(true);
+  });
+
+  it("treats an empty stored value as nothing stored", async () => {
+    const entries = new Map([["persist:accounts", ""]]);
+
+    const { persistor } = await start(makeStorage(entries));
+    persistor.pause();
+
+    expect(persistor.getState()).toEqual({ bootstrapped: true, failed: false });
+  });
+
+  it("removes kept copies on purge and saves again afterwards", async () => {
+    const entries = new Map([
+      ["persist:accounts", "not json"],
+      ["persist:accounts:unreadable", "an older wallet"],
+    ]);
     const { store, persistor } = await start(makeStorage(entries), () => {});
     const account = mockMnemonicAccount(1);
 
     await persistor.purge();
+    expect(Array.from(entries.keys())).toEqual([]);
+
     store.dispatch(accountsActions.addAccount(account));
+    await persistor.flush();
+    persistor.pause();
+
+    expect(parseFields(entries.get("persist:accounts"))["items"]).toBe(JSON.stringify([account]));
+  });
+
+  it("saves the current state when a purge fails", async () => {
+    const entries = new Map<string, string>();
+    const storage = makeStorage(entries);
+    const { store, persistor } = await start(storage);
+    store.dispatch(accountsActions.addAccount(mockMnemonicAccount(0)));
+    await persistor.flush();
+    storage.removeItem.mockRejectedValueOnce(new Error("storage is down"));
+
+    store.dispatch({ type: "RESET_ALL" });
+    await expect(persistor.purge()).rejects.toThrow("storage is down");
+    await persistor.flush();
+    persistor.pause();
+
+    expect(parseFields(entries.get("persist:accounts"))["items"]).toBe("[]");
+  });
+
+  it("saves a change made while a purge is waiting for a write in flight", async () => {
+    const entries = new Map<string, string>();
+    const storage = makeStorage(entries);
+    const { store, persistor } = await start(storage);
+    await persistor.flush();
+    const account = mockMnemonicAccount(1);
+    const slowWrite = Promise.withResolvers<undefined>();
+    storage.setItem.mockImplementationOnce(async () => slowWrite.promise);
+
+    store.dispatch(contactsActions.upsert(contact));
+    const flushing = persistor.flush();
+    await pause(5);
+    const purging = persistor.purge();
+    store.dispatch(accountsActions.addAccount(account));
+    slowWrite.resolve(undefined);
+    await flushing;
+    await purging;
     await persistor.flush();
     persistor.pause();
 

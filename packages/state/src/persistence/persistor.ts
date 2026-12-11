@@ -12,14 +12,14 @@ export type KeyValueStorage = {
 export type PersistorState = {
   /** Reading from storage has finished, successfully or not. */
   readonly bootstrapped: boolean;
-  /** Stored data existed but could not be read. Nothing is written while this is set. */
+  /** Some stored data existed but could not be read. */
   readonly failed: boolean;
 };
 
 export type StorePersistor = {
   /** Writes pending changes now and resolves once storage has them. */
   flush: () => Promise<void>;
-  /** Stops writing. A write that has not reached storage yet is dropped. */
+  /** Stops writing. A write that has not started yet is held back. */
   pause: () => void;
   /** Resumes writing with the next state change. */
   persist: () => void;
@@ -52,11 +52,25 @@ export type PersistorConfig = {
 const ROOT_KEY = "persist:root";
 const ACCOUNTS_KEY = "persist:accounts";
 const METADATA_FIELD = "_persist";
+// Where a record that cannot be read is kept, next to the key it came from.
+const UNREADABLE_SUFFIX = ":unreadable";
 
 type StoredRecord = {
   readonly key: string;
+  readonly migrations: MigrationManifest;
+  /** The part of the store's state this record holds. */
   readonly select: (state: Record<string, unknown>) => Record<string, unknown>;
+  /** The part of a stored record that may go back into the store. */
+  readonly restore: (stored: Record<string, unknown>) => Partial<HydratePayload>;
 };
+
+type ReadResult =
+  | { readonly kind: "missing" }
+  | { readonly kind: "read"; readonly values: Record<string, unknown> }
+  // Something is stored, but it does not parse or a migration rejects it.
+  | { readonly kind: "unreadable"; readonly text: string; readonly error: unknown }
+  // The storage itself failed, so what is stored is unknown.
+  | { readonly kind: "unavailable"; readonly error: unknown };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -104,8 +118,11 @@ const deserialize = (text: string): Record<string, unknown> => {
  * Keeps a store's persisted slices in storage: reads them once, hands them to the store with
  * `hydrateAction`, then writes every later change.
  *
- * It never writes before it has read, and if stored data exists but cannot be read it stops
- * writing altogether, so a broken read can never replace a stored wallet with an empty one.
+ * The two records are read independently, so one that cannot be read does not keep the other
+ * from loading. It never writes before it has read, and it never writes over stored data it
+ * could not read: such a record is first copied to a key of its own (`<key>:unreadable`), where
+ * it stays until the storage is purged. Only when that copy cannot be made, or the storage
+ * itself failed to answer, does the record stay untouched and unsaved.
  */
 export const createPersistor = (
   store: PersistableStore,
@@ -116,24 +133,35 @@ export const createPersistor = (
   const records: readonly StoredRecord[] = [
     {
       key: ROOT_KEY,
+      migrations: migrations.root,
       select: state => Object.fromEntries(rootSlices.map(slice => [slice, state[slice]] as const)),
+      restore: stored => ({
+        root: Object.fromEntries(
+          rootSlices
+            .filter(slice => stored[slice] !== undefined)
+            .map(slice => [slice, stored[slice]] as const)
+        ),
+      }),
     },
     {
       key: ACCOUNTS_KEY,
+      migrations: migrations.accounts,
       select: state => {
         const accounts = state["accounts"];
         return isRecord(accounts) ? without(accounts, accountsOmit) : {};
       },
+      restore: stored => ({ accounts: without(stored, [...accountsOmit, METADATA_FIELD]) }),
     },
   ];
 
   const listeners = new Set<() => void>();
   const dirty = new Set<StoredRecord>();
   const lastSelected = new Map<StoredRecord, Record<string, unknown>>();
+  // Records whose stored data must not be written over.
+  const blocked = new Set<StoredRecord>();
 
   let state: PersistorState = { bootstrapped: false, failed: false };
   let paused = false;
-  let blocked = false;
   // Bumped whenever earlier pending writes must not reach storage any more.
   let generation = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -150,12 +178,12 @@ export const createPersistor = (
   };
 
   const writeDirtyRecords = async (): Promise<void> => {
-    if (paused || blocked || !state.bootstrapped) {
+    if (paused || !state.bootstrapped) {
       return;
     }
     const startedIn = generation;
     // A copy, because a record that fails to save is marked again inside the loop.
-    const pending = Array.from(dirty);
+    const pending = Array.from(dirty).filter(record => !blocked.has(record));
     for (const record of pending) {
       if (startedIn !== generation) {
         return;
@@ -179,7 +207,8 @@ export const createPersistor = (
   };
 
   const scheduleWrite = () => {
-    if (paused || blocked || dirty.size === 0 || timer !== undefined) {
+    const hasWritableChange = Array.from(dirty).some(record => !blocked.has(record));
+    if (paused || timer !== undefined || !hasWritableChange) {
       return;
     }
     timer = setTimeout(() => {
@@ -200,55 +229,74 @@ export const createPersistor = (
     }
   };
 
-  const readRecord = async (
-    key: string,
-    manifest: MigrationManifest
-  ): Promise<Record<string, unknown> | null> => {
-    const text = await storage.getItem(key);
-    if (typeof text !== "string") {
-      return null;
+  const readRecord = async (record: StoredRecord): Promise<ReadResult> => {
+    let text: string | null;
+    try {
+      text = await storage.getItem(record.key);
+    } catch (error) {
+      return { kind: "unavailable", error };
     }
-    return migrateState(deserialize(text), manifest, version);
+    if (typeof text !== "string" || text === "") {
+      return { kind: "missing" };
+    }
+    try {
+      return {
+        kind: "read",
+        values: await migrateState(deserialize(text), record.migrations, version),
+      };
+    } catch (error) {
+      return { kind: "unreadable", text, error };
+    }
   };
 
-  const hydrate = async (): Promise<void> => {
-    const root = await readRecord(ROOT_KEY, migrations.root);
-    const accounts = await readRecord(ACCOUNTS_KEY, migrations.accounts);
-    if (root === null && accounts === null) {
-      return;
+  // Copies a record that cannot be read to its own key. An earlier copy is never replaced:
+  // it may be the only one of a wallet.
+  const setAside = async (record: StoredRecord, text: string): Promise<boolean> => {
+    const key = `${record.key}${UNREADABLE_SUFFIX}`;
+    try {
+      const earlier = await storage.getItem(key);
+      if (typeof earlier === "string" && earlier !== "") {
+        return earlier === text;
+      }
+      await storage.setItem(key, text);
+      return true;
+    } catch {
+      return false;
     }
-    const payload: HydratePayload = {
-      root: Object.fromEntries(
-        rootSlices
-          .filter(slice => root?.[slice] !== undefined)
-          .map(slice => [slice, root?.[slice]] as const)
-      ),
-      accounts: without(accounts ?? {}, [...accountsOmit, METADATA_FIELD]),
-    };
-    store.dispatch(hydrateAction(payload));
   };
 
   const start = async (): Promise<void> => {
-    let failure: { error: unknown } | undefined;
-    try {
-      await hydrate();
-    } catch (error) {
-      failure = { error };
-      blocked = true;
+    const errors: unknown[] = [];
+    let stored: HydratePayload | undefined;
+
+    for (const record of records) {
+      const result = await readRecord(record);
+      if (result.kind === "read") {
+        stored = { root: {}, accounts: {}, ...stored, ...record.restore(result.values) };
+      } else if (result.kind === "unreadable") {
+        errors.push(result.error);
+        if (!(await setAside(record, result.text))) {
+          blocked.add(record);
+        }
+      } else if (result.kind === "unavailable") {
+        errors.push(result.error);
+        blocked.add(record);
+      }
     }
+    if (stored) {
+      store.dispatch(hydrateAction(stored));
+    }
+
     // Everything counts as changed after reading, so one write follows that carries migrated
-    // data and drops legacy fields. While blocked that write is held back.
+    // data and drops legacy fields. A blocked record is left out of it.
     markChangedRecords();
     store.subscribe(() => {
       markChangedRecords();
       scheduleWrite();
     });
-    setState({ bootstrapped: true, failed: failure !== undefined });
-    if (failure) {
-      onRestoreError?.(failure.error);
-    } else {
-      scheduleWrite();
-    }
+    setState({ bootstrapped: true, failed: errors.length > 0 });
+    errors.forEach(error => onRestoreError?.(error));
+    scheduleWrite();
   };
 
   void start();
@@ -269,14 +317,25 @@ export const createPersistor = (
     purge: async () => {
       generation += 1;
       cancelTimer();
-      // Queued like a write, so a change made while the records are being removed is
-      // written after the removal instead of being removed with them.
+      // What was pending belongs to the data being removed. A change made from here on is
+      // marked again and, because the removal is queued like a write, saved after it.
+      dirty.clear();
       const removal = writing.then(async () => {
-        dirty.clear();
-        await storage.removeItem(ROOT_KEY);
-        await storage.removeItem(ACCOUNTS_KEY);
-        // Nothing is left that a write could destroy.
-        blocked = false;
+        try {
+          for (const record of records) {
+            await storage.removeItem(record.key);
+            await storage.removeItem(`${record.key}${UNREADABLE_SUFFIX}`);
+          }
+          // Nothing is left that a write could destroy.
+          blocked.clear();
+        } catch (error) {
+          // Something may still be stored: put the current state over it instead.
+          for (const record of records) {
+            dirty.add(record);
+          }
+          scheduleWrite();
+          throw error;
+        }
       });
       writing = removal.catch(() => {});
       return removal;

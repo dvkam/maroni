@@ -28,8 +28,9 @@ export const migrateState = async (
 
   const versions = Object.keys(migrations)
     .map(key => Number.parseInt(key, 10))
-    .filter(version => version > inboundVersion && version <= targetVersion)
-    .toSorted((a, b) => a - b);
+    .filter(version => version > inboundVersion && version <= targetVersion);
+  // Not toSorted: this also runs on the mobile JavaScript engine, which may lack it.
+  versions.sort((a, b) => a - b);
 
   let migrated: MigrationState = state;
   for (const version of versions) {
