@@ -55,3 +55,17 @@ export * from "./beaconUtils";
 export { type BatchCsvRowError, parseBatchCsvRows } from "./batchCsv";
 export { type BatchDryRunResult, dryRunBatchWithLocator } from "./batchDryRun";
 export * from "./getAccountGroupLabel";
+// Activity export. Only its entry points are public; how it pages, normalizes and formats is not.
+export {
+  EXPORT_ROW_WARNING_THRESHOLD,
+  type ExportArtifact,
+  type ExportFormat,
+  type ExportMeta,
+  type ExportProgress,
+  type ExportRecord,
+  type ExportRequest,
+  exportAccountHistory,
+  fetchExportRecords,
+  printableLedger,
+  serializeExportRecords,
+} from "./export";
