@@ -72,6 +72,7 @@ export const SignPage = ({
               {canSubmit => (
                 <SignButton
                   isOuterFormValid={canSubmit}
+                  network={operation.network}
                   onSubmit={approveOrExecute}
                   signer={signer}
                   text={title}

@@ -57,6 +57,7 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
                 <SignButton
                   isLoading={isLoading}
                   isOuterFormValid={canSubmit}
+                  network={operations.network}
                   onSubmit={onSign}
                   signer={signer}
                   text={headerText(operations.type, mode)}

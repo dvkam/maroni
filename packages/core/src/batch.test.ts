@@ -251,7 +251,7 @@ describe("dryRunBatchWithLocator", () => {
   );
 
   it("returns the estimate of a batch that goes through, after one request", async () => {
-    const estimated = { ...batch, estimates: [] };
+    const estimated = { ...batch, network: GHOSTNET, estimates: [] };
     const estimateFn = vi.fn<typeof estimate>().mockResolvedValue(estimated);
 
     await expect(dryRunBatchWithLocator(batch, GHOSTNET, { estimateFn })).resolves.toEqual({

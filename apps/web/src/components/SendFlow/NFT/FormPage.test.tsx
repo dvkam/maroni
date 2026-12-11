@@ -7,7 +7,7 @@ import {
   mockToast,
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { parseContractPkh } from "@maroni/tezos";
+import { MAINNET, parseContractPkh } from "@maroni/tezos";
 
 import { FormPage } from "./FormPage";
 import { SignPage } from "./SignPage";
@@ -168,6 +168,7 @@ describe("<FormPage />", () => {
               tokenId: mockNFTBalance(1).tokenId,
             },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         };
 

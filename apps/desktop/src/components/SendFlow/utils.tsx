@@ -19,7 +19,6 @@ import {
   useGetBestSignerForAccount,
   useGetImplicitAccount,
   useGetOwnedAccount,
-  useSelectedNetwork,
 } from "@maroni/state";
 import { type ExecuteParams, type RawPkh } from "@maroni/tezos";
 import { useState } from "react";
@@ -119,7 +118,6 @@ export const useSignPageHelpers = (
   const [estimationFailed, setEstimationFailed] = useState(false);
   const getSigner = useGetImplicitAccount();
   const [operations, setOperations] = useState<EstimatedAccountOperations>(initialOperations);
-  const network = useSelectedNetwork();
   const queryClient = useQueryClient();
   const clearBatch = useClearBatch();
   const { isLoading, handleAsyncAction, handleAsyncActionUnsafe } = useAsyncActionHandler();
@@ -143,6 +141,8 @@ export const useSignPageHelpers = (
   // if it fails then the sign button must be disabled
   // and the user is supposed to either come back to the form and amend it
   // or choose another signer
+  // Another signer is estimated on the network the operations were prepared on, whichever is
+  // selected by now.
   const reEstimate = async (newSigner: RawPkh) =>
     handleAsyncActionUnsafe(
       async () => {
@@ -151,7 +151,7 @@ export const useSignPageHelpers = (
             ...operations,
             signer: getSigner(newSigner),
           },
-          network
+          operations.network
         );
         form.setFieldValue("executeParams", newOperations.estimates);
         setOperations(newOperations);
@@ -170,7 +170,12 @@ export const useSignPageHelpers = (
         estimates: form.getFieldValue("executeParams"),
       };
       const operation = await executeOperations(executedOperations, tezosToolkit);
-      applyOptimisticOperations(queryClient, network, executedOperations, operation.opHash);
+      applyOptimisticOperations(
+        queryClient,
+        executedOperations.network,
+        executedOperations,
+        operation.opHash
+      );
       if (mode === "batch") {
         clearBatch(operations.sender);
       }

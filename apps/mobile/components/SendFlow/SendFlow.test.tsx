@@ -3,7 +3,7 @@ import type * as MaroniCoreModule from "@maroni/core";
 import type * as MaroniStateModule from "@maroni/state";
 import type * as MaroniTezosModule from "@maroni/tezos";
 import { type TezosToolkit } from "@taquito/taquito";
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import {
   type EstimatedAccountOperations,
   type TezTransfer,
@@ -23,9 +23,16 @@ import {
   estimateAndUpdateBatch,
   makeQueryClient,
   makeStore,
+  networksActions,
   useGetSecretKey,
 } from "@maroni/state";
-import { MAINNET, getPublicKeyPairFromSk, makeToolkit, parseImplicitPkh } from "@maroni/tezos";
+import {
+  MAINNET,
+  SHADOWNET,
+  getPublicKeyPairFromSk,
+  makeToolkit,
+  parseImplicitPkh,
+} from "@maroni/tezos";
 import { ToastProvider } from "@maroni/utils";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";
@@ -145,6 +152,7 @@ describe("SendFlow utilities, hooks, and components", () => {
     sender: signer,
     signer,
     operations: [sampleTransfer],
+    network: MAINNET,
     estimates: [
       {
         fee: 400,
@@ -211,7 +219,12 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByRole, getByTestId, queryByText, rerender } = await render(
         <Wrapper store={store}>
-          <SignButton isOuterFormValid={false} onSubmit={onSubmit} signer={mnemonicAccount} />
+          <SignButton
+            isOuterFormValid={false}
+            network={MAINNET}
+            onSubmit={onSubmit}
+            signer={mnemonicAccount}
+          />
         </Wrapper>
       );
 
@@ -232,7 +245,12 @@ describe("SendFlow utilities, hooks, and components", () => {
 
       await rerender(
         <Wrapper store={store}>
-          <SignButton isOuterFormValid onSubmit={onSubmit} signer={mnemonicAccount} />
+          <SignButton
+            isOuterFormValid
+            network={MAINNET}
+            onSubmit={onSubmit}
+            signer={mnemonicAccount}
+          />
         </Wrapper>
       );
       await waitFor(() => {
@@ -244,7 +262,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByTestId, getByText } = await render(
         <Wrapper store={store}>
-          <SignButton onSubmit={onSubmit} signer={mnemonicAccount} />
+          <SignButton network={MAINNET} onSubmit={onSubmit} signer={mnemonicAccount} />
         </Wrapper>
       );
 
@@ -267,7 +285,12 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByTestId, getByText } = await render(
         <Wrapper store={store}>
-          <SignButton onSubmit={onSubmit} signer={secretKeyAccount} text="Sign Now" />
+          <SignButton
+            network={MAINNET}
+            onSubmit={onSubmit}
+            signer={secretKeyAccount}
+            text="Sign Now"
+          />
         </Wrapper>
       );
 
@@ -292,7 +315,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
-          <SignButton onSubmit={onSubmit} signer={signer} />
+          <SignButton network={MAINNET} onSubmit={onSubmit} signer={signer} />
         </Wrapper>
       );
 
@@ -319,7 +342,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
-          <SignButton onSubmit={onSubmit} signer={signer} />
+          <SignButton network={MAINNET} onSubmit={onSubmit} signer={signer} />
         </Wrapper>
       );
 
@@ -341,7 +364,7 @@ describe("SendFlow utilities, hooks, and components", () => {
       const onSubmit = vi.fn().mockResolvedValue(undefined);
       const { getByText } = await render(
         <Wrapper store={store}>
-          <SignButton onSubmit={onSubmit} signer={ledgerAccount} />
+          <SignButton network={MAINNET} onSubmit={onSubmit} signer={ledgerAccount} />
         </Wrapper>
       );
 
@@ -376,6 +399,36 @@ describe("SendFlow utilities, hooks, and components", () => {
       expect(getByText("Fee: 0.000400 XTZ")).toBeTruthy();
       expect(getByText(mnemonicAccount.address.pkh)).toBeTruthy();
       expect(getByText(recipientAccount.address.pkh)).toBeTruthy();
+    });
+
+    it("signs on the network the operation was prepared on, not the one selected since", async () => {
+      const toolkit = {} as unknown as TezosToolkit;
+      vi.mocked(makeToolkit).mockResolvedValueOnce(toolkit);
+      vi.mocked(executeOperations).mockResolvedValueOnce({
+        opHash: "ooSignedOpHash",
+      } as unknown as Awaited<ReturnType<typeof executeOperations>>);
+      const alertSpy = vi.spyOn(Alert, "alert").mockImplementation(() => undefined);
+      const { getByTestId, getByText } = await render(
+        <Wrapper store={store}>
+          <SignPage mode="single" operations={makeEstimatedOps()} />
+        </Wrapper>
+      );
+      // Prepared on Mainnet; another network is selected while the page is open.
+      await act(() => store.dispatch(networksActions.setCurrent(SHADOWNET)));
+
+      await fireEvent.changeText(getByTestId("password"), "my-secret-password");
+      await fireEvent(getByTestId("password"), "blur");
+      await fireEvent.press(getByText("Confirm Transaction"));
+
+      await waitFor(() => expect(executeOperations).toHaveBeenCalledTimes(1));
+      expect(makeToolkit).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ network: MAINNET })
+      );
+      expect(executeOperations).toHaveBeenCalledWith(
+        expect.objectContaining({ network: MAINNET }),
+        toolkit
+      );
+      alertSpy.mockRestore();
     });
 
     it("re-estimates operations, marks estimationFailed on error, and alerts on sign", async () => {

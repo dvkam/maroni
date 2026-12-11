@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@maroni/components";
-import { executeOperations, totalFee } from "@maroni/core";
+import { NetworkMismatchError, executeOperations, totalFee } from "@maroni/core";
 import {
   WcScenarioType,
   applyOptimisticOperations,
@@ -65,8 +65,13 @@ export const useSignWithWalletConnect = ({
         }
         return openWith(<SuccessStep hash={opHash} />, { canBeOverridden: true });
       },
+      // The refusal of another network already says what happened; only the dApp can send its
+      // request again.
       error => ({
-        description: `Failed to perform WalletConnect operation: ${error.message}`,
+        description:
+          error instanceof NetworkMismatchError
+            ? error.forDApp(headerProps.appName).message
+            : `Failed to perform WalletConnect operation: ${error.message}`,
       })
     );
 

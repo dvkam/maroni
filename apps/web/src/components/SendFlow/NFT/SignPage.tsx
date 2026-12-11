@@ -66,6 +66,7 @@ export const SignPage = (props: { nft: NFTBalance; operations: EstimatedAccountO
               isDisabled={estimationFailed}
               isLoading={isLoading}
               isOuterFormValid={isValid}
+              network={operations.network}
               onSubmit={onSign}
               signer={signer}
               text="Confirm"

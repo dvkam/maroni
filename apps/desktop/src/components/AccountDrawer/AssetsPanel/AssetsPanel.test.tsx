@@ -59,6 +59,7 @@ describe("<AssetsPanel />", () => {
         operations: [],
         sender: mockImplicitAccount(0),
         signer: mockImplicitAccount(0),
+        network: MAINNET,
         estimates: [executeParams()],
       });
       const multisig = {

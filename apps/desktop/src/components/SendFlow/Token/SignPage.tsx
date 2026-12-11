@@ -62,6 +62,7 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
                   isDisabled={estimationFailed}
                   isLoading={isLoading}
                   isOuterFormValid={canSubmit}
+                  network={operations.network}
                   onSubmit={onSign}
                   signer={signer}
                   text={headerText(operations.type, mode)}

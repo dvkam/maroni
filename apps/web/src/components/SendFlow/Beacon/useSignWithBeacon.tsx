@@ -2,7 +2,7 @@ import { type OperationResponseInput } from "@ecadlabs/beacon-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@maroni/components";
-import { executeOperations, totalFee } from "@maroni/core";
+import { NetworkMismatchError, executeOperations, totalFee } from "@maroni/core";
 import { WalletClient, applyOptimisticOperations, useAsyncActionHandler } from "@maroni/state";
 import { type ExecuteParams } from "@maroni/tezos";
 import { BeaconErrorType, BeaconMessageType, getErrorContext } from "@maroni/utils";
@@ -42,6 +42,10 @@ export const useSignWithBeacon = ({
           type: BeaconMessageType.Error,
           errorType: BeaconErrorType.UNKNOWN_ERROR,
         });
+        // The refusal already says what happened; only the dApp can send its request again.
+        if (error instanceof NetworkMismatchError) {
+          return { description: error.forDApp(headerProps.appName).message };
+        }
         return { description: `Failed to confirm Beacon operation: ${context.description}` };
       }
     );

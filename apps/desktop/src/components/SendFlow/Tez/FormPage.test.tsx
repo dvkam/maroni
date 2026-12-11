@@ -16,6 +16,7 @@ import {
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { CustomError } from "@maroni/utils";
+import { MAINNET } from "@maroni/tezos";
 
 import { FormPage, type FormValues } from "./FormPage";
 import { SignPage } from "./SignPage";
@@ -288,6 +289,7 @@ describe("<Form />", () => {
               recipient: mockImplicitAccount(1).address,
             },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         };
 

@@ -1,12 +1,14 @@
 import type * as MaroniCoreModule from "@maroni/core";
 import {
   type EstimatedAccountOperations,
+  NetworkMismatchError,
   executeOperations,
   mockSocialAccount,
 } from "@maroni/core";
 import { type UserData } from "@maroni/embed";
 import type * as MaroniTezosModule from "@maroni/tezos";
-import { getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
+import { MAINNET, SHADOWNET, getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
+import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { type PropsWithChildren } from "react";
 
@@ -100,6 +102,7 @@ beforeEach(async () => {
     sender: signer,
     signer,
     operations: [{ type: "tez", amount: "1", recipient: mockSocialAccount(1).address }],
+    network: SHADOWNET,
     estimates: [{ fee: 400, gasLimit: 1500, storageLimit: 0 }],
   };
   mocks.getCredentials.mockResolvedValue({
@@ -120,6 +123,56 @@ test("does not execute an operation when the user signs in with a different acco
   );
   expect(vi.mocked(executeOperations)).not.toHaveBeenCalled();
   expect(vi.mocked(sendResponse)).not.toHaveBeenCalled();
+});
+
+describe("an operation prepared on Mainnet while the dApp has since configured the testnet", () => {
+  beforeEach(() => {
+    const prepared = mocks.estimatedOperations;
+    if (prepared) {
+      mocks.estimatedOperations = { ...prepared, network: MAINNET };
+    }
+    mocks.getCredentials.mockResolvedValue({
+      secretKey: SIGNER_SECRET_KEY,
+      name: "Name",
+      id: "id",
+      email: "email@example.com",
+    });
+  });
+
+  test("is signed on Mainnet", async () => {
+    vi.mocked(executeOperations).mockResolvedValue(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion, typescript/no-unsafe-class-instance-assignment -- the flow reads only the hash of the sent operation
+      { opHash: "ophash" } as BatchWalletOperation
+    );
+    const view = render(<OperationModalContent />);
+
+    fireEvent.click(view.getByRole("button", { name: "Confirm with" }));
+
+    await waitFor(() =>
+      expect(vi.mocked(sendResponse)).toHaveBeenCalledWith({
+        type: "operation_response",
+        opHash: "ophash",
+      })
+    );
+    const toolkit = vi.mocked(executeOperations).mock.calls[0]?.[1];
+    expect(toolkit?.rpc.getRpcUrl()).toBe(MAINNET.rpcUrl);
+  });
+
+  test("is refused with a message that asks the dApp to send it again", async () => {
+    vi.mocked(executeOperations).mockRejectedValue(
+      new NetworkMismatchError("mainnet", "shadownet")
+    );
+    const view = render(<OperationModalContent />);
+
+    fireEvent.click(view.getByRole("button", { name: "Confirm with" }));
+
+    await waitFor(() =>
+      expect(vi.mocked(sendOperationErrorResponse)).toHaveBeenCalledWith(
+        "This was prepared on mainnet, but it is being sent on shadownet. Nothing was sent. Ask Test dApp to send it again."
+      )
+    );
+    expect(vi.mocked(sendResponse)).not.toHaveBeenCalled();
+  });
 });
 
 test("does not sign a payload when the user signs in with a different account", async () => {

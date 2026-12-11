@@ -32,6 +32,7 @@ export const SignPage = (props: SignPageProps) => {
               isDisabled={estimationFailed}
               isLoading={isLoading}
               isOuterFormValid={isValid}
+              network={initialOperations.network}
               onSubmit={onSign}
               signer={signer}
             />

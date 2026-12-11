@@ -6,7 +6,7 @@ import {
   mockTezOperation,
 } from "@maroni/core";
 import { executeParams } from "@maroni/test-utils";
-import { DefaultNetworks } from "@maroni/tezos";
+import { DefaultNetworks, MAINNET } from "@maroni/tezos";
 
 import { estimateAndUpdateBatch } from "./estimateAndUpdateBatch";
 import { makeStore } from "../store";
@@ -24,6 +24,7 @@ describe("estimateAndUpdateBatch", () => {
         operations: [],
         sender: mockImplicitAccount(0),
         signer: mockImplicitAccount(0),
+        network: MAINNET,
         estimates: [executeParams()],
       });
       const accountOperations = makeAccountOperations(
@@ -49,6 +50,7 @@ describe("estimateAndUpdateBatch", () => {
 
       vi.mocked(estimate).mockResolvedValueOnce({
         ...accountOperations,
+        network: MAINNET,
         estimates: [executeParams()],
       });
 

@@ -48,7 +48,6 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
   const operation = signProps.operation.operations[0];
   const operationType =
     signProps.operation.operations.length === 1 && operation ? operation.type : "batch";
-  const network = signProps.headerProps.network;
 
   const form = useAppForm({ defaultValues: { executeParams: signProps.operation.estimates } });
   const executeParams = useFormSelector(form.store, state => state.values.executeParams);
@@ -237,7 +236,7 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
             <SignButton
               isLoading={calculatedProps.isSigning}
               isOuterFormValid={isOuterFormValid}
-              network={network}
+              network={signProps.operation.network}
               onSubmit={onSign}
               signer={signProps.operation.signer}
             />

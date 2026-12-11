@@ -10,6 +10,7 @@ import {
 import { type MaroniStore, addTestAccount, makeStore, mockToast } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { CustomError } from "@maroni/utils";
+import { MAINNET } from "@maroni/tezos";
 
 import { BatchView } from "./BatchView";
 import { act, render, screen, userEvent, within } from "../../mocks/testUtils";
@@ -150,6 +151,7 @@ describe("<BatchView />", () => {
         operations: [],
         sender: mockImplicitAccount(0),
         signer: mockImplicitAccount(0),
+        network: MAINNET,
         estimates: [executeParams()],
       });
 

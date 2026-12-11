@@ -8,8 +8,8 @@ import { CustomError } from "@maroni/utils";
  * Estimates (and simulates the execution of) the operations.
  *
  * @param operations - operations to be estimated with a particular transaction signer
- * @param network -
- * @returns operations with their estimated fees, gas and storage limits
+ * @param network - the network to estimate on, recorded on the result
+ * @returns operations with their estimated fees, gas and storage limits, and the network
  */
 export const estimate = async (
   operations: AccountOperations,
@@ -34,8 +34,10 @@ export const estimate = async (
       revealEstimate = estimateToEstimation(estimates.shift()!);
     }
 
+    // Operations that were estimated before carry the network of that estimate; this one replaces it.
     const result: EstimatedAccountOperations = {
       ...operations,
+      network,
       estimates: estimates.map(estimateToEstimation),
     };
     if (revealEstimate !== undefined) {

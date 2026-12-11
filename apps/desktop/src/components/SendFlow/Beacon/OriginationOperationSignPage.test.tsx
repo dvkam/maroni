@@ -35,6 +35,7 @@ const operation = {
   sender: mockImplicitAccount(0),
   signer: mockImplicitAccount(0),
   operations: [mockContractOrigination(0)],
+  network: GHOSTNET,
   estimates: [executeParams({ fee: 123 })],
 };
 

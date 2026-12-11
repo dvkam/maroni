@@ -2,7 +2,7 @@ import { Modal } from "@maroni/components/ui";
 import { makeAccountOperations, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { TEZ } from "@maroni/tezos";
+import { MAINNET, TEZ } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../mocks/testUtils";
@@ -30,6 +30,7 @@ describe("<SignPage />", () => {
         sender: sender.address,
       },
     ]),
+    network: MAINNET,
     estimates: [
       executeParams({
         fee: 1234567,

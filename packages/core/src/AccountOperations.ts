@@ -1,4 +1,4 @@
-import { type Estimation } from "@maroni/tezos";
+import { type Estimation, type Network } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { BigNumber } from "bignumber.js";
 
@@ -21,6 +21,9 @@ export type ImplicitOperations = {
 
 export type AccountOperations = ProposalOperations | ImplicitOperations;
 export type EstimatedAccountOperations = AccountOperations & {
+  // The network the estimates were made on. Fees, counters and even what an address means
+  // differ between networks, so the operations are signed and sent on this one only.
+  network: Network;
   estimates: Estimation[];
   // for some operations taquito automatically adds a reveal operation
   // and returns it as the first estimate

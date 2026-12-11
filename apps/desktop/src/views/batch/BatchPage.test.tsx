@@ -30,6 +30,7 @@ beforeEach(() => {
     operations: [],
     sender: mockMnemonicAccount(1),
     signer: mockMnemonicAccount(2),
+    network: MAINNET,
     estimates: [executeParams()],
   });
 
@@ -150,6 +151,7 @@ describe("<BatchPage />", () => {
       const user = userEvent.setup();
       vi.mocked(estimate).mockResolvedValueOnce({
         ...operations,
+        network: MAINNET,
         estimates: [executeParams()],
       });
 

@@ -145,6 +145,7 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
                   isDisabled={estimationFailed}
                   isLoading={isLoading}
                   isOuterFormValid={canSubmit}
+                  network={operations.network}
                   onSubmit={onSign}
                   signer={signer}
                   text="Submit Contract"

@@ -45,6 +45,7 @@ export const SignPage = (props: SignPageProps<{ stakedBalance: number }>) => {
                 <SignButton
                   isLoading={isLoading}
                   isOuterFormValid={canSubmit}
+                  network={operations.network}
                   onSubmit={onSign}
                   signer={signer}
                   text={headerText(operations.type, mode)}

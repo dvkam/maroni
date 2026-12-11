@@ -1,7 +1,7 @@
 import { mockSocialAccount } from "@maroni/core";
 import * as Auth from "@maroni/social-auth";
 import { mockToast } from "@maroni/state";
-import { getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
+import { MAINNET, getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
 import { type TezosToolkit } from "@taquito/taquito";
 
 import { SignButton } from "./SignButton";
@@ -24,7 +24,7 @@ const mockCredentials = (secretKey: string) =>
   } as unknown as ReturnType<typeof Auth.forIDP>);
 
 const Wrapper = ({ onSubmit }: { onSubmit: (toolkit: TezosToolkit) => Promise<void> }) => (
-  <SignButton onSubmit={onSubmit} signer={signer} />
+  <SignButton network={MAINNET} onSubmit={onSubmit} signer={signer} />
 );
 
 let signer: ReturnType<typeof mockSocialAccount>;

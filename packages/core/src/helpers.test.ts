@@ -1,5 +1,5 @@
 import { executeParams } from "@maroni/test-utils";
-import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
+import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { type EstimatedAccountOperations, makeAccountOperations } from "./AccountOperations";
 import {
@@ -227,6 +227,7 @@ describe("tezos utils helpers", () => {
           ...makeAccountOperations(mockImplicitAccount(0), mockImplicitAccount(0), [
             mockTezOperation(0),
           ]),
+          network: MAINNET,
           estimates: [executeParams({ fee: 123 })],
         };
         expect(operationsToWalletParams(accountOperations)).toEqual([
@@ -270,6 +271,7 @@ describe("tezos utils helpers", () => {
           ...makeAccountOperations(mockMultisigAccount(0), mockImplicitAccount(0), [
             mockTezOperation(0),
           ]),
+          network: MAINNET,
           estimates: [executeParams({ fee: 123 })],
         };
         expect(operationsToWalletParams(accountOperations)).toEqual([
@@ -342,6 +344,7 @@ describe("tezos utils helpers", () => {
               sender: mockMultisigAccount(0).address,
             },
           ]),
+          network: MAINNET,
           estimates: [executeParams({ fee: 123 })],
         };
         expect(operationsToWalletParams(accountOperations)).toEqual([
@@ -386,6 +389,7 @@ describe("tezos utils helpers", () => {
         mockTezOperation(0),
         mockDelegationOperation(0),
       ]),
+      network: MAINNET,
       estimates: [executeParams({ fee: 123 }), executeParams({ fee: 456, storageLimit: 123 })],
     };
 

@@ -16,7 +16,6 @@ import {
   useGetBestSignerForAccount,
   useGetImplicitAccount,
   useGetOwnedAccount,
-  useSelectedNetwork,
 } from "@maroni/state";
 import { type ExecuteParams, type Network, type RawPkh } from "@maroni/tezos";
 import * as WebBrowser from "expo-web-browser";
@@ -145,7 +144,6 @@ export const useSignPageHelpers = (
   const [estimationFailed, setEstimationFailed] = useState(false);
   const getSigner = useGetImplicitAccount();
   const [operations, setOperations] = useState<EstimatedAccountOperations>(initialOperations);
-  const network = useSelectedNetwork();
   const { isLoading, handleAsyncAction, handleAsyncActionUnsafe } = useAsyncActionHandler();
   // const { openWith } = useDynamicModalContext();
   const { hideModal } = useModal();
@@ -168,6 +166,8 @@ export const useSignPageHelpers = (
   // if it fails then the sign button must be disabled
   // and the user is supposed to either come back to the form and amend it
   // or choose another signer
+  // Another signer is estimated on the network the operations were prepared on, whichever is
+  // selected by now.
   const reEstimate = async (newSigner: RawPkh) =>
     handleAsyncActionUnsafe(
       async () => {
@@ -176,7 +176,7 @@ export const useSignPageHelpers = (
             ...operations,
             signer: getSigner(newSigner),
           },
-          network
+          operations.network
         );
         form.setFieldValue("executeParams", newOperations.estimates);
         setOperations(newOperations);
@@ -206,7 +206,9 @@ export const useSignPageHelpers = (
           {
             text: "Open in Explorer",
             onPress: () => {
-              void WebBrowser.openBrowserAsync(`${network.tzktExplorerUrl}/${operation.opHash}`);
+              void WebBrowser.openBrowserAsync(
+                `${operations.network.tzktExplorerUrl}/${operation.opHash}`
+              );
             },
           },
         ]
