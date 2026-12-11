@@ -73,6 +73,11 @@ export const Layout = () => {
       return !isInformed && warning.isEnabled();
     });
 
+    // Once the layout unmounts or the user changes, no further warning is opened. A pending delay
+    // is cleared, and a warning that is open when that happens ends the sequence when it closes.
+    let isCancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
     const showWarnings = async () => {
       for (const warning of warningsToShow) {
         await new Promise(
@@ -85,16 +90,26 @@ export const Layout = () => {
               },
             })
         );
+        if (isCancelled) {
+          return;
+        }
 
         // Setting a delay to ensure the modal is properly closed before the next one is opened
-        await new Promise(resolve => setTimeout(resolve, CLOSING_DELAY));
+        await new Promise(resolve => {
+          timer = setTimeout(resolve, CLOSING_DELAY);
+        });
       }
     };
 
     if (warningsToShow.length > 0) {
       // Immediate opening of the first modal causes freezes
-      setTimeout(() => void showWarnings(), 500);
+      timer = setTimeout(() => void showWarnings(), 500);
     }
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 

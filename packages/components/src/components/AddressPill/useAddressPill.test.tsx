@@ -10,6 +10,10 @@ beforeEach(() => {
   store = makeStore();
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("useAddressPill", () => {
   describe("showIcons", () => {
     it("returns true by default", () => {
@@ -91,6 +95,41 @@ describe("useAddressPill", () => {
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
         "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h"
       );
+    });
+
+    it("closes the 'Copied!' popover a second after it opens", async () => {
+      vi.useFakeTimers();
+      const { result } = renderHook(() => useAddressPill({ rawAddress: mockImplicitAddress(0) }), {
+        store,
+      });
+
+      await act(async () => result.current.onClick());
+      expect(result.current.isPopoverOpen).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(999);
+      });
+      expect(result.current.isPopoverOpen).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(result.current.isPopoverOpen).toBe(false);
+    });
+
+    it("leaves no timer behind when it unmounts while 'Copied!' is open", async () => {
+      vi.useFakeTimers();
+      const { result, unmount } = renderHook(
+        () => useAddressPill({ rawAddress: mockImplicitAddress(0) }),
+        { store }
+      );
+
+      await act(async () => result.current.onClick());
+      expect(result.current.isPopoverOpen).toBe(true);
+
+      unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 
