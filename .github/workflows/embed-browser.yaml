@@ -51,22 +51,23 @@ jobs:
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
-      # Same browser build and cache as wire-budget.yaml: Playwright 1.49.1's Chromium Headless Shell
-      # (build 1148). `playwright install` hung after the download on this runner, so fetch the zip.
+      # Same browser build and cache as wire-budget.yaml: Playwright 1.65.2's Chromium Headless Shell
+      # (build 1255, Chrome for Testing 159.0.8154.6). `playwright install` hung after the download on
+      # this runner, so fetch the zip.
       - name: Cache Chromium Headless Shell
         if: steps.affected.outputs.run == 'true'
         id: cache-chrome
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.cache/umami-wire-chrome/1148
-          key: umami-wire-chrome-headless-shell-1148-linux
+          path: ~/.cache/umami-wire-chrome/1255
+          key: umami-wire-chrome-headless-shell-1255-linux
 
       - name: Install Chromium Headless Shell
         if: steps.affected.outputs.run == 'true' && steps.cache-chrome.outputs.cache-hit != 'true'
         run: |
-          mkdir -p "$HOME/.cache/umami-wire-chrome/1148"
-          curl -fsSL "https://playwright.azureedge.net/builds/chromium/1148/chromium-headless-shell-linux.zip" -o /tmp/chromium-headless-shell.zip
-          unzip -q /tmp/chromium-headless-shell.zip -d "$HOME/.cache/umami-wire-chrome/1148"
+          mkdir -p "$HOME/.cache/umami-wire-chrome/1255"
+          curl -fsSL "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip" -o /tmp/chromium-headless-shell.zip
+          unzip -q /tmp/chromium-headless-shell.zip -d "$HOME/.cache/umami-wire-chrome/1255"
           rm -f /tmp/chromium-headless-shell.zip
 
       - name: Build the iframe's workspace dependencies
@@ -76,5 +77,5 @@ jobs:
       - name: Run browser isolation tests
         if: steps.affected.outputs.run == 'true'
         run: |
-          export MARONI_CHROMIUM_EXECUTABLE="$HOME/.cache/umami-wire-chrome/1148/chrome-linux/headless_shell"
+          export MARONI_CHROMIUM_EXECUTABLE="$HOME/.cache/umami-wire-chrome/1255/chrome-headless-shell-linux64/chrome-headless-shell"
           pnpm --filter @maroni/embed-iframe run test:browser

@@ -1,6 +1,6 @@
 import { mnemonic1, recoveredPhrases, umamiBackup } from "@maroni/test-utils";
 
-import { TOO_MANY_ATTEMPTS_ERROR, decrypt, encrypt } from "./AES";
+import { decrypt, encrypt } from "./AES";
 
 const password = "password";
 
@@ -42,11 +42,27 @@ describe("AES", () => {
     await expect(decrypt(encrypted, `wrong ${password}`)).rejects.toThrow(DECRYPTION_ERROR_MESSAGE);
   });
 
-  it("throws too many attempts error", async () => {
+  it("keeps no count of wrong passwords and stores nothing", async () => {
     const encrypted = await encrypt(mnemonic1, password);
-    for (let i = 0; i < 3; i++) {
+    const storedBefore = localStorage.length;
+
+    for (let i = 0; i < 4; i++) {
       await expect(decrypt(encrypted, "wrong password")).rejects.toThrow(DECRYPTION_ERROR_MESSAGE);
     }
-    await expect(decrypt(encrypted, "wrong password")).rejects.toThrow(TOO_MANY_ATTEMPTS_ERROR);
+
+    // Limiting attempts happens where the user is asked for the password, not in here.
+    await expect(decrypt(encrypted, password)).resolves.toEqual(mnemonic1);
+    expect(localStorage).toHaveLength(storedBefore);
+  });
+
+  it("can decrypt several items with a wrong password at once without interfering", async () => {
+    const encrypted = await Promise.all([1, 2, 3].map(async () => encrypt(mnemonic1, password)));
+
+    const results = await Promise.allSettled(
+      encrypted.map(async item => decrypt(item, "wrong password"))
+    );
+
+    expect(results.map(({ status }) => status)).toEqual(["rejected", "rejected", "rejected"]);
+    await expect(decrypt(encrypted[0]!, password)).resolves.toEqual(mnemonic1);
   });
 });
