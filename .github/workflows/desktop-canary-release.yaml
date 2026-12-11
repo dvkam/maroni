@@ -2,6 +2,11 @@ name: Publish desktop beta/canary release
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build only: keep the installers as workflow artifacts and create no tag and no release"
+        type: boolean
+        default: false
 
 concurrency:
   group: desktop-canary-release-${{ github.ref }}
@@ -55,6 +60,7 @@ jobs:
         id: meta
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           BASE_VERSION=$(node -p 'require("./apps/desktop/package.json").version.split("-")[0]')
           DATE_STAMP=$(date -u +%Y%m%d)
@@ -62,6 +68,10 @@ jobs:
           TAG="v${VERSION}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "Build-only run for ${VERSION}: no tag and no release are created." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh release create "${TAG}" \
             --prerelease \
             --title "${TAG}" \
@@ -114,6 +124,7 @@ jobs:
             -c.publish.releaseType=prerelease
 
       - name: Upload Linux artifacts to GitHub prerelease
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
@@ -123,6 +134,16 @@ jobs:
             apps/desktop/dist/*.deb \
             apps/desktop/dist/beta-linux.yml \
             --clobber
+
+      - name: Keep Linux installer as a workflow artifact
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.prepare-release.outputs.version }}-linux
+          path: apps/desktop/dist/*.deb
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   publish-mac:
     needs: prepare-release
@@ -175,6 +196,7 @@ jobs:
             -c.publish.releaseType=prerelease
 
       - name: Upload macOS installers to GitHub prerelease
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
@@ -183,6 +205,16 @@ jobs:
           files=(apps/desktop/dist/*.dmg)
           test "${#files[@]}" -gt 0
           gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+
+      - name: Keep macOS installers as a workflow artifact
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.prepare-release.outputs.version }}-macos
+          path: apps/desktop/dist/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   publish-windows:
     needs: prepare-release
@@ -246,6 +278,7 @@ jobs:
             -c.publish.releaseType=prerelease
 
       - name: Upload Windows installer to GitHub prerelease
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
@@ -254,6 +287,16 @@ jobs:
           files=(apps/desktop/dist/*.exe)
           test "${#files[@]}" -gt 0
           gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+
+      - name: Keep Windows installer as a workflow artifact
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.prepare-release.outputs.version }}-windows
+          path: apps/desktop/dist/*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   publish-android:
     needs: prepare-release
@@ -367,12 +410,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
           RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           APK_SRC="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
           APK_OUT="apps/mobile/android/app/build/outputs/apk/release/maroni-${RELEASE_VERSION}-android.apk"
           test -f "${APK_SRC}"
           cp "${APK_SRC}" "${APK_OUT}"
-          gh release upload "${RELEASE_TAG}" "${APK_OUT}" --clobber
+          if [ "${DRY_RUN}" != "true" ]; then
+            gh release upload "${RELEASE_TAG}" "${APK_OUT}" --clobber
+          fi
+
+      - name: Keep Android APK as a workflow artifact
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.prepare-release.outputs.version }}-android
+          path: apps/mobile/android/app/build/outputs/apk/release/maroni-*-android.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
   publish-ios:
     needs: prepare-release
@@ -476,9 +532,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
           RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           ARCHIVE_DIR="apps/mobile/ios/build/Maroni.xcarchive"
           ARCHIVE_ZIP="apps/mobile/ios/build/maroni-${RELEASE_VERSION}-ios-unsigned.xcarchive.zip"
           test -d "${ARCHIVE_DIR}"
           ditto -c -k --sequesterRsrc --keepParent "${ARCHIVE_DIR}" "${ARCHIVE_ZIP}"
-          gh release upload "${RELEASE_TAG}" "${ARCHIVE_ZIP}" --clobber
+          if [ "${DRY_RUN}" != "true" ]; then
+            gh release upload "${RELEASE_TAG}" "${ARCHIVE_ZIP}" --clobber
+          fi
+
+      - name: Keep unsigned iOS archive as a workflow artifact
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.prepare-release.outputs.version }}-ios
+          path: apps/mobile/ios/build/maroni-*-ios-unsigned.xcarchive.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
