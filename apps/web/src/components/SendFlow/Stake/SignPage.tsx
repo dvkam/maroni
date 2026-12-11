@@ -38,6 +38,7 @@ export const SignPage = (props: SignPageProps) => {
             <SignButton
               isLoading={isLoading}
               isOuterFormValid={isValid}
+              network={operations.network}
               onSubmit={onSign}
               signer={signer}
             />

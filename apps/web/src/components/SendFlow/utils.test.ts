@@ -26,6 +26,7 @@ it("keeps an injected operation pending when its confirmation cannot open", asyn
   const sender = mockImplicitAccount(0);
   const operations = {
     ...makeAccountOperations(sender, sender, [mockTezOperation(1)]),
+    network: MAINNET,
     estimates: [],
   };
   const store = makeStore();

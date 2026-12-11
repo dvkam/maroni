@@ -1,4 +1,4 @@
-import { GHOSTNET, isAccountRevealed, makeToolkit } from "@maroni/tezos";
+import { GHOSTNET, MAINNET, isAccountRevealed, makeToolkit } from "@maroni/tezos";
 import { type Estimate, TezosToolkit } from "@taquito/taquito";
 
 import { makeAccountOperations } from "./AccountOperations";
@@ -54,6 +54,7 @@ describe("estimate", () => {
 
     const processedEstimateResult = {
       ...accountOperations,
+      network: GHOSTNET,
       estimates: [executeParams({ fee: 289, gasLimit: 169 })],
     };
 
@@ -64,6 +65,31 @@ describe("estimate", () => {
     const result = await estimate(accountOperations, GHOSTNET);
 
     expect(result).toEqual(processedEstimateResult);
+  });
+
+  it("returns the network it estimated on, also for operations estimated before", async () => {
+    const estimateResult = [
+      {
+        burnFeeMutez: 0,
+        consumedMilligas: 168681,
+        gasLimit: 169,
+        minimalFeeMutez: 269,
+        operationFeeMutez: 168.9,
+        storageLimit: 0,
+        suggestedFeeMutez: 289,
+        totalCost: 269,
+        usingBaseFeeMutez: 269,
+      },
+    ];
+    vi.mocked(makeToolkit).mockResolvedValue(
+      makeMockToolkit(vi.fn().mockResolvedValue(estimateResult))
+    );
+
+    const onGhostnet = await estimate(accountOperations, GHOSTNET);
+    const onMainnet = await estimate(onGhostnet, MAINNET);
+
+    expect(onGhostnet.network).toEqual(GHOSTNET);
+    expect(onMainnet.network).toEqual(MAINNET);
   });
 
   it("can deal with the reveal estimation", async () => {
@@ -94,6 +120,7 @@ describe("estimate", () => {
 
     const processedEstimateResult = {
       ...accountOperations,
+      network: GHOSTNET,
       estimates: [executeParams({ fee: 289, gasLimit: 169 })],
       revealEstimate: executeParams({ fee: 7, gasLimit: 2, storageLimit: 5 }),
     };

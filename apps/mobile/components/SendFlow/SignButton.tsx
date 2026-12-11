@@ -24,6 +24,21 @@ import { colors, fontSizes, fontWeights, radii, spacing } from "../../theme";
 const validatePassword = ({ value }: { value: string }): string | undefined =>
   value.length === 0 ? "Password is required" : undefined;
 
+// Operations are signed on the network they were estimated on, whichever is selected by then.
+// A signed message is not sent to any network, so the selected one serves.
+type SignButtonNetwork =
+  | { isOffChainSign?: false; network: Network }
+  | { isOffChainSign: true; network?: undefined };
+
+type SignButtonProps = {
+  onSubmit: (tezosToolkit: TezosToolkit) => Promise<BatchWalletOperation | void>;
+  signer: ImplicitAccount;
+  isLoading?: boolean;
+  isDisabled?: boolean;
+  isOuterFormValid?: boolean;
+  text?: string; // TODO: after FillStep migration change to the header value from SignPage
+} & SignButtonNetwork;
+
 export const SignButton = ({
   signer,
   onSubmit,
@@ -32,21 +47,10 @@ export const SignButton = ({
   isOuterFormValid = true,
   isOffChainSign = false,
   text = "Confirm Transaction",
-  network: preferredNetwork,
-}: {
-  onSubmit: (tezosToolkit: TezosToolkit) => Promise<BatchWalletOperation | void>;
-  signer: ImplicitAccount;
-  isLoading?: boolean;
-  isDisabled?: boolean;
-  isOuterFormValid?: boolean;
-  isOffChainSign?: boolean;
-  text?: string; // TODO: after FillStep migration change to the header value from SignPage
-  network?: Network;
-}) => {
-  let network = useSelectedNetwork();
-  if (preferredNetwork) {
-    network = preferredNetwork;
-  }
+  network: operationsNetwork,
+}: SignButtonProps) => {
+  const selectedNetwork = useSelectedNetwork();
+  const network = operationsNetwork ?? selectedNetwork;
   const { tz5AccountEnable } = useGetProtocolSettings(network);
   const isTz5BroadcastDisabled =
     !isOffChainSign && isTz5Address(signer.address.pkh) && !tz5AccountEnable;

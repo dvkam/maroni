@@ -63,7 +63,12 @@ const Wrapper = ({
   signer: ImplicitAccount;
   isOffChainSign?: boolean;
   onSubmit?: () => Promise<void>;
-}) => <SignButton isOffChainSign={isOffChainSign} onSubmit={onSubmit} signer={signer} />;
+}) =>
+  isOffChainSign ? (
+    <SignButton isOffChainSign onSubmit={onSubmit} signer={signer} />
+  ) : (
+    <SignButton network={MAINNET} onSubmit={onSubmit} signer={signer} />
+  );
 
 let store: MaroniStore;
 

@@ -9,7 +9,7 @@ import {
 } from "@maroni/core";
 import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { TEZ, parseContractPkh } from "@maroni/tezos";
+import { MAINNET, TEZ, parseContractPkh } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../mocks/testUtils";
@@ -43,6 +43,7 @@ describe("<SignPage />", () => {
         tokenId: mockFAToken.tokenId,
       },
     ]),
+    network: MAINNET,
     estimates: [
       executeParams({
         fee: 1234567,

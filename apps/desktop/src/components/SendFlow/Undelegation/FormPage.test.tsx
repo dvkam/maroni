@@ -138,6 +138,7 @@ describe("<Form />", () => {
             sender: sender.address,
           },
         ]),
+        network: MAINNET,
         estimates: [executeParams()],
       };
 

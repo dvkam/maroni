@@ -6,7 +6,7 @@ import {
 } from "@maroni/core";
 import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { TEZ, parseContractPkh } from "@maroni/tezos";
+import { MAINNET, TEZ, parseContractPkh } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { renderInModal, screen, waitFor } from "../../../testUtils";
@@ -36,6 +36,7 @@ describe("<SignPage />", () => {
         tokenId: mockNFTBalance(1).tokenId,
       },
     ]),
+    network: MAINNET,
     estimates: [executeParams({ fee: 1234567 })],
   };
 

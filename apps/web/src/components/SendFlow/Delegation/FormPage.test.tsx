@@ -155,6 +155,7 @@ describe("<Form />", () => {
           recipient: mockImplicitAccount(1).address,
         },
       ]),
+      network: MAINNET,
       estimates: [executeParams()],
     };
 

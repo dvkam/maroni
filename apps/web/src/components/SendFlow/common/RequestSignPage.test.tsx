@@ -7,6 +7,7 @@ import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/ba
 import {
   type EstimatedAccountOperations,
   Hints,
+  NetworkMismatchError,
   type Operation,
   type SignPage,
   Titles,
@@ -25,6 +26,7 @@ import {
 import {
   WalletClient,
   makeStore,
+  mockToast,
   networksActions,
   useGetSecretKey,
   useValidateWcRequest,
@@ -94,6 +96,7 @@ const operation: EstimatedAccountOperations = {
   sender: mockImplicitAccount(0),
   signer: mockImplicitAccount(0),
   operations: [],
+  network: GHOSTNET,
   estimates: [executeParams({ fee: 123 })],
 };
 
@@ -234,6 +237,7 @@ describe("<SingleSignPage />", () => {
       sender: ledgerAccount,
       signer: ledgerAccount,
       operations: [mockTezOperation(0)],
+      network: GHOSTNET,
       estimates: [executeParams({ fee: 123 })],
     };
 
@@ -262,6 +266,48 @@ describe("<SingleSignPage />", () => {
     await act(() => user.type(gasLimitInput, "1500"));
     await waitFor(() => expect(signButton).toBeEnabled());
   });
+
+  it.each(["beacon", "walletconnect"] as const)(
+    "%s: asks the dApp to send its request again when it would be sent on another network",
+    async sdkType => {
+      operation.operations = [mockTezOperation(0)];
+      vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+      vi.mocked(useValidateWcRequest).mockImplementation(() => () => true);
+      vi.spyOn(WalletClient, "respond").mockResolvedValue();
+      vi.mocked(executeOperations).mockRejectedValue(
+        new NetworkMismatchError("ghostnet", "mainnet")
+      );
+
+      await renderInModal(
+        <SingleSignPage
+          headerProps={{
+            network: GHOSTNET,
+            appName: message.appMetadata.name,
+            requestId:
+              sdkType === "beacon"
+                ? { sdkType, id: message.id }
+                : { sdkType, id: 123, topic: "mockTopic" },
+          }}
+          operation={operation}
+        />,
+        store
+      );
+      await act(() => user.type(screen.getByLabelText("Password"), "ThisIsAPassword"));
+      const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+      await waitFor(() => expect(signButton).toBeEnabled());
+      await act(() => user.click(signButton));
+
+      await waitFor(() =>
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            status: "error",
+            description:
+              "This was prepared on ghostnet, but it is being sent on mainnet. Nothing was sent. Ask mockDappName to send it again.",
+          })
+        )
+      );
+    }
+  );
 });
 
 describe("batch handling", () => {

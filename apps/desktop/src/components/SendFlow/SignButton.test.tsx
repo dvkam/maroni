@@ -14,7 +14,7 @@ import {
 } from "@maroni/state";
 import { encryptedMnemonic1 } from "@maroni/test-utils";
 import type * as MaroniTezosModule from "@maroni/tezos";
-import { SignerMismatchError, makeToolkit } from "@maroni/tezos";
+import { MAINNET, SignerMismatchError, makeToolkit } from "@maroni/tezos";
 
 import { SignButton } from "./SignButton";
 import { act, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
@@ -37,7 +37,7 @@ beforeEach(() => {
 
 const signWithPassword = async (signer: ImplicitAccount, onSubmit: () => Promise<void>) => {
   const user = userEvent.setup();
-  render(<SignButton onSubmit={onSubmit} signer={signer} />, { store });
+  render(<SignButton network={MAINNET} onSubmit={onSubmit} signer={signer} />, { store });
 
   await act(() => user.click(screen.getByLabelText("Password")));
   await act(() => user.type(screen.getByLabelText("Password"), PASSWORD));
@@ -98,7 +98,9 @@ describe("<SignButton /> for a Ledger account", () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn(() => Promise.resolve());
     vi.mocked(makeToolkit).mockRejectedValueOnce(new SignerMismatchError("ledger"));
-    render(<SignButton onSubmit={onSubmit} signer={mockLedgerAccount(0)} />, { store });
+    render(<SignButton network={MAINNET} onSubmit={onSubmit} signer={mockLedgerAccount(0)} />, {
+      store,
+    });
 
     await act(() => user.click(screen.getByRole("button", { name: "Sign with Ledger" })));
 

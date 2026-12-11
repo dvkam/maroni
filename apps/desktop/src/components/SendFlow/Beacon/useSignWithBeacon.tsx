@@ -5,8 +5,13 @@ import {
 } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
 import { useAppForm, useDynamicModalContext, useFormSelector } from "@maroni/components";
-import { type EstimatedAccountOperations, executeOperations, totalFee } from "@maroni/core";
-import { WalletClient, useAsyncActionHandler, useFindNetwork } from "@maroni/state";
+import {
+  type EstimatedAccountOperations,
+  NetworkMismatchError,
+  executeOperations,
+  totalFee,
+} from "@maroni/core";
+import { WalletClient, useAsyncActionHandler } from "@maroni/state";
 
 import { SuccessStep } from "../SuccessStep";
 
@@ -16,7 +21,6 @@ export const useSignWithBeacon = (
 ) => {
   const { isLoading: isSigning, handleAsyncAction } = useAsyncActionHandler();
   const { openWith } = useDynamicModalContext();
-  const findNetwork = useFindNetwork();
 
   const form = useAppForm({ defaultValues: { executeParams: operation.estimates } });
   const executeParams = useFormSelector(form.store, state => state.values.executeParams);
@@ -38,8 +42,13 @@ export const useSignWithBeacon = (
 
         return openWith(<SuccessStep hash={opHash} />);
       },
+      // The refusal of another network already says what happened; only the dApp can send its
+      // request again.
       error => ({
-        description: `Failed to confirm Beacon operation: ${error.message}`,
+        description:
+          error instanceof NetworkMismatchError
+            ? error.forDApp(message.appMetadata.name).message
+            : `Failed to confirm Beacon operation: ${error.message}`,
       })
     );
 
@@ -47,7 +56,8 @@ export const useSignWithBeacon = (
     fee: totalFee(executeParams),
     isSigning,
     onSign,
-    network: findNetwork(message.network.type),
+    // The network the request was estimated on, even if the networks list has changed since.
+    network: operation.network,
     form,
   };
 };

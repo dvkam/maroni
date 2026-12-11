@@ -6,7 +6,7 @@ import {
   mockMultisigAccount,
 } from "@maroni/core";
 import { executeParams } from "@maroni/test-utils";
-import { TEZ } from "@maroni/tezos";
+import { MAINNET, TEZ } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen } from "../../../mocks/testUtils";
@@ -18,6 +18,7 @@ const fixture = () => {
     ...makeAccountOperations(account, account, [
       makeMultisigApproveOrExecuteOperation(multisig.address, "execute", "3"),
     ]),
+    network: MAINNET,
     estimates: [
       executeParams({
         fee: 1234567,

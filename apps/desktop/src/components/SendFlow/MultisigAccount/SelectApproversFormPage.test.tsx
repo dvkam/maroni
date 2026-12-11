@@ -9,7 +9,7 @@ import {
 import { contract, makeStorageJSON } from "@maroni/multisig";
 import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
+import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import { type FormValues } from "./FormValues";
 import { SelectApproversFormPage } from "./SelectApproversFormPage";
@@ -342,6 +342,7 @@ describe("SelectApproversFormPage", () => {
             contract
           ),
         ]),
+        network: MAINNET,
         estimates: [executeParams({ fee: 100 })],
       };
 
@@ -406,6 +407,7 @@ describe("SelectApproversFormPage", () => {
             contract
           ),
         ]),
+        network: MAINNET,
         estimates: [executeParams({ fee: 100 })],
       };
       vi.mocked(estimate).mockResolvedValueOnce(operations);

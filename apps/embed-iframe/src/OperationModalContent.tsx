@@ -17,11 +17,11 @@ import { JsValueWrap } from "./imported/JsValueWrap";
 
 import { getErrorContext } from "./imported/utils/getErrorContext";
 import { withTimeout } from "./imported/utils/withTimeout";
-import { sendOperationErrorResponse, sendResponse, toTezosNetwork } from "./utils";
+import { sendOperationErrorResponse, sendResponse } from "./utils";
 import { makeToolkit, prettyTezAmount } from "@maroni/tezos";
 import { useEmbedApp } from "./EmbedAppContext";
 import { useColor } from "./imported/style/useColor";
-import { executeOperations, totalFee } from "@maroni/core";
+import { NetworkMismatchError, executeOperations, totalFee } from "@maroni/core";
 import { LoginButtonComponent } from "./LoginButtonComponent";
 import { useOperationModalContext } from "./OperationModalContext";
 import { getDAppByOrigin } from "./ClientsPermissions";
@@ -47,7 +47,8 @@ export const OperationModalContent = () => {
         secretKey,
         // The account the operation was estimated for; another sign-in is refused.
         account: estimatedOperations!.signer,
-        network: toTezosNetwork(getNetwork()!),
+        // The network it was estimated on, even if the dApp has configured another one since.
+        network: estimatedOperations!.network,
       });
 
       const { opHash } = await executeOperations(estimatedOperations!, toolkit);
@@ -56,7 +57,11 @@ export const OperationModalContent = () => {
 
       sendResponse({ type: "operation_response", opHash });
     } catch (error) {
-      sendOperationErrorResponse(getErrorContext(error).description);
+      sendOperationErrorResponse(
+        getErrorContext(
+          error instanceof NetworkMismatchError ? error.forDApp(dAppName ?? getDAppOrigin()) : error
+        ).description
+      );
     } finally {
       setIsLoading(false);
       onClose();

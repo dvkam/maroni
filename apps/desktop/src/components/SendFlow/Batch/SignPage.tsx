@@ -39,6 +39,7 @@ export const SignPage = ({
                   isDisabled={estimationFailed}
                   isLoading={isLoading}
                   isOuterFormValid={canSubmit}
+                  network={operations.network}
                   onSubmit={onSign}
                   signer={signer}
                   text={title}

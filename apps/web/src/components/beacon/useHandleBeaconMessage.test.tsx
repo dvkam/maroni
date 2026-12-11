@@ -395,6 +395,7 @@ describe("<useHandleBeaconMessage />", () => {
           ...makeAccountOperations(account, account, [
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         });
 
@@ -417,6 +418,7 @@ describe("<useHandleBeaconMessage />", () => {
           ...makeAccountOperations(account, account, [
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         };
         const headerProps: SignHeaderProps = {
@@ -454,6 +456,7 @@ describe("<useHandleBeaconMessage />", () => {
           ...makeAccountOperations(account, account, [
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         });
 
@@ -499,6 +502,7 @@ describe("<useHandleBeaconMessage />", () => {
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         });
 
@@ -527,6 +531,7 @@ describe("<useHandleBeaconMessage />", () => {
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
             { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         };
         const headerProps: SignHeaderProps = {
@@ -561,6 +566,7 @@ describe("<useHandleBeaconMessage />", () => {
         ...makeAccountOperations(account, account, [
           { type: "tez", amount: "1", recipient: mockImplicitAddress(2) },
         ]),
+        network: MAINNET,
         estimates: [executeParams()],
       });
 

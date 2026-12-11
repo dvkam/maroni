@@ -16,6 +16,7 @@ import {
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
 import { CustomError } from "@maroni/utils";
+import { MAINNET } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 
 import { FormPage } from "./FormPage";
@@ -261,6 +262,7 @@ describe("<Form />", () => {
               recipient: mockImplicitAccount(1).address,
             },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         };
 

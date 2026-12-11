@@ -40,6 +40,7 @@ describe("<SignPage />", () => {
         recipient: mockImplicitAccount(1).address,
       },
     ]),
+    network: MAINNET,
     estimates: [executeParams({ fee: 1234567 })],
   };
 

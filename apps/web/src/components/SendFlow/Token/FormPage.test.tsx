@@ -242,6 +242,7 @@ describe("<FormPage />", () => {
               tokenId: mockToken.tokenId,
             },
           ]),
+          network: MAINNET,
           estimates: [executeParams()],
         };
 

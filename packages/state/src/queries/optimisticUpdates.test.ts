@@ -59,6 +59,7 @@ describe("optimisticUpdates", () => {
           recipient: recipient.address,
         },
       ],
+      network: MAINNET,
       estimates: [{ fee: 1_500, gasLimit: 1000, storageLimit: 0 }],
     };
 
@@ -138,6 +139,7 @@ describe("optimisticUpdates", () => {
           amount: "125",
         },
       ],
+      network: MAINNET,
       estimates: [
         { fee: 1_000, gasLimit: 1000, storageLimit: 0 },
         { fee: 1_000, gasLimit: 1000, storageLimit: 0 },
@@ -164,6 +166,7 @@ describe("optimisticUpdates", () => {
       sender,
       signer: sender,
       operations: [{ type: "undelegation", sender: sender.address }],
+      network: MAINNET,
       estimates: [{ fee: 500, gasLimit: 1000, storageLimit: 0 }],
     };
     applyOptimisticOperations(queryClient, MAINNET, undelegateOps, "opUndelegate", {
@@ -258,6 +261,7 @@ describe("optimisticUpdates", () => {
           recipient: recipient.address,
         },
       ],
+      network: MAINNET,
       estimates: [{ fee: 1000, gasLimit: 1000, storageLimit: 0 }],
     };
 
@@ -308,6 +312,7 @@ describe("optimisticUpdates", () => {
           recipient: tezRecipient.address,
         },
       ],
+      network: MAINNET,
       estimates: [
         { fee: 1000, gasLimit: 1000, storageLimit: 0 },
         { fee: 1000, gasLimit: 1000, storageLimit: 0 },

@@ -7,7 +7,7 @@ import {
 } from "@maroni/core";
 import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { TEZ, mockImplicitAddress } from "@maroni/tezos";
+import { MAINNET, TEZ, mockImplicitAddress } from "@maroni/tezos";
 
 import { type FormValues } from "./FormValues";
 import { SignTransactionFormPage } from "./SignTransactionFormPage";
@@ -32,6 +32,7 @@ const props: SignPageProps<FormValues> = {
     ...makeAccountOperations(mockImplicitAccount(0), mockImplicitAccount(0), [
       mockContractOrigination(0),
     ]),
+    network: MAINNET,
     estimates: [executeParams({ fee: 1234567 })],
   },
   mode: "single",
