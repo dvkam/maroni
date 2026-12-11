@@ -6,6 +6,7 @@ import { generateHash } from "@maroni/tezos";
 import { changeMnemonicPassword } from "./changeMnemonicPassword";
 import { accountsActions } from "../slices/accounts/accounts";
 import { type MaroniStore, makeStore } from "../store";
+import { PASSKEY_UNLOCK_KEY } from "../utils/passkeyUnlockStorage";
 
 const currentPassword = "currentPassword";
 const newPassword = "newPassword";
@@ -91,6 +92,33 @@ describe("changeMnemonicPassword", () => {
     ).rejects.toThrow("Wrong password.");
 
     expect(store.getState().accounts.seedPhrases).toBe(previousSeedPhrases);
+  });
+
+  describe("passkey unlock", () => {
+    it("is turned off by a password change, and the passkey manager is told", async () => {
+      const signalUnknownCredential = vi.fn();
+      vi.stubGlobal("PublicKeyCredential", { signalUnknownCredential });
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, JSON.stringify({ v: 1, credentialId: "AAECAw" }));
+
+      try {
+        await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+      expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays on when the current password is wrong and nothing changes", async () => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+
+      await expect(
+        store.dispatch(changeMnemonicPassword({ currentPassword: "wrongPassword", newPassword }))
+      ).rejects.toThrow("Wrong password.");
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
+    });
   });
 
   describe("with accounts imported by secret key", () => {

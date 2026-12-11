@@ -5,7 +5,13 @@ import {
   createMemoryAttemptStorage,
 } from "@maroni/crypto";
 
-import { SECRETS_ENCRYPTED, WRONG_PASSWORD_WAITS, formatDuration } from "./securityFacts";
+import {
+  LIMITS,
+  NO_BIOMETRIC_UNLOCK,
+  SECRETS_ENCRYPTED,
+  WRONG_PASSWORD_WAITS,
+  formatDuration,
+} from "./securityFacts";
 import { configurePasswordAttemptStorage, readPasswordAttempts } from "../utils/passwordAttempts";
 
 const MINUTE = 60_000;
@@ -35,6 +41,12 @@ describe("the shared security statements", () => {
 
     expect(mentions).toEqual(mentions.toSorted((a, b) => a - b));
     expect(WRONG_PASSWORD_WAITS.text).toContain("The right password sets the count back to zero.");
+  });
+
+  // The desktop app has no passkey unlock; only the web app's own statements change with it.
+  it("keep saying that there is no fingerprint, face or passkey unlock where there is none", () => {
+    expect(LIMITS).toContain(NO_BIOMETRIC_UNLOCK);
+    expect(NO_BIOMETRIC_UNLOCK.title).toBe("No fingerprint, face or passkey unlock");
   });
 
   it.each([

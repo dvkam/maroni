@@ -8,6 +8,8 @@ import {
 } from "@maroni/core";
 import {
   type MaroniStore,
+  NONCE_NAME,
+  PASSKEY_UNLOCK_KEY,
   addTestAccount,
   makeStore,
   mockToast,
@@ -113,6 +115,33 @@ describe("<SignPage />", () => {
       expect(executeOperations).toHaveBeenCalledWith(
         expect.objectContaining({ network: MAINNET }),
         toolkit
+      );
+    });
+
+    // A passkey opens only the stored wallet data; the seed phrase still needs the password.
+    it("asks for the password in a tab that a passkey unlocked", async () => {
+      sessionStorage.setItem(NONCE_NAME, "session key a passkey opened");
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed session key");
+      const getSecretKey = vi.fn(async (_account: unknown, _password: string) =>
+        Promise.resolve("secretKey")
+      );
+      vi.mocked(useGetSecretKey).mockReturnValue(getSecretKey);
+      vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
+      const user = userEvent.setup();
+      render(fixture(props), { store });
+
+      const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+      expect(screen.getByLabelText("Password")).toHaveValue("");
+      expect(signButton).toBeDisabled();
+
+      await act(() => user.type(screen.getByLabelText("Password"), "ThisIsAPassword"));
+      await waitFor(() => expect(signButton).toBeEnabled());
+      await act(() => user.click(signButton));
+
+      await waitFor(() => expect(executeOperations).toHaveBeenCalledTimes(1));
+      expect(getSecretKey).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ type: "mnemonic" }),
+        "ThisIsAPassword"
       );
     });
 

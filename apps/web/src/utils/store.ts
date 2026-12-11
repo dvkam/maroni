@@ -18,6 +18,21 @@ export const reportRestoreError = (error: unknown) => {
 };
 
 /**
+ * Opens the stored wallet in this tab with its session key, which this tab's sessionStorage
+ * already holds. Every way of unlocking ends here, so a tab looks and expires the same whichever
+ * was used. When one of them got here first, the others change nothing.
+ */
+export const openUnlockedWallet = (nonce: string): void => {
+  if (persistor) {
+    return;
+  }
+  const { persistor: opened } = initializePersistence(store, nonce, undefined, reportRestoreError);
+  startSessionExpiry();
+  setupPersistor(opened);
+  store.dispatch(accountsActions.setDefaultAccount());
+};
+
+/**
  * Enables persistence after authentication. `key` is the decrypted seed phrase or secret key
  * of the account the user logged in with.
  *
@@ -31,11 +46,7 @@ export const setupPersistence = async (key: string): Promise<void> => {
     return;
   }
   try {
-    const nonce = await unlockOrCreateUserNonce(key);
-    const { persistor } = initializePersistence(store, nonce, undefined, reportRestoreError);
-    startSessionExpiry();
-    setupPersistor(persistor);
-    store.dispatch(accountsActions.setDefaultAccount());
+    openUnlockedWallet(await unlockOrCreateUserNonce(key));
   } catch (error) {
     console.error("Failed to initialize persistence:", error);
     store.dispatch({ type: "RESET_ALL" });

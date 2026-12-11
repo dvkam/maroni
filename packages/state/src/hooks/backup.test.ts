@@ -26,6 +26,7 @@ import {
 } from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 import { NONCE_NAME, unlockOrCreateUserNonce } from "../utils/localEncryptionKey";
+import { PASSKEY_UNLOCK_KEY } from "../utils/passkeyUnlockStorage";
 
 // A first login in a browser without a wallet: creates the nonce and stores it wrapped.
 const startWebSession = async (key: string) => {
@@ -408,6 +409,63 @@ describe("<RestoreBackupFile />", () => {
       expect(localStorage.getItem("maroni:nonce:v1")).toBe("original wrapped nonce");
     });
   });
+
+  describe("passkey unlock", () => {
+    it("is turned off by restoring a backup, whose key it does not open", async () => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key of the wallet before");
+      const staged = await prepareDesktopBackup(JSON.stringify(backup));
+
+      await reloadWithBackup(staged, null);
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+      expect(window.location.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("tells the passkey manager that the removed passkey is no longer used", async () => {
+      const signalUnknownCredential = vi.fn();
+      vi.stubGlobal("PublicKeyCredential", { signalUnknownCredential });
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, JSON.stringify({ v: 1, credentialId: "AAECAw" }));
+      const staged = await prepareDesktopBackup(JSON.stringify(backup));
+
+      try {
+        await reloadWithBackup(staged, null);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays off when the reload fails after the backup was written", async () => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+      const persistor = { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() };
+
+      await expect(
+        reloadWithBackup(backup, persistor, () => {
+          throw new Error("Reload failed");
+        })
+      ).rejects.toThrow("Reload failed");
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+    });
+
+    it("stays on when a write fails and the old wallet, which it fits, is put back", async () => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+      const setItem = vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
+        throw new Error("Quota exceeded");
+      });
+      const persistor = { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() };
+
+      try {
+        await expect(reloadWithBackup(backup, persistor)).rejects.toThrow("Quota exceeded");
+      } finally {
+        setItem.mockRestore();
+      }
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
+      expect(window.location.reload).not.toHaveBeenCalled();
+    });
+  });
 });
 
 describe("useDownloadBackupFile", () => {
@@ -453,5 +511,24 @@ describe("useDownloadBackupFile", () => {
     );
 
     expect(data).toEqual(backup);
+  });
+
+  it("never puts passkey unlock into the file", () => {
+    const linkMock = document.createElement("a");
+    vi.spyOn(linkMock, "click").mockImplementation(() => {});
+    localStorage.setItem("maroni:persist:v1:accounts", backup["persist:accounts"]);
+    localStorage.setItem("maroni:nonce:v1", "wrapped nonce");
+    localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+    const {
+      result: { current: downloadBackupFile },
+    } = renderHook(() => useDownloadBackupFile(), { store });
+    vi.spyOn(document, "createElement").mockReturnValueOnce(linkMock);
+
+    downloadBackupFile();
+
+    const file = decodeURIComponent(linkMock.href.replace("data:text/json;charset=utf-8,", ""));
+    expect(file).toContain("maroni:nonce:v1");
+    expect(file).not.toContain(PASSKEY_UNLOCK_KEY);
+    expect(file).not.toContain("sealed key");
   });
 });

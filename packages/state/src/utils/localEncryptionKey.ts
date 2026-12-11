@@ -1,6 +1,7 @@
 import { CustomError } from "@maroni/utils";
 
 import { isEnvelope, unwrapNonce, wrapNonce } from "../persistence/cryptoEnvelope";
+import { removePasskeyUnlock } from "./passkeyUnlockStorage";
 import { decryptLegacyAes } from "../persistence/legacyUmamiBackup";
 
 /**
@@ -51,6 +52,8 @@ const storeWrapped = async (nonce: string, secret: string): Promise<void> => {
     throw new Error("The wrapped nonce does not unwrap to the nonce.");
   }
   localStorage.setItem(WRAPPED_NONCE_KEY, wrapped);
+  // A passkey unlock left from before belongs to another key; it would never open again.
+  removePasskeyUnlock();
 };
 
 /**

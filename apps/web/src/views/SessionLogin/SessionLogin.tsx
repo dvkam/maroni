@@ -13,19 +13,36 @@ import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
 import {
   type AccountsBackup,
   clearStorageWithReload,
+  hasPasskeyUnlock,
   readStoredAccountsRecord,
+  removePasskeyUnlock,
   useAsyncActionHandler,
   useLoginToWallet,
   usePasswordCheck,
 } from "@maroni/state";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
 import { PasswordInput } from "../../components/PasswordInput";
 import { useColor } from "../../styles/useColor";
+import { hasFinePointer } from "../../utils/finePointer";
+import { loadPasskeyUnlock } from "../../utils/loadPasskeyUnlock";
+import { canUsePasskeys } from "../../utils/passkeySupport";
 import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { setupPersistence } from "../../utils/store";
+
+// Said when the code of passkey unlock could not be loaded, for example while offline.
+const PASSKEY_UNAVAILABLE = "Passkey unlock isn't available right now. Use your password.";
+
+// The password field after a passkey prompt that did not unlock. A touch screen keeps its
+// keyboard closed until the field is tapped.
+const focusPasswordField = (form: HTMLFormElement | null) => {
+  const field = form?.querySelector<HTMLInputElement>('input[name="password"]');
+  if (field && hasFinePointer()) {
+    field.focus();
+  }
+};
 
 const getInitialAccounts = (): AccountsBackup | null => {
   const accounts = readStoredAccountsRecord();
@@ -80,6 +97,71 @@ export const SessionLogin = () => {
   const passwordCheck = usePasswordCheck();
   const loginErrorId = useId();
   const shownError = passwordCheck.error ?? loginError;
+
+  // Offered only where it was turned on in this browser and passkeys work; the password stays.
+  const [offersPasskey, setOffersPasskey] = useState(() => hasPasskeyUnlock() && canUsePasskeys());
+  const [isPasskeyPending, setIsPasskeyPending] = useState(false);
+  // After a passkey prompt that did not unlock, the person can stop the offer here.
+  const [offersTurnOff, setOffersTurnOff] = useState(false);
+  const passkeyPendingRef = useRef(false);
+  const passwordFormRef = useRef<HTMLFormElement>(null);
+  const passkeyButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Only ever from this button: nothing prompts for the passkey on load, focus or a timer. A
+  // prompt that does not unlock is no wrong password; the count of those stays as it is.
+  const handlePasskeyUnlock = async () => {
+    if (passkeyPendingRef.current) {
+      return;
+    }
+    passkeyPendingRef.current = true;
+    setIsPasskeyPending(true);
+    setLoginError(null);
+    passwordCheck.clear();
+    let failure: string | null;
+    try {
+      failure = await (await loadPasskeyUnlock()).tryUnlockTabWithPasskey();
+    } catch {
+      failure = PASSKEY_UNAVAILABLE;
+    }
+    // Once unlocked, the wallet replaces this screen; the button stays busy until it does.
+    if (failure === null) {
+      return;
+    }
+    passkeyPendingRef.current = false;
+    setIsPasskeyPending(false);
+    setLoginError(failure);
+    // A value that will never open has been removed: the button goes with it.
+    const isStillOn = hasPasskeyUnlock();
+    setOffersPasskey(isStillOn);
+    setOffersTurnOff(isStillOn);
+    focusPasswordField(passwordFormRef.current);
+  };
+
+  // The prompt starts only from a trusted click: one the browser made from the person's own
+  // pointer or keyboard. Clicks a script makes, `window.maroniApi.invoke`, `press` and `pressKey`
+  // included, are marked untrusted by the browser and do nothing here. The listener is a native
+  // one, as in CommandConfirmation, so it reads `isTrusted` from the browser's own event.
+  useEffect(() => {
+    const button = passkeyButtonRef.current;
+    const unlockByPerson = (event: MouseEvent) => {
+      if (event.isTrusted) {
+        void handlePasskeyUnlock();
+      }
+    };
+    button?.addEventListener("click", unlockByPerson);
+    return () => button?.removeEventListener("click", unlockByPerson);
+  });
+
+  // A passkey deleted from the passkey manager fails like a cancelled prompt, and the two cannot
+  // always be told apart, so nothing is removed on a failure by itself. This removes the stored
+  // value without the password: it only ever makes unlocking stricter.
+  const handleTurnOffPasskey = () => {
+    removePasskeyUnlock();
+    setOffersPasskey(false);
+    setOffersTurnOff(false);
+    setLoginError(null);
+    focusPasswordField(passwordFormRef.current);
+  };
 
   const handleSubmit = (password = "") =>
     handleAsyncAction(async () => {
@@ -156,6 +238,7 @@ export const SessionLogin = () => {
             />
           ) : (
             <form
+              ref={passwordFormRef}
               aria-label="Unlock wallet"
               onSubmit={event => {
                 event.preventDefault();
@@ -181,6 +264,32 @@ export const SessionLogin = () => {
               <FormSubmitButton width="full" isLoading={isLoading} size="lg" variant="primary">
                 Unlock
               </FormSubmitButton>
+              {offersPasskey && (
+                <Button
+                  ref={passkeyButtonRef}
+                  width="full"
+                  isDisabled={isLoading || isPasskeyPending}
+                  isLoading={isPasskeyPending}
+                  loadingText="Waiting for your passkey…"
+                  size="lg"
+                  type="button"
+                  variant="tertiary"
+                >
+                  Unlock with passkey
+                </Button>
+              )}
+              {offersPasskey && offersTurnOff && (
+                <Button
+                  alignSelf="center"
+                  isDisabled={isPasskeyPending}
+                  onClick={handleTurnOffPasskey}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  Turn off passkey unlock
+                </Button>
+              )}
             </form>
           )}
 

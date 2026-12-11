@@ -1,0 +1,60 @@
+import { PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY, accountsActions } from "@maroni/state";
+
+import { SessionLogin } from "../../../src/views/SessionLogin/SessionLogin";
+import { type GalleryFixture, defineEntry } from "../../entry";
+import { addFixtureWallet } from "../../fixtures";
+
+// Base64url of `size` bytes of one value: the shape a stored passkey unlock has. Its contents do
+// not matter here; the gallery shows the screen, and a prompt never succeeds in it.
+const filler = (size: number, byte: number) =>
+  btoa(String.fromCharCode(...new Uint8Array(size).fill(byte)))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+
+// The fixture wallet stored in this browser, as the lock screen reads it before any unlock.
+const storedWallet = async (fixture: GalleryFixture) => {
+  await addFixtureWallet(fixture);
+  fixture.store.dispatch(accountsActions.setDefaultAccount());
+  const { defaultAccount, seedPhrases } = fixture.store.getState().accounts;
+  localStorage.setItem(
+    "maroni:persist:v1:accounts",
+    JSON.stringify({
+      defaultAccount: JSON.stringify(defaultAccount),
+      seedPhrases: JSON.stringify(seedPhrases),
+    })
+  );
+  localStorage.setItem(WRAPPED_NONCE_KEY, "the wrapped key of the gallery wallet");
+};
+
+// Passkey unlock turned on in this browser: a credential id, a 32-byte salt, and the 64-character
+// session key sealed with its 12-byte IV and 16-byte tag.
+const withPasskeyUnlock = async (fixture: GalleryFixture) => {
+  await storedWallet(fixture);
+  localStorage.setItem(
+    PASSKEY_UNLOCK_KEY,
+    JSON.stringify({
+      v: 1,
+      credentialId: filler(16, 1),
+      salt: filler(32, 2),
+      sealed: filler(92, 3),
+    })
+  );
+};
+
+export default defineEntry({
+  opens: "page",
+  cataloged: true,
+  states: {
+    password: {
+      texts: ["Welcome back!", "Forgot password? Reset wallet"],
+      setup: storedWallet,
+      render: () => <SessionLogin />,
+    },
+    "passkey-unlock": {
+      texts: ["Welcome back!", "Unlock with passkey"],
+      setup: withPasskeyUnlock,
+      render: () => <SessionLogin />,
+    },
+  },
+});

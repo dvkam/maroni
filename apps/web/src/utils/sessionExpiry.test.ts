@@ -1,4 +1,4 @@
-import { NONCE_NAME } from "@maroni/state";
+import { NONCE_NAME, PASSKEY_UNLOCK_KEY } from "@maroni/state";
 import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-utils";
 
 import { clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet } from "./queryCache";
@@ -97,6 +97,31 @@ describe("web session expiry", () => {
 
       expect(clearQueryCacheOfLockedWallet).toHaveBeenCalledTimes(1);
       expect(window.location.replace).not.toHaveBeenCalled();
+    });
+  });
+
+  // Passkey unlock is for exactly these: a tab that ran out of time or was closed.
+  describe("passkey unlock", () => {
+    beforeEach(() => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+    });
+
+    it("stays on when the session runs out", async () => {
+      startSessionExpiry();
+
+      await vi.advanceTimersByTimeAsync(SESSION_DURATION);
+
+      expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+      expect(window.location.replace).toHaveBeenCalledWith("/");
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
+    });
+
+    it("stays on when a tab starts without a session, as after the tab was closed", () => {
+      sessionStorage.clear();
+
+      expect(restoreSessionExpiry()).toBe(false);
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
     });
   });
 

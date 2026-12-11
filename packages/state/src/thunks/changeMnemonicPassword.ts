@@ -3,6 +3,7 @@ import { CustomError } from "@maroni/utils";
 
 import { accountsActions } from "../slices/accounts/accounts";
 import { type MaroniThunk } from "../store";
+import { removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
 import { withPasswordAttempt } from "../utils/passwordAttempts";
 
 type EncryptedRecord = Record<string, EncryptedData | undefined>;
@@ -73,5 +74,8 @@ export const changeMnemonicPassword =
         secretKeys: newEncryptedSecretKeys,
       })
     );
+    // Someone who changes the password may think the old one is known: the passkey that stood in
+    // for it in this browser goes too.
+    removePasskeyUnlock();
     return { newEncryptedMnemonics, newEncryptedSecretKeys };
   };

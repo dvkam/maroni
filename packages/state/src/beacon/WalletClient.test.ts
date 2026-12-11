@@ -221,6 +221,48 @@ describe("WalletClient lifecycle after destroy and logout", () => {
   });
 });
 
+describe("logout", () => {
+  const PASSKEY_UNLOCK_KEY = "maroni:passkey-unlock:v1";
+
+  beforeEach(() => {
+    mockWindowLocation();
+    window.location.replace = vi.fn<typeof window.location.replace>();
+  });
+
+  afterEach(() => {
+    restoreOriginalWindowLocation();
+  });
+
+  it("turns off passkey unlock along with the wallet, and tells the passkey manager", async () => {
+    const signalUnknownCredential = vi.fn();
+    vi.stubGlobal("PublicKeyCredential", { signalUnknownCredential });
+    const { logout } = await loadWalletClientModule();
+    localStorage.setItem(PASSKEY_UNLOCK_KEY, JSON.stringify({ v: 1, credentialId: "AAECAw" }));
+
+    try {
+      await logout({ pause: vi.fn<() => void>() });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    // Nothing is left behind, the marker of passkey unlock's generation included.
+    expect(localStorage.length).toBe(0);
+    expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
+    expect(signalUnknownCredential.mock.calls[0]?.[0]).toMatchObject({ credentialId: "AAECAw" });
+  });
+
+  it("turns off passkey unlock even when the caller keeps it", async () => {
+    const { logout } = await loadWalletClientModule();
+    localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+    localStorage.setItem("kept", "value");
+
+    await logout({ pause: vi.fn<() => void>() }, ["kept", PASSKEY_UNLOCK_KEY]);
+
+    expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+    expect(localStorage.getItem("kept")).toBe("value");
+  });
+});
+
 describe("WalletClient deferred start", () => {
   const PEER_KEY = "beacon:communication-peers-wallet";
 

@@ -8,6 +8,7 @@ import type {
 } from "@ecadlabs/beacon-wallet";
 
 import { clearAllPersistedQueryCaches } from "../queries/persistence";
+import { removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
 
 const hasBrowserStorage = () =>
   typeof window !== "undefined" && typeof window.localStorage !== "undefined";
@@ -260,6 +261,9 @@ export const logout = async (
   persistor: { pause: () => void },
   keepLocalStorageKeys: readonly string[] = []
 ) => {
+  // First, and whatever a caller keeps: passkey unlock opens the wallet that is removed here.
+  // Its generation marker goes with the rest of localStorage below.
+  removePasskeyUnlock();
   try {
     await WalletClient.destroy();
   } catch {

@@ -1,4 +1,6 @@
 export * from "./localEncryptionKey";
+export * from "./passkeyUnlock";
+export * from "./passkeyUnlockStorage";
 export {
   type PasswordAttempts,
   configurePasswordAttemptStorage,
