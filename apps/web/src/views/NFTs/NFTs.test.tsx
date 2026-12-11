@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { within } from "@testing-library/react";
+import { waitFor, within } from "@testing-library/react";
 import { mockImplicitAccount, mockNFTRaw } from "@maroni/core";
 import {
   type MaroniStore,
@@ -12,7 +12,7 @@ import {
 } from "@maroni/state";
 import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
-import { NFTs } from "./NFTs";
+import { NFTS_WINDOW_THRESHOLD, NFTs } from "./NFTs";
 import { act, render, screen, userEvent } from "../../testUtils";
 
 let store: MaroniStore;
@@ -70,6 +70,122 @@ describe("<NFTs />", () => {
     render(<NFTs />, { store, queryClient });
 
     expect(screen.getAllByTestId("nft-card")).toHaveLength(2);
+  });
+
+  describe("opening an NFT", () => {
+    beforeEach(() => {
+      const nftBalances = [0, 1].map(index =>
+        mockNFTRaw(index, account.address.pkh, { balance: 1 })
+      );
+      setTokenBalancesData(queryClient, MAINNET, nftBalances);
+      mergeTokensData(
+        queryClient,
+        MAINNET,
+        nftBalances.map(b => b.token)
+      );
+    });
+
+    it.each(["{Enter}", " "])(
+      "opens the drawer with %j and gives focus back on close",
+      async key => {
+        const user = userEvent.setup();
+        render(<NFTs />, { store, queryClient });
+        const [, tile] = screen.getAllByTestId("nft-card");
+
+        act(() => tile!.focus());
+        await act(() => user.keyboard(key));
+
+        const drawer = await screen.findByRole("dialog");
+        expect(within(drawer).getByRole("button", { name: "Send" })).toBeVisible();
+
+        await act(() => user.keyboard("{Escape}"));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        await waitFor(() => expect(tile).toHaveFocus());
+      }
+    );
+  });
+
+  describe("windowing", () => {
+    const innerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
+
+    // One collection with `count` tokens: the mock contracts run out long before that.
+    const setCollection = (count: number) => {
+      const nftBalances = Array.from({ length: count }, (_, index) => {
+        const balance = mockNFTRaw(0, account.address.pkh, { balance: 1 });
+        return {
+          ...balance,
+          id: index,
+          token: { ...balance.token, id: index, tokenId: String(index) },
+        };
+      });
+      setTokenBalancesData(queryClient, MAINNET, nftBalances);
+      mergeTokensData(
+        queryClient,
+        MAINNET,
+        nftBalances.map(b => b.token)
+      );
+    };
+
+    beforeEach(() => {
+      // A 600px window, so a windowed grid renders a known handful of rows.
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 600 });
+    });
+
+    afterEach(() => {
+      if (innerHeight) {
+        Object.defineProperty(window, "innerHeight", innerHeight);
+      }
+    });
+
+    it("renders every tile, as a plain grid, up to the threshold", () => {
+      setCollection(NFTS_WINDOW_THRESHOLD);
+      render(<NFTs />, { store, queryClient });
+
+      const tiles = screen.getAllByTestId("nft-card");
+      expect(tiles).toHaveLength(NFTS_WINDOW_THRESHOLD);
+      expect(screen.getByTestId("nft-grid")).not.toHaveAttribute("role");
+      expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+      // Every child of the grid is a tile: no spaces, and no empty boxes filling the last row.
+      expect(screen.getByTestId("nft-grid").children).toHaveLength(NFTS_WINDOW_THRESHOLD);
+    });
+
+    it("past the threshold renders only the rows on screen, each tile with its place", () => {
+      const count = NFTS_WINDOW_THRESHOLD + 1;
+      setCollection(count);
+      render(<NFTs />, { store, queryClient });
+
+      const grid = screen.getByRole("list", { name: "NFTs" });
+      const items = within(grid).getAllByRole("listitem");
+      expect(items.length).toBeGreaterThan(4);
+      expect(items.length).toBeLessThan(40);
+      // Whole rows of the four columns assumed before the grid is laid out.
+      expect(items.length % 4).toBe(0);
+      items.forEach((item, index) => {
+        expect(item).toHaveAttribute("aria-posinset", String(index + 1));
+        expect(item).toHaveAttribute("aria-setsize", String(count));
+        expect(within(item).getByRole("button")).toHaveAttribute("data-testid", "nft-card");
+      });
+      // The rows below stand as one space, so the grid is as tall as all of its rows.
+      const space = grid.lastElementChild;
+      expect(space).toHaveAttribute("aria-hidden", "true");
+      expect(space).toHaveStyle({ gridColumn: "1 / -1" });
+      expect(Number.parseFloat((space as HTMLElement).style.height)).toBeGreaterThan(0);
+    });
+
+    it("renders the next row once focus reaches the last rendered tile", () => {
+      setCollection(NFTS_WINDOW_THRESHOLD + 1);
+      render(<NFTs />, { store, queryClient });
+      const before = screen.getAllByRole("listitem");
+      const last = before.at(-1)!;
+
+      act(() => within(last).getByRole("button").focus());
+
+      const after = screen.getAllByRole("listitem");
+      expect(after).toHaveLength(before.length + 4);
+      expect(after.at(-1)).toHaveAttribute("aria-posinset", String(before.length + 4));
+      expect(within(last).getByRole("button")).toHaveFocus();
+    });
   });
 
   describe("filtering", () => {
