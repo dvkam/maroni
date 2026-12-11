@@ -1208,6 +1208,9 @@ importers:
       '@maroni/utils':
         specifier: workspace:^
         version: link:../utils
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
       '@taquito/local-forging':
         specifier: 25.2.0
         version: 25.2.0
