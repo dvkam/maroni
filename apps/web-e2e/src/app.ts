@@ -1,4 +1,4 @@
-import { type Page, expect } from "@playwright/test";
+import { type Locator, type Page, expect } from "@playwright/test";
 
 import { catalogControl, expectFullyCataloged } from "./maroniApi";
 import { PASSWORD, SEED_PHRASE } from "./wallet";
@@ -14,6 +14,93 @@ export const welcomeHeading = (page: Page) =>
   page.getByRole("heading", { name: "Welcome to Maroni", exact: true });
 
 export const signedInLayout = (page: Page) => page.getByTestId("signed-in-layout");
+
+/** The lock screen a browser that holds a wallet shows in a tab that is not unlocked. */
+export const lockScreenHeading = (page: Page) =>
+  page.getByRole("heading", { name: "Welcome back!", exact: true });
+
+/** What the lock screen says about the last password submitted on it; empty before that. */
+export const unlockError = (page: Page) =>
+  page.getByRole("form", { name: "Unlock wallet" }).getByRole("alert");
+
+/** Enters a password on the lock screen and submits it. */
+export const submitPassword = async (page: Page, password: string) => {
+  await expect(lockScreenHeading(page)).toBeVisible();
+  const field = page.getByLabel("Password", { exact: true });
+  // Clearing the field removes the error of the password before, which typing the same password
+  // again would not, so an error shown after the submission is about this password.
+  await field.clear();
+  await expect(unlockError(page)).toHaveText("");
+  await field.fill(password);
+  await button(page, "Unlock").click();
+};
+
+/** Unlocks the lock screen with the test password, up to the signed-in app. */
+export const unlock = async (page: Page) => {
+  await submitPassword(page, PASSWORD);
+  await expect(signedInLayout(page)).toBeVisible();
+};
+
+export const hasFocusWithin = async (locator: Locator) =>
+  locator.evaluate(element => element.contains(document.activeElement));
+
+/** Where the app shows its toasts, which close by themselves after a few seconds. */
+export const notifications = (page: Page) =>
+  page.getByRole("region", { name: "Notifications", exact: true });
+
+const dialogWithHeading = (page: Page, heading: string) =>
+  page.getByRole("dialog").filter({
+    has: page.getByRole("heading", { name: heading, exact: true }),
+  });
+
+/** The form that sends tez from the current account. */
+export const sendForm = (page: Page) => dialogWithHeading(page, "Send");
+
+/** The page that shows a prepared operation and signs it with the password. */
+export const signPage = (page: Page) => dialogWithHeading(page, "Confirm Transaction");
+
+/** Opens the send form with the Send button of the account card. */
+export const openSendForm = async (page: Page) => {
+  await signedInLayout(page)
+    .getByTestId("account-buttons")
+    .getByRole("button", { name: "Send", exact: true })
+    .click();
+  await expect(sendForm(page)).toBeVisible();
+};
+
+// The recipient field names itself by its form field, not by its visible label "To".
+export const recipientField = (page: Page) =>
+  sendForm(page).getByRole("textbox", { name: "recipient", exact: true });
+
+export const amountField = (page: Page) =>
+  sendForm(page).getByRole("spinbutton", { name: "Amount", exact: true });
+
+/** The button that prepares the operation and opens the sign page. */
+export const previewButton = (page: Page) =>
+  sendForm(page).getByRole("button", { name: "Preview", exact: true });
+
+/** Fills in the send form; the recipient field turns into a tile once it holds an address. */
+export const fillSendForm = async (
+  page: Page,
+  { amount, recipient }: { amount: string; recipient: string }
+) => {
+  await amountField(page).fill(amount);
+  await recipientField(page).fill(recipient);
+};
+
+/** Fills in the send form and continues to the sign page. */
+export const prepareSend = async (page: Page, transfer: { amount: string; recipient: string }) => {
+  await fillSendForm(page, transfer);
+  await previewButton(page).click();
+  await expect(signPage(page)).toBeVisible();
+};
+
+/** Enters a password on the sign page and confirms the operation with it. */
+export const confirmWithPassword = async (page: Page, password: string) => {
+  const sign = signPage(page);
+  await sign.getByLabel("Password", { exact: true }).fill(password);
+  await sign.getByRole("button", { name: "Confirm transaction", exact: true }).click();
+};
 
 /**
  * Imports the fixture seed phrase on the welcome screen of a fresh browser and sets the test
@@ -59,7 +146,14 @@ export const importSeedPhrase = async (page: Page, { checkCatalog = false }: Opt
   await acceptSecurityTips(page, { checkCatalog });
 };
 
-// A new wallet is shown these tips once, shortly after it opens.
+// The accounts and their settings (packages/state/src/persistence/webLayout.ts).
+const WEB_ACCOUNTS_KEY = "maroni:persist:v1:accounts";
+
+const storedAccountsRecord = async (page: Page) =>
+  page.evaluate(key => localStorage.getItem(key), WEB_ACCOUNTS_KEY);
+
+// A new wallet is shown these tips once, shortly after it opens. Returns once the browser has
+// saved that they were accepted, so that a later tab of the same browser does not show them.
 const acceptSecurityTips = async (page: Page, { checkCatalog = false }: Options) => {
   const tips = page
     .getByRole("dialog")
@@ -71,8 +165,17 @@ const acceptSecurityTips = async (page: Page, { checkCatalog = false }: Options)
   const proceed = tips.getByRole("button", { name: "Continue", exact: true });
   await expect(proceed).toBeDisabled();
   await tips.getByRole("checkbox", { name: "I understand and accept the risks." }).check();
+  // The acceptance is kept in the accounts record, which the app encrypts afresh on every save.
+  // Nothing else changes the accounts while the tips are open, so a record that differs from
+  // this one was saved after the acceptance.
+  const beforeAcceptance = await storedAccountsRecord(page);
   await proceed.click();
   await expect(tips).toBeHidden();
+  await expect
+    .poll(async () => storedAccountsRecord(page), {
+      message: "the accounts record is saved after the tips are accepted",
+    })
+    .not.toBe(beforeAcceptance);
 };
 
 // Where the web app keeps a wallet in the browser: the encrypted state and the wrapped nonce
@@ -133,7 +236,7 @@ export const readWalletStorage = async (page: Page) => {
 export const expectWalletStored = async (page: Page) => {
   await expect
     .poll(async () => (await readWalletStorage(page)).local)
-    .toEqual(expect.arrayContaining(["maroni:nonce:v1", "maroni:persist:v1:accounts"]));
+    .toEqual(expect.arrayContaining(["maroni:nonce:v1", WEB_ACCOUNTS_KEY]));
 };
 
 /** Waits until nothing of the wallet is left in the browser's storage. */

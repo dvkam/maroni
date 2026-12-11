@@ -1,0 +1,358 @@
+import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, resolve } from "node:path";
+import { URL as NodeURL, fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+
+// electron.js itself, run against mocked Electron modules (as scripts/check-repository.mjs does), so
+// that these tests exercise the handlers the app really registers.
+const publicDir = `${resolve(dirname(fileURLToPath(import.meta.url)), "../../public")}/`;
+const nodeRequire = createRequire(import.meta.url);
+
+type Listener = (event: unknown, ...args: unknown[]) => unknown;
+type PermissionCheckHandler = (
+  webContents: unknown,
+  permission: string,
+  requestingOrigin: string,
+  details: unknown
+) => boolean;
+type PermissionRequestHandler = (
+  webContents: unknown,
+  permission: string,
+  callback: (granted: boolean) => void,
+  details: { requestingUrl?: string | undefined; isMainFrame: boolean }
+) => void;
+type DevicePermissionHandler = (details: { deviceType: string; origin: string }) => boolean;
+
+const startMainProcess = async () => {
+  const handlers = new Map<string, Listener>();
+  const session = {
+    checkHandler: undefined as PermissionCheckHandler | undefined,
+    requestHandler: undefined as PermissionRequestHandler | undefined,
+    deviceHandler: undefined as DevicePermissionHandler | undefined,
+  };
+  const mainFrame = {
+    parent: null,
+    processId: 3,
+    routingId: 1,
+    origin: "app://assets",
+    detached: false,
+    isDestroyed: () => false,
+  };
+  const webContents = {
+    mainFrame,
+    isDestroyed: () => false,
+    send: vi.fn(),
+    setWindowOpenHandler: vi.fn(),
+    on: vi.fn(),
+    session: {
+      webRequest: { onHeadersReceived: vi.fn(), onBeforeRequest: vi.fn() },
+      setDevicePermissionHandler: (handler: DevicePermissionHandler) => {
+        session.deviceHandler = handler;
+      },
+      setPermissionCheckHandler: (handler: PermissionCheckHandler) => {
+        session.checkHandler = handler;
+      },
+      setPermissionRequestHandler: (handler: PermissionRequestHandler) => {
+        session.requestHandler = handler;
+      },
+    },
+  };
+  const loadedUrls: string[] = [];
+  const app = Object.assign(new EventEmitter(), {
+    isPackaged: true,
+    getPath: () => "/unused",
+    getVersion: () => "1.0.0",
+    isDefaultProtocolClient: () => true,
+    requestSingleInstanceLock: () => true,
+    setAppUserModelId: vi.fn(),
+    whenReady: () => Promise.resolve(),
+  });
+  const autoUpdater = Object.assign(new EventEmitter(), {
+    checkForUpdates: vi.fn(),
+    downloadUpdate: vi.fn(),
+    quitAndInstall: vi.fn(),
+  });
+  const clipboard = { writeText: vi.fn(), clear: vi.fn() };
+  const warn = vi.fn();
+  const noop = () => {};
+  const modules: Record<string, unknown> = {
+    electron: {
+      app,
+      BrowserWindow: class {
+        webContents = webContents;
+        loadURL = (url: string) => loadedUrls.push(url);
+        on = noop;
+        once = noop;
+        static getAllWindows = () => [];
+      },
+      clipboard,
+      ipcMain: {
+        handle: (channel: string, listener: Listener) => handlers.set(channel, listener),
+        on: (channel: string, listener: Listener) => handlers.set(channel, listener),
+      },
+      protocol: { handle: noop, registerSchemesAsPrivileged: noop },
+    },
+    "electron-updater": { autoUpdater },
+    "electron-log": { transports: { file: {} }, error: noop, info: noop, warn },
+    child_process: { execFile: noop },
+    fs: { existsSync: () => false },
+    level: {},
+    path: nodeRequire("node:path"),
+    process: nodeRequire("node:process"),
+    url: nodeRequire("node:url"),
+  };
+
+  runInNewContext(readFileSync(`${publicDir}electron.js`, "utf8"), {
+    __dirname: publicDir,
+    URL: NodeURL,
+    require: (name: string) =>
+      name.startsWith("./") ? nodeRequire(`${publicDir}${name.slice(2)}.js`) : modules[name],
+  });
+  // The window, with its session handlers, is created once the app is ready.
+  await vi.waitFor(() => expect(loadedUrls).toHaveLength(1));
+
+  const call = (channel: string, event: unknown, ...args: unknown[]) => {
+    const listener = handlers.get(channel);
+    if (!listener) {
+      throw new Error(`No handler for ${channel}`);
+    }
+    return listener(event, ...args);
+  };
+  const trustedEvent = { sender: webContents, senderFrame: mainFrame };
+  const subframeEvent = {
+    sender: webContents,
+    senderFrame: { ...mainFrame, parent: mainFrame, routingId: 2 },
+  };
+
+  return {
+    app,
+    autoUpdater,
+    call,
+    clipboard,
+    handlers,
+    loadedUrls,
+    session,
+    subframeEvent,
+    trustedEvent,
+    warn,
+  };
+};
+
+it("loads the packaged app from the origin its checks expect", async () => {
+  const { loadedUrls } = await startMainProcess();
+
+  // The frame and permission tests below use this origin, app://assets.
+  expect(loadedUrls).toEqual(["app://assets/index.html"]);
+});
+
+describe("electron.js IPC channels", () => {
+  it("registers the channels the preload script uses", async () => {
+    const { handlers } = await startMainProcess();
+
+    expect([...handlers.keys()].sort()).toEqual([
+      "app-update-listener-ready",
+      "clipboard-clear",
+      "clipboard-write",
+      "getBackupData",
+      "install-app-update",
+    ]);
+  });
+
+  describe("clipboard-write", () => {
+    it("writes a string from the app's main frame", async () => {
+      const { call, clipboard, trustedEvent } = await startMainProcess();
+
+      await expect(call("clipboard-write", trustedEvent, "seed words")).resolves.toBeUndefined();
+      expect(clipboard.writeText).toHaveBeenCalledWith("seed words");
+    });
+
+    it.each([[undefined], [42], [{ toString: () => "text" }], [["text"]], [null]])(
+      "refuses %j",
+      async value => {
+        const { call, clipboard, trustedEvent } = await startMainProcess();
+
+        await expect(call("clipboard-write", trustedEvent, value)).rejects.toThrow(
+          "Request refused"
+        );
+        expect(clipboard.writeText).not.toHaveBeenCalled();
+      }
+    );
+
+    it("refuses a subframe", async () => {
+      const { call, clipboard, subframeEvent } = await startMainProcess();
+
+      await expect(call("clipboard-write", subframeEvent, "text")).rejects.toThrow(
+        "Request refused"
+      );
+      expect(clipboard.writeText).not.toHaveBeenCalled();
+    });
+  });
+
+  it("drops clipboard-clear from a subframe", async () => {
+    const { call, clipboard, subframeEvent, trustedEvent } = await startMainProcess();
+
+    call("clipboard-clear", subframeEvent);
+    expect(clipboard.clear).not.toHaveBeenCalled();
+    call("clipboard-clear", trustedEvent);
+    expect(clipboard.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs the channel of a refused message, and nothing for the app's main frame", async () => {
+    const { call, subframeEvent, trustedEvent, warn } = await startMainProcess();
+
+    call("clipboard-clear", trustedEvent);
+    await call("getBackupData", trustedEvent);
+    expect(warn).not.toHaveBeenCalled();
+
+    call("clipboard-clear", subframeEvent);
+    await expect(call("getBackupData", subframeEvent)).rejects.toThrow("Request refused");
+    expect(warn.mock.calls).toEqual([
+      ["Refused an IPC message on clipboard-clear from an untrusted sender"],
+      ["Refused an IPC message on getBackupData from an untrusted sender"],
+    ]);
+  });
+
+  it("does not log a refusal of its own arguments as a refused sender", async () => {
+    const { call, trustedEvent, warn } = await startMainProcess();
+
+    await expect(call("clipboard-write", trustedEvent, 42)).rejects.toThrow("Request refused");
+    await expect(call("install-app-update", trustedEvent)).rejects.toThrow("Request refused");
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  describe("install-app-update", () => {
+    it("rejects when no update was downloaded", async () => {
+      const { autoUpdater, call, trustedEvent } = await startMainProcess();
+
+      await expect(call("install-app-update", trustedEvent)).rejects.toThrow("Request refused");
+      expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    });
+
+    it("installs a downloaded update and resolves when the app quits", async () => {
+      const { app, autoUpdater, call, trustedEvent } = await startMainProcess();
+      autoUpdater.emit("update-downloaded", { version: "1.1.0" });
+      const errorListeners = autoUpdater.listenerCount("error");
+
+      const result = call("install-app-update", trustedEvent);
+      expect(autoUpdater.quitAndInstall).toHaveBeenCalledTimes(1);
+      app.emit("before-quit");
+      await expect(result).resolves.toBeUndefined();
+      expect(autoUpdater.listenerCount("error")).toBe(errorListeners);
+    });
+
+    it("rejects when electron-updater reports an error", async () => {
+      const { app, autoUpdater, call, trustedEvent } = await startMainProcess();
+      autoUpdater.emit("update-downloaded", { version: "1.1.0" });
+
+      const result = call("install-app-update", trustedEvent);
+      autoUpdater.emit("error", new Error("installer failed"));
+      await expect(result).rejects.toThrow("The update could not be installed");
+      expect(app.listenerCount("before-quit")).toBe(0);
+    });
+
+    it("rejects when quitAndInstall throws", async () => {
+      const { autoUpdater, call, trustedEvent } = await startMainProcess();
+      autoUpdater.emit("update-downloaded", { version: "1.1.0" });
+      autoUpdater.quitAndInstall.mockImplementation(() => {
+        throw new Error("boom");
+      });
+
+      await expect(call("install-app-update", trustedEvent)).rejects.toThrow(
+        "The update could not be installed"
+      );
+    });
+
+    it("refuses a subframe even with a downloaded update", async () => {
+      const { autoUpdater, call, subframeEvent } = await startMainProcess();
+      autoUpdater.emit("update-downloaded", { version: "1.1.0" });
+
+      await expect(call("install-app-update", subframeEvent)).rejects.toThrow("Request refused");
+      expect(autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("electron.js session permissions", () => {
+  const request = async (permission: string, requestingUrl: string | undefined) => {
+    const { session } = await startMainProcess();
+    const callback = vi.fn();
+    session.requestHandler?.({}, permission, callback, { requestingUrl, isMainFrame: true });
+    expect(callback).toHaveBeenCalledTimes(1);
+    return callback.mock.calls[0]?.[0] as boolean;
+  };
+
+  it.each(["clipboard-read", "clipboard-sanitized-write"])(
+    "grants a %s request from the app's origin, as before",
+    async permission => {
+      expect(await request(permission, "app://assets/index.html#/home")).toBe(true);
+    }
+  );
+
+  it.each(["notifications", "geolocation", "media", "openExternal", "unknown"])(
+    "denies a %s request from the app's origin, as before",
+    async permission => {
+      expect(await request(permission, "app://assets/index.html")).toBe(false);
+    }
+  );
+
+  it.each([
+    "https://evil.example/",
+    "app://other-host/index.html",
+    "http://localhost:3000/",
+    "about:blank",
+    "",
+    undefined,
+  ])("denies a clipboard-read request from %j", async requestingUrl => {
+    expect(await request("clipboard-read", requestingUrl)).toBe(false);
+  });
+
+  it("answers permission checks from the app's origin and denies other origins", async () => {
+    const { session } = await startMainProcess();
+    const check = (permission: string, origin: string) =>
+      session.checkHandler?.(null, permission, origin, { isMainFrame: true });
+
+    for (const permission of [
+      "usb",
+      "clipboard-sanitized-write",
+      "clipboard-read",
+      "background-sync",
+      "accessibility-events",
+    ]) {
+      // Electron passes the frame's origin as a URL, with a path of "/".
+      expect(check(permission, "app://assets/")).toBe(true);
+      expect(check(permission, "app://assets")).toBe(true);
+      expect(check(permission, "https://evil.example/")).toBe(false);
+      expect(check(permission, "app://other-host/")).toBe(false);
+      expect(check(permission, "null")).toBe(false);
+      expect(check(permission, "")).toBe(false);
+    }
+    expect(check("hid", "app://assets/")).toBe(false);
+    expect(check("notifications", "app://assets/")).toBe(false);
+  });
+
+  it.each(["clipboard-read", "clipboard-sanitized-write"])(
+    "answers a %s check as a request for it from the same page is answered",
+    async permission => {
+      const { session } = await startMainProcess();
+      const page = "app://assets/index.html?smoke=1#/home";
+
+      expect(session.checkHandler?.(null, permission, "app://assets/", { isMainFrame: true })).toBe(
+        await request(permission, page)
+      );
+    }
+  );
+
+  it("grants USB devices to the app's origin only", async () => {
+    const { session } = await startMainProcess();
+    const device = (deviceType: string, origin: string) =>
+      session.deviceHandler?.({ deviceType, origin });
+
+    expect(device("usb", "app://assets")).toBe(true);
+    expect(device("hid", "app://assets")).toBe(false);
+    expect(device("usb", "https://evil.example")).toBe(false);
+    // The packaged app never loads the dev server.
+    expect(device("usb", "http://localhost:3000")).toBe(false);
+  });
+});

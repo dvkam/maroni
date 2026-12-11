@@ -1,11 +1,12 @@
 import type { DerivationType } from "@taquito/ledger-signer";
+import type { RpcClient } from "@taquito/rpc";
 import { type Curves } from "@taquito/signer";
-import { PrefixV2 } from "@taquito/utils";
+import { PrefixV2, ValidationResult, validateChain } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 
 import { DefaultNetworks, EtherlinkMichelsonNetworks, isEtherlinkMichelson } from "./Network";
 import { FakeSigner } from "./fakeSigner";
-import { type AccountCurve, type PublicKeyPair, type SignerConfig } from "./types";
+import { type AccountCurve, type Network, type PublicKeyPair, type SignerConfig } from "./types";
 
 export const generateHash = (): string => {
   const bytes = new Uint8Array(4);
@@ -109,12 +110,82 @@ export class SignerMismatchError extends CustomError {
 }
 
 /**
+ * Thrown when the RPC of a network reports another chain than the one recorded for the network:
+ * its URL was edited, or the node behind it moved to another chain. Its message already tells
+ * the user what to do, so callers show it as it is, without generic advice of their own.
+ */
+export class ChainMismatchError extends CustomError {
+  readonly networkName: string;
+
+  constructor(networkName: string) {
+    super(
+      `${networkName}'s RPC now points to a different chain. Nothing was sent. Check the RPC in Network settings.`
+    );
+    this.name = "ChainMismatchError";
+    this.networkName = networkName;
+  }
+}
+
+// A built-in network is known by its name: a copy of it stored by an older version of Maroni has
+// no chain id of its own.
+const recordedChainId = (network: Network): string | undefined =>
+  DefaultNetworks.find(defaultNetwork => defaultNetwork.name === network.name)?.chainId ??
+  network.chainId;
+
+/**
+ * An RPC client that asks its node for the chain id once and refuses an answer that is not the
+ * chain recorded for the network. Taquito asks for the chain id to simulate an operation before
+ * it signs it, so the check runs before every signature of an operation and costs no request of
+ * its own: later questions get the answer that was checked.
+ */
+const makeChainCheckedRpcClient = async (network: Network): Promise<RpcClient> => {
+  const { RpcClient } = await import("@taquito/rpc");
+  const expected = recordedChainId(network);
+
+  class ChainCheckedRpcClient extends RpcClient {
+    #chainId: Promise<string> | undefined;
+
+    override async getChainId(): Promise<string> {
+      this.#chainId ??= super.getChainId().then(reported => {
+        if (expected !== undefined && reported !== expected) {
+          throw new ChainMismatchError(network.name);
+        }
+        return reported;
+      });
+      return this.#chainId;
+    }
+  }
+
+  return new ChainCheckedRpcClient(network.rpcUrl);
+};
+
+/**
+ * Asks an RPC which chain it is on. It throws when the RPC does not answer with a chain id, so a
+ * network is not saved without one.
+ */
+export const fetchChainId = async (rpcUrl: string): Promise<string> => {
+  const { RpcClient } = await import("@taquito/rpc");
+  const chainId: unknown = await new RpcClient(rpcUrl).getChainId().catch(() => undefined);
+  if (typeof chainId !== "string" || validateChain(chainId) !== ValidationResult.VALID) {
+    throw new CustomError(
+      "Maroni couldn't get a chain ID from this RPC. Check the RPC URL and try again."
+    );
+  }
+  return chainId;
+};
+
+/**
  * Makes the toolkit that signs for `config.account`.
  *
  * It throws unless the key it was given (or the connected Ledger) is the key of that account.
  * An operation has no sender of its own: it is sent from whatever key signs it. A wrong key,
  * a Ledger with another passphrase or a damaged stored secret would otherwise sign for a
  * different address without anyone noticing.
+ *
+ * The toolkit also refuses, with a `ChainMismatchError`, an RPC that reports another chain than
+ * the one recorded for the network. On a custom network that is checked here, because the chain
+ * id is asked for here anyway; on a built-in network it is checked when Taquito first asks for
+ * it, which it does before signing an operation.
  */
 export const makeToolkit = async (config: SignerConfig) => {
   const rpcUrl = new URL(config.network.rpcUrl);
@@ -130,7 +201,7 @@ export const makeToolkit = async (config: SignerConfig) => {
     throw new SignerMismatchError(config.type);
   }
   const { TezosToolkit } = await import("@taquito/taquito");
-  const toolkit = new TezosToolkit(config.network.rpcUrl);
+  const toolkit = new TezosToolkit(await makeChainCheckedRpcClient(config.network));
   if (!DefaultNetworks.some(network => new URL(network.rpcUrl).href === rpcUrl.href)) {
     const chainId = await toolkit.rpc.getChainId();
     if (EtherlinkMichelsonNetworks.some(network => network.chainId === chainId)) {

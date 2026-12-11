@@ -357,6 +357,27 @@ jobs:
           done
           exit "${missing}"
 
+      # Starts the nightly app this job packaged, on a virtual display, with a temporary profile
+      # and every network connection refused (see apps/desktop-smoke). A failure fails the job,
+      # so no release is published from a build that does not start.
+      - name: Smoke-test the packaged app
+        timeout-minutes: 15
+        env:
+          DESKTOP_APP_DIR: ${{ github.workspace }}/apps/desktop/dist/linux-unpacked
+          DESKTOP_PLATFORM: linux
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1200x24" pnpm --filter @maroni/desktop-smoke run test:smoke
+
+      - name: Upload smoke test report, screenshots and app logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-smoke-report-linux
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            apps/desktop-smoke/playwright-report/
+            apps/desktop-smoke/test-results/
+
       - name: Hand Linux release files over as a workflow artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -452,6 +473,50 @@ jobs:
           UPDATE_INFO: nightly-mac.yml
           BLOCKMAPS: "true"
         run: *check-update-info
+
+      # Starts the nightly app this job packaged for the runner's own architecture, with a
+      # temporary profile and every network connection refused (see apps/desktop-smoke). The app
+      # for the other architecture is packaged and checked above but not started. A failure fails
+      # the job, so no release is published from a build that does not start.
+      - name: Smoke-test the packaged app for the runner's architecture
+        timeout-minutes: 15
+        env:
+          DESKTOP_PLATFORM: darwin
+        run: |
+          case "${RUNNER_ARCH}" in
+            ARM64) app_dir=apps/desktop/dist/mac-arm64 ;;
+            X64) app_dir=apps/desktop/dist/mac ;;
+            *)
+              echo "::error::No macOS app is packaged for a ${RUNNER_ARCH} runner"
+              exit 1
+              ;;
+          esac
+          app="${app_dir}/Maroni Nightly.app"
+          echo "Smoke-testing ${app} on a ${RUNNER_ARCH} runner; the other architecture's app is not started."
+          # Built on this runner rather than downloaded, the bundle has no quarantine attribute, so
+          # Gatekeeper does not assess it when it starts. arm64 code runs only when signed; the
+          # arm64 app has the ad-hoc signature scripts/afterPack.js gives it after flipping fuses.
+          if xattr -r "${app}" | grep -q com.apple.quarantine; then
+            echo "::warning::${app} has a quarantine attribute, so Gatekeeper may refuse to start it"
+          fi
+          codesign --display --verbose=2 "${app}" 2>&1 | grep -E '^(Executable|Identifier|Format|CodeDirectory|Signature)' || true
+          if codesign --verify --deep "${app}"; then
+            echo "codesign: the bundle's signature verifies"
+          else
+            echo "codesign: the bundle's signature does not verify (reported only; the smoke test decides)"
+          fi
+          DESKTOP_APP_DIR="${GITHUB_WORKSPACE}/${app_dir}" pnpm --filter @maroni/desktop-smoke run test:smoke
+
+      - name: Upload smoke test report, screenshots and app logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-smoke-report-macos
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            apps/desktop-smoke/playwright-report/
+            apps/desktop-smoke/test-results/
 
       - name: Hand macOS release files over as a workflow artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -558,6 +623,27 @@ jobs:
           UPDATE_INFO: nightly.yml
           BLOCKMAPS: "true"
         run: *check-update-info
+
+      # Starts the nightly app this job packaged, with a temporary profile and every network
+      # connection refused (see apps/desktop-smoke). A failure fails the job, so no release is
+      # published from a build that does not start.
+      - name: Smoke-test the packaged app
+        timeout-minutes: 15
+        env:
+          DESKTOP_APP_DIR: ${{ github.workspace }}/apps/desktop/dist/win-unpacked
+          DESKTOP_PLATFORM: win32
+        run: pnpm --filter @maroni/desktop-smoke run test:smoke
+
+      - name: Upload smoke test report, screenshots and app logs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: desktop-smoke-report-windows
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            apps/desktop-smoke/playwright-report/
+            apps/desktop-smoke/test-results/
 
       - name: Hand Windows release files over as a workflow artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

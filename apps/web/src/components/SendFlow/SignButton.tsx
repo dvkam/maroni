@@ -32,7 +32,13 @@ import {
   useRefreshSignInIdentity,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, SignerMismatchError, isTz5Address, makeToolkit } from "@maroni/tezos";
+import {
+  ChainMismatchError,
+  type Network,
+  SignerMismatchError,
+  isTz5Address,
+  makeToolkit,
+} from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { useEffect } from "react";
 
@@ -168,9 +174,9 @@ export const SignButton = ({
           })
         );
       },
-      // A mismatch message already says which Ledger to connect; the generic hint would contradict it.
+      // A mismatch message already says what to do; the generic hint would contradict it.
       error =>
-        error instanceof SignerMismatchError
+        error instanceof SignerMismatchError || error instanceof ChainMismatchError
           ? {}
           : {
               description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,

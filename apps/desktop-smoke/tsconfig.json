@@ -1,0 +1,7 @@
+{
+  "extends": "@maroni/typescript-config/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["playwright.config.ts", "src", "tests", "../desktop/src/global.d.ts"]
+}

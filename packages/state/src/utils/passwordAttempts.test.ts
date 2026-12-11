@@ -1,6 +1,7 @@
 import { type MnemonicAccount, mockMnemonicAccount, mockSecretKeyAccount } from "@maroni/core";
 import {
-  TOO_MANY_ATTEMPTS_ERROR,
+  PasswordWaitError,
+  WrongPasswordError,
   createMemoryAttemptStorage,
   decrypt,
   encrypt,
@@ -28,11 +29,35 @@ vi.mock("@maroni/crypto", async () => {
 });
 
 const password = "the right password";
-const WRONG_PASSWORD = "Error decrypting data: Invalid password";
 const MINUTE = 60_000;
+const START = Date.parse("2026-01-01T10:00:00.000Z");
+
+// What the user reads.
+const WRONG_PASSWORD = "Wrong password.";
+const STARTS_ONE_MINUTE = "Wrong password. Too many attempts. Try again in 1 minute.";
+const refused = (left: string) =>
+  `Too many attempts. Try again in ${left}. The password was not checked.`;
+
+// The error a promise is rejected with.
+const failureOf = async (promise: Promise<unknown>): Promise<unknown> =>
+  promise.then(
+    value => {
+      throw new Error(`Expected a failure, got ${String(value)}`);
+    },
+    (error: unknown) => error
+  );
 
 // Each key derivation is 600k PBKDF2 iterations.
 vi.setConfig({ hookTimeout: 30_000, testTimeout: 30_000 });
+
+// Only the date is fake: it stands still unless a test moves it, and timers run as usual.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: START });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("password attempts", () => {
   let storage: ReturnType<typeof createMemoryAttemptStorage>;
@@ -61,19 +86,26 @@ describe("password attempts", () => {
     await expect(storage.read()).resolves.toEqual({ failedCount: 1, lockedUntilMs: null });
   });
 
-  it("counts the third wrong password and refuses the fourth submission, also with the right password, until the wait is over", async () => {
+  it("announces the wait at the third wrong password and refuses the fourth submission, also with the right password, until the wait is over", async () => {
     const encrypted = await encrypt(mnemonic1, password);
     const unlock = async (attempt: string) =>
       withPasswordAttempt(async () => decrypt(encrypted, attempt));
 
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await expect(unlock("wrong")).rejects.toThrow(WRONG_PASSWORD);
-    }
-    await expect(unlock(password)).rejects.toThrow(TOO_MANY_ATTEMPTS_ERROR);
+    await expect(unlock("wrong")).rejects.toThrow(WRONG_PASSWORD);
+    await expect(unlock("wrong")).rejects.toThrow(WRONG_PASSWORD);
+    const third = await failureOf(unlock("wrong"));
+    expect(third).toBeInstanceOf(WrongPasswordError);
+    expect(third).toMatchObject({ message: STARTS_ONE_MINUTE, retryAtMs: START + MINUTE });
 
-    // A minute later the next attempt is accepted, and the right password clears the count.
-    const state = await storage.read();
-    await storage.write({ ...state, lockedUntilMs: Date.now() - 1 });
+    vi.mocked(decrypt).mockClear();
+    vi.setSystemTime(START + 20_000);
+    const fourth = await failureOf(unlock(password));
+    expect(fourth).toBeInstanceOf(PasswordWaitError);
+    expect(fourth).toMatchObject({ message: refused("40 seconds"), retryAtMs: START + MINUTE });
+    expect(decrypt).not.toHaveBeenCalled();
+
+    // Once the minute is over the next attempt is accepted, and the right password clears the count.
+    vi.setSystemTime(START + MINUTE);
     await expect(unlock(password)).resolves.toEqual(mnemonic1);
     await expect(storage.read()).resolves.toEqual({ failedCount: 0, lockedUntilMs: null });
   });
@@ -190,17 +222,35 @@ describe.each(places)("password attempts when $name", ({ submit }) => {
   it("counts a wrong password once", async () => {
     await storage.write({ failedCount: 1, lockedUntilMs: null });
 
-    await expect(submit(makeWalletStore(), "wrong")).rejects.toThrow(WRONG_PASSWORD);
+    const failure = await failureOf(submit(makeWalletStore(), "wrong"));
 
+    expect(failure).toBeInstanceOf(WrongPasswordError);
+    expect(failure).toMatchObject({ message: WRONG_PASSWORD, retryAtMs: null });
     await expect(storage.read()).resolves.toEqual({ failedCount: 2, lockedUntilMs: null });
   });
 
-  it("is refused while locked, without trying to decrypt", async () => {
-    const locked = { failedCount: 3, lockedUntilMs: Date.now() + MINUTE };
+  it("says that the wrong password which starts a wait does so, and for how long", async () => {
+    await storage.write({ failedCount: 2, lockedUntilMs: null });
+
+    const failure = await failureOf(submit(makeWalletStore(), "wrong"));
+
+    expect(failure).toBeInstanceOf(WrongPasswordError);
+    expect(failure).toMatchObject({ message: STARTS_ONE_MINUTE, retryAtMs: START + MINUTE });
+    await expect(storage.read()).resolves.toEqual({
+      failedCount: 3,
+      lockedUntilMs: START + MINUTE,
+    });
+  });
+
+  it("is refused while locked, with the time left, without trying to decrypt", async () => {
+    const locked = { failedCount: 5, lockedUntilMs: START + 5 * MINUTE };
     await storage.write(locked);
+    vi.setSystemTime(START + MINUTE + 30_000);
 
-    await expect(submit(makeWalletStore(), "123123123")).rejects.toThrow(TOO_MANY_ATTEMPTS_ERROR);
+    const refusal = await failureOf(submit(makeWalletStore(), "123123123"));
 
+    expect(refusal).toBeInstanceOf(PasswordWaitError);
+    expect(refusal).toMatchObject({ message: refused("4 minutes"), retryAtMs: START + 5 * MINUTE });
     expect(decrypt).not.toHaveBeenCalled();
     await expect(storage.read()).resolves.toEqual(locked);
   });

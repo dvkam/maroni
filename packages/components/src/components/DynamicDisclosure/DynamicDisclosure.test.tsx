@@ -1,5 +1,46 @@
-import { useDynamicDrawer, useDynamicModal, useDynamicModalContext } from "./DynamicDisclosure";
-import { act, render, renderHook, screen } from "../../testUtils";
+import {
+  DynamicDisclosureProvider,
+  useDynamicDrawer,
+  useDynamicDrawerContext,
+  useDynamicModal,
+  useDynamicModalContext,
+} from "./DynamicDisclosure";
+import { act, render, renderHook, screen, userEvent, waitFor } from "../../testUtils";
+import { ModalContent } from "../../ui";
+
+const MenuItem = () => {
+  const { openWith } = useDynamicModalContext();
+  return (
+    <button
+      onClick={() => {
+        void openWith(<ModalContent aria-label="Log out">Are you sure?</ModalContent>);
+      }}
+      type="button"
+    >
+      Sign Out
+    </button>
+  );
+};
+
+const useDisclosures = () => ({
+  modal: useDynamicModalContext(),
+  drawer: useDynamicDrawerContext(),
+});
+
+// Opens and closes a modal first, as the app does with the security tips: the portal of a closed
+// modal left in the page would come before a drawer opened later, and the drawer would hide it.
+const openFromDrawer = async () => {
+  const user = userEvent.setup();
+  const view = renderHook(useDisclosures, { wrapper: DynamicDisclosureProvider });
+  await act(async () => view.result.current.modal.openWith(<ModalContent>Tips</ModalContent>));
+  act(() => {
+    view.result.current.modal.onClose();
+  });
+  await act(async () => view.result.current.drawer.openWith(<MenuItem />));
+  const signOut = screen.getByRole("button", { name: "Sign Out" });
+  await user.click(signOut);
+  return { user, signOut };
+};
 
 describe("DynamicDisclosure", () => {
   describe("useDynamicModal", () => {
@@ -209,6 +250,52 @@ describe("DynamicDisclosure", () => {
         expect(result.current.isOpen).toBe(true);
         expect(result.current.hasPrevious).toBe(true);
         expect(screen.getByText("Second")).toBeVisible();
+      });
+    });
+  });
+
+  describe("a modal opened from an open drawer", () => {
+    it("leaves no portal behind when a modal closes", async () => {
+      const view = renderHook(useDisclosures, { wrapper: DynamicDisclosureProvider });
+      await act(async () => view.result.current.modal.openWith(<ModalContent>Tips</ModalContent>));
+      expect(document.querySelectorAll("[data-base-ui-portal]")).toHaveLength(1);
+
+      act(() => {
+        view.result.current.modal.onClose();
+      });
+
+      expect(document.querySelectorAll("[data-base-ui-portal]")).toHaveLength(0);
+    });
+
+    it("comes after the drawer in the page and is the only dialog that can be reached", async () => {
+      await openFromDrawer();
+
+      const confirmation = screen.getByRole("dialog", { name: "Log out" });
+      const menu = screen
+        .getByRole("button", { name: "Sign Out", hidden: true })
+        .closest("[role=dialog]");
+      expect(menu?.compareDocumentPosition(confirmation)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(screen.getAllByRole("dialog")).toEqual([confirmation]);
+      await waitFor(() => {
+        expect(confirmation.contains(document.activeElement)).toBe(true);
+      });
+    });
+
+    it("closes on Escape before the drawer and returns focus to the drawer", async () => {
+      const { user, signOut } = await openFromDrawer();
+      const confirmation = screen.getByRole("dialog", { name: "Log out" });
+      await waitFor(() => {
+        expect(confirmation.contains(document.activeElement)).toBe(true);
+      });
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog", { name: "Log out" })).not.toBeInTheDocument();
+      });
+      expect(screen.getByRole("dialog")).toContainElement(signOut);
+      await waitFor(() => {
+        expect(signOut).toHaveFocus();
       });
     });
   });

@@ -1,0 +1,20 @@
+{
+  "name": "@maroni/desktop-smoke",
+  "private": true,
+  "description": "Smoke test of the packaged Maroni desktop app: its main process, preload bridge and window",
+  "type": "module",
+  "scripts": {
+    "check-types": "node ../../node_modules/typescript/bin/tsc",
+    "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
+    "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings playwright.config.ts src tests",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix playwright.config.ts src tests",
+    "test:smoke": "playwright test"
+  },
+  "devDependencies": {
+    "@maroni/typescript-config": "workspace:^",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^24.0.0",
+    "typescript": "7.1.1-rc"
+  }
+}

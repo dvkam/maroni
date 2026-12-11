@@ -33,7 +33,7 @@ import {
   walletKit,
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { GHOSTNET, makeToolkit } from "@maroni/tezos";
+import { ChainMismatchError, GHOSTNET, makeToolkit } from "@maroni/tezos";
 import { type JsonRpcResult } from "@walletconnect/jsonrpc-utils";
 
 import {
@@ -303,6 +303,47 @@ describe("<SingleSignPage />", () => {
             status: "error",
             description:
               "This was prepared on ghostnet, but it is being sent on mainnet. Nothing was sent. Ask mockDappName to send it again.",
+          })
+        )
+      );
+    }
+  );
+
+  it.each(["beacon", "walletconnect"] as const)(
+    "%s: says that nothing was sent when the network's RPC now points to another chain",
+    async sdkType => {
+      operation.operations = [mockTezOperation(0)];
+      vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+      vi.mocked(useValidateWcRequest).mockImplementation(() => () => true);
+      vi.spyOn(WalletClient, "respond").mockResolvedValue();
+      // As on a built-in network, where the chain is checked when Taquito asks for it to send.
+      vi.mocked(executeOperations).mockRejectedValue(new ChainMismatchError("ghostnet"));
+
+      await renderInModal(
+        <SingleSignPage
+          headerProps={{
+            network: GHOSTNET,
+            appName: message.appMetadata.name,
+            requestId:
+              sdkType === "beacon"
+                ? { sdkType, id: message.id }
+                : { sdkType, id: 123, topic: "mockTopic" },
+          }}
+          operation={operation}
+        />,
+        store
+      );
+      await act(() => user.type(screen.getByLabelText("Password"), "ThisIsAPassword"));
+      const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+      await waitFor(() => expect(signButton).toBeEnabled());
+      await act(() => user.click(signButton));
+
+      await waitFor(() =>
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            status: "error",
+            description:
+              "ghostnet's RPC now points to a different chain. Nothing was sent. Check the RPC in Network settings.",
           })
         )
       );

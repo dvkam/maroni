@@ -36,7 +36,9 @@ export const configurePasswordAttemptStorage = (storage: AttemptStorage): void =
  * Runs one thing the user does with their password: an unlock, a signature, a password change.
  *
  * It is refused while too many wrong passwords have been entered, and a wrong password counts
- * once here, however many seed phrases or keys it failed to decrypt.
+ * once here, however many seed phrases or keys it failed to decrypt. A refusal ends in a
+ * `PasswordWaitError` and a wrong password in a `WrongPasswordError`; their messages say how
+ * long the wait is, and are what the user reads wherever they typed the password.
  */
 export const withPasswordAttempt = async <T>(submission: () => Promise<T>): Promise<T> => {
   limiter ??= createAttemptLimiter(defaultStorage());

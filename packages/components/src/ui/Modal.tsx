@@ -31,10 +31,13 @@ const ModalContext = createContext<ModalContextValue>({
   inModal: false,
 });
 
+export type ModalActions = BaseDialog.Root.Actions;
+
 export type ModalProps = PropsWithChildren<
   ThemingProps & {
     isOpen: boolean;
     onClose: () => void;
+    actionsRef?: RefObject<ModalActions | null>;
     isCentered?: boolean;
     closeOnOverlayClick?: boolean;
     closeOnEsc?: boolean;
@@ -54,6 +57,7 @@ export type ModalProps = PropsWithChildren<
 export const Modal = ({
   isOpen,
   onClose,
+  actionsRef,
   size,
   closeOnOverlayClick = true,
   closeOnEsc = true,
@@ -67,6 +71,7 @@ export const Modal = ({
   return (
     <ModalContext value={contextValue}>
       <BaseDialog.Root
+        actionsRef={actionsRef}
         disablePointerDismissal={!closeOnOverlayClick}
         onOpenChange={(open, details) => {
           if (!open) {

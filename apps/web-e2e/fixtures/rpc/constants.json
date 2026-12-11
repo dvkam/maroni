@@ -3,5 +3,10 @@
   "denunciation_period": 1,
   "slashing_delay": 1,
   "unstake_finalization_delay": 4,
-  "tz5_account_enable": false
+  "tz5_account_enable": false,
+  "minimal_block_delay": "8",
+  "hard_gas_limit_per_operation": "1040000",
+  "hard_gas_limit_per_block": "1386666",
+  "hard_storage_limit_per_operation": "60000",
+  "cost_per_byte": "250"
 }

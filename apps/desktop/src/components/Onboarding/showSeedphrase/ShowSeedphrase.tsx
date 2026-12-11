@@ -11,8 +11,9 @@ import {
   Text,
   VStack,
   useDisclosure,
+  useToast,
 } from "@maroni/components/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { EyeIcon, EyeSlashIcon, FileCopyIcon, KeyIcon } from "../../../assets/icons";
 import colors from "../../../style/colors";
@@ -29,6 +30,7 @@ export const ShowSeedphrase = ({
   goToStep: (step: OnboardingStep) => void;
   account: ShowSeedphraseStep["account"];
 }) => {
+  const toast = useToast();
   const [isHidden, setIsHidden] = useState(true);
   const {
     isOpen: isPopoverOpen,
@@ -36,17 +38,34 @@ export const ShowSeedphrase = ({
     onClose: setIsPopoverClose,
   } = useDisclosure();
 
+  // "Copied!" closes itself shortly after it opens. The timer is cleared when the popover closes
+  // or the screen unmounts, so it never updates a screen that is gone.
+  useEffect(() => {
+    if (!isPopoverOpen) {
+      return;
+    }
+    const timer = setTimeout(setIsPopoverClose, COPIED_POPUP_DURATION);
+    return () => clearTimeout(timer);
+  }, [isPopoverOpen, setIsPopoverClose]);
+
   const handleCopy = () => {
-    window.electronAPI.clipboardWriteText(account.mnemonic);
-    setIsPopoverOpen();
+    window.electronAPI.clipboardWriteText(account.mnemonic).then(
+      () => {
+        setIsPopoverOpen();
 
-    setTimeout(() => {
-      setIsPopoverClose();
-    }, COPIED_POPUP_DURATION);
-
-    setTimeout(() => {
-      window.electronAPI.clipboardClear();
-    }, COPY_TIMEOUT);
+        // Clearing the copied seed phrase has to outlive this screen, which the user may leave
+        // right after copying, so this timer is not tied to the component and touches none of its
+        // state. A failed copy put nothing on the clipboard, so it schedules no clearing.
+        setTimeout(() => {
+          window.electronAPI.clipboardClear();
+        }, COPY_TIMEOUT);
+      },
+      () =>
+        toast({
+          description: "Maroni couldn't copy the seed phrase. Write the words down instead.",
+          status: "error",
+        })
+    );
   };
 
   return (

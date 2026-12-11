@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { setPollingStatusData } from "@maroni/state";
+import { setPollingStatusData, useRecordSelectedNetworkChainId } from "@maroni/state";
 import { fromUnixTime } from "date-fns";
 import { useEffect } from "react";
 
@@ -14,6 +14,7 @@ import { usePollUnstakeRequests } from "./usePollUnstakeRequests";
 
 export const useDataPolling = () => {
   const queryClient = useQueryClient();
+  useRecordSelectedNetworkChainId();
 
   const pollers = [
     usePollAccountStates(),
