@@ -84,6 +84,38 @@ export const makeSigner = async (config: SignerConfig) => {
   }
 };
 
+// What the user is told when the key that would sign is not the account's. Each says that
+// nothing was signed, because the check runs before anything is.
+const signerMismatchMessage = (type: Exclude<SignerConfig["type"], "fake">): string => {
+  switch (type) {
+    case "ledger":
+      return "This Ledger doesn't hold the key for this account. Nothing was signed. Connect the Ledger you added the account from. If you used a passphrase on it, unlock it with the same one.";
+    case "social":
+      return "You're signed in with an account that doesn't own this wallet account. Nothing was signed. Sign in with the account you used when you added it.";
+    default:
+      return "The saved key for this account doesn't match its address. Nothing was signed. Remove the account and import it again from its seed phrase or secret key.";
+  }
+};
+
+/**
+ * Thrown by `makeToolkit` when the key that would sign is not the account's. Its message already
+ * tells the user what to do, so callers show it as it is, without generic advice of their own.
+ */
+export class SignerMismatchError extends CustomError {
+  constructor(type: Exclude<SignerConfig["type"], "fake">) {
+    super(signerMismatchMessage(type));
+    this.name = "SignerMismatchError";
+  }
+}
+
+/**
+ * Makes the toolkit that signs for `config.account`.
+ *
+ * It throws unless the key it was given (or the connected Ledger) is the key of that account.
+ * An operation has no sender of its own: it is sent from whatever key signs it. A wrong key,
+ * a Ledger with another passphrase or a damaged stored secret would otherwise sign for a
+ * different address without anyone noticing.
+ */
 export const makeToolkit = async (config: SignerConfig) => {
   const rpcUrl = new URL(config.network.rpcUrl);
   if (
@@ -91,6 +123,11 @@ export const makeToolkit = async (config: SignerConfig) => {
     EtherlinkMichelsonNetworks.some(network => new URL(network.rpcUrl).hostname === rpcUrl.hostname)
   ) {
     throw new CustomError("Maroni supports viewing only on Etherlink Michelson.");
+  }
+  // Before any request to the network, so a wrong key is refused offline too.
+  const signer = await makeSigner(config);
+  if (config.type !== "fake" && (await signer.publicKeyHash()) !== config.account.address.pkh) {
+    throw new SignerMismatchError(config.type);
   }
   const { TezosToolkit } = await import("@taquito/taquito");
   const toolkit = new TezosToolkit(config.network.rpcUrl);
@@ -100,7 +137,6 @@ export const makeToolkit = async (config: SignerConfig) => {
       throw new CustomError("Maroni supports viewing only on Etherlink Michelson.");
     }
   }
-  const signer = await makeSigner(config);
   toolkit.setSignerProvider(signer);
 
   return toolkit;
