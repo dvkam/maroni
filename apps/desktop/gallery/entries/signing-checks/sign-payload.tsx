@@ -21,6 +21,8 @@ const MESSAGE = packedString(
 const PACKED_DATA = "050001";
 // An operation's bytes offered as a message.
 const OPERATION = `03${"ab".repeat(40)}`;
+// The bytes of a batch of operations, far more than the payload box shows at once.
+const LONG_OPERATION = `03${"ab".repeat(1500)}`;
 
 // A Beacon request from the selected account. Beacon vouches for no site, so the desktop app
 // has no state with a verified site.
@@ -68,6 +70,11 @@ export default defineEntry({
     gated: state(
       ["Signing this is not recommended", "I verified the risk and want to sign"],
       OPERATION,
+      SigningType.OPERATION
+    ),
+    "gated-long": state(
+      ["Signing this is not recommended", "Scroll the box to read the whole payload."],
+      LONG_OPERATION,
       SigningType.OPERATION
     ),
   },

@@ -26,6 +26,8 @@ const SIGN_IN = packedString(
 const PACKED_DATA = "050001";
 // An operation's bytes offered as a message.
 const OPERATION = `03${"ab".repeat(40)}`;
+// The bytes of a batch of operations, far more than the payload box shows at once.
+const LONG_OPERATION = `03${"ab".repeat(1500)}`;
 
 type Request = Pick<SignPayloadProps, "payload" | "signingType"> & {
   via: "beacon" | "walletconnect";
@@ -92,6 +94,10 @@ export default defineEntry({
       payload: OPERATION,
       signingType: SigningType.OPERATION,
     }),
+    "gated-long": state(
+      ["Signing this is not recommended", "Scroll the box to read the whole payload."],
+      { via: "beacon", payload: LONG_OPERATION, signingType: SigningType.OPERATION }
+    ),
     "gated-verified-site": state(
       [
         "High risk: The sign-in message is for another site",
