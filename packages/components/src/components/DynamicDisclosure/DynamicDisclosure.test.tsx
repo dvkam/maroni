@@ -46,6 +46,32 @@ describe("DynamicDisclosure", () => {
       });
       expect(onClose).toHaveBeenCalled();
     });
+
+    it("says which modal is open, by the id it was opened with", async () => {
+      const view = renderHook(() => useDynamicModal());
+      expect(view.result.current.activeModalId).toBeNull();
+
+      await act(async () => view.result.current.openWith(<div>first</div>));
+      // Opened without an id: something is open, but it has no name.
+      expect(view.result.current.activeModalId).toBe("open");
+
+      await act(async () =>
+        view.result.current.openWith(<div>second</div>, { modalId: "import-wallet", size: "xl" })
+      );
+      expect(view.result.current.activeModalId).toBe("import-wallet");
+      // The id is for the app; it is not handed on to the modal element.
+      expect(Object.keys(view.result.current.props).toSorted()).toEqual(["onClose", "size"]);
+
+      act(() => {
+        view.result.current.goBack();
+      });
+      expect(view.result.current.activeModalId).toBe("open");
+
+      act(() => {
+        view.result.current.onClose();
+      });
+      expect(view.result.current.activeModalId).toBeNull();
+    });
   });
 
   describe("useDynamicDrawer", () => {

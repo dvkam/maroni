@@ -3,6 +3,7 @@ import { CustomError } from "@maroni/utils";
 
 import { accountsActions } from "../slices/accounts/accounts";
 import { type MaroniThunk } from "../store";
+import { withPasswordAttempt } from "../utils/passwordAttempts";
 
 type EncryptedRecord = Record<string, EncryptedData | undefined>;
 
@@ -58,10 +59,13 @@ export const changeMnemonicPassword =
       throw new CustomError("No password-protected accounts found");
     }
 
-    const [newEncryptedMnemonics, newEncryptedSecretKeys] = await Promise.all([
-      reEncryptAll(seedPhrases, currentPassword, newPassword, "No encrypted mnemonic found"),
-      reEncryptAll(secretKeys, currentPassword, newPassword, "No encrypted secret key found"),
-    ]);
+    // One submission of the current password, whatever number of secrets it has to open.
+    const [newEncryptedMnemonics, newEncryptedSecretKeys] = await withPasswordAttempt(async () =>
+      Promise.all([
+        reEncryptAll(seedPhrases, currentPassword, newPassword, "No encrypted mnemonic found"),
+        reEncryptAll(secretKeys, currentPassword, newPassword, "No encrypted secret key found"),
+      ])
+    );
 
     dispatch(
       accountsActions.setEncryptedSecrets({

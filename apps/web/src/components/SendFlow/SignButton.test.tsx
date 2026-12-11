@@ -2,18 +2,32 @@ import {
   type ImplicitAccount,
   type SecretKeyAccount,
   type SocialAccount,
+  mockLedgerAccount,
+  mockMnemonicAccount,
+  mockSecretKeyAccount,
   mockSocialAccount,
 } from "@maroni/core";
+import { encrypt } from "@maroni/crypto";
 import { forIDP } from "@maroni/social-auth";
 import {
   type MaroniStore,
+  accountsActions,
   addTestAccount,
   makeQueryClient,
   makeStore,
   mockToast,
   setProtocolSettingsData,
 } from "@maroni/state";
-import { MAINNET, getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
+import type * as MaroniTezosModule from "@maroni/tezos";
+import {
+  MAINNET,
+  SignerMismatchError,
+  getPublicKeyPairFromSk,
+  makeToolkit,
+  parseImplicitPkh,
+} from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 
 import { SignButton } from "./SignButton";
 import { act, render, screen, userEvent, waitFor } from "../../testUtils";
@@ -22,6 +36,16 @@ vi.mock("@maroni/social-auth", async importOriginal => ({
   ...(await importOriginal<Record<string, unknown>>()),
   forIDP: vi.fn(),
 }));
+// The real makeToolkit, which tests replace only where they need a connected Ledger.
+vi.mock("@maroni/tezos", async importOriginal => {
+  const actual = await importOriginal<typeof MaroniTezosModule>();
+  return { ...actual, makeToolkit: vi.fn(actual.makeToolkit) };
+});
+
+const SAVED_KEY_MISMATCH =
+  "The saved key for this account doesn't match its address. Nothing was signed. Remove the account and import it again from its seed phrase or secret key.";
+const LEDGER_HINT =
+  "Please connect your ledger, open Tezos app and try submitting transaction again";
 
 const TZ5_ACCOUNT: SecretKeyAccount = {
   type: "secret_key",
@@ -153,5 +177,107 @@ describe("<SignButton /> for a social account", () => {
     );
     expect(onSubmit).not.toHaveBeenCalled();
     expect(store.getState().accounts.items).toEqual([renamed]);
+  });
+});
+
+describe("<SignButton /> with a saved key that is not the account's", () => {
+  const PASSWORD = "123123123";
+
+  const signWithPassword = async (signer: ImplicitAccount, onSubmit: () => Promise<void>) => {
+    const user = userEvent.setup();
+    render(<Wrapper onSubmit={onSubmit} signer={signer} />, { store });
+
+    await act(() => user.type(screen.getByTestId("password"), PASSWORD));
+    await act(() => user.click(screen.getByRole("button", { name: "Confirm transaction" })));
+  };
+
+  it("refuses a mnemonic account whose seed derives another address", async () => {
+    const onSubmit = vi.fn(() => Promise.resolve());
+    // The fixture address is not the one the seed derives at the account's path.
+    const account = mockMnemonicAccount(0);
+    store.dispatch(
+      accountsActions.addMnemonicAccounts({
+        seedFingerprint: account.seedFingerPrint,
+        accounts: [account],
+        encryptedMnemonic: encryptedMnemonic1,
+      })
+    );
+
+    await signWithPassword(account, onSubmit);
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "error", description: SAVED_KEY_MISMATCH })
+      )
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("refuses a secret key account whose stored key is another account's", async () => {
+    const onSubmit = vi.fn(() => Promise.resolve());
+    const account = mockSecretKeyAccount(0);
+    addTestAccount(store, account);
+    store.dispatch(
+      accountsActions.addSecretKey({
+        pkh: account.address.pkh,
+        encryptedSecretKey: await encrypt(
+          "edsk3QoqBuvdamxouPhin7swCvkQNgq4jP5KZPbwWNnwdZpSpJiEbq",
+          PASSWORD
+        ),
+      })
+    );
+
+    await signWithPassword(account, onSubmit);
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "error", description: SAVED_KEY_MISMATCH })
+      )
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+const signWithLedger = async (onSubmit: () => Promise<void>) => {
+  const user = userEvent.setup();
+  render(<Wrapper onSubmit={onSubmit} signer={mockLedgerAccount(0)} />, { store });
+
+  await act(() => user.click(screen.getByRole("button", { name: "Confirm transaction" })));
+};
+
+describe("<SignButton /> for a Ledger account", () => {
+  it("shows the mismatch message without the connection hint when the Ledger holds another account", async () => {
+    const onSubmit = vi.fn(() => Promise.resolve());
+    vi.mocked(makeToolkit).mockRejectedValueOnce(new SignerMismatchError("ledger"));
+
+    await signWithLedger(onSubmit);
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: "error",
+          description:
+            "This Ledger doesn't hold the key for this account. Nothing was signed. Connect the Ledger you added the account from. If you used a passphrase on it, unlock it with the same one.",
+        })
+      )
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("adds the connection hint to other Ledger errors", async () => {
+    const onSubmit = vi.fn(() => Promise.resolve());
+    vi.mocked(makeToolkit).mockRejectedValueOnce(new CustomError("The Ledger is locked."));
+
+    await signWithLedger(onSubmit);
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: "error",
+          description: `The Ledger is locked. ${LEDGER_HINT}`,
+        })
+      )
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

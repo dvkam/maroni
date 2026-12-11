@@ -6,7 +6,7 @@ import {
 } from "@maroni/core";
 import { type UserData } from "@maroni/embed";
 import type * as MaroniTezosModule from "@maroni/tezos";
-import { getPublicKeyPairFromSk, makeToolkit, parseImplicitPkh } from "@maroni/tezos";
+import { getPublicKeyPairFromSk, parseImplicitPkh } from "@maroni/tezos";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { type PropsWithChildren } from "react";
 
@@ -20,7 +20,7 @@ const SIGNER_SECRET_KEY =
 const OTHER_SECRET_KEY =
   "edskRicpWcBughiZrP7jDEXse7gMSwa1HG6CEEHZa9y6eBYfpoAii3BqFdemgfpehhbGjxgkPpECxqcCQReGNLsAsh46TwGDEA";
 const MISMATCH_MESSAGE =
-  "You signed in with a different account. Sign in with the one this wallet account belongs to.";
+  "You're signed in with an account that doesn't own this wallet account. Nothing was signed. Sign in with the account you used when you added it.";
 
 const mocks = vi.hoisted(() => ({
   userData: null as UserData | null,
@@ -88,10 +88,8 @@ vi.mock("@maroni/core", async importOriginal => ({
   ...(await importOriginal<typeof MaroniCoreModule>()),
   executeOperations: vi.fn(),
 }));
-vi.mock("@maroni/tezos", async importOriginal => ({
-  ...(await importOriginal<typeof MaroniTezosModule>()),
-  makeToolkit: vi.fn(),
-}));
+// The real makeToolkit: it is what refuses the wrong sign-in, before any network request.
+vi.mock("@maroni/tezos", async importOriginal => importOriginal<typeof MaroniTezosModule>());
 
 beforeEach(async () => {
   const { pk, pkh } = await getPublicKeyPairFromSk(SIGNER_SECRET_KEY);
@@ -120,7 +118,6 @@ test("does not execute an operation when the user signs in with a different acco
   await waitFor(() =>
     expect(vi.mocked(sendOperationErrorResponse)).toHaveBeenCalledWith(MISMATCH_MESSAGE)
   );
-  expect(vi.mocked(makeToolkit)).not.toHaveBeenCalled();
   expect(vi.mocked(executeOperations)).not.toHaveBeenCalled();
   expect(vi.mocked(sendResponse)).not.toHaveBeenCalled();
 });
@@ -133,6 +130,5 @@ test("does not sign a payload when the user signs in with a different account", 
   await waitFor(() =>
     expect(vi.mocked(sendSignPayloadErrorResponse)).toHaveBeenCalledWith(MISMATCH_MESSAGE)
   );
-  expect(vi.mocked(makeToolkit)).not.toHaveBeenCalled();
   expect(vi.mocked(sendResponse)).not.toHaveBeenCalled();
 });
