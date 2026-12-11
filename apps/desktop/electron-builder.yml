@@ -1,4 +1,6 @@
-appId: com.trilitech.umami
+# public/appIdentity.js carries the same id for the main process; src/electron/appIdentity.test.ts
+# keeps the two in step.
+appId: wtf.maroni.desktop
 productName: Maroni
 files:
   - build/**
@@ -11,6 +13,7 @@ protocols:
   name: maroni
   schemes:
     - maroni
+    # Social sign-in returns through umami:// (see the scheme comment in public/electron.js).
     - umami
 afterPack: scripts/afterPack.js
 publish:
@@ -37,13 +40,15 @@ win:
   target: appx
   signingHashAlgorithms:
     - sha256
-  certificateSubjectName: TRILITECH LIMITED
 appx:
-  identityName: com.trilitech.umami
+  identityName: wtf.maroni.desktop
   electronUpdaterAware: true
 linux:
   artifactName: maroni-${version}.${arch}.${ext}
   icon: icons/
+  # Debian and RPM packages need a maintainer; without this field electron-builder requires an
+  # e-mail address in package.json's author.
+  maintainer: Maroni contributors
   target:
     - deb
     - rpm

@@ -53,6 +53,7 @@ async function checkDesktopWindow() {
           getPath: () => "/unused",
           isDefaultProtocolClient: () => true,
           requestSingleInstanceLock: () => true,
+          setAppUserModelId: noop,
           whenReady: () => ({
             then: ready => {
               startup = Promise.resolve().then(ready);

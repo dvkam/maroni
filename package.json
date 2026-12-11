@@ -3,7 +3,7 @@
   "description": "Maroni Tezos wallet",
   "homepage": "https://github.com/dvkam/maroni",
   "license": "MIT",
-  "author": "Trilitech <umami-admin@trili.tech>",
+  "author": "Maroni contributors",
   "repository": "https://github.com/dvkam/maroni",
   "scripts": {
     "build": "turbo build",
