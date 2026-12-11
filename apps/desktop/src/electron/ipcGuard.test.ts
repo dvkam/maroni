@@ -124,11 +124,15 @@ describe("isTrustedSender", () => {
 });
 
 describe("createIpcGuard", () => {
-  const setup = (trusted: boolean | (() => boolean)) => {
+  const setup = (
+    trusted: boolean | (() => boolean),
+    onRefused: (channel: string) => void = vi.fn()
+  ) => {
     const ipcMain = { handle: vi.fn(), on: vi.fn() };
     const guard = createIpcGuard({
       ipcMain,
       isTrustedSender: typeof trusted === "function" ? trusted : () => trusted,
+      onRefused,
     });
     const handler = vi.fn((_event: unknown, value: unknown) => `handled ${String(value)}`);
     // The listener the guard registered on ipcMain, as Electron would call it.
@@ -198,5 +202,43 @@ describe("createIpcGuard", () => {
 
     expect(registered("on")({}, "text")).toBeUndefined();
     expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("reports the channel of every refused message, and of no trusted one", async () => {
+    const onRefused = vi.fn();
+    let trusted = false;
+    const { guard, handler, registered } = setup(() => trusted, onRefused);
+    guard.handle("invoked", handler);
+    guard.on("sent", handler);
+
+    await expect(registered("handle")({}, 1)).rejects.toThrow("Request refused");
+    registered("on")({}, 1);
+    expect(onRefused.mock.calls).toEqual([["invoked"], ["sent"]]);
+
+    trusted = true;
+    await registered("handle")({}, 1);
+    registered("on")({}, 1);
+    expect(onRefused).toHaveBeenCalledTimes(2);
+  });
+
+  it("refuses the message even when reporting the refusal throws", async () => {
+    const { guard, handler, registered } = setup(false, () => {
+      throw new Error("log unavailable");
+    });
+    guard.handle("channel", handler);
+    guard.on("other", handler);
+
+    await expect(registered("handle")({}, 1)).rejects.toThrow(new Error("Request refused"));
+    expect(registered("on")({}, 1)).toBeUndefined();
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("works without a refusal callback", async () => {
+    const ipcMain = { handle: vi.fn(), on: vi.fn() };
+    const guard = createIpcGuard({ ipcMain, isTrustedSender: () => false });
+    guard.handle("channel", vi.fn());
+    const listener = ipcMain.handle.mock.calls[0]?.[1] as (event: unknown) => Promise<unknown>;
+
+    await expect(listener({})).rejects.toThrow("Request refused");
   });
 });

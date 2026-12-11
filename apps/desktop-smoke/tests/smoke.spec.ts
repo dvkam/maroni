@@ -8,11 +8,36 @@ import {
   isNavigationAllowed,
   schemeForLog,
 } from "../../desktop/public/navigationPolicy.js";
+import { type DesktopApp } from "../src/app";
 import { updateFeedHost } from "../src/platform";
 import { expect, test } from "../src/test";
 
-// The bridge as src/global.d.ts declares it. This only compiles while it names exactly the
-// functions declared there, so the test below follows the declaration.
+// Tested when it and Declared each accept the other, parameter and return types included, and
+// never otherwise.
+type Matching<Declared, Tested extends Declared> = [Declared] extends [Tested] ? Tested : never;
+
+// The bridge as the checks below call it: listeners return nothing and get only the message's
+// values; the clipboard write and the update install report a failure by rejecting.
+type TestedBridge = Matching<
+  Window["electronAPI"],
+  {
+    clipboardClear: () => void;
+    clipboardWriteText: (text: string) => Promise<void>;
+    getBackupData: () => Promise<Record<string, string> | undefined>;
+    installAppUpdateAndQuit: () => Promise<void>;
+    onAppUpdateAnnounced: (
+      callback: (update: { version: string; releasePage: string }) => void
+    ) => void;
+    onAppUpdateDownloaded: (callback: () => void) => void;
+    onDeeplink: (callback: (url: string) => void) => void;
+  }
+>;
+
+// A mapped type over never is never, so nothing satisfies it once TestedBridge is never.
+type FunctionNames<Bridge> = { [Name in keyof Bridge]: "function" };
+
+// The bridge as src/global.d.ts declares it. This only compiles while TestedBridge matches the
+// declaration there, signatures included, so the tests below follow the declaration.
 const DECLARED_BRIDGE = {
   clipboardClear: "function",
   clipboardWriteText: "function",
@@ -21,7 +46,7 @@ const DECLARED_BRIDGE = {
   onAppUpdateAnnounced: "function",
   onAppUpdateDownloaded: "function",
   onDeeplink: "function",
-} satisfies Record<keyof Window["electronAPI"], "function">;
+} satisfies FunctionNames<TestedBridge>;
 
 // A name that never resolves, so even a navigation that got past every block would load nothing.
 const ELSEWHERE = "https://example.invalid/maroni-desktop-smoke";
@@ -31,6 +56,21 @@ const welcomeHeading = (page: Page) => page.getByRole("heading", { name: "Welcom
 // The main process logs a refused navigation or window.open with the URL's scheme only.
 const navigationRefusal = (url: string) => `Blocked navigation to a ${schemeForLog(url)} URL`;
 const windowOpenRefusal = (url: string) => `Blocked window.open to a ${schemeForLog(url)} URL`;
+
+// The main process's IPC guard logs every message it refuses, with its channel. Every message in
+// this run comes from the app's own page in its main frame, so the guard must refuse none: a
+// rejection the page sees is then a handler refusing its arguments, not the guard its sender.
+const guardRefusals = (desktop: DesktopApp) =>
+  desktop
+    .mainLog()
+    .split("\n")
+    .filter(line => line.includes("Refused an IPC message on "));
+const expectNoGuardRefusal = (desktop: DesktopApp) => {
+  expect(
+    guardRefusals(desktop),
+    "The main process's IPC guard refused a message from the app's own page, so it does not take the page's frame for the app's main frame or the frame's origin for the app's origin"
+  ).toEqual([]);
+};
 
 // Navigating from inside page.evaluate would race the evaluation's own result against the
 // navigation, so the page navigates right after the evaluation has returned.
@@ -106,15 +146,6 @@ test("lets nothing reach the network", async ({ desktop }) => {
 });
 
 test("serves the window from the origin the navigation policy allows", async ({ desktop }) => {
-  // Expected to fail, because of the product: electron.js builds the packaged app's URL with
-  // url.format({ pathname: "assets/index.html", protocol: "app:", slashes: true }), which is
-  // app:///assets/index.html. navigationPolicy.js parses that with an empty host, so the main
-  // process takes "app://" as the app's origin, while Chromium loads the page as
-  // app://assets/index.html, origin app://assets. isNavigationAllowed therefore refuses every
-  // navigation inside the packaged app, and the main process logs "Blocked navigation to a app:
-  // URL". Make this a normal test again once the main process takes app://assets as the origin;
-  // until then Playwright turns it red as soon as it passes.
-  test.fail();
   const { page } = desktop;
   await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
   const { href, origin, secure } = await page.evaluate(() => ({
@@ -174,42 +205,153 @@ test("exposes exactly the bridge functions global.d.ts declares", async ({ deskt
 });
 
 test("reads no backup data on a fresh profile", async ({ desktop }) => {
-  const backup = await desktop.page.evaluate(
-    async () => (await window.electronAPI.getBackupData()) ?? "nothing"
+  // getBackupData passes the main process's IPC guard: a refused sender makes it reject.
+  const backup = await desktop.page.evaluate(async () =>
+    window.electronAPI.getBackupData().then(
+      data => data ?? "nothing",
+      (error: unknown) => `rejected: ${String(error)}`
+    )
   );
-  expect(backup, "getBackupData found backup data in a fresh profile").toBe("nothing");
+  expect(backup, "getBackupData found backup data in a fresh profile, or rejected").toBe("nothing");
+  expectNoGuardRefusal(desktop);
 });
 
 test("writes text to the clipboard and clears it through the main process", async ({ desktop }) => {
   const { page } = desktop;
   const text = `maroni-desktop-smoke ${randomUUID()}`;
   // Read back by the page: the main process's clipboard is the system's, which the page reads.
+  // readText is granted by the permission request handler, which only grants the app's origin.
   const clipboard = async () =>
     page.evaluate(async () =>
       navigator.clipboard.readText().catch((error: unknown) => `(unreadable: ${String(error)})`)
     );
+  const write = async (value: unknown) =>
+    page.evaluate(async argument => {
+      // Declared as a method, so it takes any value, as a page that misbehaves could pass one.
+      const bridge: { clipboardWriteText(text: unknown): Promise<void> } = window.electronAPI;
+      return bridge.clipboardWriteText(argument).then(
+        () => "written",
+        (error: unknown) => `rejected: ${String(error)}`
+      );
+    }, value);
 
-  await page.evaluate(value => {
-    window.electronAPI.clipboardWriteText(value);
-  }, text);
+  expect(await write(text), "clipboardWriteText rejected the seed-phrase-like text").toBe(
+    "written"
+  );
   await expect
     .poll(clipboard, { message: "clipboardWriteText did not put the text on the clipboard" })
     .toBe(text);
 
+  // The main process accepts only a string; anything else is refused before the clipboard.
+  for (const value of [42, ["text"], { text }, null, undefined]) {
+    expect(
+      await write(value),
+      `clipboardWriteText(${JSON.stringify(value)}) did not reject`
+    ).toContain("Request refused");
+  }
+  expect(await clipboard(), "A refused write changed the clipboard").toBe(text);
+
+  const cleared = await page.evaluate(() => {
+    // Declared as a method returning unknown, to see what the bridge really returns.
+    const bridge: { clipboardClear(): unknown } = window.electronAPI;
+    return typeof bridge.clipboardClear();
+  });
+  expect(cleared, "clipboardClear returned something to the page").toBe("undefined");
+  await expect.poll(clipboard, { message: "clipboardClear did not empty the clipboard" }).toBe("");
+  // The rejections above came from the handler, not from the guard refusing the page.
+  expectNoGuardRefusal(desktop);
+});
+
+test("lets the page itself use the clipboard of its own origin", async ({ desktop }) => {
+  const { page } = desktop;
+  // The permission check handler answers a permission query, with the frame's origin as a URL
+  // (app://assets/); the request handler answers a read or write, with the page's URL. Both grant
+  // the clipboard to the app's origin only, so both answer the same for the app's page.
+  const states = await page.evaluate(async () => {
+    // Declared as a method, so it takes Chromium's clipboard permission names, which the DOM
+    // typings do not list.
+    const permissions: { query(descriptor: { name: string }): Promise<PermissionStatus> } =
+      navigator.permissions;
+    const [read, write] = await Promise.all(
+      ["clipboard-read", "clipboard-write"].map(async name =>
+        permissions.query({ name }).then(
+          status => status.state,
+          (error: unknown) => `(query failed: ${String(error)})`
+        )
+      )
+    );
+    return { read, write };
+  });
+  expect(
+    states,
+    "The permission check handler does not grant the clipboard to the app's own origin"
+  ).toEqual({ read: "granted", write: "granted" });
+
+  // What the app does when the user copies an address (CopyableText) and pastes a seed phrase.
+  const text = `maroni-desktop-smoke ${randomUUID()}`;
+  const readBack = await page.evaluate(async value => {
+    try {
+      await navigator.clipboard.writeText(value);
+      return await navigator.clipboard.readText();
+    } catch (error) {
+      return `(failed: ${String(error)})`;
+    }
+  }, text);
+  expect(readBack, "The page could not write and read back the clipboard itself").toBe(text);
   await page.evaluate(() => {
     window.electronAPI.clipboardClear();
   });
-  await expect.poll(clipboard, { message: "clipboardClear did not empty the clipboard" }).toBe("");
 });
 
 test("lets the page register for update and link notices", async ({ desktop }) => {
   // Registering for downloaded updates also tells the main process that the page listens. Nothing
-  // is offered on a fresh run, so nothing arrives; the check is that neither side fails.
-  await desktop.page.evaluate(() => {
-    window.electronAPI.onAppUpdateDownloaded(() => {});
-    window.electronAPI.onAppUpdateAnnounced(() => {});
-    window.electronAPI.onDeeplink(() => {});
+  // is offered on a fresh run, so nothing arrives; the check is that neither side fails, that the
+  // page gets nothing back, and that the main process's guard lets the message through.
+  const returned = await desktop.page.evaluate(async () => {
+    // Declared as methods returning unknown, to see what the bridge really returns.
+    const bridge: {
+      onAppUpdateDownloaded(callback: () => void): unknown;
+      onAppUpdateAnnounced(callback: () => void): unknown;
+      onDeeplink(callback: () => void): unknown;
+      getBackupData(): Promise<unknown>;
+    } = window.electronAPI;
+    const results = [
+      bridge.onAppUpdateDownloaded(() => {}),
+      bridge.onAppUpdateAnnounced(() => {}),
+      bridge.onDeeplink(() => {}),
+    ];
+    // The main process handles one page's messages in order, so once this answers, it has handled
+    // the listener's message too.
+    await bridge.getBackupData();
+    return results.map(result => typeof result);
   });
+  expect(returned, "Registering a listener returned something to the page").toEqual([
+    "undefined",
+    "undefined",
+    "undefined",
+  ]);
+  expectNoGuardRefusal(desktop);
+  await expect(welcomeHeading(desktop.page)).toBeVisible();
+});
+
+test("refuses to install an update when none was downloaded", async ({ desktop }) => {
+  // Every connection is refused, so the updater cannot have downloaded anything; should it have,
+  // the test stops here rather than let the app quit to install it.
+  expect(
+    desktop.mainLog(),
+    "The updater downloaded an update although the network is blocked"
+  ).not.toContain("downloaded and ready to be installed");
+  const outcome = await desktop.page.evaluate(async () =>
+    window.electronAPI.installAppUpdateAndQuit().then(
+      () => "resolved",
+      (error: unknown) => `rejected: ${String(error)}`
+    )
+  );
+  expect(outcome, "installAppUpdateAndQuit did not reject without a downloaded update").toContain(
+    "Request refused"
+  );
+  // The handler refused for want of an update, not the guard for the sender.
+  expectNoGuardRefusal(desktop);
   await expect(welcomeHeading(desktop.page)).toBeVisible();
 });
 

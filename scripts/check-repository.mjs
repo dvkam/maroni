@@ -51,6 +51,7 @@ async function checkDesktopWindow() {
     // Registrations on Electron's ipcMain are "direct"; the guard gets its own recording ipcMain,
     // whatever way electron.js passes or reaches it.
     const registrations = [];
+    const warnings = [];
     const recordingIpcMain = route => ({
       handle: (channel, listener) =>
         registrations.push({ route, method: "handle", channel, listener }),
@@ -96,7 +97,11 @@ async function checkDesktopWindow() {
           quitAndInstall: forbidden("autoUpdater.quitAndInstall"),
         },
       },
-      "electron-log": { transports: { file: {} }, error: noop },
+      "electron-log": {
+        transports: { file: {} },
+        error: noop,
+        warn: message => warnings.push(String(message)),
+      },
       child_process: { execFile: noop },
       fs: { existsSync: () => false },
       level: {},
@@ -156,6 +161,11 @@ async function checkDesktopWindow() {
       } else {
         listener(refusedEvent, "text");
       }
+      // The smoke test of the packaged app (apps/desktop-smoke) finds refusals by this log line.
+      assert(
+        warnings.some(warning => warning.startsWith(`Refused an IPC message on ${channel} `)),
+        `IPC channel ${channel} must log a refused sender`
+      );
     }
   }
 }

@@ -230,6 +230,10 @@ function createWindow() {
   });
 
   // Only the app's own origin gets any permission; every other origin is denied everything.
+  // Electron passes requestingOrigin as a URL (app://assets/ for the packaged app's pages).
+  // The clipboard permissions are the ones the request handler below grants, so that the status a
+  // page queries matches what a request gets: the app reads the clipboard to paste a seed phrase or
+  // a pairing request.
   mainWindow.webContents.session.setPermissionCheckHandler((_, permission, requestingOrigin) => {
     if (!hasAppOrigin(requestingOrigin, appOrigin)) {
       return false;
@@ -237,6 +241,7 @@ function createWindow() {
     switch (permission) {
       case "usb":
       case "clipboard-sanitized-write":
+      case "clipboard-read":
       case "background-sync":
       case "accessibility-events":
         return true;
@@ -245,6 +250,7 @@ function createWindow() {
     }
   });
 
+  // details.requestingUrl is the full URL the requesting frame last committed.
   mainWindow.webContents.session.setPermissionRequestHandler((_, permission, callback, details) => {
     if (!hasAppOrigin(details?.requestingUrl, appOrigin)) {
       callback(false);
@@ -332,11 +338,13 @@ const { createIpcGuard, isTrustedSender, refusedError } = require("./ipcGuard");
 const appOrigin = appOriginOf(appURL);
 
 // Every IPC channel is registered through this guard (scripts/check-repository.mjs checks it): a
-// handler only sees messages from the app's own page in the main frame of the main window.
+// handler only sees messages from the app's own page in the main frame of the main window. Each
+// refusal is logged with its channel only; the smoke test (apps/desktop-smoke) reads this line.
 const ipc = createIpcGuard({
   ipcMain,
   isTrustedSender: event =>
     isTrustedSender(event, { mainWebContents: mainWindow?.webContents ?? null, appOrigin }),
+  onRefused: channel => log.warn(`Refused an IPC message on ${channel} from an untrusted sender`),
 });
 
 // A link in the command line that the app was registered to open (see the scheme loop in start()).

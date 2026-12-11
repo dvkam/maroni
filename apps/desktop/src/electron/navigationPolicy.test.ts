@@ -119,8 +119,19 @@ describe("isNavigationAllowed", () => {
 describe("hasAppOrigin", () => {
   const appOrigin = appOriginOf("app://assets/index.html");
 
-  it("accepts the app's serialised origin, as frames and permission checks report it", () => {
+  it("accepts the app's origin in each form Electron reports it", () => {
+    // WebFrameMain.origin and the device permission handler's details.origin
     expect(hasAppOrigin("app://assets", appOrigin)).toBe(true);
+    // requestingOrigin of the permission check handler
+    expect(hasAppOrigin("app://assets/", appOrigin)).toBe(true);
+    // details.requestingUrl of the permission request handler
+    expect(hasAppOrigin("app://assets/index.html?smoke=1#/home", appOrigin)).toBe(true);
+  });
+
+  it("never matches the origin the URL app:///assets/index.html gives", () => {
+    // Chromium loads that URL as app://assets/index.html; Node's parser reads an empty host.
+    expect(appOriginOf("app:///assets/index.html")).not.toBe(appOrigin);
+    expect(hasAppOrigin("app://assets", appOriginOf("app:///assets/index.html"))).toBe(false);
   });
 
   it.each(["null", "", "app://other-host", "https://assets", undefined, 42])(

@@ -18,8 +18,9 @@ const electronAPI = {
 
 // Clicks with fake timers running and lets the clipboard write settle.
 const clickCopy = async (button: HTMLElement) => {
-  await act(async () => {
+  await act(() => {
     fireEvent.click(button);
+    return Promise.resolve();
   });
 };
 

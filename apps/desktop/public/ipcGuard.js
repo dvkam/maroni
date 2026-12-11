@@ -54,18 +54,32 @@ const isTrustedSender = (event, { mainWebContents, appOrigin }) => {
  * isTrustedSender refuses never reaches the handler: `on` drops it, and the renderer's invoke for
  * `handle` rejects with a generic error.
  *
+ * onRefused is told the channel of every refused message, so the main process can log it: a
+ * refused `on` message leaves no other trace, and the renderer cannot tell a refused sender from a
+ * handler that refused its arguments. It never changes the outcome, even when it throws.
+ *
  * @param {{
  *   ipcMain: { handle: Function, on: Function },
  *   isTrustedSender: (event: any) => boolean,
+ *   onRefused?: (channel: string) => void,
  * }} options
  */
-const createIpcGuard = ({ ipcMain, isTrustedSender: trusts }) => {
-  const isTrusted = event => {
+const createIpcGuard = ({ ipcMain, isTrustedSender: trusts, onRefused }) => {
+  const isTrusted = (channel, event) => {
+    let trusted;
     try {
-      return trusts(event) === true;
+      trusted = trusts(event) === true;
     } catch {
-      return false;
+      trusted = false;
     }
+    if (!trusted) {
+      try {
+        onRefused?.(channel);
+      } catch {
+        // The message stays refused whatever the callback does.
+      }
+    }
+    return trusted;
   };
 
   return Object.freeze({
@@ -75,7 +89,7 @@ const createIpcGuard = ({ ipcMain, isTrustedSender: trusts }) => {
      */
     handle: (channel, handler) =>
       ipcMain.handle(channel, async (event, ...args) => {
-        if (!isTrusted(event)) {
+        if (!isTrusted(channel, event)) {
           throw refusedError();
         }
         return handler(event, ...args);
@@ -87,7 +101,7 @@ const createIpcGuard = ({ ipcMain, isTrustedSender: trusts }) => {
      */
     on: (channel, listener) =>
       ipcMain.on(channel, (event, ...args) => {
-        if (isTrusted(event)) {
+        if (isTrusted(channel, event)) {
           listener(event, ...args);
         }
       }),

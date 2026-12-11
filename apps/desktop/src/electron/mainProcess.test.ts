@@ -75,6 +75,7 @@ const startMainProcess = async () => {
     quitAndInstall: vi.fn(),
   });
   const clipboard = { writeText: vi.fn(), clear: vi.fn() };
+  const warn = vi.fn();
   const noop = () => {};
   const modules: Record<string, unknown> = {
     electron: {
@@ -94,7 +95,7 @@ const startMainProcess = async () => {
       protocol: { handle: noop, registerSchemesAsPrivileged: noop },
     },
     "electron-updater": { autoUpdater },
-    "electron-log": { transports: { file: {} }, error: noop, info: noop, warn: noop },
+    "electron-log": { transports: { file: {} }, error: noop, info: noop, warn },
     child_process: { execFile: noop },
     fs: { existsSync: () => false },
     level: {},
@@ -135,6 +136,7 @@ const startMainProcess = async () => {
     session,
     subframeEvent,
     trustedEvent,
+    warn,
   };
 };
 
@@ -195,6 +197,29 @@ describe("electron.js IPC channels", () => {
     expect(clipboard.clear).not.toHaveBeenCalled();
     call("clipboard-clear", trustedEvent);
     expect(clipboard.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs the channel of a refused message, and nothing for the app's main frame", async () => {
+    const { call, subframeEvent, trustedEvent, warn } = await startMainProcess();
+
+    call("clipboard-clear", trustedEvent);
+    await call("getBackupData", trustedEvent);
+    expect(warn).not.toHaveBeenCalled();
+
+    call("clipboard-clear", subframeEvent);
+    await expect(call("getBackupData", subframeEvent)).rejects.toThrow("Request refused");
+    expect(warn.mock.calls).toEqual([
+      ["Refused an IPC message on clipboard-clear from an untrusted sender"],
+      ["Refused an IPC message on getBackupData from an untrusted sender"],
+    ]);
+  });
+
+  it("does not log a refusal of its own arguments as a refused sender", async () => {
+    const { call, trustedEvent, warn } = await startMainProcess();
+
+    await expect(call("clipboard-write", trustedEvent, 42)).rejects.toThrow("Request refused");
+    await expect(call("install-app-update", trustedEvent)).rejects.toThrow("Request refused");
+    expect(warn).not.toHaveBeenCalled();
   });
 
   describe("install-app-update", () => {
@@ -283,7 +308,7 @@ describe("electron.js session permissions", () => {
     expect(await request("clipboard-read", requestingUrl)).toBe(false);
   });
 
-  it("answers permission checks from the app's origin as before and denies other origins", async () => {
+  it("answers permission checks from the app's origin and denies other origins", async () => {
     const { session } = await startMainProcess();
     const check = (permission: string, origin: string) =>
       session.checkHandler?.(null, permission, origin, { isMainFrame: true });
@@ -291,16 +316,33 @@ describe("electron.js session permissions", () => {
     for (const permission of [
       "usb",
       "clipboard-sanitized-write",
+      "clipboard-read",
       "background-sync",
       "accessibility-events",
     ]) {
+      // Electron passes the frame's origin as a URL, with a path of "/".
+      expect(check(permission, "app://assets/")).toBe(true);
       expect(check(permission, "app://assets")).toBe(true);
-      expect(check(permission, "https://evil.example")).toBe(false);
+      expect(check(permission, "https://evil.example/")).toBe(false);
+      expect(check(permission, "app://other-host/")).toBe(false);
       expect(check(permission, "null")).toBe(false);
+      expect(check(permission, "")).toBe(false);
     }
-    expect(check("clipboard-read", "app://assets")).toBe(false);
-    expect(check("hid", "app://assets")).toBe(false);
+    expect(check("hid", "app://assets/")).toBe(false);
+    expect(check("notifications", "app://assets/")).toBe(false);
   });
+
+  it.each(["clipboard-read", "clipboard-sanitized-write"])(
+    "answers a %s check as a request for it from the same page is answered",
+    async permission => {
+      const { session } = await startMainProcess();
+      const page = "app://assets/index.html?smoke=1#/home";
+
+      expect(session.checkHandler?.(null, permission, "app://assets/", { isMainFrame: true })).toBe(
+        await request(permission, page)
+      );
+    }
+  );
 
   it("grants USB devices to the app's origin only", async () => {
     const { session } = await startMainProcess();
