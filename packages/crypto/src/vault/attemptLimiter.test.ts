@@ -1,5 +1,7 @@
 import {
   type AttemptKeyValueStore,
+  type AttemptStorage,
+  PASSWORD_ATTEMPTS_STORAGE_KEY,
   TOO_MANY_ATTEMPTS_ERROR,
   createAttemptLimiter,
   createKeyValueAttemptStorage,
@@ -12,6 +14,20 @@ const START = Date.parse("2026-01-01T10:00:00.000Z");
 
 const wrongPassword = new Error("wrong password");
 const isWrongPassword = (error: unknown) => error === wrongPassword;
+
+const rightPassword = async () => Promise.resolve("secret");
+const enterWrongPassword = async () => Promise.reject(wrongPassword);
+const diskError = async () => Promise.reject(new Error("storage unavailable"));
+
+// Settled outcomes, as the user would see them: the secret, or the message of the error.
+const outcomes = (results: PromiseSettledResult<string>[]) =>
+  results.map(result =>
+    result.status === "fulfilled"
+      ? result.value
+      : result.reason instanceof Error
+        ? result.reason.message
+        : String(result.reason)
+  );
 
 // A key-value store that answers asynchronously and outlives the limiter, like a device's.
 const makeDisk = () => {
@@ -109,9 +125,21 @@ describe("createAttemptLimiter", () => {
     const limiter = createAttemptLimiter(createKeyValueAttemptStorage(disk.store));
 
     for (const stored of ["not json", "null", '{"failedCount":"3"}', '{"failedCount":-1}']) {
-      disk.entries.set("maroni:password-attempts", stored);
+      disk.entries.set(PASSWORD_ATTEMPTS_STORAGE_KEY, stored);
       await expect(limiter.getState()).resolves.toEqual({ failedCount: 0, lockedUntilMs: null });
     }
+  });
+
+  it("honours a lock as long as the longest wait, but not one further ahead", async () => {
+    const storage = createMemoryAttemptStorage();
+    const limiter = createAttemptLimiter(storage);
+
+    await storage.write({ failedCount: 8, lockedUntilMs: START + 15 * MINUTE });
+    await expect(limiter.assertNotLocked(START)).rejects.toThrow(TOO_MANY_ATTEMPTS_ERROR);
+
+    // Set by a clock that was a day ahead, or damaged on disk.
+    await storage.write({ failedCount: 3, lockedUntilMs: START + 24 * 60 * MINUTE });
+    await expect(limiter.assertNotLocked(START)).resolves.toBeUndefined();
   });
 });
 
@@ -159,5 +187,81 @@ describe("withAttemptLimit", () => {
       withAttemptLimit(limiter, async () => Promise.resolve("secret"), isWrongPassword)
     ).resolves.toBe("secret");
     await expect(limiter.getState()).resolves.toMatchObject({ failedCount: 0 });
+  });
+
+  it("does not refuse for a stored lock that is implausibly far ahead, and the next wrong password locks as usual", async () => {
+    const storage = createMemoryAttemptStorage();
+    const limiter = createAttemptLimiter(storage);
+    await storage.write({ failedCount: 3, lockedUntilMs: Date.now() + 365 * 24 * 60 * MINUTE });
+
+    await expect(withAttemptLimit(limiter, enterWrongPassword, isWrongPassword)).rejects.toBe(
+      wrongPassword
+    );
+
+    const { failedCount, lockedUntilMs } = await limiter.getState();
+    expect(failedCount).toBe(4);
+    expect(lockedUntilMs).toBeGreaterThan(Date.now());
+    expect(lockedUntilMs).toBeLessThanOrEqual(Date.now() + MINUTE);
+    await expect(withAttemptLimit(limiter, rightPassword, isWrongPassword)).rejects.toThrow(
+      TOO_MANY_ATTEMPTS_ERROR
+    );
+  });
+
+  it("lets the right password through when the stored state cannot be read", async () => {
+    const unreadableStore = createKeyValueAttemptStorage({
+      getItem: diskError,
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    });
+    const unreadableStorage: AttemptStorage = {
+      ...createMemoryAttemptStorage(),
+      read: diskError,
+    };
+
+    for (const storage of [unreadableStore, unreadableStorage]) {
+      await expect(
+        withAttemptLimit(createAttemptLimiter(storage), rightPassword, isWrongPassword)
+      ).resolves.toBe("secret");
+    }
+  });
+
+  it("keeps the submission's result or wrong-password error when the result cannot be stored", async () => {
+    const limiter = createAttemptLimiter(
+      createKeyValueAttemptStorage({
+        getItem: () => null,
+        setItem: diskError,
+        removeItem: diskError,
+      })
+    );
+
+    await expect(withAttemptLimit(limiter, rightPassword, isWrongPassword)).resolves.toBe("secret");
+    await expect(withAttemptLimit(limiter, enterWrongPassword, isWrongPassword)).rejects.toBe(
+      wrongPassword
+    );
+  });
+
+  it("counts submissions started together as if they were entered one after another", async () => {
+    const limiter = createAttemptLimiter(createKeyValueAttemptStorage(makeDisk().store));
+    // Slower than the limiter's own steps, as decrypting is.
+    const slowWrongPassword = vi.fn<() => Promise<string>>(async () => {
+      await new Promise(resolve => {
+        setTimeout(resolve, 5);
+      });
+      throw wrongPassword;
+    });
+
+    const results = await Promise.allSettled(
+      [1, 2, 3, 4, 5].map(async () => withAttemptLimit(limiter, slowWrongPassword, isWrongPassword))
+    );
+
+    expect(outcomes(results)).toEqual([
+      "wrong password",
+      "wrong password",
+      "wrong password",
+      TOO_MANY_ATTEMPTS_ERROR,
+      TOO_MANY_ATTEMPTS_ERROR,
+    ]);
+    expect(slowWrongPassword).toHaveBeenCalledTimes(3);
+    await expect(limiter.getState()).resolves.toMatchObject({ failedCount: 3 });
   });
 });

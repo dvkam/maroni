@@ -1,5 +1,5 @@
 import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
-import { type EncryptedData, decrypt } from "@maroni/crypto";
+import { type EncryptedData, PASSWORD_ATTEMPTS_STORAGE_KEY, decrypt } from "@maroni/crypto";
 import { type IDP } from "@maroni/social-auth";
 import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
@@ -175,6 +175,8 @@ export const clearStorage = () => {
     localStorage.removeItem(key);
     localStorage.removeItem(`${key}:unreadable`);
   }
+  // The count of wrong passwords belongs to the wallet being removed.
+  localStorage.removeItem(PASSWORD_ATTEMPTS_STORAGE_KEY);
 };
 
 export const clearStorageWithReload = () => {
