@@ -4,7 +4,8 @@ Playwright tests that run in the pinned Chromium Headless Shell, with no network
 that leaves the page's own origin is answered by the suite's fixtures (`src/network.ts`) or fails
 the test.
 
-- `flows/`: UI flows of the built web app (`pnpm test:flows`, workflow "Web UI Flows").
+- `flows/`: UI flows of the built web app (`pnpm --filter @maroni/web-e2e run test:flows`, workflow
+  "Web UI Flows").
 - `gallery/`: the screen gallery, described below.
 
 ## Screen gallery
@@ -39,7 +40,8 @@ pnpm --filter @maroni/web --filter @maroni/desktop run build:gallery
 MARONI_CHROMIUM_EXECUTABLE=/path/to/chrome-headless-shell pnpm --filter @maroni/web-e2e run test:gallery
 ```
 
-Captures go to `$MARONI_SCREENS_DIR`, by default `apps/web-e2e/screens/` (ignored by git), as
+Captures go to `$MARONI_SCREENS_DIR`, by default a `screens` directory in this workspace that a
+run creates (ignored by git), as
 `<feature>/<screen>--<state>--<theme>--<size>.png` and `.webm`. Open `index.html` there. In CI
 the directory is the `screen-gallery` artifact of every "Web UI Flows" run, pull requests
 included. Recordings need Playwright's ffmpeg (`ffmpeg-1013` for Playwright 1.65) in the
