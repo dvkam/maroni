@@ -10,6 +10,7 @@ import {
   WalletClient,
   rejectUnsupportedBeaconV3Request,
   useAsyncActionHandler,
+  useCheckBeaconRequestGrant,
   useFindNetwork,
   useGetOwnedAccountSafe,
   useRemoveBeaconPeerBySenderId,
@@ -24,6 +25,13 @@ import { BeaconSignPage } from "../../components/SendFlow/Beacon/BeaconSignPage"
 
 import { store } from "../store";
 
+const respondNotGranted = async (messageId: string) =>
+  WalletClient.respond({
+    id: messageId,
+    type: BeaconMessageType.Error,
+    errorType: BeaconErrorType.NOT_GRANTED_ERROR,
+  });
+
 /**
  * @returns a function that handles a beacon message and opens a modal with the appropriate content
  *
@@ -36,6 +44,7 @@ export const useHandleBeaconMessage = () => {
   const getAccount = useGetOwnedAccountSafe();
   const findNetwork = useFindNetwork();
   const removePeer = useRemoveBeaconPeerBySenderId();
+  const isGranted = useCheckBeaconRequestGrant();
 
   // we should confirm that we support the network that the beacon request is coming from
   const checkNetwork = ({
@@ -96,6 +105,9 @@ export const useHandleBeaconMessage = () => {
             break;
           }
           case BeaconMessageType.SignPayloadRequest: {
+            if (!(await isGranted(message, "sign"))) {
+              return respondNotGranted(message.id);
+            }
             modal = <SignPayloadRequestModal request={message} />;
             onClose = async () => {
               await WalletClient.respond({
@@ -108,6 +120,9 @@ export const useHandleBeaconMessage = () => {
             break;
           }
           case BeaconMessageType.OperationRequest: {
+            if (!(await isGranted(message, "operation"))) {
+              return respondNotGranted(message.id);
+            }
             const network = checkNetwork(message);
             const signer = getAccount(message.sourceAddress);
             if (!signer) {

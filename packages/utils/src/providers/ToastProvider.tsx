@@ -6,6 +6,7 @@ export type ToastOptions = Record<string, unknown>;
 export type Toast = {
   show?: (options: ToastOptions) => void;
   close?: (id: string | number) => void;
+  update?: (id: string | number, options: ToastOptions) => void;
 } & ((options: ToastOptions) => unknown);
 
 type ToastContextType = {

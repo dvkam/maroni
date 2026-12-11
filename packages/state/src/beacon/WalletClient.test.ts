@@ -16,6 +16,7 @@ type MockSdkClient = {
   >;
   destroy: ReturnType<typeof vi.fn<() => Promise<void>>>;
   getPeers: ReturnType<typeof vi.fn<() => Promise<unknown[]>>>;
+  getPermissions: ReturnType<typeof vi.fn<() => Promise<unknown[]>>>;
   respond: ReturnType<typeof vi.fn<() => Promise<void>>>;
   beaconId: Promise<string>;
 };
@@ -39,6 +40,7 @@ const makeMockSdkClient = (): MockSdkClient => {
       return Promise.resolve();
     }),
     getPeers: vi.fn().mockImplementation(async () => Promise.resolve(storedSdkPeers)),
+    getPermissions: vi.fn().mockResolvedValue([]),
     respond: vi.fn().mockResolvedValue(undefined),
     beaconId: Promise.resolve("mock-beacon-id"),
   };
@@ -300,6 +302,18 @@ describe("WalletClient deferred start", () => {
 
     await WalletClient.getPeers();
 
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("reads the stored grants without starting the relay", async () => {
+    const { WalletClient } = await loadWalletClientModule();
+    const start = vi.fn().mockResolvedValue(undefined);
+    WalletClient.registerLazyStart(start);
+
+    await expect(WalletClient.getPermissions()).resolves.toEqual([]);
+
+    expect(createdInstances[0]!.getPermissions).toHaveBeenCalledTimes(1);
+    expect(createdInstances[0]!.init).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
   });
 

@@ -8,6 +8,7 @@ import {
   WalletClient,
   rejectUnsupportedBeaconV3Request,
   useAsyncActionHandler,
+  useCheckBeaconRequestGrant,
   useFindNetwork,
   useGetImplicitAccount,
   useGetOwnedAccountSafe,
@@ -46,6 +47,7 @@ export const useHandleBeaconMessage = () => {
   const getImplicitAccount = useGetImplicitAccount();
   const findNetwork = useFindNetwork();
   const removePeer = useRemoveBeaconPeerBySenderId();
+  const isGranted = useCheckBeaconRequestGrant();
   let lastProcessedMessageId: string | null = null;
 
   // Beacon SDK expects errorData for TRANSACTION_INVALID_ERROR only and as an array of RPC errors
@@ -124,6 +126,9 @@ export const useHandleBeaconMessage = () => {
             break;
           }
           case BeaconMessageType.SignPayloadRequest: {
+            if (!(await isGranted(message, "sign"))) {
+              return respondWithError(message.id, BeaconErrorType.NOT_GRANTED_ERROR);
+            }
             const signer = getImplicitAccount(message.sourceAddress);
             const signPayloadProps: SignPayloadProps = {
               appName: message.appMetadata.name,
@@ -140,6 +145,9 @@ export const useHandleBeaconMessage = () => {
             break;
           }
           case BeaconMessageType.OperationRequest: {
+            if (!(await isGranted(message, "operation"))) {
+              return respondWithError(message.id, BeaconErrorType.NOT_GRANTED_ERROR);
+            }
             const network = checkNetwork(message);
             const signer = getAccount(message.sourceAddress);
             if (!signer) {
