@@ -75,6 +75,7 @@ export { default as UserIcon } from "./user.svg";
 export { default as UserPlusIcon } from "./user-plus.svg";
 export { default as VerifiedIcon } from "./verified.svg";
 export { default as WalletIcon } from "./wallet.svg";
+export { default as WindIcon } from "./wind.svg";
 export { default as WindowCloseIcon } from "./window-close.svg";
 export { TokenIcon } from "./TokenIcon";
 

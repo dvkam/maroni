@@ -1554,6 +1554,10 @@ export type SlideFadeProps = BoxProps & {
   unmountOnExit?: boolean;
 };
 
+// The offset follows the motion setting: with reduced motion the content only fades.
+const motionOffset = (offset: string | number) =>
+  `calc(${typeof offset === "number" ? `${offset}px` : offset} * var(--motion-move))`;
+
 export const SlideFade = forwardRef<HTMLDivElement, SlideFadeProps>(function SlideFade(
   { in: isIn = true, offsetX = 0, offsetY = 8, unmountOnExit, className, children, ...props },
   ref
@@ -1562,8 +1566,8 @@ export const SlideFade = forwardRef<HTMLDivElement, SlideFadeProps>(function Sli
     return null;
   }
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
-  const tx = typeof offsetX === "number" ? `${offsetX}px` : offsetX;
-  const ty = typeof offsetY === "number" ? `${offsetY}px` : offsetY;
+  const tx = motionOffset(offsetX);
+  const ty = motionOffset(offsetY);
 
   return (
     <div

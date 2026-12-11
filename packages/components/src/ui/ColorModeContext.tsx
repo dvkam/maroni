@@ -8,6 +8,8 @@ import {
   useState,
 } from "react";
 
+import { browserWindow, localStorageOf } from "./storage";
+
 export type ColorMode = "light" | "dark";
 
 export type ColorModeContextValue = {
@@ -18,19 +20,19 @@ export type ColorModeContextValue = {
 
 const STORAGE_KEY = "maroni-color-mode";
 
-const readStoredColorMode = (fallback: ColorMode): ColorMode => {
+/** The colour mode the user chose, if `storage` holds one. */
+export const readStoredColorMode = (storage: Storage | undefined): ColorMode | undefined => {
   try {
-    if (typeof window !== "undefined" && typeof window.localStorage !== "undefined") {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored === "light" || stored === "dark") {
-        return stored;
-      }
-    }
+    const stored = storage?.getItem(STORAGE_KEY);
+    return stored === "light" || stored === "dark" ? stored : undefined;
   } catch {
     // Ignore storage read failures in restricted environments
+    return undefined;
   }
-  return fallback;
 };
+
+const readColorMode = (fallback: ColorMode): ColorMode =>
+  readStoredColorMode(localStorageOf(browserWindow())) ?? fallback;
 
 const ColorModeContext = createContext<ColorModeContextValue>({
   colorMode: "dark",
@@ -48,9 +50,7 @@ export const ColorModeProvider = ({
   initialColorMode = "dark",
   appTheme,
 }: ColorModeProviderProps) => {
-  const [colorMode, setColorModeState] = useState<ColorMode>(() =>
-    readStoredColorMode(initialColorMode)
-  );
+  const [colorMode, setColorModeState] = useState<ColorMode>(() => readColorMode(initialColorMode));
 
   const setColorMode = useCallback((next: ColorMode) => {
     setColorModeState(next);
@@ -116,7 +116,7 @@ export const ColorModeScript = ({
 }) => {
   useEffect(() => {
     if (typeof document !== "undefined" && !document.documentElement.dataset["theme"]) {
-      document.documentElement.dataset["theme"] = readStoredColorMode(initialColorMode);
+      document.documentElement.dataset["theme"] = readColorMode(initialColorMode);
     }
   }, [initialColorMode]);
   return null;

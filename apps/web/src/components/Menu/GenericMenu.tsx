@@ -1,7 +1,7 @@
 import { Divider, Flex, VStack } from "@maroni/components/ui";
 
 import { DrawerContentWrapper } from "./DrawerContentWrapper";
-import { MenuItem } from "./MenuItem";
+import { MenuItem, MenuSwitchItem } from "./MenuItem";
 import { type MenuItems } from "./types";
 
 type GenericMenuProps = {
@@ -20,9 +20,13 @@ export const GenericMenu = ({ title, menuItems }: GenericMenuProps) => (
     >
       {menuItems.map((items, i) => (
         <Flex key={i} flexDirection="column" width="full" _last={{ flex: 1 }}>
-          {items.map(item => (
-            <MenuItem key={item.label} {...item} />
-          ))}
+          {items.map(item =>
+            "kind" in item ? (
+              <MenuSwitchItem key={item.label} {...item} />
+            ) : (
+              <MenuItem key={item.label} {...item} />
+            )
+          )}
         </Flex>
       ))}
     </VStack>

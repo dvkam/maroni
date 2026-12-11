@@ -1,5 +1,5 @@
 import "react-responsive-carousel/lib/styles/carousel.min.css";
-import { Box } from "@maroni/components/ui";
+import { Box, useReducedMotion } from "@maroni/components/ui";
 import { type CSSProperties, type ReactElement } from "react";
 import { Carousel } from "react-responsive-carousel";
 
@@ -10,6 +10,8 @@ type Props = {
 };
 
 export const Slider = ({ children }: Props) => {
+  // With reduced motion the slides change only when the user picks one, and without sliding.
+  const reduceMotion = useReducedMotion();
   const indicatorStyles: CSSProperties = {
     background: colors.gray[400],
     width: "10px",
@@ -25,7 +27,7 @@ export const Slider = ({ children }: Props) => {
       backgroundColor="#323131"
     >
       <Carousel
-        autoPlay={true}
+        autoPlay={!reduceMotion}
         dynamicHeight={false}
         infiniteLoop={true}
         interval={5000}
@@ -56,7 +58,7 @@ export const Slider = ({ children }: Props) => {
         showArrows={false}
         showStatus={false}
         showThumbs={false}
-        transitionTime={1000}
+        transitionTime={reduceMotion ? 0 : 1000}
       >
         {children}
       </Carousel>

@@ -1,5 +1,6 @@
 export * from "./Accordion";
 export * from "./ColorModeContext";
+export * from "./DisplayPreferences";
 export * from "./Drawer";
 export * from "./FormControls";
 export * from "./Hooks";

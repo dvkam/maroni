@@ -5,6 +5,7 @@ import { type PropsWithChildren } from "react";
 import { DAppsDrawerCard } from "./DAppsDrawerCard";
 import { ErrorLogsDrawerCard } from "./ErrorLogsDrawerCard";
 import { NetworkSettingsDrawerCard } from "./network/NetworkSettingsDrawerCard";
+import { ReduceMotionCard } from "./ReduceMotionCard";
 import { DownloadIcon } from "../../assets/icons";
 import { ChangePasswordForm } from "../../components/ChangePassword/ChangePasswordForm";
 import { ClickableCard, SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
@@ -29,6 +30,7 @@ const GeneralSection = () => (
   <SectionContainer title="General">
     <NetworkSettingsDrawerCard />
     <ErrorLogsDrawerCard />
+    <ReduceMotionCard />
   </SectionContainer>
 );
 

@@ -1,4 +1,4 @@
-import { Switch, useColorMode } from "@maroni/components/ui";
+import { useColorMode, useReduceMotionSetting } from "@maroni/components/ui";
 import { useDynamicDrawerContext, useDynamicModalContext } from "@maroni/components";
 import { useDownloadBackupFile } from "@maroni/state";
 import { useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { GenericMenu } from "./GenericMenu";
 import { LogoutModal } from "./LogoutModal";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
+import { type TMenuSwitch } from "./types";
 import {
   AlertCircleIcon,
   BookIcon,
@@ -21,6 +22,7 @@ import {
   ShieldIcon,
   SunIcon,
   UserPlusIcon,
+  WindIcon,
 } from "../../assets/icons";
 import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
@@ -31,6 +33,7 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   const { openWith: openModal } = useDynamicModalContext();
   const { openWith: openDrawer } = useDynamicDrawerContext();
   const { colorMode, toggleColorMode } = useColorMode();
+  const reduceMotionSetting = useReduceMotionSetting();
   const hasVerified = useHasVerifiedAccounts();
   const isSelectedAccountVerified = useIsAccountVerified();
   const saveBackup = useDownloadBackupFile();
@@ -115,21 +118,24 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
     coreMenuItems.splice(coreMenuItems.length - 1, 0, network);
   }
 
-  const themeMenuItems = [
-    {
-      label: colorModeSwitchLabel,
-      icon: <ColorModeSwitchIcon />,
-      onClick: toggleColorMode,
-      rightElement: (
-        <Switch
-          aria-label="Dark mode"
-          isChecked={isDarkColorMode}
-          onChange={toggleColorMode}
-          onClick={e => e.stopPropagation()}
-        />
-      ),
-    },
-  ];
+  const darkMode: TMenuSwitch = {
+    kind: "switch",
+    label: colorModeSwitchLabel,
+    icon: <ColorModeSwitchIcon />,
+    isChecked: isDarkColorMode,
+    onChange: toggleColorMode,
+  };
+  const reduceMotion: TMenuSwitch = {
+    kind: "switch",
+    label: reduceMotionSetting.label,
+    icon: <WindIcon />,
+    description: reduceMotionSetting.description,
+    isChecked: reduceMotionSetting.isChecked,
+    isDisabled: reduceMotionSetting.isDisabled,
+    onChange: reduceMotionSetting.setChecked,
+  };
+
+  const themeMenuItems = [darkMode, reduceMotion];
 
   const logoutMenuItems = [...(hasVerified ? [lock] : []), signOut];
 

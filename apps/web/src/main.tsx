@@ -1,6 +1,6 @@
 import "@maroni/components/styles.css";
 import { RouterProvider } from "@tanstack/react-router";
-import { installMaroniUi } from "@maroni/components";
+import { applyStoredDisplayPreferences, installMaroniUi } from "@maroni/components";
 import { errorsActions } from "@maroni/state";
 import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
@@ -25,6 +25,7 @@ const logError = (error: Error, info: { componentStack?: string | null }) => {
   getLogger().error(error.message, { error, stacktrace: String(info.componentStack) });
 };
 
+applyStoredDisplayPreferences(window);
 installMaroniUi(window);
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>

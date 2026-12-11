@@ -397,6 +397,11 @@ export type SwitchProps = Omit<
     defaultChecked?: boolean;
     isDisabled?: boolean;
     onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
+    /**
+     * Shown before the switch, inside its label, so pressing anywhere on it toggles the switch.
+     * Name the switch with `aria-labelledby` when this holds more than the name.
+     */
+    children?: ReactNode;
   };
 
 export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
@@ -413,6 +418,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     variant,
     size: _size,
     className,
+    children,
     ...props
   },
   ref
@@ -427,6 +433,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const {
     "aria-label": ariaLabel,
     "aria-labelledby": ariaLabelledBy,
+    "aria-describedby": ariaDescribedBy,
     ...labelRest
   } = rest as React.LabelHTMLAttributes<HTMLLabelElement>;
 
@@ -437,7 +444,9 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
       {...dataAttrs}
       {...labelRest}
     >
+      {children}
       <BaseSwitch.Root
+        aria-describedby={ariaDescribedBy}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         checked={currentChecked}

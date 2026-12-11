@@ -1,6 +1,7 @@
 import { Divider, DrawerBody, Flex, Heading } from "@maroni/components/ui";
 import { type PropsWithChildren, useRef, useState } from "react";
 
+import styles from "./DrawerContentWrapper.module.css";
 import { useColor } from "../../styles/useColor";
 import { DrawerBackButton } from "../BackButton";
 import { DrawerCloseButton } from "../CloseButton";
@@ -61,6 +62,7 @@ export const DrawerContentWrapper = ({
         paddingX={{ base: "24px", md: "40px" }}
       >
         <Flex
+          className={styles["header"]}
           position="sticky"
           zIndex={1}
           top={0}
@@ -72,7 +74,6 @@ export const DrawerContentWrapper = ({
           background={color("white")}
           boxShadow={scrollDirection ? "0px 4px 10px 0px rgba(0, 0, 0, 0.15)" : "none"}
           transform={showHeader ? "translateY(0)" : "translateY(-75%)"}
-          transition="all 0.2s ease-in"
         >
           {title && (
             <Heading color={color("900")} size="2xl">
@@ -83,10 +84,10 @@ export const DrawerContentWrapper = ({
             <>
               {actions}
               <Divider
+                className={styles["divider"]}
                 width="inherit"
                 margin={getHeaderMargin()}
                 background={color("100")}
-                transition="margin 0.2s ease-in"
               />
             </>
           )}

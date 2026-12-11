@@ -1,49 +1,12 @@
-import { Button, Flex, Icon, Text } from "@maroni/components/ui";
+import { Button, Flex, Icon, Switch, Text } from "@maroni/components/ui";
+import { useId } from "react";
 
-import { type TMenuItem } from "./types";
+import { type TMenuItem, type TMenuSwitch } from "./types";
 import { ChevronRightIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 
-export const MenuItem = ({ label, icon, onClick, rightElement, hasArrow, ...props }: TMenuItem) => {
+export const MenuItem = ({ label, icon, onClick, hasArrow, ...props }: TMenuItem) => {
   const color = useColor();
-
-  if (rightElement) {
-    return (
-      <Flex
-        alignItems="center"
-        gap="10px"
-        width="full"
-        height="auto"
-        padding="20px"
-        color={color("400")}
-        cursor="pointer"
-        _hover={{ background: color("100") }}
-        _last={{ marginTop: "auto" }}
-        aria-label={label}
-        borderRadius="12px"
-        data-group
-        data-maroni-control={label}
-        onClick={() => void onClick()}
-        onKeyDown={e => {
-          if (e.target !== e.currentTarget) {
-            return;
-          }
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            void onClick();
-          }
-        }}
-        role="button"
-        tabIndex={0}
-      >
-        {icon}
-        <Text marginRight="auto" color="gray.900" fontWeight="600" size="lg">
-          {label}
-        </Text>
-        <Flex onClick={e => e.stopPropagation()}>{rightElement}</Flex>
-      </Flex>
-    );
-  }
 
   return (
     <Button
@@ -76,5 +39,51 @@ export const MenuItem = ({ label, icon, onClick, rightElement, hasArrow, ...prop
         />
       )}
     </Button>
+  );
+};
+
+/**
+ * A row that is the label of its switch, so the switch is the row's only tab stop and pressing
+ * anywhere on the row toggles it. The switch is named by the label text alone and described by
+ * the description.
+ */
+export const MenuSwitchItem = ({
+  label,
+  icon,
+  description,
+  isChecked,
+  isDisabled = false,
+  onChange,
+}: TMenuSwitch) => {
+  const color = useColor();
+  const labelId = useId();
+  const descriptionId = useId();
+
+  return (
+    <Switch
+      gap="10px"
+      width="full"
+      padding="20px"
+      color={color("400")}
+      borderRadius="12px"
+      _hover={isDisabled ? {} : { background: color("100") }}
+      aria-describedby={description === undefined ? undefined : descriptionId}
+      aria-labelledby={labelId}
+      isChecked={isChecked}
+      isDisabled={isDisabled}
+      onChange={event => onChange(event.target.checked)}
+    >
+      {icon}
+      <Flex flexDirection="column" marginRight="auto">
+        <Text id={labelId} color="gray.900" fontWeight="600" size="lg">
+          {label}
+        </Text>
+        {description !== undefined && (
+          <Text id={descriptionId} marginTop="4px" color={color("600")} size="sm">
+            {description}
+          </Text>
+        )}
+      </Flex>
+    </Switch>
   );
 };

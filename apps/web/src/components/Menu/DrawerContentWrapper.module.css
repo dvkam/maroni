@@ -1,0 +1,13 @@
+/*
+ * The sticky drawer header slides partly out of view while the content scrolls down. With
+ * reduced motion it moves at once; its shadow still fades.
+ */
+.header {
+  transition:
+    transform calc(200ms * var(--motion-move)) ease-in,
+    box-shadow 200ms ease-in;
+}
+
+.divider {
+  transition: margin calc(200ms * var(--motion-move)) ease-in;
+}

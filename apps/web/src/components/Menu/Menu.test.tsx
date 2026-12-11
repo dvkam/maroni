@@ -73,8 +73,19 @@ const ERROR_LOGS = "Error logs";
 const SAVE_BACKUP = "Save backup";
 const NETWORK = "Network";
 const LOCK_MARONI = "Lock Maroni";
+const REDUCE_MOTION = "Reduce motion";
 
-const unverifiedUserMenuItems = [ADD_ACCOUNT, DARK_MODE, SIGN_OUT, PASSWORD, ERROR_LOGS];
+const unverifiedUserMenuItems = [ADD_ACCOUNT, SIGN_OUT, PASSWORD, ERROR_LOGS];
+
+// The display settings are switches whose whole row is their label; everything else is a button.
+const getSwitchByName = (name: string) => screen.getByRole("switch", { name });
+const getMenuControl = (name: string) =>
+  name === DARK_MODE || name === REDUCE_MOTION ? getSwitchByName(name) : getButtonByName(name);
+
+const tabStopsIn = (element: Element) =>
+  [
+    ...element.querySelectorAll<HTMLElement>("a[href],button,input,select,textarea,[tabindex]"),
+  ].filter(candidate => candidate.tabIndex >= 0 && !candidate.matches(":disabled"));
 
 beforeEach(() => {
   store = makeStore();
@@ -89,6 +100,10 @@ describe("<Menu />", () => {
       toggleColorMode: vi.fn(),
       setColorMode: vi.fn(),
     });
+  });
+
+  afterEach(() => {
+    delete document.documentElement.dataset["reduceMotion"];
   });
 
   describe("when user is verified", () => {
@@ -109,14 +124,50 @@ describe("<Menu />", () => {
         NETWORK,
         ERROR_LOGS,
         DARK_MODE,
+        REDUCE_MOTION,
         LOCK_MARONI,
         SIGN_OUT,
       ];
 
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
-      checkElementsRenderInCorrectOrder(
-        verifiedMenuItems.map(btnName => () => getButtonByName(btnName))
+      checkElementsRenderInCorrectOrder(verifiedMenuItems.map(name => () => getMenuControl(name)));
+    });
+
+    it.each([DARK_MODE, REDUCE_MOTION])(
+      "makes the %s row the label of its switch, with one tab stop",
+      async name => {
+        await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
+
+        const control = getSwitchByName(name);
+        const row = control.closest("label");
+
+        expect(row).not.toBeNull();
+        expect(row).not.toHaveAttribute("role");
+        expect(row).not.toHaveAttribute("tabindex");
+        expect(row).toHaveTextContent(name);
+        const tabStops = tabStopsIn(row!);
+        expect(tabStops).toHaveLength(1);
+        expect(tabStops[0]).toBe(control);
+      }
+    );
+
+    it("turns Reduce motion on and off from anywhere on its row", async () => {
+      const user = userEvent.setup();
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
+
+      const reduceMotion = getSwitchByName(REDUCE_MOTION);
+      expect(reduceMotion).toHaveAccessibleDescription(
+        "Replaces sliding and zooming with simple fades. Loading spinners still turn."
       );
+      expect(reduceMotion).not.toBeChecked();
+
+      await user.click(screen.getByText(REDUCE_MOTION));
+      expect(reduceMotion).toBeChecked();
+      expect(document.documentElement).toHaveAttribute("data-reduce-motion", "always");
+
+      await user.click(reduceMotion);
+      expect(reduceMotion).not.toBeChecked();
+      expect(document.documentElement).not.toHaveAttribute("data-reduce-motion");
     });
 
     it.each([
@@ -162,13 +213,13 @@ describe("<Menu />", () => {
       const user = userEvent.setup();
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
-      const themeSwitch = screen.getByRole("switch", { name: DARK_MODE });
+      const themeSwitch = getSwitchByName(DARK_MODE);
       expect(themeSwitch).toHaveAttribute("aria-checked", "false");
 
       await user.click(themeSwitch);
       expect(useColorMode().toggleColorMode).toHaveBeenCalledTimes(1);
 
-      await user.click(getButtonByName(DARK_MODE));
+      await user.click(screen.getByText(DARK_MODE));
       expect(useColorMode().toggleColorMode).toHaveBeenCalledTimes(2);
     });
 
@@ -226,6 +277,8 @@ describe("<Menu />", () => {
     it("renders menu items correctly", async () => {
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
       unverifiedUserMenuItems.forEach(btnName => expect(getButtonByName(btnName)).toBeVisible());
+      expect(getSwitchByName(DARK_MODE)).toBeVisible();
+      expect(getSwitchByName(REDUCE_MOTION)).toBeVisible();
 
       expect(queryButtonByName(ADDRESS_BOOK)).not.toBeInTheDocument();
       expect(queryButtonByName(SAVE_BACKUP)).not.toBeInTheDocument();
@@ -276,7 +329,8 @@ describe("<Menu />", () => {
         expect(getButtonByName(ADD_ACCOUNT)).toBeVisible();
         expect(getButtonByName(SAVE_BACKUP)).toBeVisible();
         expect(getButtonByName(APPS)).toBeVisible();
-        expect(getButtonByName(DARK_MODE)).toBeVisible();
+        expect(getSwitchByName(DARK_MODE)).toBeVisible();
+        expect(getSwitchByName(REDUCE_MOTION)).toBeVisible();
         expect(getButtonByName(SIGN_OUT)).toBeVisible();
         expect(getButtonByName(PASSWORD)).toBeVisible();
         expect(getButtonByName(ERROR_LOGS)).toBeVisible();
@@ -331,7 +385,7 @@ describe("<Menu />", () => {
         const user = userEvent.setup();
         await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
-        await user.click(getButtonByName(DARK_MODE));
+        await user.click(screen.getByText(DARK_MODE));
 
         expect(useColorMode().toggleColorMode).toHaveBeenCalledTimes(1);
       });

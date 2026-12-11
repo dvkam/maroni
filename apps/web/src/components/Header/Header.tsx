@@ -1,4 +1,11 @@
-import { Card, Icon, IconButton, SlideFade, useBreakpointValue } from "@maroni/components/ui";
+import {
+  Card,
+  Icon,
+  IconButton,
+  SlideFade,
+  useBreakpointValue,
+  useReducedMotion,
+} from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
 import { useCurrentAccount } from "@maroni/state";
 import { useEffect, useState } from "react";
@@ -14,6 +21,7 @@ export const Header = () => {
   const color = useColor();
   const currentAccount = useCurrentAccount()!;
   const { openWith } = useDynamicModalContext();
+  const reduceMotion = useReducedMotion();
 
   const [isVisible, setIsVisible] = useState(false);
 
@@ -68,7 +76,7 @@ export const Header = () => {
         aria-label="Logo"
         icon=<Icon as={LogoLightIcon} {...size} />
         onClick={() => {
-          scrollTo({ top: 0, behavior: "smooth" });
+          scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
         }}
         size="xs"
         variant="empty"
