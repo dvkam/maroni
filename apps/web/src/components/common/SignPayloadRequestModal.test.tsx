@@ -36,6 +36,15 @@ vi.mock("@maroni/state", async () => ({
 const payload =
   "05010000004254657a6f73205369676e6564204d6573736167653a206d79646170702e636f6d20323032312d30312d31345431353a31363a30345a2048656c6c6f20776f726c6421";
 const decodedPayload = "Tezos Signed Message: mydapp.com 2021-01-14T15:16:04Z Hello world!";
+// An operation offered as a message.
+const rawOperation = `03${"ab".repeat(40)}`;
+// A sign-in message for mydapp.com, packed as a Micheline string: 05, 01, a four-byte length, the text.
+const signInText =
+  "Tezos Signed Message: mydapp.com 2021-01-14T15:16:04Z mydapp.com would like you to sign in with tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h.";
+const signInHex = Array.from(new TextEncoder().encode(signInText), byte =>
+  byte.toString(16).padStart(2, "0")
+).join("");
+const signInToMyDapp = `0501${(signInHex.length / 2).toString(16).padStart(8, "0")}${signInHex}`;
 
 // The account the Sign button derives its key for: mnemonic1 at the account's derivation path.
 let account: MnemonicAccount;
@@ -95,6 +104,10 @@ describe("<SignPayloadRequestModal />", () => {
     const user = userEvent.setup();
     vi.spyOn(WalletClient, "respond");
     await renderInModal(<SignPayloadRequestModal opts={beaconOpts} />, store);
+
+    // A readable message: the check says so quietly and asks for nothing.
+    expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
 
     await act(() => user.click(screen.getByLabelText("Password")));
     await act(() => user.type(screen.getByLabelText("Password"), "123123123"));
@@ -169,6 +182,60 @@ describe("<SignPayloadRequestModal />", () => {
       )
     );
     expect(WalletClient.respond).not.toHaveBeenCalled();
+  });
+
+  it("shows the findings for packed data and lets the user sign without an extra step", async () => {
+    const user = userEvent.setup();
+    const opts = { ...beaconOpts, payload: "050001", signingType: SigningType.MICHELINE };
+    await renderInModal(<SignPayloadRequestModal opts={opts} />, store);
+
+    expect(screen.getByRole("region", { name: "Check this before you sign" })).toBeVisible();
+    expect(screen.getByText("Caution: The data to sign is not a readable message")).toBeVisible();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    await act(() => user.type(screen.getByLabelText("Password"), "123123123"));
+    expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
+  });
+
+  it("keeps Sign disabled for an operation offered as a message until the risk is acknowledged", async () => {
+    const user = userEvent.setup();
+    const opts = { ...beaconOpts, payload: rawOperation, signingType: SigningType.OPERATION };
+    await renderInModal(<SignPayloadRequestModal opts={opts} />, store);
+
+    expect(screen.getByRole("region", { name: "Signing this is not recommended" })).toBeVisible();
+    await act(() => user.type(screen.getByLabelText("Password"), "123123123"));
+    const sign = screen.getByRole("button", { name: "Sign" });
+    expect(sign).toBeDisabled();
+
+    const gate = screen.getByRole("checkbox", { name: "I verified the risk and want to sign" });
+    await act(() => user.click(gate));
+    expect(sign).toBeEnabled();
+
+    await act(() => user.click(gate));
+    expect(sign).toBeDisabled();
+  });
+
+  it("checks a WalletConnect sign-in message against the site WalletConnect verified", async () => {
+    const opts = {
+      ...wcOpts,
+      payload: signInToMyDapp,
+      signingType: SigningType.MICHELINE,
+      verifiedOrigin: "other.example",
+    };
+    await renderInModal(<SignPayloadRequestModal opts={opts} />, store);
+
+    expect(screen.getByText("High risk: The sign-in message is for another site")).toBeVisible();
+    expect(
+      screen.getByRole("checkbox", { name: "I verified the risk and want to sign" })
+    ).toBeVisible();
+  });
+
+  it("says that a Beacon request names no site it could check a sign-in message against", async () => {
+    const opts = { ...beaconOpts, payload: signInToMyDapp, signingType: SigningType.MICHELINE };
+    await renderInModal(<SignPayloadRequestModal opts={opts} />, store);
+
+    expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
+    expect(screen.getByText(/can't confirm which site sent this request/)).toBeVisible();
   });
 
   it("Verify info box is visible for default", async () => {

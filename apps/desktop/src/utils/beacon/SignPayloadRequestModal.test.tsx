@@ -20,6 +20,8 @@ import { act, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
 const payload =
   "05010000004254657a6f73205369676e6564204d6573736167653a206d79646170702e636f6d20323032312d30312d31345431353a31363a30345a2048656c6c6f20776f726c6421";
 const decodedPayload = "Tezos Signed Message: mydapp.com 2021-01-14T15:16:04Z Hello world!";
+// An operation offered as a message.
+const rawOperation = `03${"ab".repeat(40)}`;
 
 // The account the Sign button derives its key for: mnemonic1 at the account's derivation path.
 let account: MnemonicAccount;
@@ -83,6 +85,10 @@ describe("<SignPayloadRequestModal />", () => {
     vi.spyOn(WalletClient, "respond");
     render(<SignPayloadRequestModal request={request} />, { store });
 
+    // A readable message: the check says so quietly and asks for nothing.
+    expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
     const confirmButton = screen.getByRole("button", { name: "Sign" });
     expect(confirmButton).toBeDisabled();
 
@@ -102,6 +108,48 @@ describe("<SignPayloadRequestModal />", () => {
           "edsigtqC1pJWaJ7rGm75PZAWyX75hH2BiKCb1EM3MotDSjEqHEA2tVZ1FPd8k4SwRMR74ytDVcCXrZqKJ9LtsDoduCJLMAeBq88",
       })
     );
+  });
+
+  it("shows the findings for packed data and lets the user sign without an extra step", async () => {
+    const user = userEvent.setup();
+    render(
+      <SignPayloadRequestModal
+        request={{ ...request, payload: "050001", signingType: SigningType.MICHELINE }}
+      />,
+      { store }
+    );
+
+    expect(screen.getByRole("region", { name: "Check this before you sign" })).toBeVisible();
+    expect(screen.getByText("Caution: The data to sign is not a readable message")).toBeVisible();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    await act(() => user.type(screen.getByLabelText("Password"), "123123123"));
+    await act(() => user.tab());
+    expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
+  });
+
+  it("keeps Sign disabled for an operation offered as a message until the risk is acknowledged", async () => {
+    const user = userEvent.setup();
+    render(
+      <SignPayloadRequestModal
+        request={{ ...request, payload: rawOperation, signingType: SigningType.OPERATION }}
+      />,
+      { store }
+    );
+
+    expect(screen.getByRole("region", { name: "Signing this is not recommended" })).toBeVisible();
+    expect(screen.getByText("High risk: This is an operation, not a message")).toBeVisible();
+    await act(() => user.type(screen.getByLabelText("Password"), "123123123"));
+    await act(() => user.tab());
+    const sign = screen.getByRole("button", { name: "Sign" });
+    expect(sign).toBeDisabled();
+
+    const gate = screen.getByRole("checkbox", { name: "I verified the risk and want to sign" });
+    await act(() => user.click(gate));
+    expect(sign).toBeEnabled();
+
+    await act(() => user.click(gate));
+    expect(sign).toBeDisabled();
   });
 
   it("sends nothing to the DApp when the key is not the account's", async () => {

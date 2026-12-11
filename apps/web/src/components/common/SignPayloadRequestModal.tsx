@@ -13,7 +13,12 @@ import {
 } from "@maroni/components/ui";
 import { type SignPayloadResponseInput } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@maroni/components";
+import {
+  WhatChangesCard,
+  checkMessageToSign,
+  isSigningGated,
+  useDynamicModalContext,
+} from "@maroni/components";
 import { decodeBeaconPayload } from "@maroni/core";
 import { WalletClient, WcScenarioType, useValidateWcRequest, walletKit } from "@maroni/state";
 import { BeaconMessageType, useCustomToast } from "@maroni/utils";
@@ -33,11 +38,18 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
   const toast = useCustomToast();
   const color = useColor();
   const [showRaw, setShowRaw] = useState(false);
+  const [riskAcknowledged, setRiskAcknowledged] = useState(false);
 
   const { result: parsedPayload, error: parsingError } = decodeBeaconPayload(
     opts.payload,
     opts.signingType
   );
+  // Beacon vouches for no site, so only a WalletConnect request carries a verified origin.
+  const check = checkMessageToSign({
+    payload: opts.payload,
+    signingType: opts.signingType,
+    verifiedOrigin: opts.verifiedOrigin,
+  });
 
   const sign = async (tezosToolkit: TezosToolkit) => {
     const result = await tezosToolkit.signer.sign(opts.payload);
@@ -128,10 +140,24 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
             </Text>
           </Flex>
         )}
+
+        <Box marginTop="16px">
+          <WhatChangesCard
+            acknowledged={riskAcknowledged}
+            check={check}
+            onAcknowledgedChange={setRiskAcknowledged}
+          />
+        </Box>
       </ModalBody>
 
       <ModalFooter justifyContent="center" display="flex" padding="16px 0 0 0">
-        <SignButton isOffChainSign onSubmit={sign} signer={opts.signer} text="Sign" />
+        <SignButton
+          isDisabled={isSigningGated(check, riskAcknowledged)}
+          isOffChainSign
+          onSubmit={sign}
+          signer={opts.signer}
+          text="Sign"
+        />
       </ModalFooter>
     </ModalContent>
   );
