@@ -4,9 +4,12 @@ import { type BrowserContext, type Request, type Route } from "@playwright/test"
 export type Answer = {
   fixture: string;
   status?: number;
-  body: string;
+  /** Text, or the bytes of an image. */
+  body: string | Buffer;
   contentType?: string;
   headers?: Record<string, string>;
+  /** Holds the answer back until this settles, as a slow server would. */
+  waitFor?: Promise<unknown>;
 };
 
 /**
@@ -132,6 +135,7 @@ export class NetworkGuard {
       fixture: answer.fixture,
       ...(body !== undefined ? { body } : {}),
     });
+    await answer.waitFor;
     await route.fulfill({
       status: answer.status ?? 200,
       body: answer.body,

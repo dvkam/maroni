@@ -1,0 +1,122 @@
+/*
+ * An NFT tile: a square of the column's width with the artwork inside it, and two lines of
+ * text. Nothing in it depends on the image, so a tile has its final size from the first frame,
+ * while its image loads and when the image fails. A press shrinks the tile slightly; with reduced
+ * motion (the motion tokens in ui.module.css) it dims instead. The name's tint on hover is a
+ * colour change and uses `ease`.
+ */
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms var(--ease-out);
+}
+
+.tile:active {
+  transform: scale(calc(1 - 0.03 * var(--motion-move)));
+  opacity: var(--motion-press-opacity);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--maroni-color-gray-900);
+  outline-offset: 2px;
+}
+
+/* The grid cell of a windowed grid, which carries the tile's place in the list. */
+.cell {
+  display: flex;
+  min-width: 0;
+}
+
+.media {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--maroni-color-gray-50);
+}
+
+/* A hairline inside the square, drawn over the image, so a pale artwork keeps its edge. */
+.media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  pointer-events: none;
+}
+
+:global(:root[data-theme="light"]) .media::after {
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+}
+
+/* The whole artwork, never cropped: a wide or tall piece is letterboxed in the square. */
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Drawn many times its natural size, an image is pixel art: its pixels stay sharp. */
+.image[data-pixelated="true"] {
+  image-rendering: pixelated;
+}
+
+.fallback {
+  position: absolute;
+  inset: 0;
+  width: 28%;
+  height: 28%;
+  margin: auto;
+  color: var(--maroni-color-gray-400);
+}
+
+/* One line each, so a long name never changes the tile's height. */
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name,
+.collection {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--maroni-color-gray-900);
+  transition: color 150ms ease;
+}
+
+.collection {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--maroni-color-gray-600);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover .name {
+    color: var(--maroni-color-gray-600);
+  }
+}
