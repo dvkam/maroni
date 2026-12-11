@@ -33,6 +33,7 @@ import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
+import { SecurityMenu } from "./SecurityMenu/SecurityMenu";
 
 vi.mock("@maroni/components/ui", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/components/ui")),
@@ -74,8 +75,9 @@ const SAVE_BACKUP = "Save backup";
 const NETWORK = "Network";
 const LOCK_MARONI = "Lock Maroni";
 const REDUCE_MOTION = "Reduce motion";
+const SECURITY = "Security";
 
-const unverifiedUserMenuItems = [ADD_ACCOUNT, SIGN_OUT, PASSWORD, ERROR_LOGS];
+const unverifiedUserMenuItems = [ADD_ACCOUNT, SIGN_OUT, PASSWORD, SECURITY, ERROR_LOGS];
 
 // The display settings are switches whose whole row is their label; everything else is a button.
 const getSwitchByName = (name: string) => screen.getByRole("switch", { name });
@@ -119,6 +121,7 @@ describe("<Menu />", () => {
         ADD_ACCOUNT,
         ADDRESS_BOOK,
         PASSWORD,
+        SECURITY,
         SAVE_BACKUP,
         APPS,
         NETWORK,
@@ -174,6 +177,7 @@ describe("<Menu />", () => {
       ["Address book", () => <AddressBookMenu />],
       ["Apps", () => <AppsMenu onWalletConnect={onWalletConnect} />],
       ["Password", () => <ChangePasswordMenu />],
+      ["Security", () => <SecurityMenu />],
       ["Network", () => <NetworkMenu />],
       ["Error logs", () => <ErrorLogsMenu />],
     ])("opens %s menu correctly", async (label, renderMenu) => {
@@ -333,6 +337,7 @@ describe("<Menu />", () => {
         expect(getSwitchByName(REDUCE_MOTION)).toBeVisible();
         expect(getButtonByName(SIGN_OUT)).toBeVisible();
         expect(getButtonByName(PASSWORD)).toBeVisible();
+        expect(getButtonByName(SECURITY)).toBeVisible();
         expect(getButtonByName(ERROR_LOGS)).toBeVisible();
         expect(getButtonByName(LOCK_MARONI)).toBeVisible();
 
@@ -347,6 +352,7 @@ describe("<Menu />", () => {
         ["Address book", () => <AddressBookMenu />],
         ["Apps", () => <AppsMenu onWalletConnect={onWalletConnect} />],
         ["Password", () => <ChangePasswordMenu />],
+        ["Security", () => <SecurityMenu />],
         ["Error logs", () => <ErrorLogsMenu />],
       ])("opens %s menu correctly", async (label, renderMenu) => {
         const user = userEvent.setup();

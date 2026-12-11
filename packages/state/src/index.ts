@@ -31,6 +31,8 @@ export {
   toSearchableAsset,
   useAssetSearch,
 } from "./search";
+// What the Security panels of the apps say where both apps work alike.
+export * from "./security";
 export * from "./slices";
 export * from "./thunks";
 export * from "./walletConnect";

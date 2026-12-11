@@ -73,7 +73,8 @@ const plainField: Pick<RecordFormat, "encodeField" | "decodeField"> = {
 /**
  * The storage layout redux-persist used: plain JSON under `persist:root` and
  * `persist:accounts`. Desktop and mobile keep it byte for byte, so installed profiles, backup
- * files and older builds keep reading each other's data.
+ * files and older builds keep reading each other's data. The desktop Security section tells the
+ * user that this data is not encrypted (apps/desktop/src/utils/securityFacts.ts).
  */
 export const plainLayout: { root: RecordLayout; accounts: RecordLayout } = {
   root: { key: "persist:root", ...plainField },

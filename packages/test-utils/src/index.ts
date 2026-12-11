@@ -4,6 +4,7 @@ export * from "./executeParams";
 export * from "./fa12Tokens";
 export * from "./fa2Tokens";
 export * from "./fileUploadMock";
+export * from "./manualClock";
 export * from "./mnemonic";
 export * from "./mockFileInput";
 export * from "./mockStorage";

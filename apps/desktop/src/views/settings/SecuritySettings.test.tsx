@@ -1,0 +1,160 @@
+import {
+  ATTEMPT_WAITS,
+  PASSWORD_ATTEMPTS_STORAGE_KEY,
+  PASSWORD_KEY_DERIVATION,
+} from "@maroni/crypto";
+import { mockMnemonicAccount } from "@maroni/core";
+import { type MaroniStore, accountsActions, addTestAccount, makeStore } from "@maroni/state";
+import { createManualClock } from "@maroni/test-utils";
+
+import { SecuritySettings } from "./SecuritySettings";
+import { ChangePasswordForm } from "../../components/ChangePassword/ChangePasswordForm";
+import {
+  act,
+  dynamicModalContextMock,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "../../mocks/testUtils";
+
+const START = Date.parse("2026-01-01T10:00:00.000Z");
+const MINUTE = 60_000;
+
+let store: MaroniStore;
+
+beforeEach(() => {
+  store = makeStore();
+  const account = mockMnemonicAccount(0);
+  addTestAccount(store, account);
+  // A stored seed phrase is what makes the wallet ask for an existing password. Nothing here
+  // decrypts it.
+  store.dispatch(
+    accountsActions.setEncryptedSecrets({
+      seedPhrases: { [account.seedFingerPrint]: { iv: "00", salt: "00", data: "00" } },
+      secretKeys: {},
+    })
+  );
+});
+
+// The count of wrong passwords, as the attempt limiter stores it in the app's localStorage.
+const storeAttempts = (failedCount: number, lockedUntilMs: number | null) =>
+  localStorage.setItem(
+    PASSWORD_ATTEMPTS_STORAGE_KEY,
+    JSON.stringify({ failedCount, lockedUntilMs })
+  );
+
+const renderSettings = async () => {
+  const clock = createManualClock(START);
+  render(<SecuritySettings clock={clock} />, { store });
+  // The first reading of the count settles after the first render.
+  await waitFor(() => expect(screen.getByTestId("password-attempts")).not.toBeEmptyDOMElement());
+  return clock;
+};
+
+const advance = async (clock: ReturnType<typeof createManualClock>, ms: number) => {
+  await act(async () => {
+    clock.advance(ms);
+    await Promise.resolve();
+  });
+};
+
+const section = (name: string) => screen.getByRole("region", { name });
+const statement = (title: string) => screen.getByText(title).parentElement!;
+
+describe("<SecuritySettings />", () => {
+  it("says how this computer keeps the wallet, with the numbers the code uses", async () => {
+    await renderSettings();
+
+    expect(section("How your wallet is stored on this computer")).toBeVisible();
+    expect(statement("Everything else is stored unencrypted")).toHaveTextContent(
+      "saved as plain text in Maroni's data folder on this computer"
+    );
+    expect(
+      statement("Seed phrases and secret keys are encrypted with your password")
+    ).toHaveTextContent(
+      `${PASSWORD_KEY_DERIVATION.iterations.toLocaleString("en-US")} rounds of hashing`
+    );
+
+    // No lock screen, unlike the web app's tab sessions.
+    expect(statement("Maroni on this computer never locks")).toHaveTextContent(
+      "see your accounts, balances, history and contacts without the password"
+    );
+    expect(screen.queryByText(/after you unlock it/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\btab\b/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Lock Maroni")).not.toBeInTheDocument();
+
+    for (const { afterFailures, waitMs } of ATTEMPT_WAITS) {
+      expect(statement("Wrong passwords make Maroni wait")).toHaveTextContent(
+        new RegExp(`the ${afterFailures}(st|nd|rd|th)\\b[^.]*?${waitMs / MINUTE} minutes?`)
+      );
+    }
+    expect(statement("The wait covers every password prompt")).toHaveTextContent(
+      "kept in Maroni's data folder"
+    );
+    expect(statement("Only the secrets in it are encrypted")).toHaveTextContent(
+      "can be read by anyone who has the file"
+    );
+    expect(screen.getByText("Restoring it needs no password")).toBeVisible();
+    expect(screen.queryByText("Backup file passwords are not counted")).not.toBeInTheDocument();
+  });
+
+  describe("wrong passwords", () => {
+    it("says when there are none", async () => {
+      await renderSettings();
+
+      expect(screen.getByTestId("password-attempts")).toHaveTextContent("No failed attempts");
+    });
+
+    it("says how many there are and what the next one starts", async () => {
+      storeAttempts(4, null);
+      await renderSettings();
+
+      const status = screen.getByTestId("password-attempts");
+      expect(status).toHaveTextContent("4 failed attempts in a row");
+      expect(status).toHaveTextContent("The next wrong password starts a wait of 5 minutes.");
+    });
+
+    it("counts a running wait down by the clock and clears it when it ends", async () => {
+      storeAttempts(5, START + 5 * MINUTE);
+      const clock = await renderSettings();
+
+      const status = screen.getByTestId("password-attempts");
+      expect(within(status).getByRole("timer")).toHaveTextContent("5:00");
+
+      await advance(clock, MINUTE + 1000);
+      expect(within(status).getByRole("timer")).toHaveTextContent("3:59");
+
+      await advance(clock, 4 * MINUTE);
+      expect(within(status).queryByRole("timer")).not.toBeInTheDocument();
+      expect(status).toHaveTextContent("5 failed attempts in a row");
+    });
+  });
+
+  describe("actions", () => {
+    it("opens the password change of the settings", async () => {
+      const user = userEvent.setup();
+      await renderSettings();
+
+      await user.click(
+        within(section("Your password")).getByRole("button", { name: "Change password" })
+      );
+
+      expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(<ChangePasswordForm />);
+    });
+
+    it("opens the password check of the backup download", async () => {
+      const user = userEvent.setup();
+      await renderSettings();
+
+      await user.click(
+        within(section("Backups")).getByRole("button", { name: "Download backup file" })
+      );
+
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText("Maroni Master Password")).toBeVisible();
+      expect(within(dialog).getByTestId("password")).toBeVisible();
+    });
+  });
+});
