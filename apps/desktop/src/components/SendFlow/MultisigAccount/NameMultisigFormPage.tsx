@@ -52,7 +52,7 @@ export const NameMultisigFormPage = ({ name }: { name?: string }) => {
           }}
         >
           <FormPageHeader
-            subTitle="Name your account. The account name will only appear in your local Umami app."
+            subTitle="Name your account. The account name will only appear in your local Maroni app."
             title="Account Name"
           />
 

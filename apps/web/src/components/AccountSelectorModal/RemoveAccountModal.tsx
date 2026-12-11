@@ -20,7 +20,7 @@ export const getRemoveDefaultAccountDescription = (type: string): ReactNode => {
   const isMnemonic = type.toLowerCase().includes("seedphrase");
   return (
     <>
-      {"Removing your default account will off-board you from Umami.\n\n" +
+      {"Removing your default account will off-board you from Maroni.\n\n" +
         "This will remove all personal data (including saved contacts, password and accounts) from your device. \n\n" +
         "Backup your data before proceeding."}
       {isMnemonic && (

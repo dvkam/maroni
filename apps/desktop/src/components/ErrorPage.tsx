@@ -73,7 +73,7 @@ export const ErrorPage = () => {
               <Link
                 width="100%"
                 _hover={{ textDecoration: "none" }}
-                href={`mailto:umami-support@trili.tech?subject=Umami V2 feedback&body=${feedbackEmailBodyTemplate}`}
+                href={`mailto:support@maroni.wtf?subject=Maroni feedback&body=${feedbackEmailBodyTemplate}`}
                 rel="noopener noreferrer"
                 target="_blank"
               >

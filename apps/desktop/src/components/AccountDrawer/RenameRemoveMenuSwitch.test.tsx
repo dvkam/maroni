@@ -37,7 +37,7 @@ describe("<RenameRemoveMenuSwitch />", () => {
     await act(() => user.click(screen.getByTestId("popover-remove")));
 
     expect(screen.getByTestId("description")).toHaveTextContent(
-      "Removing your last account will off-board you from Umami. " +
+      "Removing your last account will off-board you from Maroni. " +
         "This will remove or reset all customized settings to their defaults. " +
         "Personal data (including saved contacts, password and accounts) won't be affected."
     );

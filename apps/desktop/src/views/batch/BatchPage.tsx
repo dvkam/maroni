@@ -1,10 +1,8 @@
-import { Box, Button, Flex, Heading, Text } from "@maroni/components/ui";
+import { Box, Flex, Heading, Text } from "@maroni/components/ui";
 import { useBatches } from "@maroni/state";
 
 import { BatchView } from "./BatchView";
-import { ExternalLinkIcon } from "../../assets/icons";
 import { CSVFileUploader } from "../../components/CSVFileUploader";
-import { ExternalLink } from "../../components/ExternalLink";
 import { NoItems } from "../../components/NoItems";
 import { TopBar } from "../../components/TopBar";
 import colors from "../../style/colors";
@@ -15,17 +13,10 @@ const FilterController = ({ batchPending }: { batchPending: number }) => (
       {batchPending} Pending
     </Heading>
     <CSVFileUploader />
-    <ExternalLink
-      marginLeft="8px"
-      href="https://github.com/trilitech/umami-v2/wiki/Batch-file-specification"
-    >
-      <Button paddingRight="0" variant="CTAWithIcon">
-        <Text marginRight="4px" size="sm">
-          See file specs
-        </Text>
-        <ExternalLinkIcon stroke="currentcolor" />
-      </Button>
-    </ExternalLink>
+    <Text maxWidth="360px" marginLeft="8px" color={colors.gray[400]} size="sm">
+      Each CSV row is recipient, amount for tez, or recipient, amount, token contract, optional
+      token ID for a token, with amounts in whole units.
+    </Text>
   </Flex>
 );
 

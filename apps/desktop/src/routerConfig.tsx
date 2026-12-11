@@ -23,7 +23,6 @@ import {
 import { isEtherlinkMichelson } from "@maroni/tezos";
 import { Suspense, lazy, useEffect, useLayoutEffect } from "react";
 
-import { AnnouncementBanner } from "./components/AnnouncementBanner";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
 import { parseDesktopSearch, stringifyDesktopSearch, validateAccountsSearch } from "./searchParams";
 import { BeaconProvider } from "./utils/beacon/BeaconProvider";
@@ -56,12 +55,7 @@ const LoggedInShell = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser]);
 
-  return (
-    <>
-      <AnnouncementBanner />
-      {withSideMenu(<Outlet />)}
-    </>
-  );
+  return withSideMenu(<Outlet />);
 };
 
 const EtherlinkAccounts = lazy(() => import("@maroni/components/etherlink"));
@@ -251,7 +245,7 @@ export const desktopRouteTree = rootRoute.addChildren([
   catchAllRoute,
 ]);
 
-// Re-throw route errors so the outer react-error-boundary renders Umami's ErrorPage and logs them.
+// Re-throw route errors so the outer react-error-boundary renders Maroni's ErrorPage and logs them.
 const RethrowRouteError = ({ error }: ErrorComponentProps): never => {
   throw error;
 };

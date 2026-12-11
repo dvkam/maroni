@@ -61,7 +61,7 @@ const finishMnemonicOnboarding = async (
   await selectDerivationPath(wallet, builder, derivationPath);
   await wallet.clickButton("Continue");
 
-  await expectOnboardingPage(wallet, "Umami Master Password");
+  await expectOnboardingPage(wallet, "Maroni Master Password");
   await wallet.fillInput("Password", PASSWORD);
   await wallet.fillInput("Confirm Password", PASSWORD);
   await wallet.clickButton("Submit");
@@ -170,7 +170,7 @@ test.describe("User Onboarding", () => {
       builder.setAllAccountNames(accountName);
       await wallet.clickButton("Continue");
 
-      await expectOnboardingPage(wallet, "Umami Master Password");
+      await expectOnboardingPage(wallet, "Maroni Master Password");
       await wallet.fillInput("Password", PASSWORD);
       await wallet.fillInput("Confirm Password", PASSWORD);
       await wallet.clickButton("Submit");

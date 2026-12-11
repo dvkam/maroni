@@ -33,7 +33,7 @@ describe("ErrorPage", () => {
       const emailLink = screen.getByRole("link", { name: "Report error" });
       expect(emailLink).toHaveAttribute(
         "href",
-        expect.stringContaining("mailto:umami-support@trili.tech")
+        expect.stringContaining("mailto:support@maroni.wtf?subject=Maroni feedback&body=")
       );
     });
   });
@@ -74,7 +74,7 @@ describe("ErrorPage", () => {
       const emailLink = screen.getByRole("link", { name: "Report error" });
       expect(emailLink).toHaveAttribute(
         "href",
-        expect.stringContaining("mailto:umami-support@trili.tech")
+        expect.stringContaining("mailto:support@maroni.wtf?subject=Maroni feedback&body=")
       );
     });
   });
@@ -128,7 +128,7 @@ describe("ErrorPage", () => {
       const emailLink = screen.getByRole("link", { name: "Report error" });
       expect(emailLink).toHaveAttribute(
         "href",
-        expect.stringContaining("mailto:umami-support@trili.tech")
+        expect.stringContaining("mailto:support@maroni.wtf?subject=Maroni feedback&body=")
       );
     });
   });
