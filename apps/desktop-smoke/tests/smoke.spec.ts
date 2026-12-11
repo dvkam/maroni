@@ -9,8 +9,12 @@ import {
   schemeForLog,
 } from "../../desktop/public/navigationPolicy.js";
 import { type DesktopApp } from "../src/app";
-import { updateFeedHost } from "../src/platform";
+import { platformLimits, updateFeedHost } from "../src/platform";
 import { expect, test } from "../src/test";
+
+// What this platform does not let the suite observe; the tests concerned say so in their titles.
+const LIMITS = platformLimits();
+const limitedBy = (limit: string | undefined) => (limit === undefined ? "" : ` (${limit})`);
 
 // Tested when it and Declared each accept the other, parameter and return types included, and
 // never otherwise.
@@ -118,7 +122,11 @@ test("starts with one window that shows the welcome screen of a fresh profile", 
   ).toBeVisible({ timeout: 60_000 });
 });
 
-test("keeps its data in a temporary profile of its own", async ({ desktop }) => {
+// The main process writes its log into app.getPath("userData"), so where the log is shows where
+// the app's data folder is.
+test(`keeps its data in a temporary profile of its own${limitedBy(LIMITS.profileScope)}`, async ({
+  desktop,
+}) => {
   await expect
     .poll(() => desktop.mainLogFiles().length, {
       message: `The main process wrote no log file into the run's temporary folder ${desktop.root}, so its data folder is somewhere else`,
@@ -221,6 +229,8 @@ test("writes text to the clipboard and clears it through the main process", asyn
   const text = `maroni-desktop-smoke ${randomUUID()}`;
   // Read back by the page: the main process's clipboard is the system's, which the page reads.
   // readText is granted by the permission request handler, which only grants the app's origin.
+  // Chromium lets only a focused document use the clipboard; Playwright turns on focus emulation
+  // for the page it attaches to, so this holds whether or not the system focused the window.
   const clipboard = async () =>
     page.evaluate(async () =>
       navigator.clipboard.readText().catch((error: unknown) => `(unreadable: ${String(error)})`)
@@ -388,37 +398,48 @@ test("refuses to navigate the window to another origin", async ({ desktop }) => 
   await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
 });
 
-test("hands a link for a new window to the system and opens no window", async ({ desktop }) => {
-  const { page, context } = desktop;
-  test.skip(
-    desktop.openedExternally() === undefined,
-    "The suite has no stand-in for the system's link opener on this platform"
-  );
-  await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
-  const before = page.url();
-  // The policy hands https links to the system and drops everything else, plain http included.
-  const dropped = "http://example.invalid/maroni-desktop-smoke";
-  const expected = decideWindowOpen(ELSEWHERE).openExternal;
-  expect(expected).not.toBeNull();
-  expect(decideWindowOpen(dropped).openExternal).toBeNull();
+// Where the suite cannot stand in for the system's link opener, only the link the policy drops is
+// opened: handing over the https link would open the runner's real browser.
+test(
+  LIMITS.linkHandOffUnobserved === undefined
+    ? "hands a link for a new window to the system and opens no window"
+    : `drops a link for a new window that it must not hand to the system, and opens no window${limitedBy(LIMITS.linkHandOffUnobserved)}`,
+  async ({ desktop }) => {
+    const { page, context } = desktop;
+    await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
+    const before = page.url();
+    // The policy hands https links to the system and drops everything else, plain http included.
+    const dropped = "http://example.invalid/maroni-desktop-smoke";
+    const expected = decideWindowOpen(ELSEWHERE).openExternal;
+    expect(expected).not.toBeNull();
+    expect(decideWindowOpen(dropped).openExternal).toBeNull();
+    const handOffObserved = desktop.openedExternally() !== undefined;
+    expect(
+      handOffObserved,
+      "The suite's stand-in for the link opener does not match the platform's stated limits"
+    ).toBe(LIMITS.linkHandOffUnobserved === undefined);
 
-  await page.evaluate(
-    ({ external, other }) => {
-      window.open(external, "_blank");
-      window.open(other, "_blank");
-    },
-    { external: ELSEWHERE, other: dropped }
-  );
-  await expect
-    .poll(() => desktop.mainLog(), {
-      message: `The main process did not log "${windowOpenRefusal(dropped)}"`,
-    })
-    .toContain(windowOpenRefusal(dropped));
-  await expect
-    .poll(() => desktop.openedExternally(), {
-      message: "The main process did not hand the https link, and only that, to xdg-open",
-    })
-    .toEqual([expected]);
-  expect(context.pages(), "window.open opened a window in the app").toHaveLength(1);
-  expect(page.url(), "The window left the app").toBe(before);
-});
+    await page.evaluate(
+      links => {
+        for (const link of links) {
+          window.open(link, "_blank");
+        }
+      },
+      handOffObserved ? [ELSEWHERE, dropped] : [dropped]
+    );
+    await expect
+      .poll(() => desktop.mainLog(), {
+        message: `The main process did not log "${windowOpenRefusal(dropped)}"`,
+      })
+      .toContain(windowOpenRefusal(dropped));
+    if (handOffObserved) {
+      await expect
+        .poll(() => desktop.openedExternally(), {
+          message: "The main process did not hand the https link, and only that, to xdg-open",
+        })
+        .toEqual([expected]);
+    }
+    expect(context.pages(), "window.open opened a window in the app").toHaveLength(1);
+    expect(page.url(), "The window left the app").toBe(before);
+  }
+);
