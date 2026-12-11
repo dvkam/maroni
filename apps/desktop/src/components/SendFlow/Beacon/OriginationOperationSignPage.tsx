@@ -11,22 +11,22 @@ import {
   ModalBody,
   ModalCloseButton,
   ModalContent,
-  ModalFooter,
   ModalHeader,
 } from "@maroni/components/ui";
 import { type ContractOrigination } from "@maroni/core";
 
+import { BeaconSignFooter } from "./BeaconSignFooter";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { useSignWithBeacon } from "./useSignWithBeacon";
 import colors from "../../../style/colors";
 import { JsValueWrap } from "../../AccountDrawer/JsValueWrap";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
-import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { SignPageNetwork, headerText } from "../SignPageHeader";
 
 export const OriginationOperationSignPage = ({ operation, message }: BeaconSignPageProps) => {
-  const { isSigning, onSign, network, form, fee } = useSignWithBeacon(operation, message);
+  const signing = useSignWithBeacon(operation, message);
+  const { form, fee } = signing;
   const { code, storage } = operation.operations[0] as ContractOrigination;
 
   return (
@@ -92,20 +92,12 @@ export const OriginationOperationSignPage = ({ operation, message }: BeaconSignP
 
             <AdvancedSettingsAccordion />
           </ModalBody>
-          <ModalFooter padding="16px 0 0 0">
-            <form.Subscribe selector={state => state.canSubmit}>
-              {canSubmit => (
-                <SignButton
-                  isLoading={isSigning}
-                  isOuterFormValid={canSubmit}
-                  network={network}
-                  onSubmit={onSign}
-                  signer={operation.signer}
-                  text={headerText(operation.type, "single")}
-                />
-              )}
-            </form.Subscribe>
-          </ModalFooter>
+          <BeaconSignFooter
+            operation={operation}
+            padding="16px 0 0 0"
+            signing={signing}
+            text={headerText(operation.type, "single")}
+          />
         </form>
       </ModalContent>
     </form.AppForm>

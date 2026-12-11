@@ -14,13 +14,19 @@ export {
   createPersonConfirmationGate,
   lazyAppCommand,
 } from "./commands";
-// The checks shown before signing. Only the apps' lazily loaded signing dialogs use these.
+// The checks shown before signing. The message checks are only used by the apps' lazily loaded
+// signing dialogs. The operation check is used by the operation sign pages and downloads the
+// check, and the card that shows its result, when a page asks for it.
 export {
+  type OperationCheck,
+  OperationCheckCard,
+  SIGNING_HELD_BY_CHECK,
   type WhatChangesCardProps,
   type WhatChangesCheck,
   WhatChangesCard,
   checkMessageToSign,
   isSigningGated,
+  useOperationCheck,
 } from "./WhatChangesCard";
 // The Security panel of the settings. Each app passes its own statements.
 export {

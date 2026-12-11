@@ -1,17 +1,18 @@
-import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
+import { Flex, FormLabel, ModalBody, ModalContent } from "@maroni/components/ui";
 import { useAccountTotalFinalizableUnstakeAmount } from "@maroni/state";
 
+import { BeaconSignFooter } from "./BeaconSignFooter";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
 import { useSignWithBeacon } from "./useSignWithBeacon";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { TezTile } from "../../AssetTiles/TezTile";
-import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { headerText } from "../SignPageHeader";
 
 export const FinalizeUnstakeSignPage = ({ operation, message }: BeaconSignPageProps) => {
-  const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
+  const signing = useSignWithBeacon(operation, message);
+  const { fee, form } = signing;
   const totalFinalizableAmount = useAccountTotalFinalizableUnstakeAmount(
     operation.signer.address.pkh
   );
@@ -31,20 +32,11 @@ export const FinalizeUnstakeSignPage = ({ operation, message }: BeaconSignPagePr
             <FormLabel marginTop="24px">Finalize Unstake</FormLabel>
             <TezTile mutezAmount={totalFinalizableAmount} />
           </ModalBody>
-          <ModalFooter>
-            <form.Subscribe selector={state => state.canSubmit}>
-              {canSubmit => (
-                <SignButton
-                  isLoading={isSigning}
-                  isOuterFormValid={canSubmit}
-                  network={network}
-                  onSubmit={onSign}
-                  signer={operation.signer}
-                  text={headerText(operation.type, "single")}
-                />
-              )}
-            </form.Subscribe>
-          </ModalFooter>
+          <BeaconSignFooter
+            operation={operation}
+            signing={signing}
+            text={headerText(operation.type, "single")}
+          />
         </form>
       </ModalContent>
     </form.AppForm>

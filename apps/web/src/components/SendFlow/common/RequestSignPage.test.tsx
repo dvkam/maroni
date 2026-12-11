@@ -32,8 +32,9 @@ import {
   useValidateWcRequest,
   walletKit,
 } from "@maroni/state";
+import { SIGNING_HELD_BY_CHECK } from "@maroni/components";
 import { executeParams } from "@maroni/test-utils";
-import { ChainMismatchError, GHOSTNET, makeToolkit } from "@maroni/tezos";
+import { ChainMismatchError, GHOSTNET, TEZ, makeToolkit } from "@maroni/tezos";
 import { type JsonRpcResult } from "@walletconnect/jsonrpc-utils";
 
 import {
@@ -141,6 +142,8 @@ describe("<SingleSignPage />", () => {
     // Ghostnet is not one of the app's networks any more: it is named as it was added.
     expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*ghostnet$/);
     expect(screen.getByTestId(key)).toBeInTheDocument(); // e.g. tez
+    // Every dApp operation is checked before it is signed.
+    expect(screen.getByTestId("what-changes")).toBeInTheDocument();
 
     expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles[key]!);
     expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
@@ -388,6 +391,7 @@ describe("batch handling", () => {
     // Ghostnet is not one of the app's networks any more: it is named as it was added.
     expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*ghostnet$/);
     expect(screen.getByTestId("batch")).toBeInTheDocument();
+    expect(screen.getByTestId("what-changes")).toBeInTheDocument();
 
     expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles["batch"]!);
     expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
@@ -420,5 +424,272 @@ describe("batch handling", () => {
       canBeOverridden: true,
     });
     dynamicModalContextMock.openWith.mockClear();
+  });
+});
+
+// What the node answers to a simulation that applies, with the change to the sender's tez.
+const applied = (mutez?: string) => ({
+  contents: [
+    {
+      kind: "transaction",
+      metadata: {
+        operation_result: {
+          status: "applied",
+          balance_updates:
+            mutez === undefined
+              ? []
+              : [{ kind: "contract", contract: mockImplicitAccount(0).address.pkh, change: mutez }],
+        },
+      },
+    },
+  ],
+});
+
+// What the node answers to the reads before a simulation: the sender is revealed, on Ghostnet.
+const NODE_STATE: [string, unknown][] = [
+  [
+    "/context/constants",
+    {
+      hard_gas_limit_per_operation: "1040000",
+      hard_gas_limit_per_block: "1386666",
+      hard_storage_limit_per_operation: "60000",
+      cost_per_byte: "250",
+    },
+  ],
+  ["/manager_key", mockImplicitAccount(0).pk],
+  [`/contracts/${mockImplicitAccount(0).address.pkh}`, { balance: "1000000000", counter: "1" }],
+  ["/hash", "BLockGenesisGenesisGenesisGenesisGenesisf79b5d1CoW2"],
+  ["/protocols", { protocol: "PsQuebecnLByd3JwTiGadoG4nGWi3HYiLXUjkibeFV8dCFeVMUg" }],
+  ["/chain_id", "NetXnHfVqm9iesp"],
+];
+
+const reply = (status: number, body: unknown) =>
+  ({
+    status,
+    statusText: status === 200 ? "OK" : "Not Found",
+    ok: status === 200,
+    headers: new Headers({ "Content-Type": "application/json" }),
+    json: async () => Promise.resolve(body),
+    text: async () => Promise.resolve(JSON.stringify(body)),
+  }) as unknown as Response;
+
+/**
+ * Stands in for the node the check's simulation talks to, over the app's fetch: fixed answers to
+ * what it reads first, and the given answer to the simulation. Returns the simulation, to count
+ * the requests. The toolkit that signs is not used, as executeOperations is mocked.
+ */
+const mockNode = (answer: () => Promise<unknown>) => {
+  const simulateOperation = vi.fn(answer);
+  vi.mocked(fetch).mockImplementation(async input => {
+    const path = new URL(String(input)).pathname;
+    if (path.endsWith("/helpers/scripts/simulate_operation")) {
+      return reply(200, await simulateOperation());
+    }
+    const known = NODE_STATE.find(([suffix]) => path.endsWith(suffix));
+    return known === undefined ? reply(404, "Not found") : reply(200, known[1]);
+  });
+  return simulateOperation;
+};
+
+// A simulation the test answers when it wants to.
+const heldNode = () => {
+  const held: { answer: (response: unknown) => void } = { answer: () => undefined };
+  const simulateOperation = mockNode(
+    async () =>
+      new Promise(resolve => {
+        held.answer = resolve;
+      })
+  );
+  return { held, simulateOperation };
+};
+
+// Gives an unknown address control of the sender's tokens: signing it is not recommended.
+const operatorGrant = (): Operation => ({
+  ...mockContractCall(0),
+  entrypoint: "update_operators",
+  args: [
+    {
+      prim: "Left",
+      args: [
+        {
+          prim: "Pair",
+          args: [
+            { string: mockImplicitAccount(0).address.pkh },
+            { prim: "Pair", args: [{ string: mockImplicitAccount(5).address.pkh }, { int: "0" }] },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+// A new request each time: the check runs once per request.
+const dAppRequest = (
+  operations: Operation[],
+  requestId: SignHeaderProps["requestId"] = { sdkType: "beacon", id: "messageid" },
+  verifiedOrigin?: string
+): SdkSignPageProps => ({
+  headerProps: {
+    network: GHOSTNET,
+    appName: "mockDappName",
+    requestId,
+    ...(verifiedOrigin === undefined ? {} : { verifiedOrigin }),
+  },
+  operation: {
+    type: "implicit",
+    sender: mockImplicitAccount(0),
+    signer: mockImplicitAccount(0),
+    operations,
+    network: GHOSTNET,
+    estimates: [executeParams({ fee: 123 })],
+  },
+});
+
+describe("the checks before a dApp's operation is signed", () => {
+  const store = makeStore();
+  const user = userEvent.setup();
+
+  beforeEach(() => {
+    store.dispatch(networksActions.setCurrent(GHOSTNET));
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
+    vi.mocked(executeOperations).mockResolvedValue({ opHash: "ophash" } as BatchWalletOperation);
+  });
+
+  afterEach(() => {
+    vi.mocked(fetch).mockReset();
+    vi.mocked(makeToolkit).mockReset();
+  });
+
+  it("opens with the check pending and signs without waiting for it", async () => {
+    heldNode();
+    vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+    await renderInModal(<SingleSignPage {...dAppRequest([operatorGrant()])} />, store);
+
+    const pending = screen.getByRole("region", { name: "Checking what this operation does" });
+    expect(pending).toHaveAttribute("aria-busy", "true");
+    await act(() => user.type(screen.getByLabelText("Password"), "ThisIsAPassword"));
+    const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+    await waitFor(() => expect(signButton).toBeEnabled());
+    await act(() => user.click(signButton));
+
+    await waitFor(() =>
+      expect(WalletClient.respond).toHaveBeenCalledWith({
+        type: BeaconMessageType.OperationResponse,
+        id: "messageid",
+        transactionHash: "ophash",
+      })
+    );
+  });
+
+  it("stops a signature that a result arriving after the click holds back, before anything is sent", async () => {
+    const { held, simulateOperation } = heldNode();
+    const key: { unlock: (secretKey: string) => void } = { unlock: () => undefined };
+    vi.mocked(useGetSecretKey).mockImplementation(
+      () => async () =>
+        new Promise<string>(resolve => {
+          key.unlock = resolve;
+        })
+    );
+    await renderInModal(<SingleSignPage {...dAppRequest([operatorGrant()])} />, store);
+    await act(() => user.type(screen.getByLabelText("Password"), "ThisIsAPassword"));
+    const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+    await waitFor(() => expect(signButton).toBeEnabled());
+
+    // Clicked while the check runs; the key is still being unlocked when the result arrives.
+    await act(() => user.click(signButton));
+    await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
+    act(() => {
+      held.answer(applied());
+    });
+    expect(
+      await screen.findByRole("region", { name: "Signing this is not recommended" })
+    ).toBeVisible();
+    act(() => {
+      key.unlock("secretKey");
+    });
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: SIGNING_HELD_BY_CHECK })
+      )
+    );
+    expect(executeOperations).not.toHaveBeenCalled();
+    expect(WalletClient.respond).not.toHaveBeenCalled();
+    expect(signButton).toBeDisabled();
+    await act(() =>
+      user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
+    );
+    expect(signButton).toBeEnabled();
+  });
+
+  it("says why a Ledger signature was held back, without the advice to reconnect the Ledger", async () => {
+    const { held, simulateOperation } = heldNode();
+    const device: { connect: () => void } = { connect: () => undefined };
+    vi.mocked(makeToolkit).mockImplementation(
+      async () =>
+        new Promise(resolve => {
+          device.connect = () => resolve({} as Awaited<ReturnType<typeof makeToolkit>>);
+        })
+    );
+    const ledger = mockLedgerAccount(0);
+    const ledgerOperation: EstimatedAccountOperations = {
+      type: "implicit",
+      sender: ledger,
+      signer: ledger,
+      operations: [operatorGrant()],
+      network: GHOSTNET,
+      estimates: [executeParams({ fee: 123 })],
+    };
+    await renderInModal(<SingleSignPage {...dAppRequest([])} operation={ledgerOperation} />, store);
+    const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+    await waitFor(() => expect(signButton).toBeEnabled());
+
+    // Clicked while the check runs; the Ledger is still connecting when the result arrives.
+    await act(() => user.click(signButton));
+    await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
+    act(() => {
+      held.answer(applied());
+    });
+    await screen.findByRole("region", { name: "Signing this is not recommended" });
+    act(() => {
+      device.connect();
+    });
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: SIGNING_HELD_BY_CHECK })
+      )
+    );
+    expect(executeOperations).not.toHaveBeenCalled();
+    expect(WalletClient.respond).not.toHaveBeenCalled();
+  });
+
+  it("asks the network once, however the fee and the password are edited", async () => {
+    const simulateOperation = mockNode(async () => Promise.resolve(applied("-1000000")));
+    await renderInModal(<SingleSignPage {...dAppRequest([mockTezOperation(0)])} />, store);
+
+    expect(await screen.findByRole("region", { name: "No problems found" })).toBeVisible();
+    expect(screen.getByRole("list", { name: "Balance changes" })).toHaveTextContent(
+      `You send${String.fromCodePoint(0x2212)}1 ${TEZ}`
+    );
+    // Beacon vouches for no site.
+    expect(screen.getByText(/can't confirm which site sent this request/)).toBeVisible();
+    await act(() => user.click(screen.getByRole("button", { name: "Advanced" })));
+    await act(() => user.clear(screen.getByLabelText("Fee")));
+    await act(() => user.type(screen.getByLabelText("Fee"), "0.5"));
+    await act(() => user.type(screen.getByLabelText("Password"), "ThisIsAPassword"));
+
+    expect(simulateOperation).toHaveBeenCalledTimes(1);
+  });
+
+  it("checks the site WalletConnect verified", async () => {
+    mockNode(async () => Promise.resolve(applied("-1000000")));
+    const walletConnect = { sdkType: "walletconnect", id: 123, topic: "mockTopic" } as const;
+    await renderInModal(
+      <SingleSignPage {...dAppRequest([mockTezOperation(0)], walletConnect, "mydapp.com")} />,
+      store
+    );
+
+    expect(await screen.findByText(/The site that sent this request is verified/)).toBeVisible();
   });
 });

@@ -25,6 +25,7 @@ import {
   makeToolkit,
 } from "@maroni/tezos";
 
+import { SigningHeldError } from "./SigningHeldError";
 import { PasswordField, validatePassword } from "../PasswordInput";
 
 // Operations are signed on the network they were estimated on, whichever is selected by then.
@@ -120,9 +121,12 @@ export const SignButton = ({
           })
         );
       },
-      // A mismatch message already says what to do; the generic hint would contradict it.
+      // A mismatch message, or a signature the check held back, already says what to do; the
+      // generic hint would contradict it.
       error =>
-        error instanceof SignerMismatchError || error instanceof ChainMismatchError
+        error instanceof SignerMismatchError ||
+        error instanceof ChainMismatchError ||
+        error instanceof SigningHeldError
           ? {}
           : {
               description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,

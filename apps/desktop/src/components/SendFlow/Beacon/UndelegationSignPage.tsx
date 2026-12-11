@@ -1,16 +1,17 @@
-import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
+import { Flex, FormLabel, ModalBody, ModalContent } from "@maroni/components/ui";
 
+import { BeaconSignFooter } from "./BeaconSignFooter";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
 import { useSignWithBeacon } from "./useSignWithBeacon";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
-import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { headerText } from "../SignPageHeader";
 
 export const UndelegationSignPage = ({ operation, message }: BeaconSignPageProps) => {
-  const { isSigning, onSign, network, form, fee } = useSignWithBeacon(operation, message);
+  const signing = useSignWithBeacon(operation, message);
+  const { form, fee } = signing;
 
   return (
     <form.AppForm>
@@ -27,20 +28,11 @@ export const UndelegationSignPage = ({ operation, message }: BeaconSignPageProps
 
             <AdvancedSettingsAccordion />
           </ModalBody>
-          <ModalFooter>
-            <form.Subscribe selector={state => state.canSubmit}>
-              {canSubmit => (
-                <SignButton
-                  isLoading={isSigning}
-                  isOuterFormValid={canSubmit}
-                  network={network}
-                  onSubmit={onSign}
-                  signer={operation.signer}
-                  text={headerText(operation.type, "single")}
-                />
-              )}
-            </form.Subscribe>
-          </ModalFooter>
+          <BeaconSignFooter
+            operation={operation}
+            signing={signing}
+            text={headerText(operation.type, "single")}
+          />
         </form>
       </ModalContent>
     </form.AppForm>

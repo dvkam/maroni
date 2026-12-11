@@ -9,22 +9,22 @@ import {
   Heading,
   ModalBody,
   ModalContent,
-  ModalFooter,
   Text,
 } from "@maroni/components/ui";
 
+import { BeaconSignFooter } from "./BeaconSignFooter";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
 import { useSignWithBeacon } from "./useSignWithBeacon";
 import colors from "../../../style/colors";
 import { JsValueWrap } from "../../AccountDrawer/JsValueWrap";
 import { AddressTile } from "../../AddressTile/AddressTile";
-import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { headerText } from "../SignPageHeader";
 
 export const BatchSignPage = ({ operation, message }: BeaconSignPageProps) => {
-  const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
+  const signing = useSignWithBeacon(operation, message);
+  const { fee, form } = signing;
   const { signer } = operation;
   const transactionCount = operation.operations.length;
 
@@ -68,20 +68,11 @@ export const BatchSignPage = ({ operation, message }: BeaconSignPageProps) => {
             </Flex>
           </ModalBody>
 
-          <ModalFooter>
-            <form.Subscribe selector={state => state.canSubmit}>
-              {canSubmit => (
-                <SignButton
-                  isLoading={isSigning}
-                  isOuterFormValid={canSubmit}
-                  network={network}
-                  onSubmit={onSign}
-                  signer={signer}
-                  text={headerText(operation.type, "batch")}
-                />
-              )}
-            </form.Subscribe>
-          </ModalFooter>
+          <BeaconSignFooter
+            operation={operation}
+            signing={signing}
+            text={headerText(operation.type, "batch")}
+          />
         </form>
       </ModalContent>
     </form.AppForm>

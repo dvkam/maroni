@@ -58,7 +58,11 @@ export type ThreatListAdapter = {
 
 export type PreflightContext = {
   readonly network: Network;
-  /** The address the requesting app reports for itself, if the request came from one. */
+  /**
+   * The address of the site that sent the request, only when the protocol vouches for it, such
+   * as the origin WalletConnect verified. An address a dApp declares for itself does not belong
+   * here: a scam site can declare the address of the site it imitates.
+   */
   readonly originUrl?: string;
   /**
    * The user's own accounts and their address book contacts, and nothing else. Addresses the

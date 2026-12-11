@@ -1,20 +1,21 @@
-import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
+import { Flex, FormLabel, ModalBody, ModalContent } from "@maroni/components/ui";
 import { type TezTransfer } from "@maroni/core";
 
+import { BeaconSignFooter } from "./BeaconSignFooter";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
 import { useSignWithBeacon } from "./useSignWithBeacon";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
-import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { headerText } from "../SignPageHeader";
 
 export const TezSignPage = ({ operation, message }: BeaconSignPageProps) => {
   const { amount: mutezAmount, recipient } = operation.operations[0] as TezTransfer;
 
-  const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
+  const signing = useSignWithBeacon(operation, message);
+  const { fee, form } = signing;
 
   return (
     <form.AppForm>
@@ -36,20 +37,11 @@ export const TezSignPage = ({ operation, message }: BeaconSignPageProps) => {
 
             <AdvancedSettingsAccordion />
           </ModalBody>
-          <ModalFooter>
-            <form.Subscribe selector={state => state.canSubmit}>
-              {canSubmit => (
-                <SignButton
-                  isLoading={isSigning}
-                  isOuterFormValid={canSubmit}
-                  network={network}
-                  onSubmit={onSign}
-                  signer={operation.signer}
-                  text={headerText(operation.type, "single")}
-                />
-              )}
-            </form.Subscribe>
-          </ModalFooter>
+          <BeaconSignFooter
+            operation={operation}
+            signing={signing}
+            text={headerText(operation.type, "single")}
+          />
         </form>
       </ModalContent>
     </form.AppForm>

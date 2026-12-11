@@ -29,7 +29,7 @@ import { type SessionTypes, type SignClientTypes, type Verify } from "@walletcon
 
 import { store } from "../../utils/store";
 import { LazySignPayloadRequestModal } from "../common/LazySignPayloadRequestModal";
-import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
+import { LazySingleSignPage } from "../SendFlow/common/LazySingleSignPage";
 import {
   type SdkSignPageProps,
   type SignHeaderProps,
@@ -284,6 +284,7 @@ export const useHandleWcRequest = () => {
             appIcon: session.peer.metadata.icons[0],
             isScam: event.verifyContext.verified.isScam,
             validationStatus: event.verifyContext.verified.validation,
+            verifiedOrigin: verifiedDomain(event.verifyContext),
             requestId: { sdkType: "walletconnect", id: id, topic },
           };
           const signProps: SdkSignPageProps = {
@@ -291,7 +292,7 @@ export const useHandleWcRequest = () => {
             operation: estimatedOperations,
           };
 
-          modal = <SingleSignPage {...signProps} />;
+          modal = <LazySingleSignPage {...signProps} />;
 
           onClose = () => {
             handleUserRejected();
