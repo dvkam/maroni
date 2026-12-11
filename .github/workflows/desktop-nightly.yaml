@@ -1,0 +1,611 @@
+name: Publish desktop nightly
+
+# How a run is put together:
+# - The notes job assembles the release notes from a read-only checkout and hands them over as a
+#   workflow artifact.
+# - The build jobs run the package manager and electron-builder. They hold a
+#   read-only token, keep no credentials in the checkout, and hand everything a release needs
+#   over as one workflow artifact per platform. A dry run ends there.
+# - A real run starts only from main. The release job runs no repository code: it downloads the
+#   artifacts, creates a draft prerelease, uploads the files to it and publishes it last, so the
+#   tag and the public release appear only once every desktop installer is attached.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build only: keep the installers as workflow artifacts and create no tag and no release"
+        type: boolean
+        default: false
+
+# One run at a time from any ref, since each run reads the existing nightly tags to choose its
+# version. A run in progress is never cancelled, so no release is left half-filled.
+concurrency:
+  group: desktop-nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Allow a release only from main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        env:
+          RUN_REF: ${{ github.ref }}
+        run: |
+          echo "::error title=Release only from main::A run that creates a release must start from refs/heads/main, but this one runs on ${RUN_REF}. Start it from main, or tick dry_run to only build this ref."
+          exit 1
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run repository, type, lint, and format checks
+        run: pnpm run ci
+        env:
+          TODO_BASE: HEAD~1
+
+      - name: Build workspace
+        run: pnpm run build
+
+      - name: Run tests
+        run: pnpm run test
+
+  version:
+    needs: verify
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      previous_tag: ${{ steps.meta.outputs.previous_tag }}
+    steps:
+      # The version depends on the stable and nightly tags, which only a full clone has.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: package.json
+
+      - name: Test the nightly version rule
+        run: node --test scripts/nightly-version.test.mjs
+
+      - name: Compute nightly version
+        id: meta
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          META=$(node scripts/nightly-version.mjs --run-number "${GITHUB_RUN_NUMBER}")
+          VERSION=$(sed -n 's/^version=//p' <<< "${META}")
+          TAG=$(sed -n 's/^tag=//p' <<< "${META}")
+          PREVIOUS_TAG=$(sed -n 's/^previous_tag=//p' <<< "${META}")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "previous_tag=${PREVIOUS_TAG}" >> "$GITHUB_OUTPUT"
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "Build-only run for ${VERSION}: no tag and no release are created." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            echo "Nightly ${VERSION} follows ${PREVIOUS_TAG}." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Nightly ${VERSION} is the first nightly: there is no earlier nightly tag." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Collects the hand-written highlights from release-notes/ and puts the fixed text for testers
+  # above them. GitHub's generated list of changes is added by the release job, because only a
+  # token with write access may ask for it.
+  notes:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Assemble release notes
+        env:
+          RELEASE_TAG: ${{ needs.version.outputs.tag }}
+          PREVIOUS_TAG: ${{ needs.version.outputs.previous_tag }}
+          NOTES_FILE: ${{ runner.temp }}/release-notes/notes.md
+        run: |
+          set -euo pipefail
+          mkdir -p "$(dirname "${NOTES_FILE}")"
+          # A highlight is shown in the first nightly that contains it: every file added or changed
+          # since the previous nightly, or every file when there is no previous nightly.
+          pathspec=("release-notes/*.md" ":(exclude)release-notes/README.md")
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            git rev-parse --verify --quiet "refs/tags/${PREVIOUS_TAG}" > /dev/null
+            mapfile -t highlights < <(git diff --name-only --diff-filter=AMR "${PREVIOUS_TAG}" HEAD -- "${pathspec[@]}" | LC_ALL=C sort)
+          else
+            mapfile -t highlights < <(git ls-files -- "${pathspec[@]}" | LC_ALL=C sort)
+          fi
+          short_sha="${GITHUB_SHA::7}"
+          {
+            echo "This is an automatic nightly build of \`main\` at commit [${short_sha}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}). A nightly is for testing, so use it with a test wallet."
+            echo ""
+            echo "The installers are not signed yet:"
+            echo ""
+            echo "- Windows shows a SmartScreen warning: choose \"More info\", then \"Run anyway\"."
+            echo "- macOS blocks the first start: open System Settings, Privacy & Security, and choose \"Open Anyway\"."
+            echo "- Linux: install the \`.deb\` package."
+            echo ""
+            echo "Checksums of all files are in \`SHA256SUMS.txt\`."
+            if [ "${#highlights[@]}" -gt 0 ]; then
+              echo ""
+              echo "## Highlights"
+              echo ""
+              # Each file becomes one list item, without its leading and trailing blank lines.
+              for file in "${highlights[@]}"; do
+                awk 'NF { while (blank > 0) { print ""; blank-- } print (started ? "  " : "- ") $0; started = 1; next } started { blank++ }' "${file}"
+              done
+            fi
+          } > "${NOTES_FILE}"
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            since="since \`${PREVIOUS_TAG}\`"
+          else
+            since="since the latest GitHub release, or for the whole history when there is none"
+          fi
+          {
+            echo "### Release notes for ${RELEASE_TAG}"
+            echo ""
+            cat "${NOTES_FILE}"
+            echo ""
+            echo "---"
+            echo ""
+            echo "The release adds GitHub's generated list of changes ${since} below this text."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Hand release notes over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-release-notes
+          path: ${{ runner.temp }}/release-notes/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  build-linux:
+    needs: version
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build desktop renderer
+        run: pnpm exec turbo run build --filter=@maroni/desktop
+
+      - name: Set nightly desktop version
+        env:
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = "apps/desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(path, "utf8"));
+            pkg.version = process.env.RELEASE_VERSION;
+            fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      - name: Package Linux Debian installer and update metadata
+        env:
+          CI: "false"
+          npm_config_python: /usr/bin/python3
+        run: |
+          pnpm --filter @maroni/desktop exec electron-builder \
+            --linux deb \
+            --x64 \
+            --publish never \
+            -c.publish.channel=nightly \
+            -c.publish.releaseType=prerelease
+
+      - name: Check the database module in the packaged app
+        run: node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/linux-unpacked/resources linux x64
+
+      - name: Check Linux installer and update metadata
+        run: |
+          shopt -s nullglob
+          files=(apps/desktop/dist/*.deb)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::electron-builder wrote no .deb to apps/desktop/dist"
+            exit 1
+          fi
+          if [ ! -f apps/desktop/dist/nightly-linux.yml ]; then
+            echo "::error::electron-builder wrote no apps/desktop/dist/nightly-linux.yml"
+            exit 1
+          fi
+
+      # The updater downloads exactly the files the update metadata names, from the same release.
+      - name: Check that the Linux update metadata names the files handed over
+        working-directory: apps/desktop/dist
+        env:
+          UPDATE_INFO: nightly-linux.yml
+          BLOCKMAPS: "false"
+        run: &check-update-info |
+          if [ ! -f "${UPDATE_INFO}" ]; then
+            echo "::error::electron-builder wrote no apps/desktop/dist/${UPDATE_INFO}"
+            exit 1
+          fi
+          cat "${UPDATE_INFO}"
+          urls=$(sed -n -E 's/^ *(- )?url: *//p' "${UPDATE_INFO}")
+          if [ -z "${urls}" ]; then
+            echo "::error::${UPDATE_INFO} lists no files"
+            exit 1
+          fi
+          missing=0
+          for url in ${urls}; do
+            if [ ! -f "${url}" ]; then
+              echo "::error::${UPDATE_INFO} lists ${url}, which is not in apps/desktop/dist"
+              missing=1
+            fi
+            if [ "${BLOCKMAPS}" = "true" ] && [ ! -f "${url}.blockmap" ]; then
+              echo "::error::electron-builder wrote no ${url}.blockmap"
+              missing=1
+            fi
+          done
+          exit "${missing}"
+
+      - name: Hand Linux release files over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-linux
+          path: |
+            apps/desktop/dist/*.deb
+            apps/desktop/dist/nightly-linux.yml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  build-mac:
+    needs: version
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build desktop renderer
+        run: pnpm exec turbo run build --filter=@maroni/desktop
+
+      - name: Set nightly desktop version
+        env:
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = "apps/desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(path, "utf8"));
+            pkg.version = process.env.RELEASE_VERSION;
+            fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      # classic-level (the only native module) ships N-API binaries for macOS and Windows that
+      # Electron loads as they are. Rebuilding it from source needs a compiler toolchain that
+      # these runners do not provide to node-gyp, so the rebuild is skipped here.
+      # The updater on macOS installs from the zip; the dmg is for the first install.
+      - name: Package unsigned macOS DMG and ZIP files
+        env:
+          CI: "false"
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          pnpm --filter @maroni/desktop exec electron-builder \
+            --mac dmg zip \
+            --arm64 \
+            --x64 \
+            --publish never \
+            -c.npmRebuild=false \
+            -c.publish.channel=nightly \
+            -c.publish.releaseType=prerelease
+
+      - name: Check the database module in both packaged apps
+        run: |
+          node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/mac/Maroni.app/Contents/Resources darwin x64
+          node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/mac-arm64/Maroni.app/Contents/Resources darwin arm64
+
+      - name: Check macOS installers
+        run: |
+          shopt -s nullglob
+          files=(apps/desktop/dist/*.dmg)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::electron-builder wrote no .dmg to apps/desktop/dist"
+            exit 1
+          fi
+
+      - name: Check that the macOS update metadata names the files handed over
+        working-directory: apps/desktop/dist
+        env:
+          UPDATE_INFO: nightly-mac.yml
+          BLOCKMAPS: "true"
+        run: *check-update-info
+
+      - name: Hand macOS release files over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-macos
+          path: |
+            apps/desktop/dist/*.dmg
+            apps/desktop/dist/*.zip
+            apps/desktop/dist/*.blockmap
+            apps/desktop/dist/nightly-mac.yml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  build-windows:
+    needs: version
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: package.json
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build desktop renderer
+        run: pnpm exec turbo run build --filter=@maroni/desktop
+
+      - name: Set nightly desktop version
+        env:
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = "apps/desktop/package.json";
+            const pkg = JSON.parse(fs.readFileSync(path, "utf8"));
+            pkg.version = process.env.RELEASE_VERSION;
+            fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
+          '
+
+      # Without a certificate subject the packaged app-update.yml names no publisher, so the
+      # updater does not demand a signed installer.
+      - name: Package unsigned Windows NSIS installer
+        env:
+          CI: "false"
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const path = "apps/desktop/electron-builder.yml";
+            const updated = fs
+              .readFileSync(path, "utf8")
+              .replace(/^[ \t]*certificateSubjectName:.*\r?\n/m, "");
+            fs.writeFileSync(path, updated);
+          '
+          pnpm --filter @maroni/desktop exec electron-builder \
+            --win nsis \
+            --x64 \
+            --publish never \
+            -c.forceCodeSigning=false \
+            -c.npmRebuild=false \
+            -c.publish.channel=nightly \
+            -c.publish.releaseType=prerelease
+
+      # nightly.yml names the installer with dashes where the file name has spaces, and GitHub
+      # would turn those spaces into dots on upload, so the updater would not find the file.
+      - name: Give Windows files the names the update metadata uses
+        working-directory: apps/desktop/dist
+        run: |
+          shopt -s nullglob
+          for file in *" "*; do
+            mv -- "${file}" "${file// /-}"
+          done
+
+      - name: Check the database module in the packaged app
+        run: node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/win-unpacked/resources win32 x64
+
+      - name: Check Windows installer
+        run: |
+          shopt -s nullglob
+          files=(apps/desktop/dist/*.exe)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::electron-builder wrote no .exe to apps/desktop/dist"
+            exit 1
+          fi
+
+      - name: Check that the Windows update metadata names the files handed over
+        working-directory: apps/desktop/dist
+        env:
+          UPDATE_INFO: nightly.yml
+          BLOCKMAPS: "true"
+        run: *check-update-info
+
+      - name: Hand Windows release files over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-windows
+          path: |
+            apps/desktop/dist/*.exe
+            apps/desktop/dist/*.exe.blockmap
+            apps/desktop/dist/nightly.yml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # The only job that can write to the repository. It checks out nothing and runs only gh and the
+  # artifact download, never code from the repository or its dependencies.
+  #
+  # It runs only when the notes and all three desktop builds succeeded, so a failing build
+  # creates no draft, tag or release at all.
+  release:
+    needs: [version, notes, build-linux, build-mac, build-windows]
+    if: >-
+      ${{ !cancelled() && !inputs.dry_run && github.ref == 'refs/heads/main'
+      && needs.notes.result == 'success'
+      && needs.build-linux.result == 'success'
+      && needs.build-mac.result == 'success'
+      && needs.build-windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.version.outputs.tag }}
+      PREVIOUS_TAG: ${{ needs.version.outputs.previous_tag }}
+    steps:
+      - name: Download Linux release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-linux
+          path: release-files
+
+      - name: Download macOS release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-macos
+          path: release-files
+
+      - name: Download Windows release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-windows
+          path: release-files
+
+      - name: Download release notes
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-release-notes
+          path: release-notes
+
+      - name: Check release files
+        run: |
+          shopt -s nullglob
+          missing=0
+          for pattern in "*.deb" "nightly-linux.yml" "*.dmg" "*.zip" "nightly-mac.yml" "*.exe" "nightly.yml" "*.blockmap"; do
+            matches=(release-files/${pattern})
+            if [ "${#matches[@]}" -eq 0 ]; then
+              echo "::error::The workflow artifacts contain no ${pattern}"
+              missing=1
+            fi
+          done
+          if [ ! -s release-notes/notes.md ]; then
+            echo "::error::The workflow artifacts contain no release notes"
+            missing=1
+          fi
+          [ "${missing}" -eq 0 ]
+
+      # The checksums cover every file the release gets, each listed under its asset name.
+      - name: Write checksums
+        run: |
+          (cd release-files && sha256sum -- *) > "${RUNNER_TEMP}/SHA256SUMS.txt"
+          mv "${RUNNER_TEMP}/SHA256SUMS.txt" release-files/SHA256SUMS.txt
+          {
+            echo "### Files for ${RELEASE_TAG}"
+            echo ""
+            for file in release-files/*; do
+              echo "- \`${file#release-files/}\`"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Add GitHub's generated list of changes to the notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          fields=(-f "tag_name=${RELEASE_TAG}" -f "target_commitish=${GITHUB_SHA}")
+          if [ -n "${PREVIOUS_TAG}" ]; then
+            fields+=(-f "previous_tag_name=${PREVIOUS_TAG}")
+          fi
+          gh api --method POST "repos/${GH_REPO}/releases/generate-notes" "${fields[@]}" --jq .body > "${RUNNER_TEMP}/generated.md"
+          { cat release-notes/notes.md; echo ""; cat "${RUNNER_TEMP}/generated.md"; } > release-notes/release.md
+          {
+            echo ""
+            echo "### Release notes"
+            echo ""
+            cat release-notes/release.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create draft prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A re-run of this job finds the draft an earlier attempt left and fills it again.
+          if is_draft=$(gh release view "${RELEASE_TAG}" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "${is_draft}" != "true" ]; then
+              echo "::error::Release ${RELEASE_TAG} is already published; this run does not change it."
+              exit 1
+            fi
+            echo "Reusing the draft release ${RELEASE_TAG}."
+          else
+            gh release create "${RELEASE_TAG}" \
+              --draft \
+              --prerelease \
+              --latest=false \
+              --title "${RELEASE_TAG}" \
+              --target "${GITHUB_SHA}" \
+              --notes-file release-notes/release.md
+          fi
+
+      - name: Upload files to draft prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(release-files/*)
+          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+
+      # Publishing creates the tag on the commit this run built and makes the release, including
+      # the nightly update metadata for installed nightlies, visible. Until here everything is a
+      # draft. A prerelease is never marked as the latest release, so stable installs, which ask
+      # only for the latest release, are not offered it.
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${RELEASE_TAG}" --draft=false --prerelease --latest=false

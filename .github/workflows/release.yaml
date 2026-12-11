@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*.*.*"
+      # Tags of nightly prereleases match v*.*.* as well, but they are not stable releases.
+      - "!v*.*.*-nightly.*"
 
 permissions:
   contents: read
