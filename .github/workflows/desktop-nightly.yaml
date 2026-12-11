@@ -296,17 +296,18 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
           '
 
+      # electron-builder.nightly.js gives the build the nightly identity and update channel, so it
+      # installs next to a stable build.
       - name: Package Linux Debian installer and update metadata
         env:
           CI: "false"
           npm_config_python: /usr/bin/python3
         run: |
           pnpm --filter @maroni/desktop exec electron-builder \
+            --config electron-builder.nightly.js \
             --linux deb \
             --x64 \
-            --publish never \
-            -c.publish.channel=nightly \
-            -c.publish.releaseType=prerelease
+            --publish never
 
       - name: Check the database module in the packaged app
         run: node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/linux-unpacked/resources linux x64
@@ -405,24 +406,34 @@ jobs:
       # Electron loads as they are. Rebuilding it from source needs a compiler toolchain that
       # these runners do not provide to node-gyp, so the rebuild is skipped here.
       # The updater on macOS installs from the zip; the dmg is for the first install.
+      # electron-builder.nightly.js gives the build the nightly identity and update channel.
       - name: Package unsigned macOS DMG and ZIP files
         env:
           CI: "false"
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
           pnpm --filter @maroni/desktop exec electron-builder \
+            --config electron-builder.nightly.js \
             --mac dmg zip \
             --arm64 \
             --x64 \
             --publish never \
-            -c.npmRebuild=false \
-            -c.publish.channel=nightly \
-            -c.publish.releaseType=prerelease
+            -c.npmRebuild=false
+
+      # nightly-mac.yml names the files with dashes where the file names have spaces, and GitHub
+      # would turn those spaces into dots on upload, so the updater would not find the files.
+      - name: Give macOS files the names the update metadata uses
+        working-directory: apps/desktop/dist
+        run: |
+          shopt -s nullglob
+          for file in *" "*; do
+            mv -- "${file}" "${file// /-}"
+          done
 
       - name: Check the database module in both packaged apps
         run: |
-          node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/mac/Maroni.app/Contents/Resources darwin x64
-          node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/mac-arm64/Maroni.app/Contents/Resources darwin arm64
+          node apps/desktop/scripts/check-native-module.mjs "apps/desktop/dist/mac/Maroni Nightly.app/Contents/Resources" darwin x64
+          node apps/desktop/scripts/check-native-module.mjs "apps/desktop/dist/mac-arm64/Maroni Nightly.app/Contents/Resources" darwin arm64
 
       - name: Check macOS installers
         run: |
@@ -493,7 +504,9 @@ jobs:
           '
 
       # Without a certificate subject the packaged app-update.yml names no publisher, so the
-      # updater does not demand a signed installer.
+      # updater could not check an installer's signature; the app therefore only announces newer
+      # nightlies (see public/updatePolicy.js). electron-builder.nightly.js gives the build the
+      # nightly identity and update channel.
       - name: Package unsigned Windows NSIS installer
         env:
           CI: "false"
@@ -508,13 +521,12 @@ jobs:
             fs.writeFileSync(path, updated);
           '
           pnpm --filter @maroni/desktop exec electron-builder \
+            --config electron-builder.nightly.js \
             --win nsis \
             --x64 \
             --publish never \
             -c.forceCodeSigning=false \
-            -c.npmRebuild=false \
-            -c.publish.channel=nightly \
-            -c.publish.releaseType=prerelease
+            -c.npmRebuild=false
 
       # nightly.yml names the installer with dashes where the file name has spaces, and GitHub
       # would turn those spaces into dots on upload, so the updater would not find the file.

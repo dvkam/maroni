@@ -9,11 +9,12 @@ import {
   Text,
   useDisclosure,
 } from "@maroni/components/ui";
-import { type MouseEvent, type PropsWithChildren } from "react";
+import { type MouseEvent, type PropsWithChildren, useEffect } from "react";
 
 import { useColor } from "../../styles/useColor";
 
 const COPY_TIMEOUT = 30_000;
+const COPIED_POPOVER_DURATION = 1000;
 
 type CopyButtonProps = {
   value: string;
@@ -31,6 +32,17 @@ export const CopyButton = ({
   const color = useColor();
 
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const isPopoverOpen = !isCopyDisabled && isOpen;
+
+  // "Copied!" closes itself shortly after it opens. The timer is cleared when the popover closes
+  // or the button unmounts, so it never updates a button that is gone.
+  useEffect(() => {
+    if (!isPopoverOpen) {
+      return;
+    }
+    const timer = setTimeout(onClose, COPIED_POPOVER_DURATION);
+    return () => clearTimeout(timer);
+  }, [isPopoverOpen, onClose]);
 
   const onClick = (event: MouseEvent) => {
     if (isCopyDisabled) {
@@ -38,7 +50,6 @@ export const CopyButton = ({
     }
 
     event.stopPropagation();
-    setTimeout(onClose, 1000);
 
     return navigator.clipboard.writeText(value).then(() => {
       if (isDisposable) {
@@ -54,7 +65,7 @@ export const CopyButton = ({
   };
 
   return (
-    <Popover isOpen={isCopyDisabled ? false : isOpen} onClose={onClose} onOpen={onOpen}>
+    <Popover isOpen={isPopoverOpen} onClose={onClose} onOpen={onOpen}>
       <PopoverTrigger>
         <Button
           gap="4px"

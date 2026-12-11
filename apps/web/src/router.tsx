@@ -90,7 +90,7 @@ export const webRouteTree = rootRoute.addChildren([
   catchAllRoute,
 ]);
 
-// Re-throw route errors so the outer react-error-boundary renders Umami's ErrorPage and logs them.
+// Re-throw route errors so the outer react-error-boundary renders Maroni's ErrorPage and logs them.
 const RethrowRouteError = ({ error }: ErrorComponentProps): never => {
   throw error;
 };

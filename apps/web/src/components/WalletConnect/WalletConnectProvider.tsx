@@ -164,7 +164,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
       handleAsyncActionUnsafe(async () => {
         checkDappNetwork();
         // dApp sends in the session proposal the required networks and the optional networks.
-        // The response must contain all the required networks but Umami supports just one per request.
+        // The response must contain all the required networks but Maroni supports just one per request.
         // So if the list of required networks is more than one or the required network is not supported, we can only reject the proposal.
         const requiredNetworks = Object.entries(proposal.params.requiredNamespaces)
           .map(([key, values]) => (key.includes(":") ? key : (values.chains ?? [])))
@@ -177,7 +177,7 @@ export const WalletConnectProvider = ({ children }: PropsWithChildren) => {
 
         if (requiredNetworks.length !== 1) {
           throw new WalletConnectError(
-            `Umami supports only one network per request, got required networks: ${requiredNetworks}, optional networks: ${optionalNetworks}`,
+            `Maroni supports only one network per request, got required networks: ${requiredNetworks}, optional networks: ${optionalNetworks}`,
             WcErrorCode.UNSUPPORTED_CHAINS,
             null
           );

@@ -44,8 +44,8 @@ export const EnterAndConfirmPassword = ({
   return (
     <ModalContentWrapper
       icon=<LockIcon />
-      subtitle="Please choose a master password for Umami. You will need to use this password in order to perform any operations within Umami."
-      title="Umami Master Password"
+      subtitle="Please choose a master password for Maroni. You will need to use this password in order to perform any operations within Maroni."
+      title="Maroni Master Password"
     >
       <form.AppForm>
         <form

@@ -75,7 +75,7 @@ describe("<RemoveAccountModal />", () => {
     expect(screen.getByText("Remove & off-board")).toBeVisible();
     expect(
       screen.getByText(text =>
-        text.includes("Removing your default account will off-board you from Umami")
+        text.includes("Removing your default account will off-board you from Maroni")
       )
     ).toBeVisible();
   });
@@ -254,7 +254,7 @@ describe("<RemoveAccountModal />", () => {
     expect(screen.getByRole("button", { name: "Remove anyway & off-board" })).toBeVisible();
     expect(
       screen.getByText(text =>
-        text.includes("Removing your default account will off-board you from Umami")
+        text.includes("Removing your default account will off-board you from Maroni")
       )
     ).toBeVisible();
   });

@@ -1,5 +1,6 @@
 // Module to control the application lifecycle and the native browser window.
 const { app, BrowserWindow, shell, net, ipcMain, protocol, clipboard } = require("electron");
+const { execFile } = require("child_process");
 const path = require("path");
 const url = require("url");
 const process = require("process");
@@ -297,9 +298,7 @@ function createWindow() {
     } else if (process.platform === "win32" || process.platform === "linux") {
       // Protocol handler for windows & linux
       const argv = process.argv;
-      const index = argv.findIndex(
-        arg => arg.startsWith("umami://") || arg.startsWith("maroni://")
-      );
+      const index = argv.findIndex(isAppLink);
       if (index !== -1) {
         mainWindow.webContents.send("deeplinkURL", argv[index]);
       }
@@ -322,8 +321,27 @@ const {
   schemeForLog,
 } = require("./navigationPolicy");
 const { APP_ID } = require("./appIdentity");
+const { IDENTITY } = require("./appIdentity");
 
 const appOrigin = appOriginOf(appURL);
+
+// A link in the command line that the app was registered to open (see the scheme loop in start()).
+const isAppLink = arg => IDENTITY.linkSchemes.some(scheme => arg.startsWith(`${scheme}://`));
+
+// Squirrel.Mac only installs an update that satisfies the running app's code signature, which an
+// update can only do when the app is signed with a certificate Apple issued (see updatePolicy.js).
+function isSignedByAppleCertificate() {
+  // The executable is <name>.app/Contents/MacOS/<name>.
+  const appBundle = path.resolve(path.dirname(app.getPath("exe")), "..", "..");
+  return new Promise(resolve => {
+    execFile("/usr/bin/codesign", ["--verify", "-R=anchor apple generic", appBundle], error => {
+      if (error) {
+        log.info("The app is not signed with a certificate Apple issued", error.message);
+      }
+      resolve(!error);
+    });
+  });
+}
 
 // Deny by default for every webContents the app creates (see navigationPolicy.js):
 // no new Electron windows, no top-level navigation or redirect away from the app's origin, no <webview>.
@@ -381,28 +399,43 @@ function start() {
     return;
   }
 
-  // Check for app updates, download and notify UI if update is available to be installed.
-  // The update is installed only when the user clicks "Update Maroni" (see updatePolicy.js).
-  const { UPDATER_SETTINGS, initialUpdateState, reduceUpdateEvent } = require("./updatePolicy");
+  // Check for app updates. updatePolicy.js decides what happens with a newer version: a build that
+  // can verify it downloads it and installs it only when the user clicks "Update Maroni"; a build
+  // that cannot only tells the user and links to the release.
+  const {
+    canVerifyUpdates,
+    decideOfferedUpdate,
+    initialUpdateState,
+    reduceUpdateEvent,
+    releasePageUrl,
+    updaterSettingsFor,
+  } = require("./updatePolicy");
+  const updaterSettings = updaterSettingsFor(IDENTITY);
   autoUpdater.logger = log;
-  autoUpdater.autoDownload = UPDATER_SETTINGS.autoDownload;
-  autoUpdater.autoInstallOnAppQuit = UPDATER_SETTINGS.autoInstallOnAppQuit;
+  if (updaterSettings.channel !== null) {
+    autoUpdater.channel = updaterSettings.channel;
+  }
+  // Set after channel, whose setter also allows downgrades.
+  autoUpdater.allowPrerelease = updaterSettings.allowPrerelease;
+  autoUpdater.allowDowngrade = updaterSettings.allowDowngrade;
+  autoUpdater.autoDownload = updaterSettings.autoDownload;
+  autoUpdater.autoInstallOnAppQuit = updaterSettings.autoInstallOnAppQuit;
   autoUpdater.on("error", () => {
     // Already logged by autoUpdater.logger; listener prevents unhandled EventEmitter error events.
   });
   try {
-    Promise.resolve(autoUpdater.checkForUpdates())
-      .then(result => result?.downloadPromise?.catch(() => {}))
-      .catch(() => {
-        // Already logged by autoUpdater.logger; prevents unhandled promise rejections.
-      });
+    Promise.resolve(autoUpdater.checkForUpdates()).catch(() => {
+      // Already logged by autoUpdater.logger; prevents unhandled promise rejections.
+    });
   } catch (e) {
     log.error(e);
   }
 
   // The social sign-in redirect page (auth.umamiwallet.com, see packages/social-auth/src/Auth.ts)
   // returns to the app through umami://auth/, so the umami scheme stays until that page is our own.
-  for (const scheme of ["umami", "maroni"]) {
+  // A nightly registers no scheme (see appIdentity.js), so it never takes maroni:// or umami://
+  // links away from an installed stable build; social sign-in therefore does not work in it.
+  for (const scheme of IDENTITY.linkSchemes) {
     if (!app.isDefaultProtocolClient(scheme)) {
       // Define custom protocol handler. Deep linking works on packaged versions of the application!
       app.setAsDefaultProtocolClient(scheme);
@@ -428,9 +461,7 @@ function start() {
       // argv: An array of the second instance's (command line / deep linked) arguments
       if (process.platform === "win32" || process.platform === "linux") {
         // Protocol handler for windows & linux
-        const index = argv.findIndex(
-          arg => arg.startsWith("umami://") || arg.startsWith("maroni://")
-        );
+        const index = argv.findIndex(isAppLink);
         if (index !== -1) {
           mainWindow.webContents.send("deeplinkURL", argv[index]);
         }
@@ -471,8 +502,8 @@ function start() {
     }
   });
 
-  // Remember a downloaded update, so that a renderer that starts listening later is still told about it
-  // and so that install-app-update only installs what was actually downloaded.
+  // Remember a downloaded or announced update, so that a renderer that starts listening later is still
+  // told about it and so that install-app-update only installs what was actually downloaded.
   let updateState = initialUpdateState();
   const applyUpdateEvent = updateEvent => {
     const { state, action } = reduceUpdateEvent(updateState, updateEvent);
@@ -483,9 +514,52 @@ function start() {
     applyUpdateEvent({ type: "downloaded", version: event.version });
   });
   ipcMain.on("app-update-listener-ready", ipcEvent => {
-    if (applyUpdateEvent({ type: "renderer-listening" }) === "notify-renderer") {
+    const action = applyUpdateEvent({ type: "renderer-listening" });
+    if (action === "notify-renderer") {
       ipcEvent.sender.send("app-update-downloaded");
+    } else if (action === "announce-to-renderer") {
+      ipcEvent.sender.send("app-update-announced", updateState.announcedUpdate);
     }
+  });
+
+  // The feed found a newer version; nothing is downloaded yet (autoDownload is false).
+  const handleUpdateAvailable = async info => {
+    // app-update.yml as electron-updater reads it: the repository and, for a signed Windows
+    // build, the publisher.
+    const updateConfig = await autoUpdater.configOnDisk.value;
+    const canVerify = canVerifyUpdates({
+      platform: process.platform,
+      publisherName: updateConfig?.publisherName,
+      signedByAppleCertificate:
+        process.platform === "darwin" && (await isSignedByAppleCertificate()),
+    });
+    const decision = decideOfferedUpdate({
+      updateChannel: IDENTITY.updateChannel,
+      currentVersion: app.getVersion(),
+      offeredVersion: info.version,
+      canVerify,
+    });
+    log.info(`Maroni update ${info.version}: ${decision}`);
+    if (decision === "download") {
+      autoUpdater.downloadUpdate().catch(() => {
+        // Already logged by autoUpdater.logger; prevents unhandled promise rejections.
+      });
+    } else if (decision === "announce") {
+      const releasePage = releasePageUrl(updateConfig, info.version);
+      if (releasePage === null) {
+        log.warn("app-update.yml names no GitHub repository, so the update cannot be announced");
+        return;
+      }
+      const action = applyUpdateEvent({ type: "announced", version: info.version, releasePage });
+      if (action === "announce-to-renderer" && mainWindow) {
+        mainWindow.webContents.send("app-update-announced", updateState.announcedUpdate);
+      }
+    }
+  };
+  autoUpdater.on("update-available", info => {
+    handleUpdateAvailable(info).catch(error =>
+      log.error("Failed to handle an available update", error)
+    );
   });
 
   // Listen to install-app-update event from UI (the user clicked "Update Maroni"), start update on getting the event.

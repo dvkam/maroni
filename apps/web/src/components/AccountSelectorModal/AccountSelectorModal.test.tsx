@@ -133,7 +133,7 @@ describe("<AccountSelectorModal />", () => {
         expect(screen.getByText("Remove all accounts")).toBeInTheDocument();
 
         const expectedMessage = isDefaultAccount
-          ? "Removing your default account will off-board you from Umami."
+          ? "Removing your default account will off-board you from Maroni."
           : type === "mnemonic"
             ? `Are you sure you want to remove all accounts derived from the ${accountLabel}? You will need to manually import them again.`
             : `Are you sure you want to remove all of your ${accountLabel}? You will need to manually import them again.`;
@@ -206,7 +206,7 @@ describe("<AccountSelectorModal />", () => {
 
       expect(screen.getByText("Remove & off-board")).toBeInTheDocument();
 
-      const expectedMessage = "Removing your default account will off-board you from Umami.";
+      const expectedMessage = "Removing your default account will off-board you from Maroni.";
 
       await waitFor(() =>
         expect(screen.getByText(content => content.includes(expectedMessage))).toBeVisible()

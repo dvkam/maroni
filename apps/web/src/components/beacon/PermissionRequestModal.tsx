@@ -101,7 +101,7 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
             <Link
               fontSize="14px"
               textDecoration="underline"
-              href="mailto:umami-support@trili.tech"
+              href="mailto:support@maroni.wtf"
               isExternal
             >
               Report

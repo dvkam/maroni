@@ -14,7 +14,7 @@ const config: StorybookConfig = {
   stories: [
     {
       directory: "../src/**",
-      titlePrefix: "Umami Web",
+      titlePrefix: "Maroni Web",
       files: "*.stories.*",
     },
   ],

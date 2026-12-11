@@ -111,7 +111,7 @@ describe("<AccountsList />", () => {
       await act(() => user.click(screen.getByTestId("popover-remove")));
 
       expect(screen.getByTestId("description")).toHaveTextContent(
-        "Removing all your accounts will off-board you from Umami. " +
+        "Removing all your accounts will off-board you from Maroni. " +
           "This will remove or reset all customized settings to their defaults. " +
           "Personal data (including saved contacts, password and accounts) won't be affected."
       );

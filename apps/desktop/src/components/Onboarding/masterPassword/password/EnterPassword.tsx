@@ -27,8 +27,8 @@ export const EnterPassword = ({
   return (
     <ModalContentWrapper
       icon=<LockIcon />
-      subtitle="Enter your master password for Umami."
-      title="Umami Master Password"
+      subtitle="Enter your master password for Maroni."
+      title="Maroni Master Password"
     >
       <form.AppForm>
         <form

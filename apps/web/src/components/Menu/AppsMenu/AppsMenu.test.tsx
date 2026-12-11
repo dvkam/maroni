@@ -52,6 +52,19 @@ describe("<AppsMenu />", () => {
     });
   });
 
+  it("names Maroni in the connect help text", async () => {
+    const user = userEvent.setup();
+    await renderInDrawer(<AppsMenu onWalletConnect={onWalletConnect} />);
+
+    await act(() => user.hover(screen.getByRole("button", { name: "Help" })));
+
+    expect(
+      await screen.findByText(
+        "To get the connect link, open the dApp and click on the QR code to copy the connect URL. Then, return to the Maroni Wallet and click the 'Connect' button."
+      )
+    ).toBeInTheDocument();
+  });
+
   it("handles WalletConenct request on button click with the copied text", async () => {
     const user = userEvent.setup();
     const payload =

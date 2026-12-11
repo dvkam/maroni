@@ -42,7 +42,7 @@ export const RenameRemoveMenuSwitch = ({ account }: { account: Account }) => {
 
   if (isLastImplicitAccount) {
     description =
-      "Removing your last account will off-board you from Umami. " +
+      "Removing your last account will off-board you from Maroni. " +
       "This will remove or reset all customized settings to their defaults. " +
       "Personal data (including saved contacts, password and accounts) won't be affected.";
     buttonLabel = "Remove & Off-board";
