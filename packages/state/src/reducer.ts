@@ -4,6 +4,7 @@ import { accountsSlice } from "./slices/accounts/accounts";
 import { type ActionLike } from "./slices/actionCreator";
 import { announcementSlice } from "./slices/announcement";
 import { batchesSlice } from "./slices/batches";
+import { batchTemplatesSlice } from "./slices/batchTemplates";
 import { beaconSlice } from "./slices/beacon";
 import { contactsSlice } from "./slices/contacts";
 import { errorsSlice } from "./slices/errors";
@@ -15,6 +16,7 @@ export type RootState = {
   accounts: ReturnType<typeof accountsSlice.reducer>;
   announcement: ReturnType<typeof announcementSlice.reducer>;
   batches: ReturnType<typeof batchesSlice.reducer>;
+  batchTemplates: ReturnType<typeof batchTemplatesSlice.reducer>;
   beacon: ReturnType<typeof beaconSlice.reducer>;
   walletconnect: ReturnType<typeof wcSlice.reducer>;
   contacts: ReturnType<typeof contactsSlice.reducer>;
@@ -28,6 +30,7 @@ const SLICE_NAMES = [
   "accounts",
   "announcement",
   "batches",
+  "batchTemplates",
   "beacon",
   "walletconnect",
   "contacts",
@@ -43,6 +46,7 @@ const reduceSlices = (state: RootState | undefined, action: ActionLike): RootSta
     accounts: accountsSlice.reducer(state?.accounts, action),
     announcement: announcementSlice.reducer(state?.announcement, action),
     batches: batchesSlice.reducer(state?.batches, action),
+    batchTemplates: batchTemplatesSlice.reducer(state?.batchTemplates, action),
     beacon: beaconSlice.reducer(state?.beacon, action),
     walletconnect: wcSlice.reducer(state?.walletconnect, action),
     contacts: contactsSlice.reducer(state?.contacts, action),
@@ -70,6 +74,7 @@ export const makeReducer =
 export const PERSISTED_ROOT_SLICES = [
   "announcement",
   "batches",
+  "batchTemplates",
   "beacon",
   "walletconnect",
   "contacts",
