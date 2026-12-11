@@ -61,11 +61,14 @@ export type Estimation = {
 };
 export type ExecuteParams = Estimation;
 
+/** The account a signer is made for. `makeToolkit` refuses a key that is not this account's. */
+export type SignerAccount = { address: ImplicitAddress };
+
 export type SignerConfig = { network: Network } & (
-  | { type: "ledger"; account: { derivationPath: string; curve: Curves } }
-  | { type: "mnemonic"; secretKey: string }
-  | { type: "secret_key"; secretKey: string }
-  | { type: "social"; secretKey: string }
+  | { type: "ledger"; account: SignerAccount & { derivationPath: string; curve: Curves } }
+  | { type: "mnemonic"; secretKey: string; account: SignerAccount }
+  | { type: "secret_key"; secretKey: string; account: SignerAccount }
+  | { type: "social"; secretKey: string; account: SignerAccount }
   | {
       type: "fake";
       signer: { pk: string; address: ImplicitAddress; proof?: string | undefined };

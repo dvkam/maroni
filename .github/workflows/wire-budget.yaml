@@ -51,15 +51,15 @@ jobs:
         id: cache-chrome
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.cache/umami-wire-chrome/1148
-          key: umami-wire-chrome-headless-shell-1148-linux
+          path: ~/.cache/umami-wire-chrome/1255
+          key: umami-wire-chrome-headless-shell-1255-linux
 
       - name: Install Chromium Headless Shell
         if: steps.affected.outputs.run == 'true' && steps.cache-chrome.outputs.cache-hit != 'true'
         run: |
-          mkdir -p "$HOME/.cache/umami-wire-chrome/1148"
-          curl -fsSL "https://playwright.azureedge.net/builds/chromium/1148/chromium-headless-shell-linux.zip" -o /tmp/chromium-headless-shell.zip
-          unzip -q /tmp/chromium-headless-shell.zip -d "$HOME/.cache/umami-wire-chrome/1148"
+          mkdir -p "$HOME/.cache/umami-wire-chrome/1255"
+          curl -fsSL "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip" -o /tmp/chromium-headless-shell.zip
+          unzip -q /tmp/chromium-headless-shell.zip -d "$HOME/.cache/umami-wire-chrome/1255"
           rm -f /tmp/chromium-headless-shell.zip
 
       - name: Build @maroni/web
@@ -68,7 +68,7 @@ jobs:
 
       - name: Run wire-byte budget check
         if: steps.affected.outputs.run == 'true'
-        run: pnpm --filter @maroni/web run check:wire-budget -- --chrome "$HOME/.cache/umami-wire-chrome/1148/chrome-linux/headless_shell" --report wire-budget-report.json
+        run: pnpm --filter @maroni/web run check:wire-budget -- --chrome "$HOME/.cache/umami-wire-chrome/1255/chrome-headless-shell-linux64/chrome-headless-shell" --report wire-budget-report.json
 
       - name: Upload wire-byte report
         if: always() && steps.affected.outputs.run == 'true'

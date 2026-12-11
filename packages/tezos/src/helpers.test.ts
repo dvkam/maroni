@@ -6,6 +6,7 @@ import { defaultDerivationPathTemplate, getDefaultDerivationPath } from "./deriv
 import { FakeSigner } from "./fakeSigner";
 import { isAccountRevealed } from "./fetch";
 import {
+  SignerMismatchError,
   curveToDerivationType,
   decryptSecretKey,
   derivePublicKeyPair,
@@ -15,6 +16,7 @@ import {
   getProofOfPossessionFromSk,
   getPublicKeyPairFromSk,
   makeSigner,
+  makeToolkit,
 } from "./helpers";
 import { isValidMichelson } from "./michelson";
 import { MAINNET } from "./Network";
@@ -29,6 +31,13 @@ vi.mock("@ledgerhq/hw-transport-webusb", () => ({
 
 const secretKey = "edsk3QoqBuvdamxouPhin7swCvkQNgq4jP5KZPbwWNnwdZpSpJiEbq";
 const blsSecretKey = "BLsk1WMUygAiAwd5FSm5AuBdLzDd3b52JTd5jAVUZN6kzkrYCcjCdW";
+
+// No Ledger is connected in tests: the signer reports the given address, and the prototype is
+// restored when the test ends, whether it passed or failed.
+const ledgerReportsAddress = (pkh: string) => {
+  const spy = vi.spyOn(LedgerSigner.prototype, "publicKeyHash").mockResolvedValue(pkh);
+  onTestFinished(() => spy.mockRestore());
+};
 
 describe("helpers", () => {
   it("getPublicKeyPairFromSk", async () => {
@@ -134,9 +143,14 @@ describe("helpers", () => {
     it.each(["social" as const, "mnemonic" as const, "secret_key" as const])(
       "returns an InMemorySigner for %s config",
       async type => {
-        expect(await makeSigner({ type, network: MAINNET, secretKey })).toBeInstanceOf(
-          InMemorySigner
-        );
+        expect(
+          await makeSigner({
+            type,
+            network: MAINNET,
+            secretKey,
+            account: { address: mockImplicitAddress(0) },
+          })
+        ).toBeInstanceOf(InMemorySigner);
       }
     );
 
@@ -179,10 +193,93 @@ describe("helpers", () => {
       const signer = await makeSigner({
         type: "ledger",
         network: MAINNET,
-        account: { derivationPath: defaultDerivationPathTemplate, curve: "ed25519" },
+        account: {
+          address: mockImplicitAddress(0),
+          derivationPath: defaultDerivationPathTemplate,
+          curve: "ed25519",
+        },
       });
 
       expect(signer).toBeInstanceOf(LedgerSigner);
+    });
+  });
+
+  describe("makeToolkit", () => {
+    const otherAccount = { address: mockImplicitAddress(1) };
+
+    it.each(["mnemonic" as const, "secret_key" as const])(
+      "refuses a %s key that is not the account's, before anything is signed",
+      async type => {
+        const result = makeToolkit({ type, network: MAINNET, secretKey, account: otherAccount });
+
+        await expect(result).rejects.toThrow(
+          "The saved key for this account doesn't match its address. Nothing was signed."
+        );
+        await expect(result).rejects.toBeInstanceOf(SignerMismatchError);
+      }
+    );
+
+    it("refuses a social sign-in that is not the account's", async () => {
+      const result = makeToolkit({
+        type: "social",
+        network: MAINNET,
+        secretKey,
+        account: otherAccount,
+      });
+
+      await expect(result).rejects.toThrow(
+        "You're signed in with an account that doesn't own this wallet account. Nothing was signed."
+      );
+      await expect(result).rejects.toBeInstanceOf(SignerMismatchError);
+    });
+
+    it("refuses a Ledger that holds another account", async () => {
+      ledgerReportsAddress(mockImplicitAddress(2).pkh);
+
+      const result = makeToolkit({
+        type: "ledger",
+        network: MAINNET,
+        account: {
+          address: mockImplicitAddress(0),
+          derivationPath: defaultDerivationPathTemplate,
+          curve: "ed25519",
+        },
+      });
+
+      await expect(result).rejects.toThrow(
+        "This Ledger doesn't hold the key for this account. Nothing was signed."
+      );
+      await expect(result).rejects.toBeInstanceOf(SignerMismatchError);
+    });
+
+    it("returns a toolkit that signs with the Ledger when it holds the account", async () => {
+      ledgerReportsAddress(mockImplicitAddress(0).pkh);
+
+      const toolkit = await makeToolkit({
+        type: "ledger",
+        network: MAINNET,
+        account: {
+          address: mockImplicitAddress(0),
+          derivationPath: defaultDerivationPathTemplate,
+          curve: "ed25519",
+        },
+      });
+
+      expect(toolkit.signer).toBeInstanceOf(LedgerSigner);
+      await expect(toolkit.signer.publicKeyHash()).resolves.toBe(mockImplicitAddress(0).pkh);
+    });
+
+    it("returns a toolkit that signs as the account when the key is the account's", async () => {
+      const { pkh } = await getPublicKeyPairFromSk(secretKey);
+
+      const toolkit = await makeToolkit({
+        type: "secret_key",
+        network: MAINNET,
+        secretKey,
+        account: { address: { type: "implicit", pkh } },
+      });
+
+      await expect(toolkit.signer.publicKeyHash()).resolves.toBe(pkh);
     });
   });
 

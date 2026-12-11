@@ -21,7 +21,7 @@
     "@maroni/typescript-config": "workspace:^",
     "@maroni/tzkt": "workspace:^",
     "@maroni/utils": "workspace:^",
-    "@playwright/test": "^1.49.1",
+    "@playwright/test": "^1.65.2",
     "@taquito/signer": "25.2.0",
     "react": "^19.3.1",
     "typescript": "7.1.1-rc"

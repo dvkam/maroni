@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { mockMnemonicAccount } from "@maroni/core";
+import { DECRYPTION_ERROR, PASSWORD_ATTEMPTS_STORAGE_KEY, encrypt } from "@maroni/crypto";
 import {
   MaroniStoreProvider,
   StoreHydrationGate,
@@ -121,5 +122,29 @@ describe("mobile store persistence", () => {
     const secondRun = await coldStart();
     await waitForRehydration(secondRun);
     expect(secondRun.default.getState().accounts.items).toEqual([imported]);
+  });
+
+  // Two key derivations of 600k PBKDF2 iterations each.
+  it("keeps the count of wrong passwords in AsyncStorage", { timeout: 30_000 }, async () => {
+    const run = await coldStart();
+    await waitForRehydration(run);
+    // The copy of the package the store module has just loaded and configured.
+    const { changeMnemonicPassword } = await import("@maroni/state");
+    run.default.dispatch(
+      accountsActions.setEncryptedSecrets({
+        seedPhrases: { print: await encrypt("seed words", "the right password") },
+        secretKeys: {},
+      })
+    );
+
+    await expect(
+      run.default.dispatch(
+        changeMnemonicPassword({ currentPassword: "wrong", newPassword: "a new password" })
+      )
+    ).rejects.toThrow(DECRYPTION_ERROR);
+
+    expect(disk.get(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(
+      JSON.stringify({ failedCount: 1, lockedUntilMs: null })
+    );
   });
 });
