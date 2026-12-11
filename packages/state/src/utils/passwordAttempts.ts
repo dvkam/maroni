@@ -1,0 +1,44 @@
+import {
+  type AttemptLimiter,
+  type AttemptStorage,
+  createAttemptLimiter,
+  createKeyValueAttemptStorage,
+  createMemoryAttemptStorage,
+  isDecryptionError,
+  withAttemptLimit,
+} from "@maroni/crypto";
+
+let limiter: AttemptLimiter | undefined;
+
+// The browser and the desktop app have localStorage. Where there is none the count is kept in
+// memory, which a restart clears: an app in that position should call
+// `configurePasswordAttemptStorage` when it starts.
+const defaultStorage = (): AttemptStorage =>
+  typeof localStorage === "undefined"
+    ? createMemoryAttemptStorage()
+    : // Looked up on each call rather than captured, so it is always the page's current one.
+      createKeyValueAttemptStorage({
+        getItem: key => localStorage.getItem(key),
+        setItem: (key, value) => {
+          localStorage.setItem(key, value);
+        },
+        removeItem: key => {
+          localStorage.removeItem(key);
+        },
+      });
+
+/** Sets where the count of wrong passwords is kept. The mobile app passes its device storage. */
+export const configurePasswordAttemptStorage = (storage: AttemptStorage): void => {
+  limiter = createAttemptLimiter(storage);
+};
+
+/**
+ * Runs one thing the user does with their password: an unlock, a signature, a password change.
+ *
+ * It is refused while too many wrong passwords have been entered, and a wrong password counts
+ * once here, however many seed phrases or keys it failed to decrypt.
+ */
+export const withPasswordAttempt = async <T>(submission: () => Promise<T>): Promise<T> => {
+  limiter ??= createAttemptLimiter(defaultStorage());
+  return withAttemptLimit(limiter, submission, isDecryptionError);
+};
