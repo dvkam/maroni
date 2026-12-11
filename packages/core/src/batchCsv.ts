@@ -1,0 +1,99 @@
+import {
+  type Address,
+  type RawPkh,
+  isAddressValid,
+  isValidContractPkh,
+  parseContractPkh,
+  parsePkh,
+  tezToMutez,
+} from "@maroni/tezos";
+import { BigNumber } from "bignumber.js";
+
+import { type Operation } from "./Operation";
+import { type Token, getRealAmount } from "./Token";
+
+export type BatchCsvRowError = { readonly rowNumber: number; readonly error: string };
+
+// Plain decimal notation only. "1e3", "0x10" and "Infinity" are numbers to a parser, but in a
+// file that moves money they are far more likely a mistake than an amount.
+const DECIMAL = /^\d+(?:\.\d+)?$/;
+const WHOLE_NUMBER = /^\d+$/;
+
+// An amount finer than the asset's smallest unit cannot be sent.
+const isWhole = (amount: string) => BigNumber(amount).isInteger();
+
+const parseRow = (
+  row: readonly string[],
+  context: { sender: Address; getToken: (contract: RawPkh, tokenId: string) => Token | undefined }
+): Operation | string => {
+  const cells = row.map(cell => cell.trim());
+  // Only empty cells at the end are dropped. An empty cell in the middle keeps its place, so
+  // that what follows it is not read as a different column.
+  while (cells.at(-1) === "") {
+    cells.pop();
+  }
+  if (cells.length < 2 || cells.length > 4) {
+    return "Invalid csv format";
+  }
+  const [recipientPkh = "", prettyAmount = "", contractPkh, tokenId = "0"] = cells;
+
+  if (!isAddressValid(recipientPkh)) {
+    return "Invalid csv value: recipient";
+  }
+  const recipient = parsePkh(recipientPkh);
+
+  if (!DECIMAL.test(prettyAmount)) {
+    return "Invalid csv value: amount";
+  }
+
+  if (contractPkh === undefined) {
+    const amount = tezToMutez(prettyAmount).toFixed();
+    return isWhole(amount) ? { type: "tez", recipient, amount } : "Invalid csv value: amount";
+  }
+
+  if (!isValidContractPkh(contractPkh)) {
+    return "Invalid csv value: contract address";
+  }
+  if (!WHOLE_NUMBER.test(tokenId)) {
+    return "Invalid csv value: tokenId";
+  }
+  const token = context.getToken(contractPkh, tokenId);
+  if (token === undefined) {
+    return `Unknown token ${contractPkh} ${tokenId}`;
+  }
+  const amount = getRealAmount(token, prettyAmount);
+  if (!isWhole(amount)) {
+    return "Invalid csv value: amount";
+  }
+
+  const transfer = { sender: context.sender, recipient, contract: parseContractPkh(contractPkh) };
+  return token.type === "fa1.2"
+    ? { type: "fa1.2", ...transfer, tokenId: "0", amount }
+    : { type: "fa2", ...transfer, tokenId, amount };
+};
+
+/**
+ * Turns the rows of a batch file into transfers.
+ *
+ * A row is `recipient, amount` for tez, or `recipient, amount, contract[, token id]` for a
+ * token, with amounts in whole units ("1.5", not mutez). Splitting the file into rows and
+ * cells is the caller's job.
+ *
+ * Every row is checked. `errors` lists the rows that could not be used, numbered from 1.
+ */
+export const parseBatchCsvRows = (
+  rows: readonly (readonly string[])[],
+  context: { sender: Address; getToken: (contract: RawPkh, tokenId: string) => Token | undefined }
+): { readonly operations: readonly Operation[]; readonly errors: readonly BatchCsvRowError[] } => {
+  const operations: Operation[] = [];
+  const errors: BatchCsvRowError[] = [];
+  for (const [index, row] of rows.entries()) {
+    const parsed = parseRow(row, context);
+    if (typeof parsed === "string") {
+      errors.push({ rowNumber: index + 1, error: parsed });
+    } else {
+      operations.push(parsed);
+    }
+  }
+  return { operations, errors };
+};

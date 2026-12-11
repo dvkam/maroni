@@ -16,4 +16,6 @@ export * from "./testUtils";
 export * from "./Token";
 export * from "./TokenBalance";
 export * from "./beaconUtils";
+export { type BatchCsvRowError, parseBatchCsvRows } from "./batchCsv";
+export { type BatchDryRunResult, dryRunBatchWithLocator } from "./batchDryRun";
 export * from "./getAccountGroupLabel";
