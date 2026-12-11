@@ -71,6 +71,10 @@ const queryControlElement = (ui: MaroniUi, label: string): HTMLElement => {
   return element!;
 };
 
+// These tests drive the whole app through renders that are new to this file, and none of them
+// waits on a timer: their time is all CPU. The first takes under 1s locally but 2-4.5s on CI
+// runners, so the 5s default fails it whenever a runner is busier than usual. The suite allows
+// 15s per test (the last argument of this `describe`).
 describe("Web UI regression baseline", () => {
   let store: MaroniStore;
 
@@ -325,4 +329,4 @@ describe("Web UI regression baseline", () => {
       });
     });
   });
-});
+}, 15_000);
