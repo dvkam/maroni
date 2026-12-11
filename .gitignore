@@ -8,10 +8,14 @@ coverage/
 test-results/
 playwright-report/
 apps/web-e2e/.state/
+# Screen gallery captures (apps/web-e2e/README.md)
+apps/web-e2e/screens/
 
 # production
 build/
 dist/
+# Screen gallery builds, never deployed
+dist-gallery/
 
 # misc
 .DS_Store
