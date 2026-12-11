@@ -1,9 +1,13 @@
 import { Icon, IconButton } from "@maroni/components/ui";
 import { useDynamicDrawerContext } from "@maroni/components";
-import { summarizeBatchCart, useAsyncActionHandler, useBatches } from "@maroni/state";
+import {
+  operationsText,
+  summarizeBatchCart,
+  useAsyncActionHandler,
+  useBatches,
+} from "@maroni/state";
 
 import styles from "./BatchCartButton.module.css";
-import { operationsText } from "./operationsText";
 import { LayersIcon } from "../../assets/icons";
 
 // Two digits fit the badge; a longer batch still reads as large.

@@ -5,9 +5,13 @@ import {
   tokenPrettyAmount,
   tokenSymbolSafe,
 } from "@maroni/core";
-import { useGetBaker, useGetContactName, useGetOwnedAccountSafe, useGetToken } from "@maroni/state";
 import { type RawPkh, formatPkh, prettyTezAmount } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
+
+import { useGetBaker } from "./assets";
+import { useGetContactName } from "./contacts";
+import { useGetOwnedAccountSafe } from "./getAccountData";
+import { useGetToken } from "./tokens";
 
 type Lookups = {
   /** What a person knows the address by: an account, contact or baker name, or the address. */

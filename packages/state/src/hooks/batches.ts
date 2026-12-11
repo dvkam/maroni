@@ -105,6 +105,9 @@ export const useLoadTemplateIntoBatch = () => {
     dispatch(loadTemplateIntoBatch({ id, sender, signer, network }));
 };
 
+/** "1 operation", "3 operations". */
+export const operationsText = (count: number) => `${count} operation${count === 1 ? "" : "s"}`;
+
 /** What a cart badge shows: how many accounts have a batch, and how many items in all. */
 export const summarizeBatchCart = (
   batches: readonly AccountOperations[]

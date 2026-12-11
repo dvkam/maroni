@@ -10,7 +10,7 @@ import {
   IconButton,
   Text,
 } from "@maroni/components/ui";
-import { useDynamicDrawerContext, useDynamicModalContext } from "@maroni/components";
+import { useDynamicDrawerContext, useDynamicModalContext, useRowKeys } from "@maroni/components";
 import {
   type AccountOperations,
   type BatchDryRunResult,
@@ -19,9 +19,11 @@ import {
   totalFee,
 } from "@maroni/core";
 import {
+  operationsText,
   useAsyncActionHandler,
   useBatches,
   useClearBatch,
+  useDescribeOperation,
   useDuplicateBatchItem,
   useRemoveBatchItem,
   useReorderBatchItem,
@@ -31,9 +33,6 @@ import { type Network, formatPkh, networkDisplayName, prettyTezAmount } from "@m
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 
 import styles from "./BatchCart.module.css";
-import { useDescribeOperation } from "./describeOperation";
-import { operationsText } from "./operationsText";
-import { useRowKeys } from "./useRowKeys";
 import { ChevronDownIcon, CopyIcon, TrashIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { ConfirmationModal } from "../ConfirmationModal";
