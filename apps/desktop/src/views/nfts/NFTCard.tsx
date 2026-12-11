@@ -1,4 +1,5 @@
 import { Box, Card, CardBody, Center, Heading, Image, Text } from "@maroni/components/ui";
+import { type VirtualListItemProps } from "@maroni/components";
 import { type NFTBalanceWithOwner, fullId, thumbnailUri } from "@maroni/core";
 import { getIPFSurl, parsePkh } from "@maroni/tezos";
 import { useContext } from "react";
@@ -7,7 +8,14 @@ import { SelectedNFTContext } from "./SelectedNFTContext";
 import { AddressPill } from "../../components/AddressPill/AddressPill";
 import colors from "../../style/colors";
 
-export const NFTCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
+export const NFTCard = ({
+  nft,
+  itemProps,
+}: {
+  nft: NFTBalanceWithOwner;
+  /** The tile's place in a windowed gallery. */
+  itemProps?: VirtualListItemProps;
+}) => {
   const { selectedNFT, setSelectedNFT: select } = useContext(SelectedNFTContext);
   const url = getIPFSurl(thumbnailUri(nft));
   const fallbackUrl = getIPFSurl(nft.displayUri);
@@ -39,6 +47,7 @@ export const NFTCard = ({ nft }: { nft: NFTBalanceWithOwner }) => {
       data-testid={`nft-card${isSelected ? "-selected" : ""}`}
       data-maroni-control={name ?? "Select NFT"}
       onClick={() => select(nft)}
+      {...(itemProps ? { role: "listitem", ...itemProps } : {})}
     >
       <CardBody
         padding="16px"

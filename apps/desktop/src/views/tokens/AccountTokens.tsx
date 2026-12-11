@@ -10,7 +10,12 @@ import {
   Text,
   Tr,
 } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
+import {
+  useDynamicModalContext,
+  useVirtualWindow,
+  virtualSlots,
+  virtualTableRowProps,
+} from "@maroni/components";
 import {
   type Account,
   type FA12TokenBalance,
@@ -66,14 +71,25 @@ const Header = ({ account }: { account: Account }) => {
   );
 };
 
+// A row before it is measured: 12px of cell padding around the 40px send button.
+const ESTIMATED_TOKEN_ROW_HEIGHT = 65;
+
 export const AccountTokens = ({
   account,
   tokens,
+  isWindowed = false,
 }: {
   account: Account;
   tokens: (FA12TokenBalance | FA2TokenBalance)[];
+  /** Renders only the rows on screen, for pages with too many rows to render them all. */
+  isWindowed?: boolean;
 }) => {
   const { openWith } = useDynamicModalContext();
+  const { ref, window: tokenWindow } = useVirtualWindow<HTMLTableSectionElement>({
+    count: tokens.length,
+    enabled: isWindowed,
+    estimatedRowHeight: ESTIMATED_TOKEN_ROW_HEIGHT,
+  });
 
   return (
     <Card
@@ -84,12 +100,28 @@ export const AccountTokens = ({
     >
       <Header account={account} />
       <TableContainer paddingX="30px">
-        <Table>
-          <Tbody>
-            {tokens.map((token, i) => {
+        <Table {...(isWindowed ? { "aria-rowcount": tokens.length } : {})}>
+          <Tbody ref={ref}>
+            {virtualSlots(tokenWindow).map(slot => {
+              if (slot.kind === "space") {
+                return (
+                  <tr key={slot.key} aria-hidden>
+                    <td colSpan={4} style={{ height: slot.height, padding: 0, border: 0 }} />
+                  </tr>
+                );
+              }
+              const i = slot.index;
+              const token = tokens[i];
+              if (!token) {
+                return null;
+              }
               const rowBorderColor = i === tokens.length - 1 ? "transparent" : colors.gray[700];
               return (
-                <Tr key={fullId(token)} data-testid="token-tile">
+                <Tr
+                  key={fullId(token)}
+                  data-testid="token-tile"
+                  {...(isWindowed ? virtualTableRowProps(i) : {})}
+                >
                   <Td width="20%" minWidth="240px" borderColor={rowBorderColor} paddingX="0">
                     <Flex alignItems="center">
                       <TokenIcon display="inline-block" width="38px" contract={token.contract} />
