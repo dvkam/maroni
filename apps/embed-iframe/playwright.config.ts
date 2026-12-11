@@ -9,15 +9,25 @@ const executablePath = process.env["MARONI_CHROMIUM_EXECUTABLE"];
 
 // Playwright launches Chromium with third-party storage partitioning turned off
 // (microsoft/playwright#32230). Shipping Chrome has it on, and the testnet iframe relies on it to
-// keep one site's stored login away from another, so the tests restore it.
+// keep one site's stored login away from another, so the tests restore it. Playwright builds that
+// switch from the `disabledFeatures` list of chromiumSwitches.ts, bundled into lib/coreBundle.js.
 const playwrightDisabledFeatures = () => {
   const core = dirname(createRequire(import.meta.url).resolve("playwright-core/package.json"));
-  const switches = readFileSync(join(core, "lib/server/chromium/chromiumSwitches.js"), "utf8");
-  const arg = /'(--disable-features=[^']*ThirdPartyStoragePartitioning[^']*)'/.exec(switches)?.[1];
-  if (arg === undefined) {
+  const bundle = readFileSync(join(core, "lib/coreBundle.js"), "utf8");
+  const list = /\n\s*disabledFeatures = \[([^\]]*)\]\.filter\(Boolean\);/.exec(bundle)?.[1];
+  const features = list
+    ?.split("\n")
+    .map(line => line.trim())
+    .filter(line => line !== "" && !line.startsWith("//"))
+    .map(line => /^"(\w+)",?$/.exec(line)?.[1]);
+  if (
+    features === undefined ||
+    features.includes(undefined) ||
+    !features.includes("ThirdPartyStoragePartitioning")
+  ) {
     throw new Error("Playwright no longer disables ThirdPartyStoragePartitioning; revisit this.");
   }
-  return arg;
+  return `--disable-features=${features.join(",")}`;
 };
 const disabledFeatures = playwrightDisabledFeatures();
 const keptDisabledFeatures = disabledFeatures
