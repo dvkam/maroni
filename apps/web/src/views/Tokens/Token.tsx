@@ -1,5 +1,5 @@
 import { Button, Flex, Grid, Text } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
+import { type VirtualListItemProps, useDynamicModalContext } from "@maroni/components";
 import { type FA12TokenBalance, type FA2TokenBalance, tokenPrettyAmount } from "@maroni/core";
 import { useCurrentAccount } from "@maroni/state";
 import { parseContractPkh } from "@maroni/tezos";
@@ -13,9 +13,11 @@ import { useColor } from "../../styles/useColor";
 
 type TokenProps = {
   token: FA12TokenBalance | FA2TokenBalance;
+  /** The row's place in a windowed list. */
+  itemProps?: VirtualListItemProps;
 };
 
-export const Token = ({ token }: TokenProps) => {
+export const Token = ({ token, itemProps }: TokenProps) => {
   const color = useColor();
   const { openWith } = useDynamicModalContext();
   const address = parseContractPkh(token.contract).pkh;
@@ -45,6 +47,7 @@ export const Token = ({ token }: TokenProps) => {
       }}
       data-testid="token-card"
       paddingY={{ base: "18px", md: "30px" }}
+      {...itemProps}
     >
       <Flex alignItems="center" flex="1" gridArea="token">
         <TokenIconWrapper>

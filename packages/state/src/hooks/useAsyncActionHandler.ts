@@ -6,6 +6,14 @@ import { useAppDispatch } from "./useAppDispatch";
 import { errorsActions } from "../slices";
 
 /**
+ * Says that an error is already shown to the user where it belongs, such as at the field it is
+ * about. The action it ends then shows no notice for it and does not add it to the error log.
+ */
+export const markErrorAsShown = (error: object): void => {
+  (error as { processed?: boolean }).processed = true;
+};
+
+/**
  * Hook for gracefully handling async actions.
  *
  * If an action fails, it'll show a toast with a corresponding message
@@ -49,7 +57,7 @@ export const useAsyncActionHandler = () => {
             : undefined;
         if (!processedError?.processed) {
           if (processedError) {
-            processedError.processed = true;
+            markErrorAsShown(processedError);
           }
 
           const errorObj = error instanceof Error ? error : new Error(errorContext.description);

@@ -1,8 +1,10 @@
 import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
-import { clearStorageWithReload } from "@maroni/state";
+import { PASSWORD_ATTEMPTS_STORAGE_KEY } from "@maroni/crypto";
+import { clearStorageWithReload, mockToast } from "@maroni/state";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { SessionLogin } from "./SessionLogin";
-import { render, screen, userEvent, waitFor } from "../../testUtils";
+import { act, render, screen, userEvent, waitFor } from "../../testUtils";
 import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 
 vi.mock("@maroni/state", async () => ({
@@ -45,6 +47,87 @@ describe("<SessionLogin /> on a locked wallet", () => {
 
     expect(screen.getByRole("form", { name: "Unlock wallet" })).toBeVisible();
     expect(screen.queryByTestId("social-login-button")).not.toBeInTheDocument();
+  });
+});
+
+describe("<SessionLogin /> with a wrong password", () => {
+  const account = mockMnemonicAccount(0);
+
+  // A stored wallet whose seed phrase is encrypted with the fixture password "123123123".
+  const storeWallet = (seedPhrases: Record<string, unknown>) =>
+    localStorage.setItem(
+      "maroni:persist:v1:accounts",
+      JSON.stringify({
+        defaultAccount: JSON.stringify(account),
+        seedPhrases: JSON.stringify(seedPhrases),
+      })
+    );
+
+  const submit = async (password: string) => {
+    const user = userEvent.setup();
+    const { store } = render(<SessionLogin />);
+    const field = screen.getByLabelText("Password");
+    await act(() => user.type(field, password));
+    await act(() => user.click(screen.getByRole("button", { name: "Unlock" })));
+    return { user, store, field };
+  };
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("says so under the field, which it marks invalid, until the password is edited", async () => {
+    storeWallet({ [account.seedFingerPrint]: encryptedMnemonic1 });
+
+    const { user, store, field } = await submit("not the password");
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(field).toHaveAccessibleDescription("Wrong password.");
+    expect(field).toHaveValue("not the password");
+    expect(screen.getByRole("alert")).toHaveTextContent("Wrong password.");
+    expect(screen.getByRole("alert")).not.toHaveAttribute("aria-live");
+    // Said once, where the password is: no notice, and nothing in the error log.
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(store.getState().errors).toEqual([]);
+
+    await act(() => user.type(field, "!"));
+
+    expect(field).toBeValid();
+    expect(field).not.toHaveAccessibleDescription();
+    expect(screen.getByRole("alert")).toHaveTextContent("");
+  });
+
+  it("says how long to wait in the same place", async () => {
+    storeWallet({ [account.seedFingerPrint]: encryptedMnemonic1 });
+    localStorage.setItem(
+      PASSWORD_ATTEMPTS_STORAGE_KEY,
+      JSON.stringify({ failedCount: 3, lockedUntilMs: Date.now() + 60_000 })
+    );
+    const waitMessage = "Too many attempts. Try again in 1 minute. The password was not checked.";
+
+    const { field } = await submit("123123123");
+
+    await waitFor(() => expect(field).toHaveAccessibleDescription(waitMessage));
+    expect(field).toBeInvalid();
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it("shows a failure that is not about the password as a notice", async () => {
+    storeWallet({});
+
+    const { store, field } = await submit("123123123");
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: "error",
+          description: "Missing encrypted mnemonic for default account",
+        })
+      )
+    );
+    expect(store.getState().errors).toHaveLength(1);
+    expect(field).toBeValid();
+    expect(screen.getByRole("alert")).toHaveTextContent("");
   });
 });
 

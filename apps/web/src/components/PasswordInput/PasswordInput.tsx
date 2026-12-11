@@ -15,7 +15,8 @@ import {
   useFormSelector,
   validatePasswordStrength,
 } from "@maroni/components";
-import { useState } from "react";
+import { type PasswordCheck } from "@maroni/state";
+import { useId, useState } from "react";
 
 import { EyeIcon, EyeOffIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
@@ -32,6 +33,11 @@ export type PasswordInputProps<
   isStrengthCheckEnabled?: boolean;
   listenTo?: string[];
   validate?: (val: string) => string | boolean | undefined;
+  /**
+   * For a password the form's submission checks: what the check said is shown at the field
+   * until the password is edited.
+   */
+  check?: PasswordCheck;
 } & InputProps & {
     "data-testid"?: string;
   };
@@ -43,6 +49,7 @@ type PasswordFieldViewProps = {
   label: string;
   placeholder: string;
   isStrengthCheckEnabled: boolean;
+  check: PasswordCheck | undefined;
   inputProps: InputProps & { "data-testid"?: string };
 };
 
@@ -51,11 +58,13 @@ const PasswordFieldView = ({
   label,
   placeholder,
   isStrengthCheckEnabled,
+  check,
   inputProps,
 }: PasswordFieldViewProps) => {
   const form = useDynamicFormContext();
   const [showPassword, setShowPassword] = useState(false);
   const color = useColor();
+  const errorId = useId();
 
   const rawValue = useFormSelector(field.store, state => state.value);
   const value = typeof rawValue === "string" ? rawValue : "";
@@ -71,10 +80,13 @@ const PasswordFieldView = ({
   const hasSubmitted = useFormSelector(form.store, state => state.submissionAttempts > 0);
 
   const showError = (isTouched || hasSubmitted) && hasErrors;
+  const submitError = check?.error ?? null;
+  const isDescribed = submitError !== null || (showError && errorMessage !== undefined);
   const { onChange, onBlur, ...restInputProps } = inputProps;
+  const errorTestId = `${restInputProps["data-testid"]}-error`;
 
   return (
-    <FormControl isInvalid={showError}>
+    <FormControl isInvalid={showError || submitError !== null}>
       <FormLabel>{label}</FormLabel>
       <InputGroup marginTop="12px">
         <Input
@@ -84,6 +96,7 @@ const PasswordFieldView = ({
           _focusWithin={{
             color: color("900"),
           }}
+          aria-describedby={isDescribed ? errorId : undefined}
           aria-label={label}
           autoComplete="off"
           name={field.name}
@@ -97,6 +110,7 @@ const PasswordFieldView = ({
           }}
           onChange={event => {
             field.handleChange(event.target.value);
+            check?.clear();
             onChange?.(event);
           }}
           data-maroni-control={label}
@@ -119,10 +133,18 @@ const PasswordFieldView = ({
           />
         </InputRightElement>
       </InputGroup>
-      {showError && errorMessage !== undefined && (
-        <FormErrorMessage data-testid={`${restInputProps["data-testid"]}-error`}>
-          {errorMessage}
+      {submitError !== null ? (
+        // Announced once, when the submission ends; it is not about what is being typed.
+        <FormErrorMessage id={errorId} aria-live="assertive" data-testid={errorTestId} role="alert">
+          {submitError}
         </FormErrorMessage>
+      ) : (
+        showError &&
+        errorMessage !== undefined && (
+          <FormErrorMessage id={errorId} data-testid={errorTestId}>
+            {errorMessage}
+          </FormErrorMessage>
+        )
       )}
       {isStrengthCheckEnabled && <PasswordStrengthBar isDirty={isDirty} value={value} />}
     </FormControl>
@@ -140,6 +162,7 @@ export const PasswordInput = <
   isStrengthCheckEnabled = false,
   listenTo,
   validate,
+  check,
   ...rest
 }: PasswordInputProps<T, U>) => {
   const form = useDynamicFormContext();
@@ -179,6 +202,7 @@ export const PasswordInput = <
     >
       {field => (
         <PasswordFieldView
+          check={check}
           field={field}
           inputProps={rest}
           isStrengthCheckEnabled={isStrengthCheckEnabled}

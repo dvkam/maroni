@@ -1,7 +1,11 @@
 import { Modal } from "@maroni/components/ui";
+import { mockMnemonicAccount } from "@maroni/core";
+import { PASSWORD_ATTEMPTS_STORAGE_KEY } from "@maroni/crypto";
+import { type MaroniStore, accountsActions, makeStore, mockToast } from "@maroni/state";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { ChangePasswordForm } from "./ChangePasswordForm";
-import { fireEvent, render, screen, waitFor } from "../../mocks/testUtils";
+import { act, fireEvent, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
 const fixture = () => (
   <Modal isOpen={true} onClose={() => {}}>
     <ChangePasswordForm />
@@ -108,6 +112,87 @@ describe("ChangePassword Form", () => {
       await waitFor(() => {
         expect(screen.getByRole("button", { name: "Update Password" })).toBeEnabled();
       });
+    });
+  });
+
+  describe("current password check", () => {
+    const NEW_PASSWORD = "myNewPassword123L!";
+
+    // A wallet whose seed phrase is encrypted with the fixture password "123123123".
+    const walletStore = (): MaroniStore => {
+      const store = makeStore();
+      const account = mockMnemonicAccount(0);
+      store.dispatch(
+        accountsActions.addMnemonicAccounts({
+          seedFingerprint: account.seedFingerPrint,
+          accounts: [account],
+          encryptedMnemonic: encryptedMnemonic1,
+        })
+      );
+      return store;
+    };
+
+    const submit = async (store: MaroniStore, currentPassword: string) => {
+      const user = userEvent.setup();
+      render(fixture(), { store });
+      const field = screen.getByLabelText("Current Password");
+
+      await act(() => user.type(field, currentPassword));
+      await act(() => user.type(screen.getByTestId("new-password"), NEW_PASSWORD));
+      await act(() => user.type(screen.getByTestId("new-password-confirmation"), NEW_PASSWORD));
+      await act(() => user.click(screen.getByRole("button", { name: "Update Password" })));
+
+      return { user, field };
+    };
+
+    it("says at the field that the current password is wrong, until it is edited", async () => {
+      const store = walletStore();
+
+      const { user, field } = await submit(store, "not the password");
+
+      await waitFor(() => expect(field).toBeInvalid());
+      expect(field).toHaveAccessibleDescription("Wrong password.");
+      expect(field).toHaveValue("not the password");
+      expect(screen.getByRole("alert")).toHaveTextContent("Wrong password.");
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(store.getState().errors).toEqual([]);
+      expect(store.getState().accounts.seedPhrases).toEqual({
+        [mockMnemonicAccount(0).seedFingerPrint]: encryptedMnemonic1,
+      });
+
+      await act(() => user.type(field, "!"));
+
+      expect(field).toBeValid();
+      expect(field).not.toHaveAccessibleDescription();
+    });
+
+    it("says at the field how long to wait after too many", async () => {
+      const waitMessage = "Too many attempts. Try again in 1 minute. The password was not checked.";
+      localStorage.setItem(
+        PASSWORD_ATTEMPTS_STORAGE_KEY,
+        JSON.stringify({ failedCount: 3, lockedUntilMs: Date.now() + 60_000 })
+      );
+
+      const { field } = await submit(walletStore(), "123123123");
+
+      await waitFor(() => expect(field).toHaveAccessibleDescription(waitMessage));
+      expect(field).toBeInvalid();
+      expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it("shows any other failure as a notice", async () => {
+      // No account here is protected by a password.
+      const { field } = await submit(makeStore(), "123123123");
+
+      await waitFor(() =>
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            status: "error",
+            description: "No password-protected accounts found",
+          })
+        )
+      );
+      expect(field).toBeValid();
     });
   });
 });

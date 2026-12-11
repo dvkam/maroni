@@ -124,10 +124,10 @@ describe("<SignButton /> with a wrong password", () => {
     await waitFor(() => expect(field).toBeInvalid());
     expect(field).toHaveAccessibleDescription("Wrong password.");
     expect(field).toHaveValue("not the password");
-    // The toast says it too, and closes by itself.
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "error", description: "Wrong password." })
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Wrong password.");
+    // It is said there only: an expected outcome, not a failure of the app.
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(store.getState().errors).toEqual([]);
     expect(onSubmit).not.toHaveBeenCalled();
 
     await act(() => user.type(field, "!"));
@@ -149,9 +149,8 @@ describe("<SignButton /> with a wrong password", () => {
     await waitFor(() => expect(field).toBeInvalid());
     expect(field).toHaveAccessibleDescription(waitMessage);
     expect(field).toHaveValue(PASSWORD);
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "error", description: waitMessage })
-    );
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(store.getState().errors).toEqual([]);
     expect(onSubmit).not.toHaveBeenCalled();
 
     await act(() => user.type(field, "4"));

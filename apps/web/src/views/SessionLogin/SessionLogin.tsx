@@ -16,8 +16,9 @@ import {
   readStoredAccountsRecord,
   useAsyncActionHandler,
   useLoginToWallet,
+  usePasswordCheck,
 } from "@maroni/state";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
@@ -68,8 +69,17 @@ export const SessionLogin = () => {
     clearStorageWithReload();
   };
 
-  const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, setupPersistence);
+  const { isLoading, handleLogin } = useLoginToWallet(
+    defaultAccount,
+    setupPersistence,
+    "storedWallet"
+  );
   const { handleAsyncAction } = useAsyncActionHandler();
+  // A wrong password, or a wait after too many, is said under the field, and only there. Any
+  // other failure is a notice.
+  const passwordCheck = usePasswordCheck();
+  const loginErrorId = useId();
+  const shownError = passwordCheck.error ?? loginError;
 
   const handleSubmit = (password = "") =>
     handleAsyncAction(async () => {
@@ -82,24 +92,16 @@ export const SessionLogin = () => {
         return;
       }
 
-      try {
-        if (defaultAccount.type === "social") {
-          await handleLogin<SocialAccount>()();
-        } else {
-          const initialAccounts = getInitialAccounts();
-          if (!initialAccounts) {
-            setLoginError("Wallet data is unavailable. Reset the wallet to start again.");
-            return;
-          }
-          await handleLogin()(initialAccounts, { password });
-        }
-      } catch (error: unknown) {
-        const message =
-          error instanceof Error && error.message
-            ? error.message
-            : "Invalid password. Please try again.";
-        setLoginError(message);
+      if (defaultAccount.type === "social") {
+        await handleLogin<SocialAccount>()();
+        return;
       }
+      const initialAccounts = getInitialAccounts();
+      if (!initialAccounts) {
+        setLoginError("Wallet data is unavailable. Reset the wallet to start again.");
+        return;
+      }
+      await passwordCheck.run(async () => handleLogin()(initialAccounts, { password }));
     });
 
   const form = useAppForm({
@@ -109,6 +111,7 @@ export const SessionLogin = () => {
     listeners: {
       onChange: () => {
         setLoginError(null);
+        passwordCheck.clear();
       },
     },
     onSubmit: async ({ value }) => {
@@ -160,11 +163,18 @@ export const SessionLogin = () => {
               }}
               style={{ width: "100%", display: "flex", flexDirection: "column", gap: "16px" }}
             >
-              <PasswordInput inputName="password" />
-              <Box aria-live="polite" minHeight="22px" role="alert">
-                {loginError && (
+              <PasswordInput
+                inputName="password"
+                {...(passwordCheck.error === null
+                  ? {}
+                  : { "aria-describedby": loginErrorId, isInvalid: true })}
+              />
+              {/* Always there, with room for one line, so that a message neither moves the
+                  button nor goes unannounced. */}
+              <Box id={loginErrorId} minHeight="22px" role="alert">
+                {shownError !== null && (
                   <Text color={color("red")} data-testid="session-login-error" size="sm">
-                    {loginError}
+                    {shownError}
                   </Text>
                 )}
               </Box>

@@ -17,7 +17,12 @@ import {
   type SignPayloadResponseInput,
 } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
-import { useDynamicModalContext } from "@maroni/components";
+import {
+  WhatChangesCard,
+  checkMessageToSign,
+  isSigningGated,
+  useDynamicModalContext,
+} from "@maroni/components";
 import { decodeBeaconPayload } from "@maroni/core";
 import { WalletClient, useGetImplicitAccount } from "@maroni/state";
 import { useState } from "react";
@@ -32,11 +37,17 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
   const signerAccount = getAccount(request.sourceAddress);
   const toast = useToast();
   const [showRaw, setShowRaw] = useState(false);
+  const [riskAcknowledged, setRiskAcknowledged] = useState(false);
 
   const { result: parsedPayload, error: parsingError } = decodeBeaconPayload(
     request.payload,
     request.signingType
   );
+  // Beacon vouches for no site: the app's metadata is its own claim, so no origin is passed.
+  const check = checkMessageToSign({
+    payload: request.payload,
+    signingType: request.signingType,
+  });
 
   const sign = async (tezosToolkit: TezosToolkit) => {
     const result = await tezosToolkit.signer.sign(request.payload);
@@ -96,10 +107,24 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
             </Text>
           </Flex>
         )}
+
+        <Box marginTop="16px">
+          <WhatChangesCard
+            acknowledged={riskAcknowledged}
+            check={check}
+            onAcknowledgedChange={setRiskAcknowledged}
+          />
+        </Box>
       </ModalBody>
 
       <ModalFooter justifyContent="center" display="flex" padding="16px 0 0 0">
-        <SignButton isOffChainSign onSubmit={sign} signer={signerAccount} text="Sign" />
+        <SignButton
+          isDisabled={isSigningGated(check, riskAcknowledged)}
+          isOffChainSign
+          onSubmit={sign}
+          signer={signerAccount}
+          text="Sign"
+        />
       </ModalFooter>
     </ModalContent>
   );

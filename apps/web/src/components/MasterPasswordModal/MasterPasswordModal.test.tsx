@@ -1,4 +1,6 @@
 import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
+import { PasswordWaitError } from "@maroni/crypto";
+import { type CheckPassword } from "@maroni/state";
 
 import { MasterPasswordModal } from "./MasterPasswordModal";
 import { renderInModal, screen, userEvent, waitFor } from "../../testUtils";
@@ -20,7 +22,32 @@ describe("<MasterPasswordModal />", () => {
       }
     );
 
-    await waitFor(() => expect(mockOnSubmit).toHaveBeenCalledWith("testpassword"));
+    await waitFor(() =>
+      expect(mockOnSubmit).toHaveBeenCalledWith("testpassword", expect.any(Function))
+    );
+  });
+
+  it("says at the field what the check of the password said, until the password is edited", async () => {
+    const user = userEvent.setup();
+    const wait = new PasswordWaitError(Date.now() + 60_000, Date.now());
+    const onSubmit = vi.fn((_password: string | undefined, checkPassword: CheckPassword) =>
+      checkPassword(async () => Promise.reject(wait)).catch(() => undefined)
+    );
+    await renderInModal(<MasterPasswordModal onSubmit={onSubmit} />);
+    const field = screen.getByLabelText("Password");
+
+    await user.type(field, "testpassword");
+    await user.click(screen.getByRole("button", { name: "Submit" }));
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(field).toHaveAccessibleDescription(wait.message);
+    expect(screen.getByRole("alert")).toHaveTextContent(wait.message);
+    expect(field).toHaveValue("testpassword");
+
+    await user.type(field, "!");
+
+    expect(field).toBeValid();
+    expect(field).not.toHaveAccessibleDescription();
   });
 
   it("shows validation error when submitting without a password", async () => {

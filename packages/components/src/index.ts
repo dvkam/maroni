@@ -14,6 +14,14 @@ export {
   createPersonConfirmationGate,
   lazyAppCommand,
 } from "./commands";
+// The checks shown before signing. Only the apps' lazily loaded signing dialogs use these.
+export {
+  type WhatChangesCardProps,
+  type WhatChangesCheck,
+  WhatChangesCard,
+  checkMessageToSign,
+  isSigningGated,
+} from "./WhatChangesCard";
 // Activity export dialogs. Only the apps' lazily loaded dialogs use these.
 export {
   ActivityExportAnnouncer,

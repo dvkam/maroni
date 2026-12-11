@@ -15,7 +15,7 @@ import {
   useDynamicModalContext,
   useMultiFormStore,
 } from "@maroni/components";
-import { useIsPasswordSet } from "@maroni/state";
+import { useIsPasswordSet, usePasswordCheck } from "@maroni/state";
 import { defaultDerivationPathTemplate } from "@maroni/tezos";
 
 import { type FormFields, type Mode } from "./types";
@@ -69,6 +69,7 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
   const color = useColor();
   const { onSubmit, isLoading } = useGetSetupPasswordSubmitHandler(mode);
   const isPasswordSet = useIsPasswordSet();
+  const passwordCheck = usePasswordCheck();
   const { allFormValues } = useDynamicModalContext();
   const draft = useMultiFormStore();
 
@@ -83,7 +84,7 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
     }),
     onSubmit: async ({ value }) => {
       draft.commit(value);
-      await onSubmit(value);
+      await onSubmit(value, passwordCheck.run);
     },
   });
 
@@ -118,6 +119,7 @@ export const SetupPassword = ({ mode }: SetupPasswordProps) => {
           <ModalBody>
             <Flex flexDirection="column" gap="24px">
               <PasswordInput
+                check={passwordCheck}
                 inputName="password"
                 isStrengthCheckEnabled={!isPasswordSet}
                 label={isPasswordSet ? "Password" : "Set password"}

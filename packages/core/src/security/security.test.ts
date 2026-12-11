@@ -1097,3 +1097,34 @@ describe("runPayloadPreflight", () => {
     expect(report.classification.kind).toBe("opaque_hex");
   });
 });
+
+describe("formatPreflightDisplay", () => {
+  it("states the limits of a message check, and nothing that only applies to operations", () => {
+    const reports = [
+      runPayloadPreflight({ payload: hex("Hello"), signingType: SigningType.RAW }),
+      runPayloadPreflight({ payload: "03a1b2c3", signingType: SigningType.RAW }),
+      runPayloadPreflight({
+        payload: packed(signIn("objkt.com")),
+        signingType: SigningType.MICHELINE,
+        originUrl: "https://objkt.com",
+      }),
+    ];
+
+    for (const report of reports) {
+      const { disclosure, rows } = formatPreflightDisplay(report);
+
+      expect(disclosure).toBe(
+        "This check does not guarantee that signing is safe. It checks whether you are asked to sign a readable message, a sign-in message, or data that could authorise an operation or that a contract could act on, and whether the names of the sites involved use letters that imitate other sites. It cannot tell what a message means to the site that asked, or what that site will do with your signature. Maroni does not yet recognise known scam sites."
+      );
+      expect(rows).toEqual([]);
+    }
+  });
+
+  it("states the limits of an operation check", async () => {
+    const report = await runOperationPreflight(batch(mockTezOperation(1)), context());
+
+    expect(formatPreflightDisplay(report).disclosure).toBe(
+      "This check does not guarantee that signing is safe. The result on chain can differ from this preview. Changes inside a contract other than transfers are not shown. Maroni does not yet recognise known scam sites or addresses."
+    );
+  });
+});

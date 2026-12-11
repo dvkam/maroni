@@ -2,6 +2,7 @@ import { type Page } from "@playwright/test";
 
 import {
   lockScreenHeading,
+  notifications,
   signedInLayout,
   submitPassword,
   unlock,
@@ -33,6 +34,11 @@ test("a wrong password shows an error and does not unlock", async ({ page }) => 
   await page.goto("/");
   await submitWrongPassword(page);
 
+  // Said once, as the description of the field it is about, and not as a notification.
+  const field = page.getByLabel("Password", { exact: true });
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(field).toHaveAccessibleDescription(SAYS_WRONG);
+  await expect(notifications(page)).not.toContainText(SAYS_WRONG);
   await expect(lockScreenHeading(page)).toBeVisible();
   await expect(signedInLayout(page)).toBeHidden();
   await expectFullyCataloged(page, "lock with a wrong password");

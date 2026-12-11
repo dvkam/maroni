@@ -1,5 +1,6 @@
 import { useToast } from "@maroni/components/ui";
 import {
+  type CheckPassword,
   useAsyncActionHandler,
   useIsPasswordSet,
   useRestoreFromMnemonic,
@@ -12,6 +13,9 @@ import { type MasterPasswordStep } from "../OnboardingStep";
 import { EnterAndConfirmPassword } from "./password/EnterAndConfirmPassword";
 import { EnterPassword } from "./password/EnterPassword";
 
+// A new password is not checked against anything.
+const uncheckedPassword: CheckPassword = async submission => submission();
+
 export const MasterPassword = ({
   account,
   onClose,
@@ -23,15 +27,15 @@ export const MasterPassword = ({
 }) => {
   const restoreFromMnemonic = useRestoreFromMnemonic();
   const restoreFromSecretKey = useRestoreFromSecretKey();
-  const checkPassword = useValidateMasterPassword();
+  const validateMasterPassword = useValidateMasterPassword();
   const passwordHasBeenSet = useIsPasswordSet();
 
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
   const toast = useToast();
 
-  const handleSubmit = (password: string) =>
+  const handleSubmit = (password: string, checkPassword: CheckPassword = uncheckedPassword) =>
     handleAsyncAction(async () => {
-      await checkPassword?.(password);
+      await checkPassword(async () => validateMasterPassword?.(password));
 
       if (onVerify) {
         return onVerify(password);

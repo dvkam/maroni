@@ -117,6 +117,12 @@ const imperativeInteractions: Record<string, keyof MaroniUi | { harness: string 
   "packages/components/src/commands/CommandConfirmation.tsx click": {
     harness: "only the person's own click or key press confirms a command",
   },
+  // A windowed list renders more rows as focus moves through it or the page scrolls.
+  "packages/components/src/hooks/useVirtualWindow.ts focusin": "invoke",
+  "packages/components/src/hooks/useVirtualWindow.ts resize": {
+    harness: "the viewport size belongs to the browser window",
+  },
+  "packages/components/src/hooks/useVirtualWindow.ts scroll": "scroll",
   "packages/components/src/ui/Hooks.ts change": {
     harness: "media queries follow the viewport size and the OS theme",
   },

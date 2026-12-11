@@ -225,6 +225,7 @@ export const useHandleWcRequest = () => {
             payload: request.params.payload,
             isScam: event.verifyContext.verified.isScam,
             validationStatus: event.verifyContext.verified.validation,
+            verifiedOrigin: verifiedDomain(event.verifyContext),
             signer,
             signingType,
             requestId: { sdkType: "walletconnect", id: id, topic },
