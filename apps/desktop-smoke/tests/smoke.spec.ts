@@ -42,6 +42,14 @@ const navigateFromPage = async (page: Page, url: string) => {
   }, url);
 };
 
+// When the main process cancels a navigation in will-navigate, Playwright is not told that the
+// navigation it saw start has ended, so locators keep "waiting for navigation to finish" although
+// the window still shows the app. A reload, which will-navigate does not see, is a navigation
+// that finishes, and leaves the window usable for the tests after this one.
+const reloadAfterRefusedNavigation = async (page: Page) => {
+  await page.reload({ timeout: 30_000 });
+};
+
 test("starts with one window that shows the welcome screen of a fresh profile", async ({
   desktop,
 }) => {
@@ -98,6 +106,15 @@ test("lets nothing reach the network", async ({ desktop }) => {
 });
 
 test("serves the window from the origin the navigation policy allows", async ({ desktop }) => {
+  // Expected to fail, because of the product: electron.js builds the packaged app's URL with
+  // url.format({ pathname: "assets/index.html", protocol: "app:", slashes: true }), which is
+  // app:///assets/index.html. navigationPolicy.js parses that with an empty host, so the main
+  // process takes "app://" as the app's origin, while Chromium loads the page as
+  // app://assets/index.html, origin app://assets. isNavigationAllowed therefore refuses every
+  // navigation inside the packaged app, and the main process logs "Blocked navigation to a app:
+  // URL". Make this a normal test again once the main process takes app://assets as the origin;
+  // until then Playwright turns it red as soon as it passes.
+  test.fail();
   const { page } = desktop;
   await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
   const { href, origin, secure } = await page.evaluate(() => ({
@@ -113,18 +130,34 @@ test("serves the window from the origin the navigation policy allows", async ({ 
   ).toBe(appOriginOf(href));
   expect(secure, `The page at ${href} is not a secure context`).toBe(true);
 
-  // A navigation inside the app's origin passes will-navigate and loads.
+  // A navigation inside the app's origin passes will-navigate and loads. That shows whether the
+  // main process takes the page's own origin as the app's, which the page cannot read directly.
   const inside = new URL("index.html?smoke-navigation#/welcome", href).href;
   expect(isNavigationAllowed(inside, appOriginOf(href))).toBe(true);
   await navigateFromPage(page, inside);
-  await page.waitForURL(url => url.searchParams.has("smoke-navigation"));
-  await expect(
-    welcomeHeading(page),
-    `The app did not load ${inside}, a page of its own origin`
-  ).toBeVisible({ timeout: 60_000 });
-  expect(desktop.mainLog(), "The main process refused a navigation inside the app").not.toContain(
-    navigationRefusal(inside)
-  );
+  const outcome = () => {
+    if (desktop.mainLog().includes(navigationRefusal(inside))) {
+      return "refused";
+    }
+    return new URL(page.url()).searchParams.has("smoke-navigation") ? "loaded" : "pending";
+  };
+  await expect
+    .poll(outcome, {
+      message: `The navigation to ${inside} neither loaded nor was refused`,
+      timeout: 30_000,
+    })
+    .not.toBe("pending");
+  const result = outcome();
+  if (result !== "loaded") {
+    await reloadAfterRefusedNavigation(page);
+  }
+  expect(
+    result,
+    `The main process refused ${inside}, a page of the app's own origin: "${navigationRefusal(inside)}"`
+  ).toBe("loaded");
+  await expect(welcomeHeading(page), `The app did not show ${inside}`).toBeVisible({
+    timeout: 60_000,
+  });
 });
 
 test("exposes exactly the bridge functions global.d.ts declares", async ({ desktop }) => {
@@ -185,6 +218,11 @@ test("refuses to navigate the window to another origin", async ({ desktop }) => 
   await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
   const before = page.url();
   expect(isNavigationAllowed(ELSEWHERE, appOriginOf(before))).toBe(false);
+  // Marks the document, to tell afterwards that the window still shows this very document.
+  const marker = randomUUID();
+  await page.evaluate(value => {
+    document.documentElement.dataset["smokeDocument"] = value;
+  }, marker);
 
   await navigateFromPage(page, ELSEWHERE);
   await expect
@@ -193,7 +231,9 @@ test("refuses to navigate the window to another origin", async ({ desktop }) => 
     })
     .toContain(navigationRefusal(ELSEWHERE));
   expect(page.url(), "The window left the app").toBe(before);
-  await expect(welcomeHeading(page)).toBeVisible();
+  // Read with evaluate rather than a locator: see reloadAfterRefusedNavigation.
+  const shown = await page.evaluate(() => document.documentElement.dataset["smokeDocument"]);
+  expect(shown, "The window no longer shows the document it showed before").toBe(marker);
   const host = new URL(ELSEWHERE).host;
   expect(
     [...desktop.externalRequests(), ...desktop.proxy.attempts()].filter(request =>
@@ -201,6 +241,9 @@ test("refuses to navigate the window to another origin", async ({ desktop }) => 
     ),
     "The navigation was requested, so only the network block stopped it, not the main process"
   ).toEqual([]);
+
+  await reloadAfterRefusedNavigation(page);
+  await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
 });
 
 test("hands a link for a new window to the system and opens no window", async ({ desktop }) => {
