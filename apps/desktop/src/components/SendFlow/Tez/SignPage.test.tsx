@@ -76,6 +76,15 @@ describe("<SignPage />", () => {
     });
   });
 
+  describe("network", () => {
+    it("names the network the operation was prepared on, not the one selected since", async () => {
+      render(fixture(props), { store });
+      await act(() => store.dispatch(networksActions.setCurrent(SHADOWNET)));
+
+      expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*Mainnet$/);
+    });
+  });
+
   describe("signing", () => {
     const toolkit = new TezosToolkit(MAINNET.rpcUrl);
 

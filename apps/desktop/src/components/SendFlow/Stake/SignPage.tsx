@@ -20,7 +20,12 @@ export const SignPage = (props: SignPageProps) => {
     <form.AppForm>
       <ModalContent>
         <form onSubmit={e => e.preventDefault()}>
-          <SignPageHeader {...props} operationsType={operations.type} signer={operations.signer} />
+          <SignPageHeader
+            {...props}
+            network={operations.network}
+            operationsType={operations.type}
+            signer={operations.signer}
+          />
           <ModalBody>
             <FormLabel marginTop="24px">From</FormLabel>
             <AddressTile address={operations.sender.address} />

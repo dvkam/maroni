@@ -36,7 +36,12 @@ export const SignPage = (props: SignPageProps<{ nft: NFTBalance }>) => {
     <form.AppForm>
       <ModalContent>
         <form onSubmit={e => e.preventDefault()}>
-          <SignPageHeader {...props} operationsType={operations.type} signer={operations.signer} />
+          <SignPageHeader
+            {...props}
+            network={operations.network}
+            operationsType={operations.type}
+            signer={operations.signer}
+          />
           <ModalBody>
             <Flex marginBottom="12px">
               <SendNFTRecapTile nft={nft} />

@@ -1,5 +1,6 @@
-import { Heading, ModalCloseButton, Text } from "@maroni/components/ui";
+import { Flex, Heading, ModalCloseButton, Text } from "@maroni/components/ui";
 import { type AccountOperations, type ImplicitAccount } from "@maroni/core";
+import { type Network, networkDisplayName } from "@maroni/tezos";
 import { type PropsWithChildren } from "react";
 
 import { HeaderWrapper } from "./FormPageHeader";
@@ -38,10 +39,26 @@ export const subTitle = (signer: ImplicitAccount): string | undefined => {
   }
 };
 
+/**
+ * The network an operation is sent on: the one it was estimated on, whichever network is
+ * selected by then. Every page that confirms an operation shows it in its header.
+ */
+export const SignPageNetwork = ({ network }: { network: Network }) => (
+  <Flex alignItems="center" justifyContent="center" marginTop="10px" data-testid="sign-network">
+    <Heading marginRight="4px" color={colors.gray[450]} size="sm">
+      Network:
+    </Heading>
+    <Text color={colors.gray[400]} size="sm">
+      {networkDisplayName(network)}
+    </Text>
+  </Flex>
+);
+
 // TODO: pass in AccountOperations instead of signer & operationsType
 export const SignPageHeader = ({
   goBack,
   mode,
+  network,
   operationsType,
   signer,
   title,
@@ -50,6 +67,8 @@ export const SignPageHeader = ({
 }: PropsWithChildren<{
   goBack?: () => void;
   mode: SignPageMode;
+  // The network of the estimate, which the operation is sent on.
+  network: Network;
   operationsType: AccountOperations["type"];
   signer: ImplicitAccount;
   title?: string;
@@ -64,6 +83,7 @@ export const SignPageHeader = ({
       {description || subTitle(signer)}
     </Text>
     <ModalCloseButton />
+    <SignPageNetwork network={network} />
     {children}
   </HeaderWrapper>
 );

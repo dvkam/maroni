@@ -16,7 +16,7 @@ import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
-import { headerText } from "../SignPageHeader";
+import { SignPageNetwork, headerText } from "../SignPageHeader";
 import { type SignPageProps, useSignPageHelpers } from "../utils";
 
 // TODO: test
@@ -36,6 +36,7 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
             <Center>
               <Heading>Finalize</Heading>
             </Center>
+            <SignPageNetwork network={operations.network} />
             <ModalCloseButton />
           </ModalHeader>
           <ModalBody>

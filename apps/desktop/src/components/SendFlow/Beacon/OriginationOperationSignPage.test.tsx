@@ -8,7 +8,7 @@ import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/ba
 import { executeOperations, mockContractOrigination, mockImplicitAccount } from "@maroni/core";
 import { WalletClient, makeStore, networksActions, useGetSecretKey } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { GHOSTNET, makeToolkit, prettyTezAmount } from "@maroni/tezos";
+import { GHOSTNET, MAINNET, makeToolkit, prettyTezAmount } from "@maroni/tezos";
 
 import { OriginationOperationSignPage } from "./OriginationOperationSignPage";
 import {
@@ -59,6 +59,17 @@ describe("<OriginationOperationSignPage />", () => {
     render(<OriginationOperationSignPage message={message} operation={operation} />);
 
     await waitFor(() => expect(screen.getByText(prettyTezAmount(123))).toBeVisible());
+  });
+
+  it("names the network of the estimate as the user added it, not the selected one", () => {
+    const store = makeStore();
+    store.dispatch(networksActions.upsertNetwork(GHOSTNET));
+    store.dispatch(networksActions.setCurrent(MAINNET));
+
+    render(<OriginationOperationSignPage message={message} operation={operation} />, { store });
+
+    expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*ghostnet$/);
+    expect(screen.queryByText("Mainnet")).not.toBeInTheDocument();
   });
 
   it("passes correct payload to sign handler", async () => {

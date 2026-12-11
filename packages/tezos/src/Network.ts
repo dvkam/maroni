@@ -78,3 +78,12 @@ export const isDefault = (network: Network) =>
   isEtherlinkMichelson(network)
     ? EtherlinkMichelsonNetworks.some(defaultNetwork => defaultNetwork.name === network.name)
     : DefaultNetworks.some(defaultNetwork => defaultNetwork.name === network.name);
+
+/**
+ * The name a person reads for a network: a network of the app by its label capitalised, a
+ * network the user added by exactly the name they gave it.
+ */
+export const networkDisplayName = (network: Network): string => {
+  const label = networkLabel(network);
+  return isDefault(network) ? label.charAt(0).toUpperCase() + label.slice(1) : label;
+};

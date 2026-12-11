@@ -62,6 +62,16 @@ describe("<SignPayloadRequestModal />", () => {
     );
   });
 
+  it("names no network for a message, which is not sent to one", async () => {
+    render(<SignPayloadRequestModal request={request} />, { store });
+
+    await waitFor(() =>
+      expect(screen.getByText("mockDappName/dApp Pairing Request")).toBeVisible()
+    );
+    expect(screen.queryByTestId("sign-network")).not.toBeInTheDocument();
+    expect(screen.queryByText("Network:")).not.toBeInTheDocument();
+  });
+
   it("renders the payload to sign", async () => {
     render(<SignPayloadRequestModal request={request} />, { store });
 
