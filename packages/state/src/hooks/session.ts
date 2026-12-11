@@ -40,6 +40,22 @@ const parseEncryptedRecord = (raw: string): Record<string, EncryptedData> => {
 
 const isOnboarded = () => hasStoredNonce();
 
+/**
+ * The stored accounts record of the web client, as text, for the screens that run before the
+ * wallet is unlocked. Its `defaultAccount`, `seedPhrases` and `secretKeys` fields are readable
+ * without the nonce in both layouts. The current layout wins; the older one is only there
+ * until the first login has moved it over.
+ */
+export const readStoredAccountsRecord = (): string | null => {
+  for (const key of [WEB_ACCOUNTS_KEY, LEGACY_ACCOUNTS_KEY]) {
+    const record = localStorage.getItem(key);
+    if (record !== null && record !== "") {
+      return record;
+    }
+  }
+  return null;
+};
+
 export const useHandleSession = () => {
   const isSessionActive = useAppSelector(state => !!state.accounts.current);
 

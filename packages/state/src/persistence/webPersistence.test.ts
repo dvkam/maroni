@@ -5,6 +5,7 @@ import { mockMnemonicAccount } from "@maroni/core";
 
 import { type KeyValueStorage } from "./persistor";
 import { parseBackupFile, prepareWebBackup, reloadWithBackup } from "../hooks/backup";
+import { readStoredAccountsRecord } from "../hooks/session";
 import { accountsActions } from "../slices/accounts/accounts";
 import { contactsActions } from "../slices/contacts";
 import { initializePersistence, makeStore } from "../store";
@@ -93,6 +94,18 @@ const expectLegacyWallet = (state: ReturnType<ReturnType<typeof makeStore>["getS
   });
   expect(state.accounts.defaultAccount?.address.pkh).toBe(SEED_ACCOUNT_PKH);
   expect(state.contacts).toEqual({ [CONTACT.pkh]: CONTACT });
+};
+
+// The fields of a stored accounts record that the login screen reads.
+const loginFields = (record: string | null) => {
+  const fields: unknown = JSON.parse(record ?? "{}");
+  return typeof fields === "object" && fields !== null
+    ? Object.fromEntries(
+        Object.entries(fields).filter(([field]) =>
+          ["defaultAccount", "seedPhrases", "secretKeys"].includes(field)
+        )
+      )
+    : {};
 };
 
 beforeEach(() => {
@@ -191,18 +204,61 @@ describe("upgrade from the older web layout", () => {
     expectLegacyWallet(next.store.getState());
   });
 
-  it("keeps the old records when they cannot be read", async () => {
+  it("leaves old records that cannot be read as the only copy, so a later start can read them", async () => {
     const entries = legacyEntries();
     const onRestoreError = vi.fn<(error: unknown) => void>();
 
-    const { store, persistor } = await start(entries, "0".repeat(64), onRestoreError);
+    const failed = await start(entries, "0".repeat(64), onRestoreError);
+    failed.store.dispatch(contactsActions.upsert({ ...CONTACT, name: "Mallory" }));
+    await failed.persistor.flush();
+    failed.persistor.pause();
+
+    expect(onRestoreError).toHaveBeenCalledTimes(2);
+    expect(failed.store.getState().accounts.items).toEqual([]);
+    // Nothing was saved under the new keys: that would hide the old records for good.
+    expect(Array.from(entries.keys()).toSorted()).toEqual(["persist:accounts", "persist:root"]);
+    expect(entries.get("persist:accounts")).toBe(legacy.backup["persist:accounts"]);
+    expect(entries.get("persist:root")).toBe(legacy.backup["persist:root"]);
+
+    const next = await start(entries, legacy.nonce);
+    next.persistor.pause();
+    expectLegacyWallet(next.store.getState());
+  });
+
+  it("removes an old record that an earlier session saved anew but did not get to remove", async () => {
+    const entries = legacyEntries();
+    const first = await start(entries, legacy.nonce);
+    await first.persistor.flush();
+    first.persistor.pause();
+    // The tab was closed between saving the new records and removing the old ones.
+    entries.set("persist:accounts", legacy.backup["persist:accounts"]);
+    entries.set("persist:root", legacy.backup["persist:root"]);
+
+    const next = await start(entries, legacy.nonce);
+    await next.persistor.flush();
+    next.persistor.pause();
+
+    expectLegacyWallet(next.store.getState());
+    expect(Array.from(entries.keys()).toSorted()).toEqual([
+      "maroni:persist:v1:accounts",
+      "maroni:persist:v1:root",
+    ]);
+  });
+
+  it("keeps what the login screen reads available before and after the move", async () => {
+    localStorage.setItem("persist:accounts", legacy.backup["persist:accounts"]);
+    localStorage.setItem("persist:root", legacy.backup["persist:root"]);
+    const before = loginFields(readStoredAccountsRecord());
+    expect(before).toHaveProperty("defaultAccount");
+
+    const store = makeStore();
+    const { persistor } = initializePersistence(store, legacy.nonce);
+    await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
     await persistor.flush();
     persistor.pause();
 
-    expect(onRestoreError).toHaveBeenCalledTimes(2);
-    expect(store.getState().accounts.items).toEqual([]);
-    expect(entries.get("persist:accounts")).toBe(legacy.backup["persist:accounts"]);
-    expect(entries.get("persist:root")).toBe(legacy.backup["persist:root"]);
+    expect(localStorage.getItem("persist:accounts")).toBeNull();
+    expect(loginFields(readStoredAccountsRecord())).toEqual(before);
   });
 
   it("refuses old records whose protected fields are not encrypted", async () => {

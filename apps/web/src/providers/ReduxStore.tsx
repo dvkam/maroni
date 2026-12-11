@@ -5,7 +5,7 @@ import { Provider } from "react-redux";
 import { clearPersistor, persistor, setupPersistor } from "../utils/persistor";
 import { clearQueryCacheOfLockedWallet } from "../utils/queryCache";
 import { restoreSessionExpiry } from "../utils/sessionExpiry";
-import { store } from "../utils/store";
+import { reportRestoreError, store } from "../utils/store";
 
 export const ReduxStore = ({ children }: PropsWithChildren) => (
   <Provider store={store}>
@@ -27,7 +27,7 @@ const ReduxStoreContent = ({ children }: PropsWithChildren) => {
     if (!restoreSessionExpiry()) {
       return <>{children}</>;
     }
-    const { persistor } = initializePersistence(store, nonce);
+    const { persistor } = initializePersistence(store, nonce, undefined, reportRestoreError);
     setupPersistor(persistor);
 
     return (

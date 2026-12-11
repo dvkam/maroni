@@ -217,6 +217,7 @@ export const createPersistor = (
   let paused = false;
   // Bumped whenever earlier pending writes must not reach storage any more.
   let generation = 0;
+  let purges = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let writing: Promise<void> = Promise.resolve();
 
@@ -252,7 +253,7 @@ export const createPersistor = (
         upgrading.delete(record);
       }
     } catch {
-      // The legacy copy stays; the next save tries again.
+      // The legacy copy stays; the next save, in this session or a later one, tries again.
     }
   };
 
@@ -261,6 +262,7 @@ export const createPersistor = (
       return;
     }
     const startedIn = generation;
+    const purgesBefore = purges;
     // A copy, because a record that fails to save is marked again inside the loop.
     const pending = Array.from(dirty).filter(record => !blocked.has(record));
     for (const record of pending) {
@@ -276,7 +278,11 @@ export const createPersistor = (
         // Encoding can take a while. If the write was called off meanwhile (pause, purge),
         // what was encoded must not reach storage any more.
         if (startedIn !== generation) {
-          dirty.add(record);
+          // After a pause the change is still owed to storage. After a purge it is not: it
+          // belonged to what was removed.
+          if (purgesBefore === purges) {
+            dirty.add(record);
+          }
           return;
         }
         await storage.setItem(record.format.key, text);
@@ -373,14 +379,18 @@ export const createPersistor = (
       const result = await readRecord(record);
       if (result.kind === "read") {
         stored = { root: {}, accounts: {}, ...stored, ...record.restore(result.values) };
-        if (result.fromLegacy) {
+        // Also when it was read from its current place: an earlier session may have saved
+        // it there without getting to remove the legacy copy.
+        if (record.format.legacy !== undefined) {
           upgrading.add(record);
         }
       } else if (result.kind === "unreadable") {
         errors.push(result.error);
-        // A legacy copy is never written over, so it needs no copy of its own: it stays
-        // where it is while saving goes on under the current key.
-        if (!result.fromLegacy && !(await setAside(record, result.text))) {
+        if (result.fromLegacy) {
+          // Saving under the current key would hide the legacy copy from every later start,
+          // so the record is not saved at all and the next start tries the legacy copy again.
+          blocked.add(record);
+        } else if (!(await setAside(record, result.text))) {
           blocked.add(record);
         }
       } else if (result.kind === "unavailable") {
@@ -421,6 +431,7 @@ export const createPersistor = (
     },
     purge: async () => {
       generation += 1;
+      purges += 1;
       cancelTimer();
       // What was pending belongs to the data being removed. A change made from here on is
       // marked again and, because the removal is queued like a write, saved after it.

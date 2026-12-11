@@ -390,6 +390,10 @@ describe("<RestoreBackupFile />", () => {
       localStorage.setItem("user_requirements_nonce", "original nonce");
       const persistor = { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() };
 
+      // A web wallet in the current layout is put back as well.
+      localStorage.setItem("maroni:persist:v1:accounts", "original web accounts");
+      localStorage.setItem("maroni:nonce:v1", "original wrapped nonce");
+
       await expect(
         reloadWithBackup(backup, persistor, () => {
           throw new Error("Reload failed");
@@ -400,6 +404,8 @@ describe("<RestoreBackupFile />", () => {
       expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
       expect(localStorage.getItem("persist:root")).toBe("original settings");
       expect(localStorage.getItem("user_requirements_nonce")).toBe("original nonce");
+      expect(localStorage.getItem("maroni:persist:v1:accounts")).toBe("original web accounts");
+      expect(localStorage.getItem("maroni:nonce:v1")).toBe("original wrapped nonce");
     });
   });
 });

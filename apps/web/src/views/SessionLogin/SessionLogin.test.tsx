@@ -1,3 +1,4 @@
+import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import { clearStorageWithReload } from "@maroni/state";
 
 import { SessionLogin } from "./SessionLogin";
@@ -12,6 +13,40 @@ vi.mock("@maroni/state", async () => ({
 vi.mock("../../utils/queryCache", () => ({
   clearQueryCacheBeforeLeaving: vi.fn().mockResolvedValue(undefined),
 }));
+
+describe("<SessionLogin /> on a locked wallet", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  // The accounts record of a wallet whose default account signs in with Google. Only the
+  // fields the login screen reads are plain; the rest of the record does not matter here.
+  const socialWallet = JSON.stringify({ defaultAccount: JSON.stringify(mockSocialAccount(0)) });
+
+  it.each(["maroni:persist:v1:accounts", "persist:accounts"])(
+    "offers the default account's sign-in when the wallet is stored under %s",
+    key => {
+      localStorage.setItem(key, socialWallet);
+
+      render(<SessionLogin />);
+
+      expect(screen.queryByRole("form", { name: "Unlock wallet" })).not.toBeInTheDocument();
+      expect(screen.getByTestId("social-login-button")).toBeVisible();
+    }
+  );
+
+  it("asks for the password when the default account is not a social one", () => {
+    localStorage.setItem(
+      "maroni:persist:v1:accounts",
+      JSON.stringify({ defaultAccount: JSON.stringify(mockMnemonicAccount(0)), seedPhrases: "{}" })
+    );
+
+    render(<SessionLogin />);
+
+    expect(screen.getByRole("form", { name: "Unlock wallet" })).toBeVisible();
+    expect(screen.queryByTestId("social-login-button")).not.toBeInTheDocument();
+  });
+});
 
 describe("<SessionLogin /> reset wallet", () => {
   beforeEach(() => {
