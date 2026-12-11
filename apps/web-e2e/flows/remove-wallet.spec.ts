@@ -1,17 +1,14 @@
-import { type Locator } from "@playwright/test";
-
 import {
   expectWalletRemoved,
   expectWalletStored,
+  hasFocusWithin,
   importSeedPhrase,
+  lockScreenHeading,
   signedInLayout,
   welcomeHeading,
 } from "../src/app";
 import { expectFullyCataloged } from "../src/maroniApi";
 import { expect, test } from "../src/test";
-
-const hasFocusWithin = async (locator: Locator) =>
-  locator.evaluate(element => element.contains(document.activeElement));
 
 test("Sign Out in the menu removes the wallet", async ({ page }) => {
   await importSeedPhrase(page);
@@ -58,7 +55,7 @@ test("Forgot password on the lock screen resets the wallet", async ({ context, p
   await page.close();
   const lockScreen = await context.newPage();
   await lockScreen.goto("/");
-  await expect(lockScreen.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
+  await expect(lockScreenHeading(lockScreen)).toBeVisible();
   await expect(lockScreen.getByLabel("Password", { exact: true })).toBeVisible();
   await expectFullyCataloged(lockScreen, "lock");
 
