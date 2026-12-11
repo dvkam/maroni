@@ -1,3 +1,5 @@
+import { headGet } from "@tzkt/sdk-api";
+import { type Network, requireTzktApiUrl } from "@maroni/tezos";
 import {
   type RawTzktTokenTransfer,
   type TokenTransferOperation,
@@ -5,11 +7,32 @@ import {
   getOperationStreamPage,
   getRelatedTokenTransfers,
   getTokenTransfers,
+  withRateLimit,
 } from "@maroni/tzkt";
 
 import { type ExportDeps, type ExportRequest } from "./types";
 
 const PAGE_SIZE = 1000;
+
+const getHeadTimestamp = async (network: Network, signal?: AbortSignal): Promise<string> =>
+  withRateLimit(async () => {
+    const baseUrl = requireTzktApiUrl(network);
+    const head: unknown = await headGet(signal === undefined ? { baseUrl } : { baseUrl, signal });
+    const timestamp =
+      typeof head === "object" && head !== null && "timestamp" in head ? head.timestamp : undefined;
+    if (typeof timestamp !== "string" || Number.isNaN(Date.parse(timestamp))) {
+      throw new Error("TzKT did not report the time of its latest block.");
+    }
+    return timestamp;
+  }, signal);
+
+// The earlier of the requested end and the indexer's latest block. Every block up to that
+// moment is indexed already, so operations and token transfers read afterwards describe the
+// same history, however long the paging takes.
+const snapshotEnd = (requested: string | undefined, head: string): string =>
+  requested !== undefined && requested !== "" && Date.parse(requested) <= Date.parse(head)
+    ? requested
+    : head;
 
 export type AccountHistory = {
   /** Operations of the exported addresses inside the timeframe, newest first. */
@@ -30,17 +53,21 @@ type HistoryRequest = Pick<
  *
  * Operations and token transfers have separate id sequences in TzKT, so each is paged with
  * its own cursor. A transaction can cause several token transfers (a swap has at least two),
- * and all of them are kept.
+ * and all of them are kept. Both streams end at the same moment, fixed before the first page.
  */
 export const streamOperations = async (
   request: HistoryRequest,
   deps: ExportDeps = {}
 ): Promise<AccountHistory> => {
-  const { network, fromTimestamp, toTimestamp, signal, onProgress } = request;
+  const { network, fromTimestamp, signal, onProgress } = request;
   const addresses = [...request.addresses];
+  const fetchHeadTimestamp = deps.fetchHeadTimestamp ?? getHeadTimestamp;
   const fetchOperationPage = deps.fetchOperationPage ?? getOperationStreamPage;
   const fetchTransferPage = deps.fetchTransferPage ?? getTokenTransfers;
   const fetchRelatedTransfers = deps.fetchRelatedTransfers ?? getRelatedTokenTransfers;
+
+  signal?.throwIfAborted();
+  const toTimestamp = snapshotEnd(request.toTimestamp, await fetchHeadTimestamp(network, signal));
 
   let page = 0;
   let fetched = 0;

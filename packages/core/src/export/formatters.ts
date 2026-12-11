@@ -1,5 +1,8 @@
+import { verifiedTokens } from "@maroni/tezos";
 import { BigNumber } from "bignumber.js";
 
+import { TEZ_SYMBOL, isNativeCurrencyName, tokenIdentifier } from "./assets";
+import { NOT_INCLUDED } from "./notIncluded";
 import {
   type ExportArtifact,
   type ExportFormat,
@@ -7,7 +10,10 @@ import {
   type ExportRecord,
 } from "./types";
 
-const TEZ_SYMBOL = "XTZ";
+const VERIFIED_TOKEN_CONTRACTS: ReadonlySet<string> = new Set(verifiedTokens);
+// What a ticker looks like; anything else (a long name, spaces, markup) is not used as one.
+const TICKER = /^[A-Za-z0-9][\w.$-]{0,19}$/;
+const BASE_UNITS_NOTE = "amount in the token's base units: its decimals are unknown";
 
 // A spreadsheet runs a cell as a formula when it starts with one of these, also after
 // leading whitespace. A plain negative number is the one exception that must stay as it is.
@@ -36,7 +42,8 @@ const HTML_ENTITIES: Readonly<Record<string, string>> = {
 export const escapeHtml = (text: string): string =>
   text.replaceAll(/[&<>"']/g, character => HTML_ENTITIES[character] ?? character);
 
-const isPositive = (amount: string) => new BigNumber(amount).gt(0);
+// Zero moves nothing. An amount that is not a number is kept so that it shows up, not dropped.
+const movesSomething = (amount: string) => !new BigNumber(amount).isZero();
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -53,6 +60,7 @@ const STANDARD_COLUMNS = [
   "timestamp",
   "level",
   "hash",
+  "operationId",
   "sourceId",
   "sourceOrder",
   "kind",
@@ -61,6 +69,7 @@ const STANDARD_COLUMNS = [
   "assetContract",
   "tokenId",
   "amount",
+  "amountUnit",
   "feeXtz",
   "bakerFeeXtz",
   "storageFeeXtz",
@@ -85,15 +94,59 @@ type TaxRow = {
   fee: string | null;
   /** The row exists only because a fee was paid. */
   feeOnly: boolean;
+  /** One of the amounts is in a token's base units. */
+  baseUnits: boolean;
+};
+
+/**
+ * The currency a tax tool sees, which it uses to value the amount:
+ * - tez: `XTZ`;
+ * - a token of a contract the wallet lists as verified, with a ticker-like symbol that is not
+ *   tez's own name: that symbol, e.g. `USDt`;
+ * - any other token: `<contract>:<tokenId>`, so that a token calling itself XTZ or USDC is not
+ *   valued as that asset;
+ * - a token amount in base units: `UNSCALED:<contract>:<tokenId>`, so that it is not read as
+ *   whole tokens of any asset.
+ */
+const taxCurrency = (record: ExportRecord): string => {
+  if (record.assetContract === null) {
+    return TEZ_SYMBOL;
+  }
+  const identifier = tokenIdentifier(record.assetContract, record.tokenId);
+  if (record.amountUnit === "base_units") {
+    return `UNSCALED:${identifier}`;
+  }
+  const symbol = record.assetSymbol;
+  return VERIFIED_TOKEN_CONTRACTS.has(record.assetContract) &&
+    TICKER.test(symbol) &&
+    !isNativeCurrencyName(symbol)
+    ? symbol
+    : identifier;
 };
 
 const movementOf = (record: ExportRecord): Movement => ({
   amount: record.amount,
-  currency: record.assetSymbol,
+  currency: taxCurrency(record),
 });
 
-// The rows of one operation group (same hash). Movements between the wallet's own accounts,
-// calls, delegations and staking change nothing a tax tool tracks, apart from the fee.
+const isTokenRow = (record: ExportRecord) => record.assetContract !== null;
+
+// The contract the wallet called in the operation it signed, when that is what it did.
+const calledContractOf = (group: readonly ExportRecord[]): string | null => {
+  const signed = group.find(
+    record =>
+      record.sourceOrder === 0 &&
+      record.sourceId === record.operationId &&
+      (record.kind === "transaction" || record.kind === "contract_call") &&
+      (record.direction === "out" || record.direction === "fee_only")
+  );
+  const target = signed?.counterparty;
+  return target?.startsWith("KT1") === true ? target : null;
+};
+
+// The rows of one signed operation, or a single row that belongs to none. Movements between the
+// wallet's own accounts, calls, delegations and staking change nothing a tax tool tracks, apart
+// from the fee.
 const operationTaxRows = (group: readonly ExportRecord[]): TaxRow[] => {
   const [first] = group;
   if (first === undefined) {
@@ -102,15 +155,27 @@ const operationTaxRows = (group: readonly ExportRecord[]): TaxRow[] => {
   const totalFee = group.reduce((total, record) => total.plus(record.feeXtz), new BigNumber(0));
   const fee = totalFee.gt(0) ? totalFee.toFixed() : null;
   const moved = group.filter(
-    record => (record.direction === "in" || record.direction === "out") && isPositive(record.amount)
+    record =>
+      (record.direction === "in" || record.direction === "out") && movesSomething(record.amount)
   );
   const sent = moved.filter(record => record.direction === "out");
   const received = moved.filter(record => record.direction === "in");
 
-  // One asset out and one in under the same operation is a trade: one row, as tax tools expect.
+  // One asset out to the contract the wallet called and one back from it, in the same
+  // operation, is a trade: one row, as tax tools expect. Anything else stays apart.
+  const calledContract = calledContractOf(group);
   const [onlySent] = sent;
   const [onlyReceived] = received;
-  if (sent.length === 1 && received.length === 1 && onlySent && onlyReceived) {
+  if (
+    sent.length === 1 &&
+    received.length === 1 &&
+    onlySent &&
+    onlyReceived &&
+    calledContract !== null &&
+    onlySent.counterparty === calledContract &&
+    onlyReceived.counterparty === calledContract &&
+    (isTokenRow(onlySent) || isTokenRow(onlyReceived))
+  ) {
     return [
       {
         record: onlySent,
@@ -118,6 +183,7 @@ const operationTaxRows = (group: readonly ExportRecord[]): TaxRow[] => {
         received: movementOf(onlyReceived),
         fee,
         feeOnly: false,
+        baseUnits: [onlySent, onlyReceived].some(record => record.amountUnit === "base_units"),
       },
     ];
   }
@@ -128,6 +194,7 @@ const operationTaxRows = (group: readonly ExportRecord[]): TaxRow[] => {
     received: record.direction === "in" ? movementOf(record) : null,
     fee: null,
     feeOnly: false,
+    baseUnits: record.amountUnit === "base_units",
   }));
   if (fee === null) {
     return rows;
@@ -136,31 +203,40 @@ const operationTaxRows = (group: readonly ExportRecord[]): TaxRow[] => {
   const payer = rows.findIndex(row => row.sent !== null);
   if (payer === -1) {
     const paid = { amount: fee, currency: TEZ_SYMBOL };
-    return [{ record: first, sent: paid, received: null, fee: null, feeOnly: true }, ...rows];
+    const feeRow: TaxRow = {
+      record: first,
+      sent: paid,
+      received: null,
+      fee: null,
+      feeOnly: true,
+      baseUnits: false,
+    };
+    return [feeRow, ...rows];
   }
   return rows.map((row, index) => (index === payer ? { ...row, fee } : row));
 };
 
+// Rows are grouped by the operation their signer submitted, never by hash alone: one hash can
+// carry a batch of unrelated operations. A row that belongs to no signed operation in the export
+// stands alone.
 const taxRows = (records: readonly ExportRecord[]): TaxRow[] => {
-  const rows: TaxRow[] = [];
-  let start = 0;
-  while (start < records.length) {
-    const hash = records[start]?.hash ?? "";
-    let end = start + 1;
-    // Token transfers that belong to no fetched operation have no hash and stand alone.
-    if (hash !== "") {
-      while (records[end]?.hash === hash) {
-        end += 1;
-      }
+  const groups = new Map<string, ExportRecord[]>();
+  records.forEach((record, index) => {
+    const key = record.operationId === null ? `row ${index}` : `operation ${record.operationId}`;
+    const group = groups.get(key);
+    if (group === undefined) {
+      groups.set(key, [record]);
+    } else {
+      group.push(record);
     }
-    rows.push(...operationTaxRows(records.slice(start, end)));
-    start = end;
-  }
-  return rows;
+  });
+  return [...groups.values()].flatMap(operationTaxRows);
 };
 
-const describe = (record: ExportRecord) =>
-  [record.kind, record.counterparty].filter(part => part !== null && part !== "").join(" ");
+const describe = ({ record, baseUnits }: TaxRow) =>
+  [record.kind, record.counterparty, baseUnits ? `(${BASE_UNITS_NOTE})` : null]
+    .filter(part => part !== null && part !== "")
+    .join(" ");
 
 const KOINLY_HEADER = [
   "Date",
@@ -180,7 +256,8 @@ const KOINLY_HEADER = [
 const koinlyCsv = (records: readonly ExportRecord[]) =>
   csv(
     KOINLY_HEADER,
-    taxRows(records).map(({ record, sent, received, fee, feeOnly }) => {
+    taxRows(records).map(row => {
+      const { record, sent, received, fee, feeOnly } = row;
       const { date, time } = utcParts(record.timestamp);
       return [
         `${date} ${time} UTC`,
@@ -193,7 +270,7 @@ const koinlyCsv = (records: readonly ExportRecord[]) =>
         "",
         "",
         feeOnly ? "cost" : "",
-        describe(record),
+        describe(row),
         record.hash,
       ];
     })
@@ -235,6 +312,7 @@ const json = (records: readonly ExportRecord[], meta: ExportMeta) =>
       network: meta.networkName,
       generatedAt: meta.generatedAt,
       addresses: meta.addresses,
+      notIncluded: NOT_INCLUDED,
       records,
     },
     null,
@@ -245,7 +323,11 @@ const PRINT_COLUMNS = [
   ["Time (UTC)", (record: ExportRecord) => record.timestamp],
   ["Kind", (record: ExportRecord) => record.kind],
   ["Direction", (record: ExportRecord) => record.direction],
-  ["Amount", (record: ExportRecord) => record.amount],
+  [
+    "Amount",
+    (record: ExportRecord) =>
+      record.amountUnit === "base_units" ? `${record.amount} (base units)` : record.amount,
+  ],
   ["Asset", (record: ExportRecord) => record.assetSymbol],
   ["Fee (XTZ)", (record: ExportRecord) => record.feeXtz],
   ["Counterparty", (record: ExportRecord) => record.counterparty ?? ""],
@@ -256,10 +338,11 @@ const PRINT_COLUMNS = [
 const NUMERIC_PRINT_COLUMNS = new Set(["Amount", "Fee (XTZ)"]);
 
 /**
- * The ledger as markup for printing: a heading, a line of context and one table. It has no
- * scripts and no external assets, and every value is escaped.
+ * The ledger as markup for printing: a heading, a line of context, what the export leaves out
+ * and one table. It has no scripts and no external assets, and every value is escaped.
  */
 export const printableLedger = (records: readonly ExportRecord[], meta: ExportMeta): string => {
+  const baseUnits = records.some(record => record.amountUnit === "base_units");
   const head = PRINT_COLUMNS.map(([label]) => `<th>${escapeHtml(label)}</th>`).join("");
   const body = records
     .map(
@@ -274,6 +357,14 @@ export const printableLedger = (records: readonly ExportRecord[], meta: ExportMe
     `<h1>Maroni activity</h1>`,
     `<p>Network: ${escapeHtml(meta.networkName)}. Generated: ${escapeHtml(meta.generatedAt)}. ` +
       `Accounts: ${meta.addresses.map(escapeHtml).join(", ")}. Rows: ${records.length}.</p>`,
+    `<h2>Not included</h2>`,
+    `<ul>${NOT_INCLUDED.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`,
+    ...(baseUnits
+      ? [
+          `<p>Amounts marked (base units) are in the token's smallest unit, because its ` +
+            `decimals are unknown. They are not whole tokens.</p>`,
+        ]
+      : []),
     `<table><thead><tr>${head}</tr></thead><tbody>`,
     body,
     `</tbody></table>`,
@@ -283,6 +374,7 @@ export const printableLedger = (records: readonly ExportRecord[], meta: ExportMe
 const PRINT_STYLE =
   "body{font:12px/1.4 system-ui,sans-serif;margin:24px;color:#111}" +
   "h1{font-size:18px;margin:0 0 4px}" +
+  "h2{font-size:14px;margin:12px 0 4px}" +
   "table{border-collapse:collapse;width:100%}" +
   "th,td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top;word-break:break-all}" +
   ".num{text-align:right;font-variant-numeric:tabular-nums;word-break:normal;white-space:nowrap}";

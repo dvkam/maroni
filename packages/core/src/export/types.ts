@@ -7,12 +7,18 @@ import {
 
 export type ExportFormat = "csv_standard" | "csv_koinly" | "csv_cointracker" | "json" | "pdf_print";
 
-/** One row of the exported ledger. All amounts are decimal strings in the asset's own unit. */
+/** One row of the exported ledger. All amounts are decimal strings. */
 export type ExportRecord = {
   readonly timestamp: string;
   readonly level: number;
   /** Operation hash. Empty for a token transfer that belongs to none of the fetched operations. */
   readonly hash: string;
+  /**
+   * TzKT id of the operation its signer submitted (the top-level operation, not an internal one)
+   * that this row is part of. Null when that operation is not in the export, for example for a
+   * token transfer or an internal payment inside somebody else's operation.
+   */
+  readonly operationId: number | null;
   /** TzKT id of the operation or, for a token transfer row, of the transfer. */
   readonly sourceId: number;
   /** 0 for the operation itself, 1 and up for the token transfers it caused, in TzKT order. */
@@ -22,10 +28,18 @@ export type ExportRecord = {
   readonly assetSymbol: string;
   readonly assetContract: string | null;
   readonly tokenId: string | null;
+  /** In the unit `amountUnit` names. */
   readonly amount: string;
   /**
-   * Everything the wallet paid for the operation: baker fee, storage fee and allocation fee.
-   * "0" unless this is the operation's own row and one of the exported addresses sent it.
+   * `asset`: whole units of the asset (tez, or tokens scaled by their decimals).
+   * `base_units`: the token's smallest unit as recorded on chain, because its decimals are
+   * unknown or unusable; such an amount must not be read as whole tokens.
+   */
+  readonly amountUnit: "asset" | "base_units";
+  /**
+   * Everything the wallet paid for the operation: baker fee, storage fee and allocation fee,
+   * including the storage and allocation fees of the internal operations it caused. "0" unless
+   * this is the row of an operation one of the exported addresses signed.
    */
   readonly feeXtz: string;
   readonly bakerFeeXtz: string;
@@ -41,7 +55,10 @@ export type ExportProgress = { readonly fetched: number; readonly page: number }
 export type ExportRequest = {
   readonly addresses: readonly RawPkh[];
   readonly network: Network;
-  /** Inclusive bounds, ISO-8601 in UTC (`YYYY-MM-DDTHH:mm:ssZ`). */
+  /**
+   * Inclusive bounds, ISO-8601 in UTC (`YYYY-MM-DDTHH:mm:ssZ`). The end never lies past the
+   * last block the indexer had when the export started.
+   */
   readonly fromTimestamp?: string | undefined;
   readonly toTimestamp?: string | undefined;
   readonly format: ExportFormat;
@@ -64,6 +81,8 @@ export type ExportMeta = {
 
 /** The TzKT calls the export makes; replaceable in tests. */
 export type ExportDeps = {
+  /** Resolves to the timestamp of the latest block the indexer has. */
+  readonly fetchHeadTimestamp?: (network: Network, signal?: AbortSignal) => Promise<string>;
   readonly fetchOperationPage?: typeof getOperationStreamPage;
   readonly fetchTransferPage?: typeof getTokenTransfers;
   readonly fetchRelatedTransfers?: typeof getRelatedTokenTransfers;

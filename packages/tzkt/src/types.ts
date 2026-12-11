@@ -149,6 +149,8 @@ export type DelegationOperation = CommonOperationFields & {
 
 export type TransactionOperation = CommonOperationFields & {
   type: "transaction";
+  /** The account that signed the operation group; set only on internal operations. */
+  initiator?: TzktAlias | null;
   target?: TzktAlias | null;
   amount: number;
   parameter?: { entrypoint: string; value?: unknown };
@@ -156,6 +158,10 @@ export type TransactionOperation = CommonOperationFields & {
 
 export type OriginationOperation = CommonOperationFields & {
   type: "origination";
+  /** The account that signed the operation group; set only on internal operations. */
+  initiator?: TzktAlias | null;
+  /** Mutez moved from the sender into the new contract. */
+  contractBalance?: number;
   originatedContract?: {
     address: RawPkh;
     codeHash: number;
