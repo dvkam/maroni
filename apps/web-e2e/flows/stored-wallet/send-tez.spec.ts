@@ -99,28 +99,39 @@ test("a transfer reaches the sign page with the recipient, amount and fee of the
   await expect(addressIn(page, "From")).toHaveText(formatPkh(FIRST_ACCOUNT));
   // An address the wallet does not know is shown in full.
   await expect(addressIn(page, "To")).toHaveText(RECIPIENT);
-  // A person cannot see here which network the operation was prepared on and will be sent on.
-  // Neither the sign page nor anything behind it names one: the header behind the dialog holds
-  // the logo and the menu button, and the network is shown only in the network menu, which the
-  // dialog covers. The sign page of a dApp request does show it ("Network:" in
-  // apps/web/src/components/SendFlow/common/Header.tsx); this one has no such line.
+  // The network the operation was prepared on, which it is sent on.
+  const networkLine = sign.getByTestId("sign-network");
+  await expect(networkLine.getByRole("heading", { name: "Network:", exact: true })).toBeVisible();
+  await expect(networkLine.getByText("Mainnet", { exact: true })).toBeVisible();
 
-  // The limits the operation is sent with: the gas of the simulation, and no storage for a
-  // transfer to an account that exists. A person sees these fields without opening "Advanced",
-  // but the section is in fact closed: its button says collapsed (aria-expanded="false") and its
-  // panel carries the `hidden` attribute, which the panel's inline `display: flex`
-  // (AdvancedSettingsAccordion) overrides. A click on "Advanced" changes nothing on screen, and
-  // `expectFullyCataloged` skips the three fields because of `hidden`.
-  for (const [limit, value] of [
+  // The fee and the limits the operation is sent with: the gas of the simulation, and no storage
+  // for a transfer to an account that exists. They are under "Advanced", which starts closed, so
+  // only the fee above shows until a person opens it.
+  const advanced = sign.getByRole("button", { name: "Advanced", exact: true });
+  const limits = [
     ["Fee", "0.000283"],
     ["Gas limit", "100"],
     ["Storage limit", "0"],
-  ] as const) {
+  ] as const;
+  await expect(advanced).toHaveAttribute("aria-expanded", "false");
+  for (const [limit] of limits) {
+    await expect(sign.getByLabel(limit, { exact: true })).toBeHidden();
+  }
+
+  await advanced.click();
+  await expect(advanced).toHaveAttribute("aria-expanded", "true");
+  for (const [limit, value] of limits) {
     const field = sign.getByRole("spinbutton", { name: limit, exact: true });
     await expect(field).toBeVisible();
     await expect(field).toHaveValue(value);
   }
   await expectFullyCataloged(page, "sign page");
+
+  await advanced.click();
+  await expect(advanced).toHaveAttribute("aria-expanded", "false");
+  for (const [limit] of limits) {
+    await expect(sign.getByLabel(limit, { exact: true })).toBeHidden();
+  }
 
   expect(simulations(network)).toHaveLength(1);
 });
@@ -196,11 +207,23 @@ test("a wrong password on the sign page signs nothing and sends nothing", async 
 
   await confirmWithPassword(page, `${PASSWORD}?`);
 
-  // The first wrong password starts no wait. The sign page says it only in a notification: the
-  // password field shows no error of its own and keeps what was typed.
+  // The first wrong password starts no wait. The password field says so and keeps what was
+  // typed; an alert announces it, and a notification shows it until it closes by itself.
+  const password = signPage(page).getByLabel("Password", { exact: true });
+  await expect(password).toHaveAttribute("aria-invalid", "true");
+  await expect(password).toHaveAccessibleDescription(WRONG_PASSWORD_MESSAGE);
+  await expect(password).toHaveValue(`${PASSWORD}?`);
+  await expect(page.getByRole("alert").filter({ hasText: WRONG_PASSWORD_MESSAGE })).toHaveCount(1);
   await expect(notifications(page)).toContainText(WRONG_PASSWORD_MESSAGE);
   await expect(notifications(page)).not.toContainText("Too many attempts");
   await expect(signPage(page)).toBeVisible();
+
+  // Correcting the password takes the error away from the field.
+  await password.fill(PASSWORD);
+  await expect(password).not.toHaveAttribute("aria-invalid");
+  await expect(password).not.toHaveAccessibleDescription(WRONG_PASSWORD_MESSAGE);
+  await expect(signPage(page).getByText(WRONG_PASSWORD_MESSAGE, { exact: true })).toBeHidden();
+
   // The password is checked before a toolkit is made, so the node hears nothing more: no second
   // simulation and no injection, which this test does not answer either.
   expect(network.answered().slice(answeredBeforeConfirming)).toEqual([]);

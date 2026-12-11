@@ -193,7 +193,7 @@ const ToastBranches = () => {
 };
 
 const renderOwnToast = ({ description }: { description?: ReactNode }) => (
-  <span>Own look: {description}</span>
+  <span data-testid="own-look">{description}</span>
 );
 
 const UpdatedToast = () => {
@@ -1101,6 +1101,6 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
     fireEvent.click(screen.getByText("Show and update"));
 
-    expect(await screen.findByText("Own look: Second")).toBeInTheDocument();
+    expect(await screen.findByTestId("own-look")).toHaveTextContent("Second");
   });
 });

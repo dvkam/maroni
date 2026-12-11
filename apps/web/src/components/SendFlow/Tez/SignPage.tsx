@@ -29,7 +29,7 @@ export const SignPage = (props: SignPageProps) => {
     <form.AppForm>
       <ModalContent>
         <form>
-          <SignPageHeader />
+          <SignPageHeader network={operations.network} />
           <ModalBody gap="24px">
             <FormControl>
               <FormLabel width="full">Amount</FormLabel>

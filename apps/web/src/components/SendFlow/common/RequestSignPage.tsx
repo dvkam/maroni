@@ -210,6 +210,7 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
         <form>
           <Header
             headerProps={signProps.headerProps}
+            network={signProps.operation.network}
             {...(Titles[operationType] !== undefined ? { title: Titles[operationType] } : {})}
           />
           <HintsAccordion signPage={operationType} />

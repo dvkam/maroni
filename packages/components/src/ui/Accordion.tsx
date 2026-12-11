@@ -1,6 +1,7 @@
 import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
 import {
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type ElementType,
   type HTMLAttributes,
   type ReactNode,
@@ -188,6 +189,15 @@ export const AccordionButton = forwardRef<HTMLButtonElement, AccordionButtonProp
 
 export type AccordionPanelProps = Omit<HTMLAttributes<HTMLDivElement>, "color"> & StyleProps;
 
+// A closed panel is hidden by its `hidden` attribute, which a display set on the panel would
+// override, leaving the panel on screen while its trigger says it is closed. Such a display
+// applies only while the panel is open or closing.
+const panelStyle = (style: CSSProperties) => {
+  const { display: _display, ...closedStyle } = style;
+  return (state: BaseAccordion.Panel.State) =>
+    state.open || state.transitionStatus === "ending" ? style : closedStyle;
+};
+
 export const AccordionPanel = forwardRef<HTMLDivElement, AccordionPanelProps>(
   function AccordionPanel({ className, children, ...props }, ref) {
     const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
@@ -196,7 +206,7 @@ export const AccordionPanel = forwardRef<HTMLDivElement, AccordionPanelProps>(
         ref={ref}
         className={withStyledClass(styles["accordionPanel"] ?? "", hasStyledClass, className)}
         keepMounted
-        style={style}
+        style={panelStyle(style)}
         {...dataAttrs}
         {...rest}
       >

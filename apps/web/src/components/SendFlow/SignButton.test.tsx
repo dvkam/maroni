@@ -274,6 +274,41 @@ describe("<SignButton /> with a saved key that is not the account's", () => {
   });
 });
 
+describe("<SignButton /> with a wrong password", () => {
+  it("says so at the password field, marked invalid, until the password is edited", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(() => Promise.resolve());
+    const account = mockMnemonicAccount(0);
+    store.dispatch(
+      accountsActions.addMnemonicAccounts({
+        seedFingerprint: account.seedFingerPrint,
+        accounts: [account],
+        encryptedMnemonic: encryptedMnemonic1,
+      })
+    );
+    render(<Wrapper onSubmit={onSubmit} signer={account} />, { store });
+    const field = screen.getByLabelText("Password");
+
+    await act(() => user.type(field, "not the password"));
+    await act(() => user.click(screen.getByRole("button", { name: "Confirm transaction" })));
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(field).toHaveAccessibleDescription("Wrong password.");
+    expect(field).toHaveValue("not the password");
+    // The toast says it too, and closes by itself.
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "error", description: "Wrong password." })
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await act(() => user.type(field, "!"));
+
+    expect(field).toBeValid();
+    expect(field).not.toHaveAccessibleDescription();
+    expect(screen.queryByText("Wrong password.")).not.toBeInTheDocument();
+  });
+});
+
 const signWithLedger = async (onSubmit: () => Promise<void>) => {
   const user = userEvent.setup();
   render(<Wrapper onSubmit={onSubmit} signer={mockLedgerAccount(0)} />, { store });

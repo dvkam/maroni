@@ -1,4 +1,5 @@
-import { AspectRatio, Flex, Heading, Image, Text } from "@maroni/components/ui";
+import { AspectRatio, Flex, Heading, Image } from "@maroni/components/ui";
+import { type Network } from "@maroni/tezos";
 
 import { CodeSandboxIcon } from "../../../assets/icons";
 import { useColor } from "../../../styles/useColor";
@@ -8,28 +9,19 @@ import { type SignHeaderProps } from "../utils";
 
 export const Header = ({
   headerProps,
+  network,
   title,
 }: {
   headerProps: SignHeaderProps;
+  // The network of the estimate, which the operation is sent on.
+  network: Network;
   title?: string;
 }) => {
   const color = useColor();
 
   return (
     <>
-      <SignPageHeader {...(title !== undefined ? { title } : {})}>
-        <Flex alignItems="center" justifyContent="center" marginTop="10px">
-          <Heading marginRight="4px" color={color("700")} size="sm">
-            Network:
-          </Heading>
-          <Text color={color("700")} fontWeight="400" size="sm">
-            {headerProps.network.name
-              ? headerProps.network.name.charAt(0).toUpperCase() +
-                headerProps.network.name.slice(1).toLowerCase()
-              : ""}
-          </Text>
-        </Flex>
-
+      <SignPageHeader network={network} {...(title !== undefined ? { title } : {})}>
         <Flex
           alignItems="center"
           marginTop="16px"

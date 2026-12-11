@@ -31,7 +31,7 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
     <form.AppForm>
       <ModalContent>
         <form>
-          <SignPageHeader />
+          <SignPageHeader network={operations.network} />
           <ModalBody gap="24px">
             <FormControl>
               <FormLabel width="full">Amount</FormLabel>
