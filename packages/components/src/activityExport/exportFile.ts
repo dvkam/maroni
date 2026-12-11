@@ -27,9 +27,6 @@ export const EXPORT_FILE_FORMATS: readonly {
 export const toExportFileFormat = (value: string): ExportFileFormat | undefined =>
   EXPORT_FILE_FORMATS.find(format => format.value === value)?.value;
 
-export const isTaxLayout = (format: ExportFileFormat): boolean =>
-  format === "csv_koinly" || format === "csv_cointracker";
-
 const fileSafe = (text: string) =>
   text
     .toLowerCase()

@@ -1,9 +1,9 @@
-import { type ExportRecord, fetchExportRecords, serializeExportRecords } from "@maroni/core";
+import { fetchExportRecords, serializeExportRecords } from "@maroni/core";
 import { useAsyncActionHandler } from "@maroni/state";
 import { type Network, type RawPkh } from "@maroni/tezos";
 import { useEffect, useRef, useState } from "react";
 
-import { type ExportFileFormat, exportFileName, isTaxLayout, saveFile } from "./exportFile";
+import { type ExportFileFormat, exportFileName, saveFile } from "./exportFile";
 import { type ResolvedTimeframe } from "./timeframe";
 
 export type ActivityExportRequest = {
@@ -20,7 +20,7 @@ export type ActivityExportResult = {
   readonly networkName: string;
   readonly timeframe: ResolvedTimeframe;
   readonly format: ExportFileFormat;
-  /** How to read this particular file. */
+  /** How to read this particular file, as the core states it for the file it wrote. */
   readonly caveats: readonly string[];
   /** Activity that no export contains, as the core lists it. */
   readonly notIncluded: readonly string[];
@@ -49,35 +49,6 @@ export const formatRowCount = (count: number): string => count.toLocaleString("e
 // A screen reader hears the count at most this often; the visible count follows every page.
 const ANNOUNCE_EVERY_MS = 5000;
 
-const BASE_UNITS_CAVEAT =
-  "Some token amounts are in the token's smallest unit because its decimals are unknown. " +
-  "They are marked as such and are not whole tokens.";
-const TAX_LAYOUT_CAVEAT =
-  "This layout lists what moved in or out, with fees. Moves between the accounts in this " +
-  "export, delegations and staking appear only as their fees, and a swap is one line.";
-const UTC_CAVEAT = "Times in the file are in UTC.";
-const NOT_INCLUDED_FALLBACK =
-  "Some kinds of activity are not included. The JSON format lists which.";
-
-const isStringList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((item: unknown) => typeof item === "string");
-
-// The core states what an export leaves out only inside its JSON output, so that is where the
-// list is read from: the dialog then shows exactly what the core reports.
-const notIncludedByCore = (): readonly string[] => {
-  const { content } = serializeExportRecords([], "json", {
-    networkName: "",
-    generatedAt: new Date(0).toISOString(),
-    addresses: [],
-  });
-  const parsed: unknown = JSON.parse(content);
-  const list =
-    typeof parsed === "object" && parsed !== null && "notIncluded" in parsed
-      ? parsed.notIncluded
-      : undefined;
-  return isStringList(list) && list.length > 0 ? list : [NOT_INCLUDED_FALLBACK];
-};
-
 // Rows of a CSV file after its header. A quoted cell can hold a line break that ends no row.
 const csvRowCount = (content: string): number => {
   let rows = 0;
@@ -91,12 +62,6 @@ const csvRowCount = (content: string): number => {
   }
   return Math.max(rows - 1, 0);
 };
-
-const caveatsOf = (records: readonly ExportRecord[], format: ExportFileFormat): string[] => [
-  ...(records.some(record => record.amountUnit === "base_units") ? [BASE_UNITS_CAVEAT] : []),
-  ...(isTaxLayout(format) ? [TAX_LAYOUT_CAVEAT] : []),
-  UTC_CAVEAT,
-];
 
 const extensionOf = (filename: string) => filename.slice(filename.lastIndexOf(".") + 1);
 
@@ -191,8 +156,8 @@ export const useActivityExport = () => {
         networkName: network.name,
         timeframe,
         format,
-        caveats: caveatsOf(records, format),
-        notIncluded: notIncludedByCore(),
+        caveats: artifact.caveats.map(caveat => caveat.text),
+        notIncluded: artifact.notIncluded,
       },
     });
     setAnnouncement(`Export finished. ${formatRowCount(rowCount)} rows saved to ${filename}.`);

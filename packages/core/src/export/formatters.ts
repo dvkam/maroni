@@ -5,6 +5,7 @@ import { TEZ_SYMBOL, isNativeCurrencyName, tokenIdentifier } from "./assets";
 import { NOT_INCLUDED } from "./notIncluded";
 import {
   type ExportArtifact,
+  type ExportCaveat,
   type ExportFormat,
   type ExportMeta,
   type ExportRecord,
@@ -305,6 +306,46 @@ const cointrackerCsv = (records: readonly ExportRecord[]) =>
     })
   );
 
+const isTaxLayout = (format: ExportFormat) =>
+  format === "csv_koinly" || format === "csv_cointracker";
+
+const BASE_UNITS_REASON =
+  "Some token amounts are in the token's smallest unit because its decimals are unknown. " +
+  "They are not whole tokens.";
+const TAX_CURRENCY_MARK = "Their currency is UNSCALED: followed by the token's contract and ID.";
+
+// Each sentence says how the format marks such an amount, so that the reader can find them.
+const BASE_UNITS_CAVEAT: Readonly<Record<ExportFormat, string>> = {
+  csv_standard: `${BASE_UNITS_REASON} Their amountUnit column says base_units.`,
+  csv_koinly: `${BASE_UNITS_REASON} ${TAX_CURRENCY_MARK}`,
+  csv_cointracker: `${BASE_UNITS_REASON} ${TAX_CURRENCY_MARK}`,
+  json: `${BASE_UNITS_REASON} Their amountUnit is base_units.`,
+  pdf_print:
+    "Amounts marked (base units) are in the token's smallest unit, because its decimals are " +
+    "unknown. They are not whole tokens.",
+};
+
+const TAX_LAYOUT_CAVEAT =
+  "This layout lists what moved in or out, with fees. Moves between the accounts in this " +
+  "export, delegations and staking appear only as their fees, and a swap is one line.";
+const UTC_CAVEAT = "Times in the file are in UTC.";
+
+// Whether the file shows an amount in base units. A tax layout leaves out rows that move nothing
+// it tracks, so only the rows it writes count.
+const showsBaseUnits = (records: readonly ExportRecord[], format: ExportFormat) =>
+  isTaxLayout(format)
+    ? taxRows(records).some(row => row.baseUnits)
+    : records.some(record => record.amountUnit === "base_units");
+
+/** What a reader of this file must know, given what it holds and how it is laid out. */
+const caveatsOf = (records: readonly ExportRecord[], format: ExportFormat): ExportCaveat[] => [
+  ...(showsBaseUnits(records, format)
+    ? [{ kind: "base_units", text: BASE_UNITS_CAVEAT[format] } as const]
+    : []),
+  ...(isTaxLayout(format) ? [{ kind: "tax_layout", text: TAX_LAYOUT_CAVEAT } as const] : []),
+  { kind: "utc", text: UTC_CAVEAT },
+];
+
 const json = (records: readonly ExportRecord[], meta: ExportMeta) =>
   `${JSON.stringify(
     {
@@ -342,7 +383,7 @@ const NUMERIC_PRINT_COLUMNS = new Set(["Amount", "Fee (XTZ)"]);
  * and one table. It has no scripts and no external assets, and every value is escaped.
  */
 export const printableLedger = (records: readonly ExportRecord[], meta: ExportMeta): string => {
-  const baseUnits = records.some(record => record.amountUnit === "base_units");
+  const baseUnits = showsBaseUnits(records, "pdf_print");
   const head = PRINT_COLUMNS.map(([label]) => `<th>${escapeHtml(label)}</th>`).join("");
   const body = records
     .map(
@@ -359,12 +400,7 @@ export const printableLedger = (records: readonly ExportRecord[], meta: ExportMe
       `Accounts: ${meta.addresses.map(escapeHtml).join(", ")}. Rows: ${records.length}.</p>`,
     `<h2>Not included</h2>`,
     `<ul>${NOT_INCLUDED.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`,
-    ...(baseUnits
-      ? [
-          `<p>Amounts marked (base units) are in the token's smallest unit, because its ` +
-            `decimals are unknown. They are not whole tokens.</p>`,
-        ]
-      : []),
+    ...(baseUnits ? [`<p>${escapeHtml(BASE_UNITS_CAVEAT.pdf_print)}</p>`] : []),
     `<table><thead><tr>${head}</tr></thead><tbody>`,
     body,
     `</tbody></table>`,
@@ -422,5 +458,7 @@ export const serializeExportRecords = (
     mimeType,
     content: render(records, meta),
     recordCount: records.length,
+    notIncluded: NOT_INCLUDED,
+    caveats: caveatsOf(records, format),
   };
 };

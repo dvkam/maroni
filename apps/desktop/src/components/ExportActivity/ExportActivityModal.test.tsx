@@ -51,10 +51,18 @@ const record: ExportRecord = {
   network: "mainnet",
 };
 
-const notIncludedByCore = (): string[] =>
-  JSON.parse(
-    serializeExportRecords([], "json", { networkName: "", generatedAt: "", addresses: [] }).content
-  ).notIncluded;
+// What the core states about the file it writes from these rows in the standard CSV format.
+const statedByCore = (records: ExportRecord[]) =>
+  serializeExportRecords(records, "csv_standard", {
+    networkName: "mainnet",
+    generatedAt: "2023-03-27T14:15:09.000Z",
+    addresses: [],
+  });
+
+const listed = (testId: string) =>
+  within(screen.getByTestId(testId))
+    .getAllByRole("listitem")
+    .map(item => item.textContent);
 
 const lastRequest = () => vi.mocked(fetchExportRecords).mock.lastCall?.[0];
 
@@ -127,11 +135,10 @@ describe("<ExportActivityModal />", () => {
     });
     expect(savedFiles).toEqual([filename]);
     expect(screen.getByTestId("export-summary")).toHaveTextContent("1 rows");
-    expect(
-      within(screen.getByTestId("export-not-included"))
-        .getAllByRole("listitem")
-        .map(item => item.textContent)
-    ).toEqual(notIncludedByCore());
+    const stated = statedByCore([record]);
+    expect(listed("export-caveats")).toEqual(stated.caveats.map(({ text }) => text));
+    expect(stated.notIncluded.length).toBeGreaterThan(0);
+    expect(listed("export-not-included")).toEqual(stated.notIncluded);
 
     await act(() => user.click(screen.getByRole("button", { name: "Done" })));
     expect(dynamicModalContextMock.onClose).toHaveBeenCalled();

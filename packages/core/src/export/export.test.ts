@@ -10,9 +10,8 @@ import {
 } from "@maroni/tzkt";
 
 import { csvCell, escapeHtml } from "./formatters";
-import { NOT_INCLUDED } from "./notIncluded";
 import { streamOperations } from "./streamOperations";
-import { type ExportDeps, type ExportMeta, type ExportRecord } from "./types";
+import { type ExportDeps, type ExportFormat, type ExportMeta, type ExportRecord } from "./types";
 import { exportAccountHistory, fetchExportRecords, serializeExportRecords } from ".";
 
 const ME = "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h";
@@ -1115,10 +1114,10 @@ describe("serializeExportRecords", () => {
       network: "mainnet",
       generatedAt: meta.generatedAt,
       addresses: [ME],
-      notIncluded: NOT_INCLUDED,
+      notIncluded: artifact.notIncluded,
       records: rows,
     });
-    expect(NOT_INCLUDED).toContain("Ticket transfers.");
+    expect(artifact.notIncluded).toContain("Ticket transfers.");
   });
 
   it("writes a printable page with no scripts or outside assets and every value escaped", () => {
@@ -1139,13 +1138,103 @@ describe("serializeExportRecords", () => {
   });
 
   it("lists what the export does not include on the printable page", () => {
-    const content = serializeExportRecords([record()], "pdf_print", meta).content;
+    const { content, notIncluded } = serializeExportRecords([record()], "pdf_print", meta);
 
-    expect(content).toContain("<h2>Not included</h2>");
-    for (const item of NOT_INCLUDED) {
-      expect(content).toContain(`<li>${escapeHtml(item)}</li>`);
-    }
+    expect(content).toContain(
+      `<h2>Not included</h2>\n<ul>${notIncluded.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+    );
     expect(content).not.toContain("(base units)");
+  });
+});
+
+const caveatKinds = (records: readonly ExportRecord[], format: ExportFormat) =>
+  serializeExportRecords(records, format, meta).caveats.map(({ kind }) => kind);
+
+describe("what an export tells its caller besides the file", () => {
+  const ALL_FORMATS = [
+    "csv_standard",
+    "csv_koinly",
+    "csv_cointracker",
+    "json",
+    "pdf_print",
+  ] as const;
+  const inBaseUnits = record({
+    kind: "token_transfer",
+    direction: "in",
+    assetSymbol: NO_METADATA_TOKEN,
+    assetContract: NO_METADATA_TOKEN,
+    tokenId: "0",
+    amount: "5216",
+    amountUnit: "base_units",
+    feeXtz: "0",
+    operationId: null,
+  });
+
+  it("states the same list of what no export includes as the JSON and the printable page", () => {
+    const { notIncluded } = serializeExportRecords([], "csv_standard", meta);
+    const parsed: unknown = JSON.parse(serializeExportRecords([], "json", meta).content);
+    const printed = serializeExportRecords([], "pdf_print", meta).content;
+
+    expect(notIncluded.length).toBeGreaterThan(0);
+    expect(parsed).toHaveProperty("notIncluded", notIncluded);
+    expect(printed).toContain(
+      `<ul>${notIncluded.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+    );
+    for (const format of ALL_FORMATS) {
+      expect(serializeExportRecords([record()], format, meta).notIncluded).toEqual(notIncluded);
+    }
+  });
+
+  it("states only that times are in UTC when nothing else applies", () => {
+    for (const format of ["csv_standard", "json", "pdf_print"] as const) {
+      expect(serializeExportRecords([record()], format, meta).caveats).toEqual([
+        { kind: "utc", text: "Times in the file are in UTC." },
+      ]);
+    }
+  });
+
+  it("states what the tax layouts merge, drop or reduce to fees, for them only", () => {
+    for (const format of ["csv_koinly", "csv_cointracker"] as const) {
+      const { caveats } = serializeExportRecords([record()], format, meta);
+      expect(caveats.map(({ kind }) => kind)).toEqual(["tax_layout", "utc"]);
+      expect(caveats[0]?.text).toContain("a swap is one line");
+    }
+  });
+
+  it("states that some amounts are in base units and how each format marks them", () => {
+    const records = [record(), inBaseUnits];
+    const marks = {
+      csv_standard: ["Their amountUnit column says base_units.", ",5216,base_units,"],
+      csv_koinly: ["Their currency is UNSCALED: followed by", `UNSCALED:${NO_METADATA_TOKEN}:0`],
+      csv_cointracker: [
+        "Their currency is UNSCALED: followed by",
+        `UNSCALED:${NO_METADATA_TOKEN}:0`,
+      ],
+      json: ["Their amountUnit is base_units.", '"amountUnit": "base_units"'],
+      pdf_print: ["Amounts marked (base units)", "5216 (base units)"],
+    } as const satisfies Record<ExportFormat, readonly [string, string]>;
+
+    for (const format of ALL_FORMATS) {
+      const { caveats, content } = serializeExportRecords(records, format, meta);
+      const [mark, marked] = marks[format];
+      expect(caveats[0]?.kind).toBe("base_units");
+      expect(caveats[0]?.text).toContain("decimals are unknown");
+      expect(caveats[0]?.text).toContain(mark);
+      expect(content).toContain(marked);
+      expect(caveats.at(-1)?.kind).toBe("utc");
+    }
+    const { caveats, content } = serializeExportRecords(records, "pdf_print", meta);
+    expect(content).toContain(`<p>${escapeHtml(caveats[0]?.text ?? "")}</p>`);
+  });
+
+  it("leaves the base units out of a tax layout that writes no such amount", () => {
+    // A move between the exported accounts appears in a tax layout only through its fee.
+    const records = [record(), { ...inBaseUnits, direction: "self" as const }];
+
+    expect(caveatKinds(records, "csv_standard")).toEqual(["base_units", "utc"]);
+    expect(caveatKinds(records, "csv_koinly")).toEqual(["tax_layout", "utc"]);
+    expect(caveatKinds(records, "csv_cointracker")).toEqual(["tax_layout", "utc"]);
+    expect(serializeExportRecords(records, "csv_koinly", meta).content).not.toContain("UNSCALED");
   });
 });
 

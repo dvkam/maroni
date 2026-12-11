@@ -1,5 +1,6 @@
 import {
   type Account,
+  type ExportFormat,
   type ExportRecord,
   type ExportRequest,
   fetchExportRecords,
@@ -50,11 +51,18 @@ const record = (overrides: Partial<ExportRecord> = {}): ExportRecord => ({
   ...overrides,
 });
 
-// What the core lists as left out of every export, read from its own output.
-const notIncludedByCore = (): string[] =>
-  JSON.parse(
-    serializeExportRecords([], "json", { networkName: "", generatedAt: "", addresses: [] }).content
-  ).notIncluded;
+// What the core states about the file it writes from these rows in this format.
+const statedByCore = (records: ExportRecord[], format: ExportFormat) =>
+  serializeExportRecords(records, format, {
+    networkName: "mainnet",
+    generatedAt: "2026-12-11T12:00:00.000Z",
+    addresses: [],
+  });
+
+const listed = (testId: string) =>
+  within(screen.getByTestId(testId))
+    .getAllByRole("listitem")
+    .map(item => item.textContent);
 
 // An export that reports one page of rows and then waits until it is aborted.
 const exportUntilAborted = (request: Omit<ExportRequest, "format">) =>
@@ -236,7 +244,7 @@ describe("<ExportActivityModal />", () => {
 
   it("saves one named file and lists what the core says the file leaves out", async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchExportRecords).mockResolvedValue([
+    const records = [
       record(),
       record({
         sourceId: 2,
@@ -247,7 +255,8 @@ describe("<ExportActivityModal />", () => {
         amount: "5216",
         amountUnit: "base_units",
       }),
-    ]);
+    ];
+    vi.mocked(fetchExportRecords).mockResolvedValue(records);
     await openDialog();
 
     await startExport(user);
@@ -268,14 +277,11 @@ describe("<ExportActivityModal />", () => {
     expect(summary).toHaveTextContent("2 rows");
     expect(summary).toHaveTextContent("2026-01-01 to 2026-12-11, in your time zone");
     expect(summary).toHaveTextContent("Format: CSV with every column");
-    const caveats = within(screen.getByTestId("export-caveats")).getAllByRole("listitem");
-    expect(caveats.map(item => item.textContent)).toEqual([
-      "Some token amounts are in the token's smallest unit because its decimals are unknown. They are marked as such and are not whole tokens.",
-      "Times in the file are in UTC.",
-    ]);
-    const notIncluded = within(screen.getByTestId("export-not-included")).getAllByRole("listitem");
-    expect(notIncluded.map(item => item.textContent)).toEqual(notIncludedByCore());
-    expect(notIncluded.length).toBeGreaterThan(0);
+    const stated = statedByCore(records, "csv_standard");
+    expect(stated.caveats.map(({ kind }) => kind)).toEqual(["base_units", "utc"]);
+    expect(listed("export-caveats")).toEqual(stated.caveats.map(({ text }) => text));
+    expect(stated.notIncluded.length).toBeGreaterThan(0);
+    expect(listed("export-not-included")).toEqual(stated.notIncluded);
     expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
     expect(screen.getByTestId("export-announcer")).toHaveTextContent(
       `Export finished. 2 rows saved to ${filename}.`
@@ -295,7 +301,9 @@ describe("<ExportActivityModal />", () => {
       "maroni-activity-2-accounts-mainnet-2026-01-01-to-2026-12-11-koinly.csv"
     );
     expect(lastRequest()?.addresses).toEqual([first.address.pkh, second.address.pkh]);
-    expect(screen.getByTestId("export-caveats")).toHaveTextContent("a swap is one line");
+    const stated = statedByCore([record()], "csv_koinly");
+    expect(stated.caveats.map(({ kind }) => kind)).toEqual(["tax_layout", "utc"]);
+    expect(listed("export-caveats")).toEqual(stated.caveats.map(({ text }) => text));
   });
 
   it("saves nothing and says so when the time frame has no activity", async () => {
