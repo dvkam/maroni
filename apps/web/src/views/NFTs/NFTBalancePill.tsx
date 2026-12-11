@@ -3,6 +3,7 @@ import { type NFTBalance } from "@maroni/core";
 
 import { useColor } from "../../styles/useColor";
 
+// Spans, so the pill can sit inside a button.
 export const NFTBalancePill = ({ nft }: { nft: NFTBalance }) => {
   const color = useColor();
   if (Number(nft.balance) < 2) {
@@ -11,6 +12,7 @@ export const NFTBalancePill = ({ nft }: { nft: NFTBalance }) => {
 
   return (
     <Center
+      as="span"
       position="absolute"
       bottom="12px"
       left="12px"
@@ -20,7 +22,9 @@ export const NFTBalancePill = ({ nft }: { nft: NFTBalance }) => {
       borderRadius="full"
       data-testid="nft-balance"
     >
-      <Heading size="sm">{nft.balance}</Heading>
+      <Heading as="span" size="sm">
+        {nft.balance}
+      </Heading>
     </Center>
   );
 };

@@ -1,0 +1,74 @@
+import { BeaconMessageType, SigningType } from "@ecadlabs/beacon-wallet";
+import { useCurrentAccount } from "@maroni/state";
+
+import { SignPayloadRequestModal } from "../../../src/utils/beacon/SignPayloadRequestModal";
+import { defineEntry } from "../../entry";
+import { addFixtureWallet } from "../../fixtures";
+
+// Packs a text as a Micheline string, the way a dApp sends a message: 05, 01, a four-byte
+// length, the text.
+const packedString = (text: string) => {
+  const hex = Array.from(new TextEncoder().encode(text), byte =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  return `0501${(hex.length / 2).toString(16).padStart(8, "0")}${hex}`;
+};
+
+const MESSAGE = packedString(
+  "Tezos Signed Message: mydapp.com 2026-12-11T10:00:00Z Welcome back! Sign to see your collection."
+);
+// Packed data that is not a readable message.
+const PACKED_DATA = "050001";
+// An operation's bytes offered as a message.
+const OPERATION = `03${"ab".repeat(40)}`;
+
+// A Beacon request from the selected account. Beacon vouches for no site, so the desktop app
+// has no state with a verified site.
+const SignPayload = ({ payload, signingType }: { payload: string; signingType: SigningType }) => {
+  const account = useCurrentAccount();
+  if (account === undefined) {
+    return null;
+  }
+  return (
+    <SignPayloadRequestModal
+      request={{
+        payload,
+        signingType,
+        senderId: "gallery-sender",
+        type: BeaconMessageType.SignPayloadRequest,
+        version: "2",
+        sourceAddress: account.address.pkh,
+        id: "gallery-request",
+        appMetadata: { name: "Objkt", senderId: "gallery-sender" },
+      }}
+    />
+  );
+};
+
+const state = (texts: string[], payload: string, signingType: SigningType) => ({
+  texts,
+  setup: addFixtureWallet,
+  render: () => <SignPayload payload={payload} signingType={signingType} />,
+});
+
+export default defineEntry({
+  opens: "modal",
+  cataloged: true,
+  states: {
+    clear: state(
+      ["Objkt/dApp Pairing Request", "No problems found"],
+      MESSAGE,
+      SigningType.MICHELINE
+    ),
+    warned: state(
+      ["Check this before you sign", "Caution: The data to sign is not a readable message"],
+      PACKED_DATA,
+      SigningType.MICHELINE
+    ),
+    gated: state(
+      ["Signing this is not recommended", "I verified the risk and want to sign"],
+      OPERATION,
+      SigningType.OPERATION
+    ),
+  },
+});

@@ -16,8 +16,8 @@ const { values } = parseArgs({
     port: { type: "string" },
   },
 });
-if (values.root === undefined || values.config === undefined || values.port === undefined) {
-  throw new Error("Usage: node serve-dist.ts --root <dist> --config <vercel.json> --port <port>");
+if (values.root === undefined || values.port === undefined) {
+  throw new Error("Usage: node serve-dist.ts --root <dist> [--config <vercel.json>] --port <port>");
 }
 const root = resolve(values.root);
 const port = Number(values.port);
@@ -38,26 +38,34 @@ const readConfig = async (file: string): Promise<VercelConfig> => {
   return config;
 };
 
-const config = await readConfig(values.config);
-
 // Only the rules apps/web/vercel.json uses today are modelled: one header rule and one rewrite,
 // both for every path. Anything else stops the server, so a new rule is not silently ignored.
-const headers = new Map<string, string>();
-for (const rule of config.headers ?? []) {
-  if (rule.source !== "/(.*)") {
-    throw new Error(`${values.config}: only the catch-all header source is modelled`);
+const headersOf = (file: string, config: VercelConfig) => {
+  const headers = new Map<string, string>();
+  for (const rule of config.headers ?? []) {
+    if (rule.source !== "/(.*)") {
+      throw new Error(`${file}: only the catch-all header source is modelled`);
+    }
+    for (const { key, value } of rule.headers) {
+      headers.set(key, value);
+    }
   }
-  for (const { key, value } of rule.headers) {
-    headers.set(key, value);
+  if (!headers.has("Content-Security-Policy")) {
+    throw new Error(`${file}: no Content-Security-Policy header`);
   }
-}
-if (!headers.has("Content-Security-Policy")) {
-  throw new Error(`${values.config}: no Content-Security-Policy header`);
-}
-const rewrites = config.rewrites ?? [];
-if (rewrites.length !== 1 || rewrites[0]?.source !== "/(.*)" || rewrites[0].destination !== "/") {
-  throw new Error(`${values.config}: only the catch-all rewrite to "/" is modelled`);
-}
+  const rewrites = config.rewrites ?? [];
+  if (rewrites.length !== 1 || rewrites[0]?.source !== "/(.*)" || rewrites[0].destination !== "/") {
+    throw new Error(`${file}: only the catch-all rewrite to "/" is modelled`);
+  }
+  return headers;
+};
+
+// Without a configuration the files are served with no headers of their own, as the desktop
+// app's renderer loads them from disk; its Content-Security-Policy is a meta tag in its HTML.
+const headers =
+  values.config === undefined
+    ? new Map<string, string>()
+    : headersOf(values.config, await readConfig(values.config));
 
 const CONTENT_TYPES = new Map([
   [".html", "text/html; charset=utf-8"],

@@ -1,0 +1,103 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * The left edge is always there, so marking a row as failing does not move its content. Rows
+ * align to the top, so the buttons stay on the first line when a description wraps.
+ */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0 12px 12px;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--maroni-color-gray-700);
+}
+
+.row:last-child {
+  border-bottom-color: transparent;
+}
+
+.row[data-failing] {
+  border-left-color: var(--maroni-color-orange);
+}
+
+/* The first line of text sits level with the middle of the 40px buttons. */
+.text {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 8px;
+}
+
+.position {
+  min-width: 2ch;
+  color: var(--maroni-color-gray-400);
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  overflow-wrap: anywhere;
+}
+
+.failing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--maroni-color-orange);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+/*
+ * Four buttons on every row stay quiet until pointed at, so the descriptions lead. The class is
+ * doubled to win over the size and variant rules of the shared button.
+ */
+.rowButton.rowButton {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  background: transparent;
+  color: var(--maroni-color-gray-400);
+}
+
+.rowButton.rowButton:disabled {
+  background: transparent;
+  color: var(--maroni-color-gray-500);
+}
+
+/* Counts and fees keep their width while they change. */
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+.result {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--maroni-color-green);
+  border-radius: 6px;
+  background: var(--maroni-color-gray-800);
+}
+
+.result[data-failed] {
+  border-left-color: var(--maroni-color-orange);
+}
+
+.resultText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

@@ -3,5 +3,12 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "serve-dist.ts", "src", "flows"]
+  "include": [
+    "playwright.config.ts",
+    "playwright.gallery.config.ts",
+    "serve-dist.ts",
+    "src",
+    "flows",
+    "gallery"
+  ]
 }

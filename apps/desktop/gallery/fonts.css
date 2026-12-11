@@ -1,0 +1,11 @@
+/*
+ * The desktop app loads Inter from Google Fonts (index.html). The gallery runs without a network,
+ * so it takes the same typeface from the web app's own copy of it.
+ */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: block;
+  src: url("../../web/public/fonts/Inter-Latin.woff2") format("woff2");
+}

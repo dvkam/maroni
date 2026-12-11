@@ -18,12 +18,7 @@ export const AccountSmallTile = ({ account, ...flexProps }: { account: Account }
   const balance = useGetAccountBalance()(account.address.pkh);
 
   return (
-    <Flex
-      alignItems="space-between"
-      cursor="pointer"
-      data-testid="account-small-tile"
-      {...flexProps}
-    >
+    <Flex alignItems="space-between" data-testid="account-small-tile" {...flexProps}>
       <AccountTileIcon account={account} size="sm" />
       <Flex alignSelf="center" height="20px" marginLeft="12px">
         <Heading marginRight="10px" data-testid="account-small-tile-label" size="sm">

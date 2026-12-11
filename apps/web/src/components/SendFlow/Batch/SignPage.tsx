@@ -6,10 +6,9 @@ import {
   useBreakpointValue,
 } from "@maroni/components/ui";
 import { type EstimatedAccountOperations } from "@maroni/core";
-import { batchesActions, useAppDispatch } from "@maroni/state";
+import { batchesActions, useAppDispatch, useDescribeOperation } from "@maroni/state";
 import { type TezosToolkit } from "@taquito/taquito";
 
-import { useDescribeOperation } from "../../BatchCart/describeOperation";
 import { BatchModalBody } from "../BatchModalBody";
 import { SignButton } from "../SignButton";
 import { useSignPageHelpers } from "../utils";

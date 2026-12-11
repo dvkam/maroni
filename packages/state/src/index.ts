@@ -1,4 +1,9 @@
-export { addTestAccount, addTestAccounts, mockToast } from "./testFixtures";
+export {
+  addTestAccount,
+  addTestAccounts,
+  describeOperationExamples,
+  mockToast,
+} from "./testFixtures";
 export {
   type AppDispatch,
   makeStore,
