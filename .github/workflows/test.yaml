@@ -46,8 +46,11 @@ jobs:
 
       - run: pnpm ci
 
-      - name: Cache turbo
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      # Pull requests restore the newest main entry but do not save their own: per-commit entries
+      # from every pull request pushed the repository past its cache limit. Saved at the end.
+      - name: Restore turbo cache
+        id: turbo-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .turbo
           key: turbo-test-${{ matrix.group }}-${{ runner.os }}-node${{ matrix.node-version }}-${{ github.sha }}
@@ -75,6 +78,15 @@ jobs:
           path: |
             apps/*/coverage/coverage-summary.json
             packages/*/coverage/coverage-summary.json
+
+      # Like the post step of actions/cache: only when every step succeeded and the key was not
+      # already an exact hit.
+      - name: Save turbo cache (main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.turbo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .turbo
+          key: ${{ steps.turbo-cache.outputs.cache-primary-key }}
 
   # One check to look at and to require: fails if any group job above failed or was cancelled.
   test-result:
