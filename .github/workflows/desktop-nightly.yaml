@@ -1,6 +1,9 @@
 name: Publish desktop nightly
 
 # How a run is put together:
+# - The due job decides first whether this run makes a nightly. A scheduled run skips when the
+#   newest nightly was built from the same commit or the NIGHTLY_PAUSED variable pauses it; a run
+#   started by hand always builds. Every other job waits for that decision.
 # - The notes job assembles the release notes from a read-only checkout and hands them over as a
 #   workflow artifact.
 # - The build jobs run the package manager and electron-builder. They hold a
@@ -8,9 +11,16 @@ name: Publish desktop nightly
 #   over as one workflow artifact per platform. A dry run ends there.
 # - A real run starts only from main. The release job runs no repository code: it downloads the
 #   artifacts, creates a draft prerelease, uploads the files to it and publishes it last, so the
-#   tag and the public release appear only once every desktop installer is attached.
+#   tag and the public release appear only once every desktop installer is attached. After
+#   publishing it deletes the nightlies beyond the newest 14, which the version job chose.
 
 on:
+  # Every night at 02:17 UTC, which is 03:17 in Central European winter time and 04:17 in summer
+  # time: after the European working day's merges and before testers start the next day. The
+  # minute is off the full hour, when GitHub starts the most scheduled runs and delays them most.
+  # A scheduled run has no inputs, so it is a real run.
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,7 +38,41 @@ permissions:
   contents: read
 
 jobs:
+  # A scheduled run that is not due ends after this job, green, with the reason in the run
+  # summary; the jobs after it are skipped.
+  due:
+    runs-on: ubuntu-latest
+    outputs:
+      due: ${{ steps.decide.outputs.due }}
+    steps:
+      # The decision compares with the commit of the newest nightly tag, which only a full clone has.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: package.json
+
+      - name: Test the nightly schedule rules
+        run: node --test scripts/nightly-schedule.test.mjs
+
+      # The pause variable is empty when it is not set.
+      - name: Decide whether a nightly is due
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          NIGHTLY_PAUSED: ${{ vars.NIGHTLY_PAUSED }}
+        run: |
+          set -euo pipefail
+          result=$(node scripts/nightly-schedule.mjs due --event="${EVENT_NAME}" --sha="${GITHUB_SHA}" --paused="${NIGHTLY_PAUSED}")
+          sed -n 's/^reason=//p' <<< "${result}" >> "$GITHUB_STEP_SUMMARY"
+          grep -x -E 'due=(true|false)' <<< "${result}" >> "$GITHUB_OUTPUT"
+
   verify:
+    needs: due
+    if: ${{ needs.due.outputs.due == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Allow a release only from main
@@ -73,6 +117,8 @@ jobs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
       previous_tag: ${{ steps.meta.outputs.previous_tag }}
+      cleanup_planned: ${{ steps.cleanup.outcome == 'success' }}
+      cleanup_tags: ${{ steps.cleanup.outputs.delete }}
     steps:
       # The version depends on the stable and nightly tags, which only a full clone has.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -106,6 +152,37 @@ jobs:
             echo "Nightly ${VERSION} follows ${PREVIOUS_TAG}." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Nightly ${VERSION} is the first nightly: there is no earlier nightly tag." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # The clean-up after publishing is chosen here, where repository code runs with a read-only
+      # token, and carried out by the release job, which runs none. Neither step can fail the run:
+      # the new nightly matters more than deleting old ones, and the next run's clean-up catches up.
+      - name: List releases for the clean-up
+        id: releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASES_FILE: ${{ runner.temp }}/releases.json
+        run: gh release list --limit 1000 --json tagName,isPrerelease,isDraft,publishedAt > "${RELEASES_FILE}"
+
+      - name: Choose the nightlies to delete after publishing
+        id: cleanup
+        if: ${{ steps.releases.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          RELEASES_FILE: ${{ runner.temp }}/releases.json
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          plan=$(node scripts/nightly-schedule.mjs cleanup --releases="${RELEASES_FILE}" --publishing="${RELEASE_TAG}")
+          grep '^delete=' <<< "${plan}" >> "$GITHUB_OUTPUT"
+          reason=$(sed -n 's/^reason=//p' <<< "${plan}")
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "Clean-up, in a real run only: ${reason}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Clean-up after publishing: ${reason}" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   # Collects the hand-written highlights from release-notes/ and puts the fixed text for testers
@@ -609,3 +686,49 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "${RELEASE_TAG}" --draft=false --prerelease --latest=false
+
+      # Deletes, with their tags, the nightlies the version job chose. An installed nightly only
+      # needs the newest nightly, which is never among them. Each release is checked again first,
+      # since it may have changed by hand while the run built. A failure leaves old nightlies that
+      # the next run's clean-up deletes, so it warns instead of failing a published nightly.
+      - name: Delete nightlies beyond the newest 14
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CLEANUP_PLANNED: ${{ needs.version.outputs.cleanup_planned }}
+          CLEANUP_TAGS: ${{ needs.version.outputs.cleanup_tags }}
+        run: |
+          if [ "${CLEANUP_PLANNED}" != "true" ]; then
+            echo "::warning title=Old nightlies not deleted::The version job could not choose the old nightlies to delete (see its log), so this run deleted none. The next nightly deletes them."
+            echo "Clean-up: none deleted, because the version job could not choose them." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          read -r -a tags <<< "${CLEANUP_TAGS}"
+          if [ "${#tags[@]}" -eq 0 ]; then
+            echo "Clean-up: no nightly is beyond the newest 14, so none was deleted." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          deleted=()
+          kept=()
+          for tag in "${tags[@]}"; do
+            if [[ ! "${tag}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$ ]] || [ "${tag}" = "${RELEASE_TAG}" ]; then
+              echo "::warning title=Old nightly not deleted::${tag} is not an old nightly tag."
+              kept+=("${tag}")
+              continue
+            fi
+            state=$(gh release view "${tag}" --json isDraft,isPrerelease --jq '"\(.isDraft)/\(.isPrerelease)"') || state="not found"
+            if [ "${state}" != "false/true" ]; then
+              echo "::warning title=Old nightly not deleted::${tag} is no longer a published prerelease (draft/prerelease: ${state})."
+              kept+=("${tag}")
+            elif gh release delete "${tag}" --cleanup-tag --yes; then
+              deleted+=("${tag}")
+            else
+              echo "::warning title=Old nightly not deleted::Deleting ${tag} and its tag failed; the next nightly tries again."
+              kept+=("${tag}")
+            fi
+          done
+          {
+            echo "Clean-up: deleted ${#deleted[@]} of ${#tags[@]} old nightlies${deleted[*]:+: ${deleted[*]}}."
+            if [ "${#kept[@]}" -gt 0 ]; then
+              echo "Not deleted, see the warnings: ${kept[*]}."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
