@@ -11,8 +11,8 @@ export type BatchDryRunResult =
       readonly ok: false;
       /**
        * Position in `operations.operations` of the first item that fails, or null when the
-       * failure is not one item's fault: the network could not be reached, or the signer is
-       * not revealed.
+       * failure is not one item's fault: the network could not be reached, or the reveal that
+       * an unrevealed signer needs does not go through.
        */
       readonly failingIndex: number | null;
       readonly errorMessage: string;
@@ -21,10 +21,21 @@ export type BatchDryRunResult =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const failed = (result: unknown) => isRecord(result) && result["status"] === "failed";
-
 // In a batch that does not go through, the node marks the one operation that broke as
-// "failed", the ones before it as "backtracked" and the ones after it as "skipped".
+// "failed", the ones before it as "backtracked" and the ones after it as "skipped". An
+// operation that ran but could not pay for its storage is "backtracked" too, and is told
+// apart from the others by the errors it carries.
+const failed = (result: unknown) => {
+  if (!isRecord(result)) {
+    return false;
+  }
+  const errors = result["errors"];
+  return (
+    result["status"] === "failed" ||
+    (result["status"] === "backtracked" && Array.isArray(errors) && errors.length > 0)
+  );
+};
+
 const hasFailed = (operation: unknown): boolean => {
   const metadata = isRecord(operation) ? operation["metadata"] : undefined;
   if (!isRecord(metadata)) {
@@ -78,10 +89,15 @@ export const dryRunBatchWithLocator = async (
   try {
     return { ok: true, estimated: await (deps.estimateFn ?? estimate)(operations, network) };
   } catch (error) {
+    // For an unrevealed signer, `estimate` reports that instead of the node's answer, which it
+    // keeps as the cause. When that answer names an item, the item's failure is the one to show.
+    const rejection =
+      isRecord(error) && !Array.isArray(error["operationsWithResults"]) ? error["cause"] : error;
+    const failingIndex = locate(rejection, operations);
     return {
       ok: false,
-      failingIndex: locate(error, operations),
-      errorMessage: getErrorContext(error, true).description,
+      failingIndex,
+      errorMessage: getErrorContext(failingIndex === null ? error : rejection, true).description,
     };
   }
 };
