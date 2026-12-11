@@ -1,3 +1,5 @@
+import { type CommandMeta, type CommandRegistry, type CommandResult } from "@maroni/core";
+
 const controlAttribute = "data-maroni-control-id";
 const hiddenSelector = '[hidden],[aria-hidden="true"],[inert],input[type="hidden"]';
 const privateSelector = "[data-maroni-private]";
@@ -74,6 +76,111 @@ export type MaroniUi = {
    * A `top` beyond the content stops at the end.
    */
   scroll(id: string | null, top?: number): boolean;
+};
+
+/**
+ * What `window.maroniApi.state()` returns: counters and flags that say where the app is, and
+ * nothing that identifies the user. No addresses, balances, seed phrases, keys or passwords.
+ */
+export type MaroniStateSnapshot = {
+  readonly network: string;
+  readonly isReadOnlyNetwork: boolean;
+  readonly isOnboarded: boolean;
+  readonly accountCount: number;
+  readonly batchCount: number;
+  readonly vaultLocked: boolean;
+  readonly activeModal: string | null;
+};
+
+export type MaroniStateListener = (snapshot: MaroniStateSnapshot) => void;
+
+/** What an app connects to `window.maroniApi` once its store and command registry exist. */
+export type MaroniCommandBusBinding = {
+  readonly registry: Pick<CommandRegistry, "list" | "dispatchExternal">;
+  readonly getSnapshot: () => MaroniStateSnapshot;
+  readonly subscribe: (listener: MaroniStateListener) => () => void;
+};
+
+export type MaroniApi = MaroniUi & {
+  /** The commands the app offers, including those whose code has not been loaded yet. */
+  commands(): readonly CommandMeta[];
+  /**
+   * Runs a command by id. Unlike `invoke`, which clicks a control, this goes to the app's
+   * command registry: the input is validated, and the user confirms a sensitive command first.
+   */
+  dispatch<TOutput = unknown>(id: string, input?: unknown): Promise<CommandResult<TOutput>>;
+  state(): MaroniStateSnapshot;
+  /** Calls `listener` whenever the state changes. Returns a function that stops it. */
+  subscribe(listener: MaroniStateListener): () => void;
+};
+
+const UNBOUND_SNAPSHOT: MaroniStateSnapshot = {
+  network: "",
+  isReadOnlyNetwork: false,
+  isOnboarded: false,
+  accountCount: 0,
+  batchCount: 0,
+  vaultLocked: true,
+  activeModal: null,
+};
+
+// Only the seven fields leave the app, whatever else a binding's snapshot object carries.
+const projectSnapshot = (snapshot: MaroniStateSnapshot): MaroniStateSnapshot =>
+  Object.freeze({
+    network: snapshot.network,
+    isReadOnlyNetwork: snapshot.isReadOnlyNetwork,
+    isOnboarded: snapshot.isOnboarded,
+    accountCount: snapshot.accountCount,
+    batchCount: snapshot.batchCount,
+    vaultLocked: snapshot.vaultLocked,
+    activeModal: snapshot.activeModal,
+  });
+
+// `window.maroniApi` is frozen when the page starts, before the app has a store or a command
+// registry. Its command methods therefore read from this slot, which the app fills later.
+// Listeners are kept per window, so one added before the app attached is not lost.
+type CommandBusSlot = {
+  binding: MaroniCommandBusBinding | undefined;
+  detach: (() => void) | undefined;
+  readonly listeners: Set<MaroniStateListener>;
+};
+
+const commandBusSlots = new WeakMap<Window, CommandBusSlot>();
+
+const commandBusSlot = (host: Window): CommandBusSlot => {
+  let slot = commandBusSlots.get(host);
+  if (slot === undefined) {
+    slot = { binding: undefined, detach: undefined, listeners: new Set() };
+    commandBusSlots.set(host, slot);
+  }
+  return slot;
+};
+
+/**
+ * Connects an app's command registry and state to `window.maroniApi`. Returns a function that
+ * disconnects it again, which leaves the API in place with no commands and an empty state.
+ */
+export const attachMaroniCommandBus = (
+  host: Window,
+  binding: MaroniCommandBusBinding
+): (() => void) => {
+  const slot = commandBusSlot(host);
+  slot.detach?.();
+  slot.binding = binding;
+  slot.detach = binding.subscribe(snapshot => {
+    const projected = projectSnapshot(snapshot);
+    slot.listeners.forEach(listener => {
+      listener(projected);
+    });
+  });
+  return () => {
+    if (slot.binding !== binding) {
+      return;
+    }
+    slot.detach?.();
+    slot.binding = undefined;
+    slot.detach = undefined;
+  };
 };
 
 const getRole = (element: Element): string => {
@@ -244,7 +351,15 @@ const setNativeInputValue = (
   }
 };
 
-export const installMaroniUi = (host: Window): void => {
+/**
+ * Puts `window.maroniApi` on the page. `binding` connects the app's commands and state right
+ * away; without it (the embed, or before the app has mounted) the command methods answer
+ * with no commands and an empty state until `attachMaroniCommandBus` is called.
+ */
+export const installMaroniUi = (host: Window, binding?: MaroniCommandBusBinding): void => {
+  if (binding !== undefined) {
+    attachMaroniCommandBus(host, binding);
+  }
   if (Object.prototype.hasOwnProperty.call(host, "maroniApi")) {
     return;
   }
@@ -488,6 +603,30 @@ export const installMaroniUi = (host: Window): void => {
     return true;
   };
 
+  const slot = commandBusSlot(host);
+
+  const commands: MaroniApi["commands"] = () =>
+    (slot.binding?.registry.list() ?? []).map(({ id, description, sensitivity }) =>
+      Object.freeze({ id, description, sensitivity })
+    );
+
+  const dispatch: MaroniApi["dispatch"] = async (id, input) => {
+    if (slot.binding === undefined) {
+      return { ok: false, code: "UNKNOWN_COMMAND", message: `There is no command "${id}".` };
+    }
+    return slot.binding.registry.dispatchExternal(id, input);
+  };
+
+  const state: MaroniApi["state"] = () =>
+    projectSnapshot(slot.binding?.getSnapshot() ?? UNBOUND_SNAPSHOT);
+
+  const subscribe: MaroniApi["subscribe"] = listener => {
+    slot.listeners.add(listener);
+    return () => {
+      slot.listeners.delete(listener);
+    };
+  };
+
   Object.defineProperty(host, "maroniApi", {
     value: Object.freeze({
       list,
@@ -500,6 +639,10 @@ export const installMaroniUi = (host: Window): void => {
       pressGlobalKey,
       setFiles,
       scroll,
-    } satisfies MaroniUi),
+      commands,
+      dispatch,
+      state,
+      subscribe,
+    } satisfies MaroniApi),
   });
 };

@@ -1,6 +1,22 @@
 export * from "./Account";
 export * from "./AccountOperations";
 export type * from "./Contact";
+// The command registry. Its handler map, lazy loading and validation helpers stay private.
+export {
+  type CommandContext,
+  type CommandDefinition,
+  type CommandDispatch,
+  type CommandFailureCode,
+  type CommandMeta,
+  type CommandRegistry,
+  type CommandResult,
+  type CommandSensitivity,
+  type SensitiveGate,
+  type StandardSchemaIssue,
+  type StandardSchemaResult,
+  type StandardSchemaV1,
+  createCommandRegistry,
+} from "./commands";
 export * from "./constants";
 export * from "./decodeBeaconPayload";
 export type * from "./Delegate";
