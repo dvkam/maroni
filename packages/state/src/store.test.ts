@@ -1,11 +1,11 @@
 import { mockMnemonicAccount } from "@maroni/core";
 import { CustomError, type ErrorContext, getErrorContext } from "@maroni/utils";
-import { type Persistor, type WebStorage, persistStore } from "redux-persist";
+import { type WebStorage } from "redux-persist";
 
 import { VERSION } from "./migrations";
 import { accountsSlice } from "./slices/accounts/accounts";
 import { errorsActions } from "./slices/errors";
-import { initializePersistence, makePersistedStore, makeStore } from "./store";
+import { initializePersistence, makePersistedStore, makeStore, persistStore } from "./store";
 
 const makeStorage = (entries: Map<string, string>): WebStorage => ({
   getItem: async (key: string) => Promise.resolve(entries.get(key) ?? null),
@@ -104,7 +104,12 @@ const persistedKeys = (entries: Map<string, string>) => {
 type StartedStore = {
   dispatch: (action: ReturnType<typeof errorsActions.add>) => unknown;
   getErrors: () => ErrorContext[];
-  persistor: Persistor;
+  // The plain-storage persistor on desktop, redux-persist's on web.
+  persistor: {
+    getState: () => { bootstrapped: boolean };
+    flush: () => Promise<unknown>;
+    pause: () => void;
+  };
 };
 
 const startDesktopStore = (storage: WebStorage): StartedStore => {

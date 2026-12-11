@@ -3,9 +3,12 @@ export {
   type AppDispatch,
   makeStore,
   makePersistedStore,
+  persistStore,
   type MaroniStore,
   initializePersistence,
 } from "./store";
+export { type KeyValueStorage, type StorePersistor } from "./persistence/persistor";
+export { StoreHydrationGate } from "./persistence/StoreHydrationGate";
 
 export * from "./beacon";
 export * from "./hooks";

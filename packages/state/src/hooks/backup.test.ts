@@ -7,7 +7,6 @@ import {
 import * as multisig from "@maroni/multisig";
 import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 import MockDate from "mockdate";
-import { persistStore } from "redux-persist";
 
 import {
   parseBackupFile,
@@ -18,7 +17,13 @@ import {
 } from "./backup";
 import { VERSION } from "../migrations";
 import { accountsActions } from "../slices";
-import { type MaroniStore, initializePersistence, makePersistedStore, makeStore } from "../store";
+import {
+  type MaroniStore,
+  initializePersistence,
+  makePersistedStore,
+  makeStore,
+  persistStore,
+} from "../store";
 import { addTestAccounts, renderHook } from "../testUtils";
 import { NONCE_NAME, createUserNonce } from "../utils/localEncryptionKey";
 

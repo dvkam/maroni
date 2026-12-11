@@ -1,10 +1,11 @@
 import { type Action, combineReducers } from "@reduxjs/toolkit";
-import { type Storage, persistReducer } from "redux-persist";
+import { type Storage } from "redux-persist";
 import createWebStorage from "redux-persist/lib/storage/createWebStorage";
 import { encryptTransform } from "redux-persist-transform-encrypt";
 
 import { createAsyncMigrate } from "./createAsyncMigrate";
 import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
+import { hydrateAction } from "./persistence/hydrate";
 import { wcSlice } from "./slices";
 import { accountsSlice } from "./slices/accounts/accounts";
 import { announcementSlice } from "./slices/announcement";
@@ -49,54 +50,51 @@ export const makeReducer = () => {
   };
 };
 
-// Persistence baked in at store creation, as shipped in desktop v2.3.8: plain
-// redux-persist output (no encryptTransform), so existing desktop localStorage
-// keeps rehydrating unchanged and no login step is needed.
-export const makePersistedReducer = (storage_?: Storage) => {
-  const storage = storage_ ?? getTestStorage() ?? createLocalStorage();
+// What the store without a login step (desktop, mobile) keeps in storage, in the plain
+// layout desktop v2.3.8 shipped: every slice except the accounts in one record and the
+// accounts in their own. errors holds raw error messages and response bodies and session is
+// per run, so both stay in memory, as does the accounts password.
+export const PERSISTED_ROOT_SLICES = [
+  "announcement",
+  "batches",
+  "beacon",
+  "walletconnect",
+  "contacts",
+  "multisigs",
+  "networks",
+] as const;
+export const ACCOUNTS_FIELDS_KEPT_IN_MEMORY = ["password"] as const;
 
-  const rootPersistConfig = {
-    key: "root",
-    version: VERSION,
-    storage,
-    // errors holds raw error messages and response bodies: keep it in memory only
-    blacklist: ["accounts", "errors", "session"],
-    migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
-  };
+const without = (values: Readonly<Record<string, unknown>>, omitted: readonly string[]) =>
+  Object.fromEntries(Object.entries(values).filter(([key]) => !omitted.includes(key)));
 
-  const accountsPersistConfig = {
-    key: "accounts",
-    version: VERSION,
-    storage,
-    migrate: createAsyncMigrate(accountsMigrations, { debug: false }),
-    blacklist: ["password"],
-  };
+const isPersistedRootSlice = (slice: string): slice is (typeof PERSISTED_ROOT_SLICES)[number] =>
+  PERSISTED_ROOT_SLICES.some(persisted => persisted === slice);
 
-  const appReducer = combineReducers({
-    accounts: persistReducer(accountsPersistConfig, accountsSlice.reducer),
-    announcement: announcementSlice.reducer,
-    batches: batchesSlice.reducer,
-    beacon: beaconSlice.reducer,
-    walletconnect: wcSlice.reducer,
-    contacts: contactsSlice.reducer,
-    errors: errorsSlice.reducer,
-    multisigs: multisigsSlice.reducer,
-    networks: networksSlice.reducer,
-    session: sessionSlice.reducer,
-  });
+// The reducer of a store that a persistor fills from storage (see persistence/persistor.ts).
+export const makePersistedReducer = () => {
+  const appReducer = makeReducer();
+  type AppState = ReturnType<typeof appReducer>;
 
-  const rootReducer = (state: Parameters<typeof appReducer>[0], action: Action) => {
-    if (action.type === "RESET_ALL") {
-      // Reset the accounts through their persisted reducer so they keep the redux-persist
-      // marker: without it redux-persist stops writing the slice, and an account added after
-      // the reset would be lost on restart.
-      const { accounts } = appReducer(state, accountsSlice.actions.reset());
-      return { ...appReducer(undefined, action), accounts };
+  return (state: AppState | undefined, action: Action): AppState => {
+    if (state !== undefined && hydrateAction.match(action)) {
+      // Stored values replace whole slices.
+      const storedSlices = Object.fromEntries(
+        Object.entries(action.payload.root).filter(([slice]) => isPersistedRootSlice(slice))
+      );
+      const hydrated: Record<string, unknown> = {
+        ...state,
+        ...storedSlices,
+        accounts: {
+          ...state.accounts,
+          ...without(action.payload.accounts, ACCOUNTS_FIELDS_KEPT_IN_MEMORY),
+        },
+      };
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- stored state was written by this reducer and brought to the current version by the migrations; its shape cannot be proven statically
+      return hydrated as AppState;
     }
     return appReducer(state, action);
   };
-
-  return persistReducer(rootPersistConfig, rootReducer);
 };
 
 export const makePersistConfigs = (

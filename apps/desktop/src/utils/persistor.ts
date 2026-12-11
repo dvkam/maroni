@@ -1,4 +1,4 @@
-import { persistStore } from "redux-persist";
+import { persistStore } from "@maroni/state";
 
 import { store } from "./store";
 

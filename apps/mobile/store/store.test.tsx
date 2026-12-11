@@ -1,9 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { mockMnemonicAccount } from "@maroni/core";
-import { accountsActions, addTestAccount } from "@maroni/state";
+import { StoreHydrationGate, accountsActions, addTestAccount } from "@maroni/state";
 import { Text } from "react-native";
 import { Provider } from "react-redux";
-import { PersistGate } from "redux-persist/integration/react";
 
 import type * as StoreModuleExports from "./store";
 
@@ -49,14 +48,14 @@ describe("mobile store persistence", () => {
     disk.clear();
   });
 
-  it("lets the PersistGate in the root layout open on a cold start", async () => {
+  it("lets the hydration gate in the root layout open on a cold start", async () => {
     const { persistor, default: store } = await coldStart();
 
     await render(
       <Provider store={store}>
-        <PersistGate loading={<Text>Restoring wallet</Text>} persistor={persistor}>
+        <StoreHydrationGate loading={<Text>Restoring wallet</Text>} persistor={persistor}>
           <Text>App ready</Text>
-        </PersistGate>
+        </StoreHydrationGate>
       </Provider>
     );
 
