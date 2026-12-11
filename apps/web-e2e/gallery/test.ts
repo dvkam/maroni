@@ -78,11 +78,17 @@ const nodeSimulatingTransfers: Responder = (url, request, body) => {
   if (answer?.fixture !== NODE_ANSWERS.simulation) {
     return answer;
   }
-  const simulated: unknown = JSON.parse(answer.body);
+  // An answer's body is text or bytes; the simulation's is JSON either way.
+  const text = typeof answer.body === "string" ? answer.body : answer.body.toString("utf8");
+  const simulated: unknown = JSON.parse(text);
   const contents = isRecord(simulated) ? simulated["contents"] : undefined;
-  return json("gallery: simulation with balance updates", {
-    contents: Array.isArray(contents) ? contents.map(withBalanceUpdates) : contents,
-  });
+  // The simulation's other parts, such as its status or a delay, stay as they were.
+  return {
+    ...answer,
+    ...json("gallery: simulation with balance updates", {
+      contents: Array.isArray(contents) ? contents.map(withBalanceUpdates) : contents,
+    }),
+  };
 };
 
 /**
