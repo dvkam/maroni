@@ -27,12 +27,18 @@ export const NFTS_WINDOW_THRESHOLD = 200;
 // A row before it is measured: a 241px square, the gap under it and two lines of text.
 const ESTIMATED_NFT_ROW_HEIGHT = 290;
 
-// Between two and five columns. `auto-fill` keeps the empty tracks of a short last row, so a
-// tile is as wide in a collection of one as in one of thousands.
-const GRID_TEMPLATE_COLUMNS = {
-  base: "repeat(auto-fill, minmax(min(100%/2, max(157px, 100%/5)), 1fr))",
-  md: "repeat(auto-fill, minmax(min(100%/2, max(236px, 100%/5)), 1fr))",
-};
+// The space between two columns.
+const COLUMN_GAP = "12px";
+
+// Between two and five columns, each at least as wide as the given width while two fit. A track
+// is at most the width that leaves room for the gaps between two columns, and at least the width
+// that leaves room for the gaps between five; 1px less, so that rounding never takes a column
+// away. `auto-fill` keeps the empty tracks of a short last row, so a tile is as wide in a
+// collection of one as in one of thousands.
+const columns = (minWidth: string) =>
+  `repeat(auto-fill, minmax(min((100% - ${COLUMN_GAP} - 1px) / 2, max(${minWidth}, (100% - 4 * ${COLUMN_GAP} - 1px) / 5)), 1fr))`;
+
+const GRID_TEMPLATE_COLUMNS = { base: columns("157px"), md: columns("236px") };
 
 export const NFTs = () => {
   const isVerified = useIsAccountVerified();
@@ -75,7 +81,7 @@ export const NFTs = () => {
             <SimpleGrid
               ref={ref}
               gridTemplateColumns={GRID_TEMPLATE_COLUMNS}
-              spacingX="12px"
+              spacingX={COLUMN_GAP}
               spacingY={{ base: "18px", md: "30px" }}
               data-testid="nft-grid"
               {...(isWindowed ? { role: "list", "aria-label": "NFTs" } : {})}

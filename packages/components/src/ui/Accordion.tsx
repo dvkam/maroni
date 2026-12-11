@@ -21,7 +21,7 @@ import {
   type StyleProps,
   type ThemingProps,
   cx,
-  splitStyleProps,
+  useStyleProps,
   withStyledClass,
 } from "./styleProps";
 
@@ -103,7 +103,7 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
     return next;
   }, []);
 
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   const contextValue = useMemo(
     () => ({ openIndices, variant, getItemIndex }),
     [openIndices, variant, getItemIndex]
@@ -146,7 +146,7 @@ export const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>(func
   const autoId = useId();
   const resolvedIndex = __itemIndex ?? getItemIndex(autoId);
   const isExpanded = openIndices.includes(resolvedIndex);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
 
   return (
     <BaseAccordion.Item
@@ -170,7 +170,7 @@ export type AccordionButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>,
 
 export const AccordionButton = forwardRef<HTMLButtonElement, AccordionButtonProps>(
   function AccordionButton({ className, children, ...props }, ref) {
-    const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+    const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
     return (
       <BaseAccordion.Header style={{ margin: 0 }}>
         <BaseAccordion.Trigger
@@ -200,7 +200,7 @@ const panelStyle = (style: CSSProperties) => {
 
 export const AccordionPanel = forwardRef<HTMLDivElement, AccordionPanelProps>(
   function AccordionPanel({ className, children, ...props }, ref) {
-    const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+    const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
     return (
       <BaseAccordion.Panel
         ref={ref}

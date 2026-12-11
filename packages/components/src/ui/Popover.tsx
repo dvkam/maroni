@@ -17,7 +17,7 @@ import {
   type StyleProps,
   type ThemingProps,
   cx,
-  splitStyleProps,
+  useStyleProps,
   withStyledClass,
 } from "./styleProps";
 
@@ -145,7 +145,7 @@ export type PopoverContentProps = Omit<HTMLAttributes<HTMLDivElement>, "color"> 
 export const PopoverContent = forwardRef<HTMLDivElement, PopoverContentProps>(
   function PopoverContent({ className, children, ...props }, ref) {
     const { variant, side, align, sideOffset, portalContainer } = useContext(PopoverContext);
-    const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+    const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
 
     return (
       <BasePopover.Portal container={portalContainer} keepMounted>
@@ -180,7 +180,7 @@ export const PopoverBody = forwardRef<HTMLDivElement, PopoverBodyProps>(function
   { className, children, ...props },
   ref
 ) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <div
       ref={ref}
@@ -198,7 +198,7 @@ export const PopoverHeader = forwardRef<
   HTMLElement,
   Omit<HTMLAttributes<HTMLElement>, "color"> & StyleProps
 >(function PopoverHeader({ className, children, ...props }, ref) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <header
       ref={ref}
@@ -216,7 +216,7 @@ export const PopoverArrow = forwardRef<
   HTMLDivElement,
   Omit<HTMLAttributes<HTMLDivElement>, "color"> & StyleProps
 >(function PopoverArrow({ className, ...props }, ref) {
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BasePopover.Arrow
       ref={ref}

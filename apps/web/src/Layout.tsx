@@ -132,8 +132,10 @@ export const Layout = () => {
         }}
         width="100%"
         maxWidth="100%"
-        height={{ md: "100vh" }}
-        minHeight={{ base: "100dvh" }}
+        // From md the window holds the whole layout and the main area scrolls; on a phone the page
+        // grows with its content and scrolls as one.
+        height={{ md: "var(--maroni-viewport-height)" }}
+        minHeight={{ base: "var(--maroni-viewport-height)" }}
         padding={{ md: "20px 46px 0", base: "0" }}
         data-testid="signed-in-layout"
       >

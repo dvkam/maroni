@@ -1,5 +1,8 @@
 import { type RefObject, useCallback, useEffect, useState } from "react";
 
+import { type BreakpointKey, useBreakpoint } from "./breakpoints";
+import { resolveResponsive } from "./styleProps";
+
 export type UseDisclosureProps = {
   defaultIsOpen?: boolean;
   isOpen?: boolean;
@@ -50,62 +53,15 @@ export const useDisclosure = (props: UseDisclosureProps = {}): UseDisclosureRetu
   return { isOpen, onOpen, onClose, onToggle };
 };
 
-const BREAKPOINTS: readonly {
-  key: "2xl" | "xl" | "lg" | "md" | "sm" | "base";
-  minWidth: number;
-}[] = [
-  { key: "2xl", minWidth: 1536 },
-  { key: "xl", minWidth: 1280 },
-  { key: "lg", minWidth: 992 },
-  { key: "md", minWidth: 768 },
-  { key: "sm", minWidth: 480 },
-  { key: "base", minWidth: 0 },
-];
-
-const getCurrentWidth = (): number =>
-  typeof window !== "undefined" && typeof window.innerWidth === "number" ? window.innerWidth : 1024;
-
+/**
+ * The value for the window's breakpoint, by the rule of responsive props (resolveResponsive).
+ * The component re-renders when the window crosses a breakpoint, not on every resize.
+ */
 export const useBreakpointValue = <T>(
-  values: Partial<Record<"base" | "sm" | "md" | "lg" | "xl" | "2xl", T>> | T[]
+  values: Partial<Record<BreakpointKey, T>> | T[]
 ): T | undefined => {
-  const [width, setWidth] = useState<number>(getCurrentWidth);
-
-  useEffect(() => {
-    if (typeof window === "undefined") {
-      return undefined;
-    }
-    const handleResize = () => setWidth(window.innerWidth);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  if (Array.isArray(values)) {
-    const index =
-      width >= 1536
-        ? 5
-        : width >= 1280
-          ? 4
-          : width >= 992
-            ? 3
-            : width >= 768
-              ? 2
-              : width >= 480
-                ? 1
-                : 0;
-    for (let i = Math.min(index, values.length - 1); i >= 0; i--) {
-      if (values[i] !== undefined) {
-        return values[i];
-      }
-    }
-    return values[0];
-  }
-
-  for (const bp of BREAKPOINTS) {
-    if (width >= bp.minWidth && values[bp.key] !== undefined) {
-      return values[bp.key];
-    }
-  }
-  return values.base;
+  const breakpoint = useBreakpoint();
+  return resolveResponsive<T>(values, breakpoint);
 };
 
 export const useMediaQuery = (query: string | string[]): boolean[] => {

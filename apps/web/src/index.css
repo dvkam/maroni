@@ -1,3 +1,18 @@
+/*
+ * The height of the part of the window the page is shown in. On a phone, 100vh is the height with
+ * the browser's bars hidden, so a screen of that height runs under them while they show; 100dvh
+ * follows the bars. 100vh stands in where a browser does not know dvh.
+ */
+:root {
+  --maroni-viewport-height: 100vh;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --maroni-viewport-height: 100dvh;
+  }
+}
+
 body {
   margin: 0;
   -webkit-font-smoothing: antialiased;

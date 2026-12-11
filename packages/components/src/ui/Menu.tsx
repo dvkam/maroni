@@ -13,7 +13,7 @@ import {
 } from "react";
 
 import styles from "./styles/ui.module.css";
-import { type StyleProps, type ThemingProps, splitStyleProps, withStyledClass } from "./styleProps";
+import { type StyleProps, type ThemingProps, useStyleProps, withStyledClass } from "./styleProps";
 
 type MenuContextValue = {
   open: boolean;
@@ -115,7 +115,7 @@ export const MenuButton = forwardRef<HTMLButtonElement, MenuButtonProps>(functio
   ref
 ) {
   const { toggle } = useContext(MenuContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BaseMenu.Trigger
       ref={ref}
@@ -145,7 +145,7 @@ export const MenuList = forwardRef<HTMLDivElement, MenuListProps>(function MenuL
   ref
 ) {
   const { open } = useContext(MenuContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BaseMenu.Portal keepMounted>
       <BaseMenu.Positioner
@@ -178,7 +178,7 @@ export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuI
   ref
 ) {
   const { setOpen, closeOnSelect } = useContext(MenuContext);
-  const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
+  const { style, dataAttrs, hasStyledClass, rest } = useStyleProps(props);
   return (
     <BaseMenu.Item
       ref={ref}
