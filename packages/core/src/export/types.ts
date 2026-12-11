@@ -72,8 +72,9 @@ export type ExportCaveat = {
    * `base_units`: some amounts in the file are in a token's smallest unit.
    * `tax_layout`: the file is laid out for a tax tool, which merges, drops or reduces rows to fees.
    * `utc`: times in the file are in UTC.
+   * `file_limit`: the file is larger than the tax tool it is laid out for imports in one file.
    */
-  readonly kind: "base_units" | "tax_layout" | "utc";
+  readonly kind: "base_units" | "tax_layout" | "utc" | "file_limit";
   /** The same fact as a sentence for the person who uses the file. */
   readonly text: string;
 };

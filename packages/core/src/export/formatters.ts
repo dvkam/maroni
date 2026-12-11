@@ -79,7 +79,15 @@ const STANDARD_COLUMNS = [
   "network",
 ] as const satisfies readonly (keyof ExportRecord)[];
 
+// Excel reads a CSV without a byte order mark in the system's legacy code page, which garbles
+// token symbols outside ASCII when the file is opened with a double click. The tax layouts leave
+// it out: they hold only ASCII, so the mark gains nothing there and is one more thing for an
+// importer to trip over.
+// Built from its code point: the formatter would turn an escape into an invisible character.
+const UTF8_BOM = String.fromCodePoint(0xfeff);
+
 const standardCsv = (records: readonly ExportRecord[]) =>
+  UTF8_BOM +
   csv(
     STANDARD_COLUMNS,
     records.map(record => STANDARD_COLUMNS.map(column => record[column]))
@@ -239,6 +247,8 @@ const describe = ({ record, baseUnits }: TaxRow) =>
     .filter(part => part !== null && part !== "")
     .join(" ");
 
+// Koinly's universal template. Koinly matches column names exactly and reads a date as
+// `YYYY-MM-DD HH:mm:ss` in UTC, with no zone written.
 const KOINLY_HEADER = [
   "Date",
   "Sent Amount",
@@ -249,10 +259,13 @@ const KOINLY_HEADER = [
   "Fee Currency",
   "Net Worth Amount",
   "Net Worth Currency",
-  "Label",
+  "Tag",
   "Description",
   "TxHash",
 ] as const;
+
+// Koinly asks for a decimal point in every amount, also in a whole number.
+const koinlyAmount = (amount: string) => (/^\d+$/.test(amount) ? `${amount}.0` : amount);
 
 const koinlyCsv = (records: readonly ExportRecord[]) =>
   csv(
@@ -261,15 +274,16 @@ const koinlyCsv = (records: readonly ExportRecord[]) =>
       const { record, sent, received, fee, feeOnly } = row;
       const { date, time } = utcParts(record.timestamp);
       return [
-        `${date} ${time} UTC`,
-        sent?.amount ?? "",
+        `${date} ${time}`,
+        sent === null ? "" : koinlyAmount(sent.amount),
         sent?.currency ?? "",
-        received?.amount ?? "",
+        received === null ? "" : koinlyAmount(received.amount),
         received?.currency ?? "",
-        fee ?? "",
+        fee === null ? "" : koinlyAmount(fee),
         fee === null ? "" : TEZ_SYMBOL,
         "",
         "",
+        // Koinly's tag for a fee paid on its own.
         feeOnly ? "cost" : "",
         describe(row),
         record.hash,
@@ -291,7 +305,7 @@ const COINTRACKER_HEADER = [
 const cointrackerCsv = (records: readonly ExportRecord[]) =>
   csv(
     COINTRACKER_HEADER,
-    taxRows(records).map(({ record, sent, received, fee }) => {
+    taxRows(records).map(({ record, sent, received, fee, feeOnly }) => {
       const { usDate, time } = utcParts(record.timestamp);
       return [
         `${usDate} ${time}`,
@@ -301,7 +315,9 @@ const cointrackerCsv = (records: readonly ExportRecord[]) =>
         sent?.currency ?? "",
         fee ?? "",
         fee === null ? "" : TEZ_SYMBOL,
-        "",
+        // CoinTracker's tag for a network fee; an untagged row that only sends would count as
+        // tez sent away.
+        feeOnly ? "FEE/BLOCKCHAIN_FEE" : "",
       ];
     })
   );
@@ -327,8 +343,53 @@ const BASE_UNITS_CAVEAT: Readonly<Record<ExportFormat, string>> = {
 
 const TAX_LAYOUT_CAVEAT =
   "This layout lists what moved in or out, with fees. Moves between the accounts in this " +
-  "export, delegations and staking appear only as their fees, and a swap is one line.";
+  "export, delegations and staking appear only as their fees. A swap is one line when you " +
+  "sent one asset to the contract you called and got one back from it. Other swaps and " +
+  "purchases have a line for each asset.";
 const UTC_CAVEAT = "Times in the file are in UTC.";
+
+// The most each tool documents it imports from one file: CoinTracker counts rows, Koinly bytes.
+// A megabyte is taken as a million bytes, the smaller of its two readings.
+export const COINTRACKER_MAX_ROWS = 40_000;
+export const KOINLY_MAX_BYTES = 10_000_000;
+
+const formatCount = (count: number) => count.toLocaleString("en-US");
+
+const fileLimitCaveat = (
+  records: readonly ExportRecord[],
+  format: ExportFormat,
+  content: string
+): ExportCaveat[] => {
+  if (format === "csv_cointracker") {
+    const rows = taxRows(records).length;
+    return rows > COINTRACKER_MAX_ROWS
+      ? [
+          {
+            kind: "file_limit",
+            text:
+              `CoinTracker accepts at most ${formatCount(COINTRACKER_MAX_ROWS)} rows per file; ` +
+              `this file has ${formatCount(rows)}. Split it by time frame.`,
+          },
+        ]
+      : [];
+  }
+  if (format === "csv_koinly") {
+    const bytes = new TextEncoder().encode(content).length;
+    // Rounded up, so that a file just over the limit does not read as 10.0 MB.
+    const megabytes = (Math.ceil(bytes / 100_000) / 10).toFixed(1);
+    return bytes > KOINLY_MAX_BYTES
+      ? [
+          {
+            kind: "file_limit",
+            text:
+              `Koinly accepts files of at most ${KOINLY_MAX_BYTES / 1_000_000} MB; ` +
+              `this file is ${megabytes} MB. Split it by time frame.`,
+          },
+        ]
+      : [];
+  }
+  return [];
+};
 
 // Whether the file shows an amount in base units. A tax layout leaves out rows that move nothing
 // it tracks, so only the rows it writes count.
@@ -338,7 +399,13 @@ const showsBaseUnits = (records: readonly ExportRecord[], format: ExportFormat) 
     : records.some(record => record.amountUnit === "base_units");
 
 /** What a reader of this file must know, given what it holds and how it is laid out. */
-const caveatsOf = (records: readonly ExportRecord[], format: ExportFormat): ExportCaveat[] => [
+const caveatsOf = (
+  records: readonly ExportRecord[],
+  format: ExportFormat,
+  content: string
+): ExportCaveat[] => [
+  // First, since the tool refuses the file until it is split.
+  ...fileLimitCaveat(records, format, content),
   ...(showsBaseUnits(records, format)
     ? [{ kind: "base_units", text: BASE_UNITS_CAVEAT[format] } as const]
     : []),
@@ -453,12 +520,13 @@ export const serializeExportRecords = (
 ): ExportArtifact => {
   const { extension, mimeType, suffix, render } = FORMATS[format];
   const day = meta.generatedAt.slice(0, 10);
+  const content = render(records, meta);
   return {
     filename: `maroni-activity-${fileSafe(meta.networkName)}-${fileSafe(day)}${suffix}.${extension}`,
     mimeType,
-    content: render(records, meta),
+    content,
     recordCount: records.length,
     notIncluded: NOT_INCLUDED,
-    caveats: caveatsOf(records, format),
+    caveats: caveatsOf(records, format, content),
   };
 };

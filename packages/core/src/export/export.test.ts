@@ -9,7 +9,7 @@ import {
   type TzktOperationStreamPage,
 } from "@maroni/tzkt";
 
-import { csvCell, escapeHtml } from "./formatters";
+import { COINTRACKER_MAX_ROWS, KOINLY_MAX_BYTES, csvCell, escapeHtml } from "./formatters";
 import { streamOperations } from "./streamOperations";
 import { type ExportDeps, type ExportFormat, type ExportMeta, type ExportRecord } from "./types";
 import { exportAccountHistory, fetchExportRecords, serializeExportRecords } from ".";
@@ -216,6 +216,9 @@ const record = (fields: Partial<ExportRecord> = {}): ExportRecord => ({
 });
 
 const lines = (content: string) => content.trimEnd().split("\r\n");
+
+// The byte order mark, from its code point: the formatter turns an escape into the bare character.
+const BOM = String.fromCodePoint(0xfeff);
 
 // TzKT calls that return the given history: the operations as one page, token transfers caused
 // by them, and token transfers of the account.
@@ -600,7 +603,7 @@ describe("fetchExportRecords", () => {
     expect(printed).toContain("5216 (base units)");
     expect(printed).toContain("decimals are unknown");
     expect(lines(serializeExportRecords(unresolved, "csv_koinly", meta).content)[1]).toBe(
-      `2026-03-01 10:00:00 UTC,,,5216,UNSCALED:${NO_METADATA_TOKEN}:0,,,,,,` +
+      `2026-03-01 10:00:00,,,5216.0,UNSCALED:${NO_METADATA_TOKEN}:0,,,,,,` +
         `token_transfer ${ALICE} (amount in the token's base units: its decimals are unknown),`
     );
     expect(lines(serializeExportRecords(unresolved, "csv_cointracker", meta).content)[1]).toBe(
@@ -896,9 +899,19 @@ describe("serializeExportRecords", () => {
       amount: "10",
       feeXtz: "0",
     }),
+    // Tez moved to another account in the same export.
+    record({
+      hash: "op6",
+      operationId: 6,
+      sourceId: 6,
+      direction: "self",
+      amount: "2",
+      counterparty: MY_OTHER,
+      timestamp: "2026-03-05T10:00:00Z",
+    }),
   ];
 
-  it("writes the Koinly columns with sent, received and fee in their places", () => {
+  it("writes Koinly's universal template: its column names, a date without a zone and a decimal point in every amount", () => {
     const artifact = serializeExportRecords(rows, "csv_koinly", meta);
 
     expect(artifact).toMatchObject({
@@ -907,26 +920,53 @@ describe("serializeExportRecords", () => {
       recordCount: rows.length,
     });
     expect(lines(artifact.content)).toEqual([
-      "Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Net Worth Amount,Net Worth Currency,Label,Description,TxHash",
-      `2026-03-01 10:00:00 UTC,1.5,XTZ,,,0.0004,XTZ,,,,transaction ${ALICE},op1`,
-      `2026-03-02 15:04:05 UTC,,,4,XTZ,,,,,,transaction ${ALICE},op2`,
+      "Date,Sent Amount,Sent Currency,Received Amount,Received Currency,Fee Amount,Fee Currency,Net Worth Amount,Net Worth Currency,Tag,Description,TxHash",
+      // Outgoing, with the fee of the operation.
+      `2026-03-01 10:00:00,1.5,XTZ,,,0.0004,XTZ,,,,transaction ${ALICE},op1`,
+      // Incoming.
+      `2026-03-02 15:04:05,,,4.0,XTZ,,,,,,transaction ${ALICE},op2`,
       // The swap is one trade: what went out, what came in, and the fee of the call.
-      `2026-03-01 10:00:00 UTC,2.5,USDt,3,kUSD,0.0004,XTZ,,,,token_transfer ${DEX},op3`,
-      `2026-03-01 10:00:00 UTC,0.0003,XTZ,,,,,,,cost,delegation ${ALICE},op4`,
+      `2026-03-01 10:00:00,2.5,USDt,3.0,kUSD,0.0004,XTZ,,,,token_transfer ${DEX},op3`,
+      // Fee only: sent tez tagged as a cost.
+      `2026-03-01 10:00:00,0.0003,XTZ,,,,,,,cost,delegation ${ALICE},op4`,
+      // A move between exported accounts leaves only its fee.
+      `2026-03-05 10:00:00,0.0004,XTZ,,,,,,,cost,transaction ${MY_OTHER},op6`,
     ]);
   });
 
-  it("writes the CoinTracker columns with received before sent", () => {
+  it("writes CoinTracker's template: received before sent, and network fees tagged as such", () => {
     const artifact = serializeExportRecords(rows, "csv_cointracker", meta);
 
     expect(artifact.filename).toBe("maroni-activity-mainnet-2026-12-11-cointracker.csv");
     expect(lines(artifact.content)).toEqual([
       "Date,Received Quantity,Received Currency,Sent Quantity,Sent Currency,Fee Amount,Fee Currency,Tag",
+      // Outgoing, with the fee of the operation.
       "03/01/2026 10:00:00,,,1.5,XTZ,0.0004,XTZ,",
+      // Incoming.
       "03/02/2026 15:04:05,4,XTZ,,,,,",
+      // The swap is one trade, untagged as CoinTracker asks.
       "03/01/2026 10:00:00,3,kUSD,2.5,USDt,0.0004,XTZ,",
-      "03/01/2026 10:00:00,,,0.0003,XTZ,,,",
+      // Fee only.
+      "03/01/2026 10:00:00,,,0.0003,XTZ,,,FEE/BLOCKCHAIN_FEE",
+      // A move between exported accounts leaves only its fee.
+      "03/05/2026 10:00:00,,,0.0004,XTZ,,,FEE/BLOCKCHAIN_FEE",
     ]);
+  });
+
+  it("starts the standard CSV with a byte order mark, and no other format", () => {
+    const standard = serializeExportRecords(rows, "csv_standard", meta).content;
+
+    const bytes = new TextEncoder().encode(standard);
+    expect(Array.from(bytes.subarray(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+    expect(new TextDecoder().decode(bytes.subarray(3))).toMatch(/^timestamp,level,hash,/);
+    for (const format of ["csv_koinly", "csv_cointracker", "json", "pdf_print"] as const) {
+      const content = serializeExportRecords(rows, format, meta).content;
+      expect(content.codePointAt(0)).not.toBe(BOM.codePointAt(0));
+    }
+    expect(serializeExportRecords(rows, "csv_koinly", meta).content).toMatch(/^Date,Sent Amount,/);
+    expect(serializeExportRecords(rows, "csv_cointracker", meta).content).toMatch(
+      /^Date,Received Quantity,/
+    );
   });
 
   it("pairs only movements of one operation with the called contract, and names tokens unambiguously", async () => {
@@ -1037,18 +1077,18 @@ describe("serializeExportRecords", () => {
 
     expect(records.find(row => row.sourceId === 920)?.assetSymbol).toBe(`${FAKE_XTZ}:0`);
     expect(lines(serializeExportRecords(records, "csv_koinly", meta).content).slice(1)).toEqual([
-      `2026-04-01 12:00:00 UTC,10,XTZ,,,0.0005,XTZ,,,,transaction ${ALICE},opBatch`,
-      `2026-04-01 12:00:00 UTC,0.0207,XTZ,,,,,,,cost,contract_call ${CLAIM},opBatch`,
-      `2026-04-01 12:00:00 UTC,,,1,${NFT_CONTRACT}:0,,,,,,token_transfer,opBatch`,
-      `2026-04-02 12:00:00 UTC,2.5,USDt,3,kUSD,0.001,XTZ,,,,token_transfer ${DEX},opSwap`,
-      `2026-04-03 12:00:00 UTC,,,5,${FAKE_XTZ}:0,,,,,,token_transfer ${ALICE},`,
-      `2026-04-04 12:00:00 UTC,,,5,${FAKE_USDC}:0,,,,,,token_transfer ${ALICE},`,
+      `2026-04-01 12:00:00,10.0,XTZ,,,0.0005,XTZ,,,,transaction ${ALICE},opBatch`,
+      `2026-04-01 12:00:00,0.0207,XTZ,,,,,,,cost,contract_call ${CLAIM},opBatch`,
+      `2026-04-01 12:00:00,,,1.0,${NFT_CONTRACT}:0,,,,,,token_transfer,opBatch`,
+      `2026-04-02 12:00:00,2.5,USDt,3.0,kUSD,0.001,XTZ,,,,token_transfer ${DEX},opSwap`,
+      `2026-04-03 12:00:00,,,5.0,${FAKE_XTZ}:0,,,,,,token_transfer ${ALICE},`,
+      `2026-04-04 12:00:00,,,5.0,${FAKE_USDC}:0,,,,,,token_transfer ${ALICE},`,
     ]);
     expect(
       lines(serializeExportRecords(records, "csv_cointracker", meta).content).slice(1)
     ).toEqual([
       "04/01/2026 12:00:00,,,10,XTZ,0.0005,XTZ,",
-      "04/01/2026 12:00:00,,,0.0207,XTZ,,,",
+      "04/01/2026 12:00:00,,,0.0207,XTZ,,,FEE/BLOCKCHAIN_FEE",
       `04/01/2026 12:00:00,1,${NFT_CONTRACT}:0,,,,,`,
       "04/02/2026 12:00:00,3,kUSD,2.5,USDt,0.001,XTZ,",
       `04/03/2026 12:00:00,5,${FAKE_XTZ}:0,,,,,`,
@@ -1061,8 +1101,8 @@ describe("serializeExportRecords", () => {
     const records = await exportRows(operations.toReversed(), [nftTransfer(3000, 1001)]);
 
     expect(lines(serializeExportRecords(records, "csv_koinly", meta).content).slice(1)).toEqual([
-      `2026-12-11 04:01:46 UTC,25,XTZ,,,0.018591,XTZ,,,,transaction ${MARKET},${PURCHASE_HASH}`,
-      `2026-12-11 04:01:46 UTC,,,1,${NFT_CONTRACT}:3,,,,,,token_transfer ${SELLER},${PURCHASE_HASH}`,
+      `2026-12-11 04:01:46,25.0,XTZ,,,0.018591,XTZ,,,,transaction ${MARKET},${PURCHASE_HASH}`,
+      `2026-12-11 04:01:46,,,1.0,${NFT_CONTRACT}:3,,,,,,token_transfer ${SELLER},${PURCHASE_HASH}`,
     ]);
   });
 
@@ -1078,7 +1118,7 @@ describe("serializeExportRecords", () => {
     const [header, row] = lines(serializeExportRecords([hostile], "csv_standard", meta).content);
 
     expect(header).toBe(
-      "timestamp,level,hash,operationId,sourceId,sourceOrder,kind,direction,assetSymbol,assetContract,tokenId,amount,amountUnit,feeXtz,bakerFeeXtz,storageFeeXtz,counterparty,status,network"
+      `${BOM}timestamp,level,hash,operationId,sourceId,sourceOrder,kind,direction,assetSymbol,assetContract,tokenId,amount,amountUnit,feeXtz,bakerFeeXtz,storageFeeXtz,counterparty,status,network`
     );
     expect(row).toBe(
       `2026-03-01T10:00:00Z,100,'@SUM(A1),1,1,0,'-1+cmd,out,"'=HYPERLINK(""https://example.test"",""x"")",,,-2.5,asset,0.0004,0.0004,0,' =1+1,applied,mainnet`
@@ -1197,8 +1237,52 @@ describe("what an export tells its caller besides the file", () => {
     for (const format of ["csv_koinly", "csv_cointracker"] as const) {
       const { caveats } = serializeExportRecords([record()], format, meta);
       expect(caveats.map(({ kind }) => kind)).toEqual(["tax_layout", "utc"]);
-      expect(caveats[0]?.text).toContain("a swap is one line");
+      expect(caveats[0]?.text).toContain(
+        "A swap is one line when you sent one asset to the contract you called and got one " +
+          "back from it. Other swaps and purchases have a line for each asset."
+      );
     }
+  });
+
+  // Each row moves tez once, so it is one line in a tax layout.
+  const outgoing = (count: number, fields: Partial<ExportRecord> = {}) =>
+    Array.from({ length: count }, (_, index) =>
+      record({ operationId: index + 1, sourceId: index + 1, ...fields })
+    );
+
+  it("tells when a CoinTracker file has more rows than CoinTracker imports from one file", () => {
+    expect(caveatKinds(outgoing(COINTRACKER_MAX_ROWS), "csv_cointracker")).toEqual([
+      "tax_layout",
+      "utc",
+    ]);
+
+    const { caveats } = serializeExportRecords(
+      outgoing(COINTRACKER_MAX_ROWS + 1),
+      "csv_cointracker",
+      meta
+    );
+    expect(caveats[0]).toEqual({
+      kind: "file_limit",
+      text: "CoinTracker accepts at most 40,000 rows per file; this file has 40,001. Split it by time frame.",
+    });
+    // The other layouts have no such limit.
+    expect(caveatKinds(outgoing(COINTRACKER_MAX_ROWS + 1), "csv_standard")).toEqual(["utc"]);
+  });
+
+  it("tells when a Koinly file is larger than Koinly imports", () => {
+    // A long counterparty makes each line of the Koinly file about 10 kB.
+    const wide = { counterparty: "x".repeat(10_000) };
+    const small = serializeExportRecords(outgoing(900, wide), "csv_koinly", meta);
+    expect(small.content.length).toBeLessThan(KOINLY_MAX_BYTES);
+    expect(small.caveats.map(({ kind }) => kind)).toEqual(["tax_layout", "utc"]);
+
+    const large = serializeExportRecords(outgoing(1100, wide), "csv_koinly", meta);
+    expect(large.content.length).toBeGreaterThan(KOINLY_MAX_BYTES);
+    expect(large.caveats[0]).toEqual({
+      kind: "file_limit",
+      text: "Koinly accepts files of at most 10 MB; this file is 11.1 MB. Split it by time frame.",
+    });
+    expect(caveatKinds(outgoing(1100, wide), "csv_cointracker")).toEqual(["tax_layout", "utc"]);
   });
 
   it("states that some amounts are in base units and how each format marks them", () => {
