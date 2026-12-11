@@ -68,16 +68,26 @@ const externalUrlFor = rawUrl => {
 const decideWindowOpen = rawUrl => ({ action: "deny", openExternal: externalUrlFor(rawUrl) });
 
 /**
+ * Whether a URL or a serialised origin belongs to the app's own origin. The one origin comparison of
+ * the main process: navigation, IPC senders and permission requests all go through it.
+ *
+ * @param {unknown} rawUrl
+ * @param {string} appOrigin value returned by appOriginOf
+ * @returns {boolean}
+ */
+const hasAppOrigin = (rawUrl, appOrigin) => {
+  const parsed = parseUrl(rawUrl);
+  return parsed !== null && !hasCredentials(parsed) && originKey(parsed) === appOrigin;
+};
+
+/**
  * Decision for will-navigate and will-redirect: the main window may only move within the app's own origin.
  *
  * @param {string} rawUrl
  * @param {string} appOrigin value returned by appOriginOf
  * @returns {boolean}
  */
-const isNavigationAllowed = (rawUrl, appOrigin) => {
-  const parsed = parseUrl(rawUrl);
-  return parsed !== null && !hasCredentials(parsed) && originKey(parsed) === appOrigin;
-};
+const isNavigationAllowed = (rawUrl, appOrigin) => hasAppOrigin(rawUrl, appOrigin);
 
 /**
  * Scheme of a URL for log lines, so blocked URLs (which may carry tokens) are not written to the log.
@@ -87,4 +97,4 @@ const isNavigationAllowed = (rawUrl, appOrigin) => {
  */
 const schemeForLog = rawUrl => parseUrl(rawUrl)?.protocol ?? "invalid-url";
 
-module.exports = { appOriginOf, decideWindowOpen, isNavigationAllowed, schemeForLog };
+module.exports = { appOriginOf, decideWindowOpen, hasAppOrigin, isNavigationAllowed, schemeForLog };

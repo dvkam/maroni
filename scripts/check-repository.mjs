@@ -43,9 +43,20 @@ async function checkDesktopWindow() {
     setPermissionCheckHandler: noop,
     setPermissionRequestHandler: noop,
   };
+  // A handler reached by a refused sender would touch one of these.
+  const forbidden = name => () => assert.fail(`${name} ran for a refused IPC sender`);
   for (const isPackaged of [false, true]) {
     const windows = [];
     let startup;
+    // Registrations on Electron's ipcMain are "direct"; the guard gets its own recording ipcMain,
+    // whatever way electron.js passes or reaches it.
+    const registrations = [];
+    const warnings = [];
+    const recordingIpcMain = route => ({
+      handle: (channel, listener) =>
+        registrations.push({ route, method: "handle", channel, listener }),
+      on: (channel, listener) => registrations.push({ route, method: "on", channel, listener }),
+    });
     const modules = {
       electron: {
         app: {
@@ -71,13 +82,26 @@ async function checkDesktopWindow() {
             windows.push(options);
           }
         },
-        ipcMain: { handle: noop, on: noop },
+        clipboard: {
+          writeText: forbidden("clipboard.writeText"),
+          clear: forbidden("clipboard.clear"),
+        },
+        ipcMain: recordingIpcMain("direct"),
         protocol: { handle: noop, registerSchemesAsPrivileged: noop },
       },
       "electron-updater": {
-        autoUpdater: { checkForUpdates: noop, checkForUpdatesAndNotify: noop, on: noop },
+        autoUpdater: {
+          checkForUpdates: noop,
+          checkForUpdatesAndNotify: noop,
+          on: noop,
+          quitAndInstall: forbidden("autoUpdater.quitAndInstall"),
+        },
       },
-      "electron-log": { transports: { file: {} }, error: noop },
+      "electron-log": {
+        transports: { file: {} },
+        error: noop,
+        warn: message => warnings.push(String(message)),
+      },
       child_process: { execFile: noop },
       fs: { existsSync: () => false },
       level: {},
@@ -92,7 +116,15 @@ async function checkDesktopWindow() {
         require: name => {
           if (/^\.\/[\w-]+$/.test(name)) {
             // Electron-free helper modules shipped next to electron.js are loaded for real.
-            return require(resolve(root, "apps/desktop/public", `${name}.js`));
+            const helper = require(resolve(root, "apps/desktop/public", `${name}.js`));
+            if (name !== "./ipcGuard") {
+              return helper;
+            }
+            return {
+              ...helper,
+              createIpcGuard: options =>
+                helper.createIpcGuard({ ...options, ipcMain: recordingIpcMain("guard") }),
+            };
           }
           assert(Object.hasOwn(modules, name), `Unexpected Electron dependency: ${name}`);
           return modules[name];
@@ -108,6 +140,33 @@ async function checkDesktopWindow() {
       false,
       `DevTools must default to false in the ${isPackaged ? "packaged" : "development"} window`
     );
+
+    const direct = registrations.filter(({ route }) => route === "direct");
+    assert.deepEqual(
+      direct.map(({ method, channel }) => `ipcMain.${method}("${channel}")`),
+      [],
+      "Register every IPC channel in apps/desktop/public/electron.js through the IPC guard"
+    );
+    assert(registrations.length > 0, "Expected electron.js to register its IPC channels");
+    const channels = registrations.map(({ channel }) => channel);
+    assert.equal(new Set(channels).size, channels.length, "An IPC channel is registered twice");
+    // A frame that has gone away is never trusted, so no handler may run for it.
+    const refusedEvent = { sender: { send: forbidden("event.sender.send") }, senderFrame: null };
+    for (const { method, channel, listener } of registrations) {
+      if (method === "handle") {
+        await assert.rejects(
+          Promise.resolve(listener(refusedEvent, "text")),
+          `IPC channel ${channel} must reject a refused sender`
+        );
+      } else {
+        listener(refusedEvent, "text");
+      }
+      // The smoke test of the packaged app (apps/desktop-smoke) finds refusals by this log line.
+      assert(
+        warnings.some(warning => warning.startsWith(`Refused an IPC message on ${channel} `)),
+        `IPC channel ${channel} must log a refused sender`
+      );
+    }
   }
 }
 
@@ -1184,7 +1243,7 @@ function checkMarkdownReferences() {
 for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
   ["OAuth redirect exact origins", checkOAuthRedirectOrigins],
-  ["Desktop DevTools default", checkDesktopWindow],
+  ["Desktop DevTools default and IPC guard", checkDesktopWindow],
   ["Workflow action pins and permissions", checkWorkflowPins],
   ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],

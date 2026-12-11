@@ -1,4 +1,4 @@
-import { Box, Button, Text } from "@maroni/components/ui";
+import { Box, Button, Text, useToast } from "@maroni/components/ui";
 import { useEffect, useState } from "react";
 
 import { FlipForwardEnergy } from "../assets/icons";
@@ -29,6 +29,7 @@ const buttonStyle = {
  * user is only told about the newer version and can open its release page.
  */
 export const UpdateAppButton = () => {
+  const toast = useToast();
   const [isAppUpdateAvailable, setIsAppUpdateAvailable] = useState(false);
   const [announcedUpdate, setAnnouncedUpdate] = useState<AnnouncedUpdate | null>(null);
 
@@ -44,7 +45,12 @@ export const UpdateAppButton = () => {
   const startUpdate = () => {
     const electronAPI = (window as { electronAPI?: Window["electronAPI"] }).electronAPI;
     if (electronAPI) {
-      electronAPI.installAppUpdateAndQuit();
+      electronAPI.installAppUpdateAndQuit().catch(() =>
+        toast({
+          description: "Maroni couldn't install the update. Restart Maroni and try again.",
+          status: "error",
+        })
+      );
     }
   };
 
