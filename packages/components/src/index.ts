@@ -3,6 +3,14 @@ export * from "./utils";
 export * from "./components";
 export * from "./utils/maroniUi";
 export * from "./ui/index";
+// The checks shown before signing. Only the apps' lazily loaded signing dialogs use these.
+export {
+  type WhatChangesCardProps,
+  type WhatChangesCheck,
+  WhatChangesCard,
+  checkMessageToSign,
+  isSigningGated,
+} from "./WhatChangesCard";
 // Activity export dialogs. Only the apps' lazily loaded dialogs use these.
 export {
   ActivityExportAnnouncer,

@@ -98,6 +98,8 @@ export type SignPayloadProps = {
   payload: string;
   isScam?: boolean | undefined;
   validationStatus?: "VALID" | "INVALID" | "UNKNOWN" | undefined;
+  // The requesting site's address, only when the protocol vouches for it (WalletConnect's Verify).
+  verifiedOrigin?: string | undefined;
   signer: ImplicitAccount;
   signingType: SigningType;
 };
