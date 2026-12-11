@@ -17,6 +17,7 @@ import {
 } from "@maroni/components";
 import { type SocialAccount } from "@maroni/core";
 import {
+  type CheckPassword,
   parseBackupFile,
   prepareWebBackup,
   reloadWithBackup,
@@ -85,7 +86,12 @@ export const ImportBackupTab = () => {
     await reloadWithBackup(backup, persistor, () => reloadWithSession(nonce));
     trackSuccessfulConnection("onboarding", "restore_from_backup");
   };
-  const { isLoading, handleLogin } = useLoginToWallet(defaultAccount, restoreAuthenticatedBackup);
+  // The password opens the file, not the wallet stored in this browser.
+  const { isLoading, handleLogin } = useLoginToWallet(
+    defaultAccount,
+    restoreAuthenticatedBackup,
+    "backupFile"
+  );
 
   useEffect(() => {
     if (file === undefined) {
@@ -109,7 +115,7 @@ export const ImportBackupTab = () => {
     };
   }, [file]);
 
-  const onSubmit = async (password?: string) =>
+  const onSubmit = async (password: string | undefined, checkPassword: CheckPassword) =>
     handleAsyncAction(async () => {
       if (parsedBackup === null) {
         return;
@@ -122,7 +128,9 @@ export const ImportBackupTab = () => {
       } else if (parsedBackup.defaultAccount.type === "ledger") {
         throw new Error("This Ledger backup could not be unlocked in the web wallet.");
       } else {
-        await handleLogin()(parsedBackup.credentials, { password: password ?? "" });
+        await checkPassword(async () =>
+          handleLogin()(parsedBackup.credentials, { password: password ?? "" })
+        );
       }
     });
 

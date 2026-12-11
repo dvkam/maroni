@@ -1,4 +1,4 @@
-import { useAppForm, useFieldError } from "@maroni/components";
+import { useAppForm } from "@maroni/components";
 import { Alert, AlertDescription, Box, Button, useToast } from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
@@ -9,12 +9,12 @@ import {
   type SecretKeyAccount,
   type SocialAccount,
 } from "@maroni/core";
-import { PasswordWaitError, WrongPasswordError } from "@maroni/crypto";
 import * as Auth from "@maroni/social-auth";
 import {
   useAsyncActionHandler,
   useGetProtocolSettings,
   useGetSecretKey,
+  usePasswordCheck,
   useSelectedNetwork,
 } from "@maroni/state";
 import {
@@ -24,29 +24,8 @@ import {
   isTz5Address,
   makeToolkit,
 } from "@maroni/tezos";
-import { useId, useState } from "react";
 
-import { FormErrorMessage } from "../FormErrorMessage";
-import { FieldErrorMessage, FormFieldControl } from "../FormFields";
-import { PasswordInput, validatePassword } from "../PasswordInput";
-
-// `submitError` is what the last submission said about the password, such as that it was wrong.
-const SignPasswordField = ({ submitError }: { submitError: string | null }) => {
-  const { isInvalid, isVisible } = useFieldError();
-  const errorId = useId();
-  const hasError = isVisible || submitError !== null;
-
-  return (
-    <FormFieldControl marginY="16px" isInvalid={isInvalid || submitError !== null}>
-      <PasswordInput aria-describedby={hasError ? errorId : undefined} data-testid="password" />
-      {submitError === null ? (
-        <FieldErrorMessage id={errorId} />
-      ) : (
-        <FormErrorMessage id={errorId}>{submitError}</FormErrorMessage>
-      )}
-    </FormFieldControl>
-  );
-};
+import { PasswordField, validatePassword } from "../PasswordInput";
 
 // Operations are signed on the network they were estimated on, whichever is selected by then.
 // A signed message is not sent to any network, so the selected one serves.
@@ -84,29 +63,22 @@ export const SignButton = ({
   const { isLoading: internalIsLoading, handleAsyncAction } = useAsyncActionHandler();
   const isLoading = internalIsLoading || externalIsLoading;
 
-  // A wrong password, or a wait after too many, is said at the field as well as in a toast, which
-  // closes by itself. It stays until the password is edited.
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const getSecretKeyFor = async (account: MnemonicAccount | SecretKeyAccount, password: string) => {
-    try {
-      return await getSecretKey(account, password);
-    } catch (error) {
-      if (error instanceof WrongPasswordError || error instanceof PasswordWaitError) {
-        setPasswordError(error.message);
-      }
-      throw error;
-    }
-  };
+  // A wrong password, or a wait after too many, is said at the field until it is edited.
+  const passwordCheck = usePasswordCheck();
 
   const onMnemonicSign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
-      const secretKey = await getSecretKeyFor(signer as MnemonicAccount, password);
+      const secretKey = await passwordCheck.run(async () =>
+        getSecretKey(signer as MnemonicAccount, password)
+      );
       return onSubmit(await makeToolkit({ type: "mnemonic", secretKey, network, account: signer }));
     });
 
   const onSecretKeySign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
-      const secretKey = await getSecretKeyFor(signer as SecretKeyAccount, password);
+      const secretKey = await passwordCheck.run(async () =>
+        getSecretKey(signer as SecretKeyAccount, password)
+      );
       return onSubmit(
         await makeToolkit({ type: "secret_key", secretKey, network, account: signer })
       );
@@ -114,11 +86,7 @@ export const SignButton = ({
 
   const passwordForm = useAppForm({
     defaultValues: { password: "" },
-    listeners: {
-      onChange: () => setPasswordError(null),
-    },
     onSubmit: async ({ value }) => {
-      setPasswordError(null);
       if (signer.type === "mnemonic") {
         await onMnemonicSign(value);
       } else if (signer.type === "secret_key") {
@@ -189,7 +157,13 @@ export const SignButton = ({
                 onChange: ({ value }) => validatePassword(value),
               }}
             >
-              {() => <SignPasswordField submitError={passwordError} />}
+              {() => (
+                <PasswordField
+                  check={passwordCheck}
+                  controlProps={{ marginY: "16px" }}
+                  data-testid="password"
+                />
+              )}
             </passwordForm.AppField>
             <passwordForm.Subscribe selector={state => state.canSubmit}>
               {isPasswordValid => (

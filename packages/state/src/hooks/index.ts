@@ -1,4 +1,5 @@
 export { useAsyncActionHandler } from "./useAsyncActionHandler";
+export * from "./usePasswordCheck";
 export { useAppDispatch } from "./useAppDispatch";
 export { useAppSelector } from "./useAppSelector";
 export { useResetState } from "./useResetState";

@@ -1,6 +1,6 @@
 import { ModalCloseButton, ModalContent, useToast } from "@maroni/components/ui";
 import { DEFAULT_ACCOUNT_LABEL } from "@maroni/core";
-import { useAsyncActionHandler, useDeriveMnemonicAccount } from "@maroni/state";
+import { type CheckPassword, useAsyncActionHandler, useDeriveMnemonicAccount } from "@maroni/state";
 import { useState } from "react";
 
 import { EnterPassword } from "../../components/Onboarding/masterPassword/password/EnterPassword";
@@ -18,14 +18,19 @@ export const DeriveMnemonicAccountModal = ({
   const toast = useToast();
   const deriveMnemonicAccount = useDeriveMnemonicAccount();
 
-  const handleSubmit = ({ name, password }: { name: string; password: string }) =>
+  const handleSubmit = (
+    { name, password }: { name: string; password: string },
+    checkPassword: CheckPassword
+  ) =>
     handleAsyncAction(
       async () => {
-        await deriveMnemonicAccount({
-          fingerPrint,
-          password,
-          label: name.trim() || DEFAULT_ACCOUNT_LABEL,
-        });
+        await checkPassword(async () =>
+          deriveMnemonicAccount({
+            fingerPrint,
+            password,
+            label: name.trim() || DEFAULT_ACCOUNT_LABEL,
+          })
+        );
         onDone();
 
         toast({
@@ -41,7 +46,7 @@ export const DeriveMnemonicAccountModal = ({
       {name ? (
         <EnterPassword
           isLoading={isLoading}
-          onSubmit={password => handleSubmit({ name, password })}
+          onSubmit={(password, checkPassword) => handleSubmit({ name, password }, checkPassword)}
         />
       ) : (
         <NameAccountDisplay

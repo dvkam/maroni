@@ -1,11 +1,15 @@
-import { changeMnemonicPassword } from "@maroni/state";
+import { WrongPasswordError } from "@maroni/crypto";
+import { changeMnemonicPassword, mockToast } from "@maroni/state";
+import { CustomError } from "@maroni/utils";
 
 import { ChangePasswordMenu } from "./ChangePasswordMenu";
 import { fireEvent, renderInDrawer, screen, userEvent, waitFor } from "../../../testUtils";
 
+const { dispatch } = vi.hoisted(() => ({ dispatch: vi.fn() }));
+
 vi.mock("@maroni/state", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
-  useAppDispatch: () => vi.fn(),
+  useAppDispatch: () => dispatch,
   changeMnemonicPassword: vi.fn(),
 }));
 
@@ -191,6 +195,54 @@ describe("<ChangePasswordMenu />", () => {
       await waitFor(() =>
         expect(screen.getByRole("button", { name: "Update password" })).toBeDisabled()
       );
+    });
+
+    const submitWith = async (currentPasswordFailure: Error) => {
+      const user = userEvent.setup();
+      dispatch.mockRejectedValueOnce(currentPasswordFailure);
+      const { store } = await renderInDrawer(<ChangePasswordMenu />);
+      const currentPasswordInput = screen.getByTestId("current-password");
+
+      await user.type(currentPasswordInput, currentPassword);
+      await user.type(screen.getByTestId("new-password"), newPassword);
+      await user.type(screen.getByTestId("new-password-confirmation"), newPassword);
+      await user.click(screen.getByRole("button", { name: "Update password" }));
+
+      return { user, store, currentPasswordInput };
+    };
+
+    it("says at the current password that it is wrong, until it is edited", async () => {
+      const { user, store, currentPasswordInput } = await submitWith(
+        new WrongPasswordError(null, Date.now())
+      );
+
+      await waitFor(() => expect(currentPasswordInput).toBeInvalid());
+      expect(currentPasswordInput).toHaveAccessibleDescription("Wrong password.");
+      expect(currentPasswordInput).toHaveValue(currentPassword);
+      expect(screen.getByTestId("new-password")).toHaveValue(newPassword);
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(store.getState().errors).toEqual([]);
+
+      await user.type(currentPasswordInput, "!");
+
+      expect(currentPasswordInput).toBeValid();
+      expect(currentPasswordInput).not.toHaveAccessibleDescription();
+    });
+
+    it("shows any other failure as a notice", async () => {
+      const { currentPasswordInput } = await submitWith(
+        new CustomError("No password-protected accounts found")
+      );
+
+      await waitFor(() =>
+        expect(mockToast).toHaveBeenCalledWith(
+          expect.objectContaining({
+            status: "error",
+            description: "No password-protected accounts found",
+          })
+        )
+      );
+      expect(currentPasswordInput).toBeValid();
     });
   });
 });

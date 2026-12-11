@@ -3,6 +3,7 @@ import { type EncryptedData, PASSWORD_ATTEMPTS_STORAGE_KEY, decrypt } from "@mar
 import { type IDP } from "@maroni/social-auth";
 import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
+import { useState } from "react";
 
 import { type BackupCredentials, type BackupLoginAccount } from "./backup";
 import { useAppSelector } from "./useAppSelector";
@@ -14,7 +15,7 @@ import {
   WEB_ROOT_KEY,
 } from "../persistence/webLayout";
 import { NONCE_NAME, WRAPPED_NONCE_KEY, hasStoredNonce } from "../utils/localEncryptionKey";
-import { withPasswordAttempt } from "../utils/passwordAttempts";
+import { withBackupFilePassword, withPasswordAttempt } from "../utils/passwordAttempts";
 
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
 
@@ -69,33 +70,48 @@ export const clearSessionKey = () => {
   window.location.reload();
 };
 
+/**
+ * What a password login opens: the wallet stored in this browser, whose wrong passwords count
+ * towards its waits, or a backup file, whose password is checked without touching that count
+ * (see `withBackupFilePassword`).
+ */
+export type LoginPasswordSource = "storedWallet" | "backupFile";
+
 const useLoginWithPassword = (
   defaultAccount: BackupLoginAccount | null,
-  setupPersistence: (key: string) => void | Promise<void>
+  setupPersistence: (key: string) => void | Promise<void>,
+  passwordSource: LoginPasswordSource
 ) => {
-  const { isLoading, handleAsyncActionUnsafe } = useAsyncActionHandler();
+  const [isLoading, setIsLoading] = useState(false);
+  const checkPassword =
+    passwordSource === "backupFile" ? withBackupFilePassword : withPasswordAttempt;
 
-  // login function throws an error so the caller needs to handle it or wrap it in handleAsyncAction
-  const login = async (accounts: BackupCredentials, data: { password: string }) =>
-    handleAsyncActionUnsafe(async () => {
+  // The login throws, and shows nothing itself: the caller decides where a wrong password is
+  // said, and wraps the login in handleAsyncAction for any other failure.
+  const login = async (accounts: BackupCredentials, data: { password: string }) => {
+    setIsLoading(true);
+    try {
       if (defaultAccount?.type === "mnemonic") {
         const mnemonic = parseEncryptedRecord(accounts.seedPhrases)[defaultAccount.seedFingerPrint];
         if (!mnemonic) {
-          throw new Error("Missing encrypted mnemonic for default account");
+          throw new CustomError("Missing encrypted mnemonic for default account");
         }
 
-        const result = await withPasswordAttempt(async () => decrypt(mnemonic, data.password));
+        const result = await checkPassword(async () => decrypt(mnemonic, data.password));
         await setupPersistence(result);
       } else if (defaultAccount?.type === "secret_key") {
         const secretKey = parseEncryptedRecord(accounts.secretKeys)[defaultAccount.address.pkh];
         if (!secretKey) {
-          throw new Error("Missing encrypted secret key for default account");
+          throw new CustomError("Missing encrypted secret key for default account");
         }
 
-        const result = await withPasswordAttempt(async () => decrypt(secretKey, data.password));
+        const result = await checkPassword(async () => decrypt(secretKey, data.password));
         await setupPersistence(result);
       }
-    });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return { isLoading, login };
 };
@@ -137,11 +153,13 @@ type LoginFn<T> = T extends SocialAccount ? SocialLoginFn : PasswordLoginFn;
 
 export const useLoginToWallet = (
   defaultAccount: BackupLoginAccount | null,
-  setupPersistence: (key: string) => void | Promise<void>
+  setupPersistence: (key: string) => void | Promise<void>,
+  passwordSource: LoginPasswordSource
 ) => {
   const { isLoading: isLoadingWithPassword, login: loginWithPassword } = useLoginWithPassword(
     defaultAccount,
-    setupPersistence
+    setupPersistence,
+    passwordSource
   );
   const isSocialAccount = defaultAccount?.type === "social";
   const { isLoading: isLoadingWithSocial, login: loginWithSocial } = useLoginWithSocial(

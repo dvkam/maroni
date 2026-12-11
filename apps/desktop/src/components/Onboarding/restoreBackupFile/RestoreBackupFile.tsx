@@ -1,15 +1,15 @@
 import { FormFieldError, FormSubmitButton, useAppForm } from "@maroni/components";
-import { Flex, FormControl, FormLabel, Input, ModalBody } from "@maroni/components/ui";
+import { Flex, FormLabel, Input, ModalBody } from "@maroni/components/ui";
 import { prepareDesktopBackup, reloadWithBackup, useAsyncActionHandler } from "@maroni/state";
 
 import { RotateIcon } from "../../../assets/icons";
 import { persistor } from "../../../utils/persistor";
 import { FormFieldControl } from "../../FormFields";
-import { PasswordInput } from "../../PasswordInput";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 
+// A desktop backup file is a copy of the wallet's storage and needs no password to restore. The
+// secrets in it stay encrypted with the wallet's password, which is asked for when they are used.
 type FormFields = {
-  password: string;
   file: FileList | null;
 };
 
@@ -31,7 +31,6 @@ export const RestoreBackupFile = () => {
 
   const form = useAppForm({
     defaultValues: {
-      password: "",
       file: null,
     } as FormFields,
     onSubmit: async ({ value }) => {
@@ -42,7 +41,7 @@ export const RestoreBackupFile = () => {
   return (
     <ModalContentWrapper
       icon=<RotateIcon />
-      subtitle="Select a JSON backup file and enter the password you used to encrypt it."
+      subtitle="Select a JSON backup file. Your accounts keep the password they had when it was saved."
       title="Restore from Backup"
     >
       <form.AppForm>
@@ -78,16 +77,6 @@ export const RestoreBackupFile = () => {
                   </Flex>
                   <FormFieldError data-testid="file-errors" />
                 </FormFieldControl>
-              )}
-            </form.AppField>
-            <form.AppField name="password">
-              {() => (
-                <FormControl marginTop="24px">
-                  <PasswordInput
-                    data-testid="password-input"
-                    label="Your password (if you have one)"
-                  />
-                </FormControl>
               )}
             </form.AppField>
             <FormSubmitButton

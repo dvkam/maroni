@@ -8,11 +8,17 @@ import {
   ModalHeader,
   useToast,
 } from "@maroni/components/ui";
-import { changeMnemonicPassword, useAppDispatch, useAsyncActionHandler } from "@maroni/state";
+import {
+  changeMnemonicPassword,
+  useAppDispatch,
+  useAsyncActionHandler,
+  usePasswordCheck,
+} from "@maroni/state";
 
 import colors from "../../style/colors";
 import { FieldErrorMessage, FormFieldControl } from "../FormFields";
 import {
+  PasswordField,
   type PasswordFieldError,
   PasswordInput,
   validatePassword,
@@ -33,6 +39,7 @@ export const ChangePasswordForm = () => {
   const toast = useToast();
   const dispatch = useAppDispatch();
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
+  const currentPasswordCheck = usePasswordCheck();
 
   const onSubmit = async ({
     currentPassword,
@@ -44,7 +51,9 @@ export const ChangePasswordForm = () => {
     }
 
     return handleAsyncAction(async () => {
-      await dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+      await currentPasswordCheck.run(async () =>
+        dispatch(changeMnemonicPassword({ currentPassword, newPassword }))
+      );
       toast({ description: "Password updated", status: "success" });
       onClose();
     });
@@ -98,14 +107,13 @@ export const ChangePasswordForm = () => {
               }}
             >
               {() => (
-                <FormFieldControl marginTop="32px">
-                  <PasswordInput
-                    data-testid="current-password"
-                    label="Current Password"
-                    placeholder="Enter your current password"
-                  />
-                  <FieldErrorMessage data-testid="current-password-error" />
-                </FormFieldControl>
+                <PasswordField
+                  check={currentPasswordCheck}
+                  controlProps={{ marginTop: "32px" }}
+                  data-testid="current-password"
+                  label="Current Password"
+                  placeholder="Enter your current password"
+                />
               )}
             </form.AppField>
 

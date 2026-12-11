@@ -1,6 +1,7 @@
 import { useDynamicModalContext } from "@maroni/components";
 import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@maroni/core";
 import {
+  type CheckPassword,
   accountsActions,
   generate24WordMnemonic,
   useAppDispatch,
@@ -81,7 +82,7 @@ const useGetVerificationHandler = () => {
 export const useGetSetupPasswordSubmitHandler = (mode: Mode) => {
   const { onClose } = useDynamicModalContext();
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
-  const checkPassword = useValidateMasterPassword();
+  const validateMasterPassword = useValidateMasterPassword();
 
   const handleVerify = useGetVerificationHandler();
   const handleSecretKey = useGetSecretKeyHandler();
@@ -90,10 +91,12 @@ export const useGetSetupPasswordSubmitHandler = (mode: Mode) => {
   const isNewMnemonic = mode === "new_mnemonic" || mode === "add_account";
 
   return {
-    onSubmit: (formValues: FormFields) =>
+    // Where a password is already set, the one typed is checked against it through
+    // `checkPassword`, so that a wrong one is said at the field.
+    onSubmit: (formValues: FormFields, checkPassword: CheckPassword) =>
       handleAsyncAction(async () => {
         const { password } = formValues;
-        await checkPassword?.(password);
+        await checkPassword(async () => validateMasterPassword?.(password));
 
         switch (mode) {
           case "secret_key": {
@@ -116,7 +119,7 @@ export const useGetSetupPasswordSubmitHandler = (mode: Mode) => {
             break;
           }
           case "verification": {
-            return handleVerify(password);
+            return checkPassword(async () => handleVerify(password));
           }
         }
 

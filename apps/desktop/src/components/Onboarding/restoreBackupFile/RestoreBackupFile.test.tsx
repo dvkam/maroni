@@ -35,6 +35,18 @@ const uploadAndImport = async (items: unknown[]) => {
 };
 
 describe("<RestoreBackupFile />", () => {
+  it("asks for the file only: the restore needs no password", () => {
+    render(<RestoreBackupFile />);
+
+    expect(
+      screen.getByText(
+        "Select a JSON backup file. Your accounts keep the password they had when it was saved."
+      )
+    ).toBeVisible();
+    expect(screen.getByLabelText("Upload File")).toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+  });
+
   it("requires a backup file", async () => {
     render(<RestoreBackupFile />);
 

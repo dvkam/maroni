@@ -2,6 +2,7 @@ import { type Curves } from "@taquito/signer";
 import { useDynamicModalContext } from "@maroni/components";
 import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@maroni/core";
 import {
+  type CheckPassword,
   accountsActions,
   useAppDispatch,
   useAsyncActionHandler,
@@ -34,18 +35,20 @@ export const DeriveMnemonicAccountModal = ({ account }: DeriveMnemonicAccountMod
     derivationPath?: string;
     curve?: Curves;
   }) => {
-    const handlePasswordSubmit = (password?: string) =>
+    const handlePasswordSubmit = (password: string | undefined, checkPassword: CheckPassword) =>
       handleAsyncAction(
         async () => {
           trackAccountEvent("submit_account_derivation");
 
-          const newAccount = await deriveMnemonicAccount({
-            fingerPrint: account.seedFingerPrint,
-            password: password || "",
-            label: accountName.trim() || DEFAULT_ACCOUNT_LABEL,
-            ...(derivationPath !== undefined ? { derivationPath } : {}),
-            ...(curve !== undefined ? { curve } : {}),
-          });
+          const newAccount = await checkPassword(async () =>
+            deriveMnemonicAccount({
+              fingerPrint: account.seedFingerPrint,
+              password: password || "",
+              label: accountName.trim() || DEFAULT_ACCOUNT_LABEL,
+              ...(derivationPath !== undefined ? { derivationPath } : {}),
+              ...(curve !== undefined ? { curve } : {}),
+            })
+          );
 
           dispatch(accountsActions.setCurrent(newAccount.address.pkh));
           toast({

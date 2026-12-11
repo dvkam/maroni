@@ -1,10 +1,13 @@
 import { mockMnemonicAccount } from "@maroni/core";
+import { PasswordWaitError, WrongPasswordError } from "@maroni/crypto";
 import {
   type MaroniStore,
   addTestAccount,
   makeStore,
+  mockToast,
   useDeriveMnemonicAccount,
 } from "@maroni/state";
+import { CustomError } from "@maroni/utils";
 
 import { DeriveMnemonicAccountModal } from "./DeriveMnemonicAccountModal";
 import {
@@ -88,5 +91,61 @@ describe("<DeriveMnemonicAccountModal />", () => {
 
     expect(store.getState().accounts.current).toBe(newAccount.address.pkh);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  const submitPassword = async (password: string) => {
+    const user = userEvent.setup();
+    await renderInModal(<DeriveMnemonicAccountModal account={mockMnemonicAccount(0)} />, store);
+    await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
+    const field = await screen.findByLabelText("Password");
+    await act(() => user.type(field, password));
+    await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
+    return { user, field };
+  };
+
+  it("says at the password field that the password is wrong, until it is edited", async () => {
+    mockDeriveMnemonicAccount.mockRejectedValue(new WrongPasswordError(null, Date.now()));
+
+    const { user, field } = await submitPassword("wrong password");
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(field).toHaveAccessibleDescription("Wrong password.");
+    expect(field).toHaveValue("wrong password");
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(store.getState().errors).toEqual([]);
+    expect(dynamicModalContextMock.onClose).not.toHaveBeenCalled();
+
+    await act(() => user.type(field, "!"));
+
+    expect(field).toBeValid();
+    expect(field).not.toHaveAccessibleDescription();
+  });
+
+  it("says how long to wait at the password field", async () => {
+    const wait = new PasswordWaitError(Date.now() + 60_000, Date.now());
+    mockDeriveMnemonicAccount.mockRejectedValue(wait);
+
+    const { field } = await submitPassword("test-password");
+
+    await waitFor(() => expect(field).toHaveAccessibleDescription(wait.message));
+    expect(field).toBeInvalid();
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
+  it("shows any other failure as a notice", async () => {
+    mockDeriveMnemonicAccount.mockRejectedValue(new CustomError("No seedphrase found"));
+
+    const { field } = await submitPassword("test-password");
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: "Failed to derive new account",
+          description: "No seedphrase found",
+          status: "error",
+        })
+      )
+    );
+    expect(field).toBeValid();
   });
 });
