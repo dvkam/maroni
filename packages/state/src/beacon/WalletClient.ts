@@ -8,6 +8,7 @@ import type {
 } from "@ecadlabs/beacon-wallet";
 
 import { clearAllPersistedQueryCaches } from "../queries/persistence";
+import { removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
 
 const hasBrowserStorage = () =>
   typeof window !== "undefined" && typeof window.localStorage !== "undefined";
@@ -279,6 +280,8 @@ export const logout = async (
     }
   }
   sessionStorage.clear();
+  // Even when a caller keeps it: passkey unlock opens the wallet that is removed here.
+  removePasskeyUnlock();
   if (migrationCompleted) {
     localStorage.setItem("migration_to_2_3_5_completed", "true");
   }

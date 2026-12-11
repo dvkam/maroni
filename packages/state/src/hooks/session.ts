@@ -15,6 +15,7 @@ import {
   WEB_ROOT_KEY,
 } from "../persistence/webLayout";
 import { NONCE_NAME, WRAPPED_NONCE_KEY, hasStoredNonce } from "../utils/localEncryptionKey";
+import { PASSKEY_UNLOCK_KEY, removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
 import { withBackupFilePassword, withPasswordAttempt } from "../utils/passwordAttempts";
 
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
@@ -67,6 +68,8 @@ export const useHandleSession = () => {
 export const clearSessionKey = () => {
   localStorage.removeItem(WRAPPED_NONCE_KEY);
   localStorage.removeItem(NONCE_NAME);
+  // Passkey unlock opens the key removed here.
+  removePasskeyUnlock();
   window.location.reload();
 };
 
@@ -178,7 +181,8 @@ export const useLoginToWallet = (
   };
 };
 
-// Everything the web client stores about a wallet, in the current and in the older layout.
+// Everything the web client stores about a wallet, in the current and in the older layout, and
+// the passkey unlock of it.
 const WALLET_STORAGE_KEYS = [
   WEB_ACCOUNTS_KEY,
   WEB_ROOT_KEY,
@@ -186,6 +190,7 @@ const WALLET_STORAGE_KEYS = [
   LEGACY_ACCOUNTS_KEY,
   LEGACY_ROOT_KEY,
   NONCE_NAME,
+  PASSKEY_UNLOCK_KEY,
 ];
 
 export const clearStorage = () => {

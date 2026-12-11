@@ -12,27 +12,31 @@ import { useRef, useState } from "react";
 import { useColor } from "../../../styles/useColor";
 import { lockWallet } from "../../../utils/lockWallet";
 import {
-  WEB_BACKUP_FACTS,
-  WEB_LIMIT_FACTS,
   WEB_PASSWORD_FACTS,
   WEB_SECURITY_GROUP_TITLES,
-  WEB_STORAGE_FACTS,
   WEB_WRONG_PASSWORD_FACTS,
+  webBackupFacts,
+  webLimitFacts,
   webLockingFacts,
+  webStorageFacts,
 } from "../../../utils/securityFacts";
 import { useHasVerifiedAccounts } from "../../Onboarding/VerificationFlow";
 import { ChangePasswordMenu } from "../ChangePasswordMenu/ChangePasswordMenu";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
+import { usePasskeyUnlockGroup } from "./PasskeyUnlockSettings";
 
 /**
  * How the wallet is protected in this browser. Its buttons open what the menu already offers:
  * the password change, locking and the backup download, under the same conditions as the menu.
+ * Passkey unlock is turned on and off here, and only here.
  */
 export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
   const color = useColor();
   const { openWith: openDrawer } = useDynamicDrawerContext();
   const hasVerified = useHasVerifiedAccounts();
   const saveBackup = useDownloadBackupFile();
+  const passkey = usePasskeyUnlockGroup({ canLock: hasVerified });
+  const passkeyUnlock = passkey.isOn;
 
   const [isLocking, setIsLocking] = useState(false);
   const lockingRef = useRef(false);
@@ -46,7 +50,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
   };
 
   const groups: SecurityGroup[] = [
-    { title: WEB_SECURITY_GROUP_TITLES.storage, facts: WEB_STORAGE_FACTS },
+    { title: WEB_SECURITY_GROUP_TITLES.storage, facts: webStorageFacts({ passkeyUnlock }) },
     {
       title: WEB_SECURITY_GROUP_TITLES.password,
       facts: WEB_PASSWORD_FACTS,
@@ -58,7 +62,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
     },
     {
       title: WEB_SECURITY_GROUP_TITLES.locking,
-      facts: webLockingFacts({ canLock: hasVerified }),
+      facts: webLockingFacts({ canLock: hasVerified, passkeyUnlock }),
       ...(hasVerified
         ? {
             actions: (
@@ -69,6 +73,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
           }
         : {}),
     },
+    ...(passkey.group === null ? [] : [passkey.group]),
     {
       title: WEB_SECURITY_GROUP_TITLES.wrongPasswords,
       facts: WEB_WRONG_PASSWORD_FACTS,
@@ -81,7 +86,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
     },
     {
       title: WEB_SECURITY_GROUP_TITLES.backups,
-      facts: WEB_BACKUP_FACTS,
+      facts: webBackupFacts({ passkeyUnlock }),
       ...(hasVerified
         ? {
             actions: (
@@ -92,7 +97,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
           }
         : {}),
     },
-    { title: WEB_SECURITY_GROUP_TITLES.limits, facts: WEB_LIMIT_FACTS },
+    { title: WEB_SECURITY_GROUP_TITLES.limits, facts: webLimitFacts({ passkeyUnlock }) },
   ];
 
   return (

@@ -138,17 +138,20 @@ export const OLDER_BACKUPS: SecurityFact = {
   text: "Changing your password doesn't change backup files you saved before. Their secrets stay encrypted with the password the wallet had when you saved them.",
 };
 
-export const LIMITS: readonly SecurityFact[] = [
-  {
-    title: "No copy online",
-    text: "Maroni doesn't keep your wallet or your password on any server.",
-  },
-  {
-    title: "No recovery",
-    text: "Nobody can restore your accounts for you, not even the makers of Maroni. Keep your seed phrases written down somewhere safe and offline.",
-  },
-  {
-    title: "No fingerprint, face or passkey unlock",
-    text: "Maroni doesn't use biometrics, passkeys or your system's keychain. Your password is what protects your secrets.",
-  },
-];
+export const NO_COPY_ONLINE: SecurityFact = {
+  title: "No copy online",
+  text: "Maroni doesn't keep your wallet or your password on any server.",
+};
+
+export const NO_RECOVERY: SecurityFact = {
+  title: "No recovery",
+  text: "Nobody can restore your accounts for you, not even the makers of Maroni. Keep your seed phrases written down somewhere safe and offline.",
+};
+
+/** True of an app that has no passkey unlock at all; the web app says what it has instead. */
+export const NO_BIOMETRIC_UNLOCK: SecurityFact = {
+  title: "No fingerprint, face or passkey unlock",
+  text: "Maroni doesn't use biometrics, passkeys or your system's keychain. Your password is what protects your secrets.",
+};
+
+export const LIMITS: readonly SecurityFact[] = [NO_COPY_ONLINE, NO_RECOVERY, NO_BIOMETRIC_UNLOCK];

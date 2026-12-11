@@ -6,6 +6,7 @@ import { generateHash } from "@maroni/tezos";
 import { changeMnemonicPassword } from "./changeMnemonicPassword";
 import { accountsActions } from "../slices/accounts/accounts";
 import { type MaroniStore, makeStore } from "../store";
+import { PASSKEY_UNLOCK_KEY } from "../utils/passkeyUnlockStorage";
 
 const currentPassword = "currentPassword";
 const newPassword = "newPassword";
@@ -91,6 +92,26 @@ describe("changeMnemonicPassword", () => {
     ).rejects.toThrow("Wrong password.");
 
     expect(store.getState().accounts.seedPhrases).toBe(previousSeedPhrases);
+  });
+
+  describe("passkey unlock", () => {
+    it("is turned off by a password change", async () => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+
+      await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+    });
+
+    it("stays on when the current password is wrong and nothing changes", async () => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+
+      await expect(
+        store.dispatch(changeMnemonicPassword({ currentPassword: "wrongPassword", newPassword }))
+      ).rejects.toThrow("Wrong password.");
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
+    });
   });
 
   describe("with accounts imported by secret key", () => {

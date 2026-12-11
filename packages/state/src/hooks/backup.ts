@@ -10,6 +10,7 @@ import {
 } from "../persistence/webLayout";
 import { initializePersistence, makePersistedStore, makeStore, persistStore } from "../store";
 import { NONCE_NAME, WRAPPED_NONCE_KEY, decryptBackupNonce } from "../utils/localEncryptionKey";
+import { removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
 
 // A backup file is a copy of the storage entries a wallet lives in. Desktop, Umami and older
 // web versions use the first three; the web client now uses the last three.
@@ -334,6 +335,9 @@ const restoreBackupFile = (backup: Backup, reload: () => void) => {
       writeBackupEntry(entry);
       writtenKeys.add(entry[0]);
     }
+    // A backup never holds passkey unlock, and the one stored here opens the key the backup
+    // replaces. It stays off when the restore fails as well.
+    removePasskeyUnlock();
     reload();
   } catch (error) {
     // Free space before restoring the old values in case the new backup exceeded the quota.
