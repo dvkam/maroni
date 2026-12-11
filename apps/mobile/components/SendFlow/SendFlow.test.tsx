@@ -17,6 +17,7 @@ import {
 } from "@maroni/core";
 import {
   type MaroniStore,
+  MaroniStoreProvider,
   accountsActions,
   addTestAccount,
   estimateAndUpdateBatch,
@@ -29,7 +30,6 @@ import { ToastProvider } from "@maroni/utils";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";
 import { Alert, Text, TouchableOpacity, View } from "react-native";
-import { Provider } from "react-redux";
 
 import {
   useAddToBatchFormAction,
@@ -102,9 +102,9 @@ vi.mock("@maroni/state", async () => {
 const Wrapper = ({ store, children }: { store: MaroniStore; children: ReactNode }) => (
   <ToastProvider toast={mockToast}>
     <QueryClientProvider client={makeQueryClient()}>
-      <Provider store={store}>
+      <MaroniStoreProvider store={store}>
         <ModalProvider>{children}</ModalProvider>
-      </Provider>
+      </MaroniStoreProvider>
     </QueryClientProvider>
   </ToastProvider>
 );

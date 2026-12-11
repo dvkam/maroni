@@ -5,8 +5,10 @@ export {
   makePersistedStore,
   persistStore,
   type MaroniStore,
+  type MaroniThunk,
   initializePersistence,
 } from "./store";
+export { MaroniStoreProvider, useMaroniStore } from "./storeContext";
 export { type KeyValueStorage, type StorePersistor } from "./persistence/persistor";
 export { StoreHydrationGate } from "./persistence/StoreHydrationGate";
 

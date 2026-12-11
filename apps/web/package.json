@@ -38,7 +38,6 @@
     "@maroni/tezos": "workspace:^",
     "@maroni/tzkt": "workspace:^",
     "@maroni/utils": "workspace:^",
-    "@reduxjs/toolkit": "^2.5.0",
     "@reown/walletkit": "^1.0.1",
     "@tanstack/react-query": "^5.108.6",
     "@tanstack/react-router": "^1.171.0",
@@ -56,7 +55,6 @@
     "cross-env": "^7.0.3",
     "date-fns": "^4.1.0",
     "focus-visible": "^5.2.1",
-    "immer": "^10.1.1",
     "mockdate": "^3.0.5",
     "ordinal": "^1.0.3",
     "papaparse": "^5.4.1",
@@ -66,10 +64,8 @@
     "react-error-boundary": "^5.0.0",
     "react-player": "^2.16.0",
     "react-qrcode-logo": "^3.0.0",
-    "react-redux": "^9.2.0",
     "react-remove-scroll": "^2.6.2",
     "react-responsive-carousel": "^3.2.23",
-    "redux": "^5.0.1",
     "zod": "^3.24.1"
   },
   "devDependencies": {

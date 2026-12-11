@@ -7,9 +7,8 @@ import {
   useDynamicModal,
 } from "@maroni/components";
 import { mockImplicitAccount } from "@maroni/core";
-import { accountsActions, addTestAccount, makeStore } from "@maroni/state";
+import { MaroniStoreProvider, accountsActions, addTestAccount, makeStore } from "@maroni/state";
 import { useEffect, useRef } from "react";
-import { Provider } from "react-redux";
 
 import { dark, light } from "./colors";
 import { useColor } from "./useColor";
@@ -99,9 +98,9 @@ describe("Web dark/light theme regression baseline", () => {
 
     rawRender(
       <MaroniTheme>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <ThemedMenuDrawerHarness />
-        </Provider>
+        </MaroniStoreProvider>
       </MaroniTheme>
     );
 

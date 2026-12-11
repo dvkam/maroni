@@ -1,6 +1,10 @@
-import { StoreHydrationGate, getUserNonce, initializePersistence } from "@maroni/state";
+import {
+  MaroniStoreProvider,
+  StoreHydrationGate,
+  getUserNonce,
+  initializePersistence,
+} from "@maroni/state";
 import { type PropsWithChildren } from "react";
-import { Provider } from "react-redux";
 
 import { clearPersistor, persistor, setupPersistor } from "../utils/persistor";
 import { clearQueryCacheOfLockedWallet } from "../utils/queryCache";
@@ -8,9 +12,9 @@ import { restoreSessionExpiry } from "../utils/sessionExpiry";
 import { reportRestoreError, store } from "../utils/store";
 
 export const ReduxStore = ({ children }: PropsWithChildren) => (
-  <Provider store={store}>
+  <MaroniStoreProvider store={store}>
     <ReduxStoreContent>{children}</ReduxStoreContent>
-  </Provider>
+  </MaroniStoreProvider>
 );
 
 const ReduxStoreContent = ({ children }: PropsWithChildren) => {

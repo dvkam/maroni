@@ -18,7 +18,7 @@ import {
   useDynamicModalContext,
   useMultiFormStore,
 } from "@maroni/components";
-import { type MaroniStore, makeQueryClient, makeStore } from "@maroni/state";
+import { type MaroniStore, MaroniStoreProvider, makeQueryClient, makeStore } from "@maroni/state";
 import {
   type PropsWithChildren,
   type ReactElement,
@@ -28,7 +28,6 @@ import {
   useContext,
   useState,
 } from "react";
-import { Provider } from "react-redux";
 
 import { validateWebRootSearch } from "./router";
 
@@ -151,7 +150,7 @@ const makeWrapper =
 
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <DynamicModalContext value={dynamicModal}>
             <DynamicDrawerContext value={dynamicDrawer}>
               <TestChildrenContext
@@ -167,7 +166,7 @@ const makeWrapper =
               </TestChildrenContext>
             </DynamicDrawerContext>
           </DynamicModalContext>
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   };

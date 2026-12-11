@@ -9,12 +9,12 @@ import { decrypt } from "@maroni/crypto";
 import { type RawPkh, deriveSecretKey } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { useEffect } from "react";
-import { useDispatch } from "react-redux";
 
 import { useGetAccountBalance } from "./assets";
 import { useMultisigAccounts } from "./multisig";
 import { useAppSelector } from "./useAppSelector";
 import { type AccountsState, accountsActions } from "../slices";
+import { useAppDispatch } from "./useAppDispatch";
 
 export const useSeedPhrases = () => useAppSelector(s => s.accounts.seedPhrases);
 
@@ -196,7 +196,7 @@ export const useGetSecretKey = () => {
 
 export const useCurrentAccount = (): ImplicitAccount | undefined => {
   const currentAccountAddress = useAppSelector(s => s.accounts.current);
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const accounts = useImplicitAccounts();
 
   const currentAccount = accounts.find(account => account.address.pkh === currentAccountAddress);

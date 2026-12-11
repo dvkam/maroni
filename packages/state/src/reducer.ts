@@ -1,8 +1,7 @@
-import { type Action, combineReducers } from "@reduxjs/toolkit";
-
 import { hydrateAction } from "./persistence/hydrate";
 import { wcSlice } from "./slices";
 import { accountsSlice } from "./slices/accounts/accounts";
+import { type ActionLike } from "./slices/actionCreator";
 import { announcementSlice } from "./slices/announcement";
 import { batchesSlice } from "./slices/batches";
 import { beaconSlice } from "./slices/beacon";
@@ -12,27 +11,57 @@ import { multisigsSlice } from "./slices/multisigs";
 import { networksSlice } from "./slices/networks";
 import { sessionSlice } from "./slices/session";
 
-export const makeReducer = () => {
-  const appReducer = combineReducers({
-    accounts: accountsSlice.reducer,
-    announcement: announcementSlice.reducer,
-    batches: batchesSlice.reducer,
-    beacon: beaconSlice.reducer,
-    walletconnect: wcSlice.reducer,
-    contacts: contactsSlice.reducer,
-    errors: errorsSlice.reducer,
-    multisigs: multisigsSlice.reducer,
-    networks: networksSlice.reducer,
-    session: sessionSlice.reducer,
-  });
-
-  return (state: Parameters<typeof appReducer>[0], action: Action) => {
-    if (action.type === "RESET_ALL") {
-      state = undefined;
-    }
-    return appReducer(state, action);
-  };
+export type RootState = {
+  accounts: ReturnType<typeof accountsSlice.reducer>;
+  announcement: ReturnType<typeof announcementSlice.reducer>;
+  batches: ReturnType<typeof batchesSlice.reducer>;
+  beacon: ReturnType<typeof beaconSlice.reducer>;
+  walletconnect: ReturnType<typeof wcSlice.reducer>;
+  contacts: ReturnType<typeof contactsSlice.reducer>;
+  errors: ReturnType<typeof errorsSlice.reducer>;
+  multisigs: ReturnType<typeof multisigsSlice.reducer>;
+  networks: ReturnType<typeof networksSlice.reducer>;
+  session: ReturnType<typeof sessionSlice.reducer>;
 };
+
+const SLICE_NAMES = [
+  "accounts",
+  "announcement",
+  "batches",
+  "beacon",
+  "walletconnect",
+  "contacts",
+  "errors",
+  "multisigs",
+  "networks",
+  "session",
+] as const satisfies readonly (keyof RootState)[];
+
+// Hands the action to every slice. With no state yet, each slice starts from its initial state.
+const reduceSlices = (state: RootState | undefined, action: ActionLike): RootState => {
+  const next: RootState = {
+    accounts: accountsSlice.reducer(state?.accounts, action),
+    announcement: announcementSlice.reducer(state?.announcement, action),
+    batches: batchesSlice.reducer(state?.batches, action),
+    beacon: beaconSlice.reducer(state?.beacon, action),
+    walletconnect: wcSlice.reducer(state?.walletconnect, action),
+    contacts: contactsSlice.reducer(state?.contacts, action),
+    errors: errorsSlice.reducer(state?.errors, action),
+    multisigs: multisigsSlice.reducer(state?.multisigs, action),
+    networks: networksSlice.reducer(state?.networks, action),
+    session: sessionSlice.reducer(state?.session, action),
+  };
+  // The same object comes back when no slice changed, so that nothing counts as a change.
+  if (state !== undefined && SLICE_NAMES.every(slice => next[slice] === state[slice])) {
+    return state;
+  }
+  return next;
+};
+
+export const makeReducer =
+  () =>
+  (state: RootState | undefined, action: ActionLike): RootState =>
+    reduceSlices(action.type === "RESET_ALL" ? undefined : state, action);
 
 // What the store without a login step (desktop, mobile) keeps in storage, in the plain
 // layout desktop v2.3.8 shipped: every slice except the accounts in one record and the
@@ -63,9 +92,9 @@ const isPersistedRootSlice = (slice: string): slice is (typeof PERSISTED_ROOT_SL
 // The reducer of a store that a persistor fills from storage (see persistence/persistor.ts).
 export const makePersistedReducer = () => {
   const appReducer = makeReducer();
-  type AppState = ReturnType<typeof appReducer>;
+  type AppState = RootState;
 
-  return (state: AppState | undefined, action: Action): AppState => {
+  return (state: AppState | undefined, action: ActionLike): AppState => {
     if (state !== undefined && hydrateAction.match(action)) {
       // Stored values replace whole slices.
       const storedSlices = Object.fromEntries(

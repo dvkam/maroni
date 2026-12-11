@@ -12,7 +12,6 @@ import { type IDP } from "@maroni/social-auth";
 import { derivePublicKeyPair, getDerivationPathNextIndex, makeDerivationPath } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { useCallback } from "react";
-import { useDispatch } from "react-redux";
 
 import {
   useGetAccountsByFingerPrint,
@@ -47,7 +46,7 @@ const { removeMnemonicAndAccounts, removeNonMnemonicAccounts, addAccount } = acc
 export const useRestoreFromMnemonic = () => {
   const network = useSelectedNetwork();
   const restoreRevealedMnemonicAccounts = useRestoreRevealedMnemonicAccounts();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   return async ({
     mnemonic,
@@ -111,7 +110,7 @@ export const useDeriveMnemonicAccount = () => {
   const encryptedMnemonics = useSeedPhrases();
   const implicitAccounts = useImplicitAccounts();
   const getNextAvailableAccountLabels = useGetNextAvailableAccountLabels();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   return async ({
     fingerPrint,

@@ -1,10 +1,9 @@
 import { Card, Icon } from "@maroni/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
 import { type FA2Token, type NFT } from "@maroni/core";
-import { makeStore } from "@maroni/state";
+import { MaroniStoreProvider, makeStore } from "@maroni/state";
 import { mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 import { type ComponentProps } from "react";
-import { Provider } from "react-redux";
 
 import { ContractCallTileTitle } from "./ContractCallTile";
 import { DelegationTileTitle } from "./DelegationTile";
@@ -59,11 +58,11 @@ const meta: Meta<StoryProps> = {
   args: defaultArgs,
   decorators: [
     Story => (
-      <Provider store={makeStore()}>
+      <MaroniStoreProvider store={makeStore()}>
         <Card padding="20px" background="white">
           <Story />
         </Card>
-      </Provider>
+      </MaroniStoreProvider>
     ),
   ],
 };

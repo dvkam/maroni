@@ -1,8 +1,12 @@
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { mockMnemonicAccount } from "@maroni/core";
-import { StoreHydrationGate, accountsActions, addTestAccount } from "@maroni/state";
+import {
+  MaroniStoreProvider,
+  StoreHydrationGate,
+  accountsActions,
+  addTestAccount,
+} from "@maroni/state";
 import { Text } from "react-native";
-import { Provider } from "react-redux";
 
 import type * as StoreModuleExports from "./store";
 
@@ -52,11 +56,11 @@ describe("mobile store persistence", () => {
     const { persistor, default: store } = await coldStart();
 
     await render(
-      <Provider store={store}>
+      <MaroniStoreProvider store={store}>
         <StoreHydrationGate loading={<Text>Restoring wallet</Text>} persistor={persistor}>
           <Text>App ready</Text>
         </StoreHydrationGate>
-      </Provider>
+      </MaroniStoreProvider>
     );
 
     expect(await screen.findByText("App ready")).toBeTruthy();

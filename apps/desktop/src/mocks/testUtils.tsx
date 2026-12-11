@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-router";
 import * as testLib from "@testing-library/react";
 import { DynamicModalContext, useDynamicModal } from "@maroni/components";
-import { type MaroniStore, makeQueryClient, makeStore } from "@maroni/state";
+import { type MaroniStore, MaroniStoreProvider, makeQueryClient, makeStore } from "@maroni/state";
 import {
   type PropsWithChildren,
   type ReactNode,
@@ -17,7 +17,6 @@ import {
   useContext,
   useState,
 } from "react";
-import { Provider } from "react-redux";
 
 import { MaroniTheme } from "../providers/MaroniTheme";
 import {
@@ -94,7 +93,7 @@ const makeWrapper =
     return (
       <QueryClientProvider client={queryClient}>
         <MaroniTheme>
-          <Provider store={store}>
+          <MaroniStoreProvider store={store}>
             <DynamicModalContext value={dynamicModal}>
               <TestChildrenContext
                 value={
@@ -107,7 +106,7 @@ const makeWrapper =
                 <RouterProvider router={testRouter} />
               </TestChildrenContext>
             </DynamicModalContext>
-          </Provider>
+          </MaroniStoreProvider>
         </MaroniTheme>
       </QueryClientProvider>
     );

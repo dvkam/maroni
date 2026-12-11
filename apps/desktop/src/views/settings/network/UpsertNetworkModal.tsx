@@ -12,9 +12,8 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@maroni/components/ui";
-import { networksActions, useAvailableNetworks } from "@maroni/state";
+import { networksActions, useAppDispatch, useAvailableNetworks } from "@maroni/state";
 import { type Network } from "@maroni/tezos";
-import { useDispatch } from "react-redux";
 import { z } from "zod";
 
 import { FieldErrorMessage, FormFieldControl, FormTextInput } from "../../../components/FormFields";
@@ -49,7 +48,7 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
   const mode = network ? "edit" : "create";
 
   const { onClose } = useDynamicModalContext();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   const availableNetworks = useAvailableNetworks();
 
   const validationSchema = rawNetworkFormSchema

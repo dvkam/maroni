@@ -1,10 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
-import { makeStore } from "@maroni/state";
+import { MaroniStoreProvider, makeStore } from "@maroni/state";
 import { MAINNET } from "@maroni/tezos";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { Text, TouchableOpacity, View } from "react-native";
-import { Provider } from "react-redux";
 
 import { AccountBadge } from "./AccountBadge";
 import { Header } from "./Header";
@@ -101,9 +100,9 @@ describe("mobile shared components", () => {
     it("does not render content when closed", async () => {
       const store = makeStore();
       const { queryByText } = await render(
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <SuccessStep hash="ooTestHash123" onOpenChange={vi.fn()} open={false} />
-        </Provider>
+        </MaroniStoreProvider>
       );
 
       expect(queryByText("Operation Submitted")).toBeNull();
@@ -119,9 +118,9 @@ describe("mobile shared components", () => {
       } as unknown as ReturnType<typeof useRouter>);
       const store = makeStore();
       const { getByText } = await render(
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <SuccessStep hash="ooTestHash123" onOpenChange={onOpenChange} open />
-        </Provider>
+        </MaroniStoreProvider>
       );
 
       expect(getByText("Operation Submitted")).toBeTruthy();

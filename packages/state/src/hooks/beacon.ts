@@ -2,11 +2,11 @@ import { type ExtendedPeerInfo, type NetworkType } from "@ecadlabs/beacon-wallet
 import { useQuery } from "@tanstack/react-query";
 import { type RawPkh } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
-import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";
 import { WalletClient, parsePeerInfo } from "../beacon";
 import { type DAppBeaconConnectionInfo, beaconActions } from "../slices";
+import { useAppDispatch } from "./useAppDispatch";
 
 /**
  * Returns connected account pkh & network by a given dAppId.
@@ -36,7 +36,7 @@ export const useGetBeaconPeersForAccounts = () => {
  * Returns function for removing all connections from {@link beaconSlice}.
  */
 export const useResetBeaconConnections = () => {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   return () => dispatch(beaconActions.reset());
 };
 
@@ -44,7 +44,7 @@ export const useResetBeaconConnections = () => {
  * Returns function for adding connection info to {@link beaconSlice}.
  */
 export const useAddBeaconConnection = () => {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   return (dAppId: string, accountPkh: RawPkh, networkType: NetworkType) =>
     dispatch(beaconActions.addConnection({ dAppId, accountPkh, networkType }));
 };
@@ -53,7 +53,7 @@ export const useAddBeaconConnection = () => {
  * Returns function for removing connection from {@link beaconSlice}.
  */
 export const useRemoveBeaconConnection = () => {
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
   return (dAppId: string) => dispatch(beaconActions.removeConnection(dAppId));
 };
 
