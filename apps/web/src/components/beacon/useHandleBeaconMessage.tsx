@@ -25,7 +25,7 @@ import {
 
 import { PermissionRequestModal } from "./PermissionRequestModal";
 import { LazySignPayloadRequestModal } from "../common/LazySignPayloadRequestModal";
-import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
+import { LazySingleSignPage } from "../SendFlow/common/LazySingleSignPage";
 import {
   type SdkSignPageProps,
   type SignHeaderProps,
@@ -173,7 +173,7 @@ export const useHandleBeaconMessage = () => {
               operation: estimatedOperations,
             };
 
-            modal = <SingleSignPage {...signProps} />;
+            modal = <LazySingleSignPage {...signProps} />;
 
             onClose = () => respondWithError(message.id, BeaconErrorType.ABORTED_ERROR);
 

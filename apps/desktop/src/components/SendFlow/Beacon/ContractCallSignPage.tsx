@@ -9,10 +9,10 @@ import {
   FormLabel,
   ModalBody,
   ModalContent,
-  ModalFooter,
 } from "@maroni/components/ui";
 import { type ContractCall } from "@maroni/core";
 
+import { BeaconSignFooter } from "./BeaconSignFooter";
 import { type BeaconSignPageProps } from "./BeaconSignPageProps";
 import { Header } from "./Header";
 import { useSignWithBeacon } from "./useSignWithBeacon";
@@ -21,7 +21,6 @@ import { JsValueWrap } from "../../AccountDrawer/JsValueWrap";
 import { AddressTile } from "../../AddressTile/AddressTile";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
-import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
 import { headerText } from "../SignPageHeader";
 
@@ -32,7 +31,8 @@ export const ContractCallSignPage = ({ operation, message }: BeaconSignPageProps
     entrypoint,
     args,
   } = operation.operations[0] as ContractCall;
-  const { isSigning, onSign, network, fee, form } = useSignWithBeacon(operation, message);
+  const signing = useSignWithBeacon(operation, message);
+  const { fee, form } = signing;
 
   return (
     <form.AppForm>
@@ -68,20 +68,12 @@ export const ContractCallSignPage = ({ operation, message }: BeaconSignPageProps
             </Accordion>
             <AdvancedSettingsAccordion />
           </ModalBody>
-          <ModalFooter padding="16px 0 0 0">
-            <form.Subscribe selector={state => state.canSubmit}>
-              {canSubmit => (
-                <SignButton
-                  isLoading={isSigning}
-                  isOuterFormValid={canSubmit}
-                  network={network}
-                  onSubmit={onSign}
-                  signer={operation.signer}
-                  text={headerText(operation.type, "single")}
-                />
-              )}
-            </form.Subscribe>
-          </ModalFooter>
+          <BeaconSignFooter
+            operation={operation}
+            padding="16px 0 0 0"
+            signing={signing}
+            text={headerText(operation.type, "single")}
+          />
         </form>
       </ModalContent>
     </form.AppForm>

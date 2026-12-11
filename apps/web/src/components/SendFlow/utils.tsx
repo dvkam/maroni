@@ -83,6 +83,8 @@ export type SignHeaderProps = {
   appIcon?: string | undefined;
   isScam?: boolean | undefined;
   validationStatus?: "VALID" | "INVALID" | "UNKNOWN" | undefined;
+  // The requesting site's address, only when the protocol vouches for it (WalletConnect's Verify).
+  verifiedOrigin?: string | undefined;
   requestId: SignRequestId;
 };
 

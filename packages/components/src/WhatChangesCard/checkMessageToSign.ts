@@ -1,17 +1,6 @@
-import { type PreflightDisplay, formatPreflightDisplay, runPayloadPreflight } from "@maroni/core";
+import { formatPreflightDisplay, runPayloadPreflight } from "@maroni/core";
 
-/** What a "What changes" card shows: a finished check, or a check that could not run. */
-export type WhatChangesCheck =
-  | {
-      readonly state: "done";
-      readonly display: PreflightDisplay;
-      /**
-       * What the check could do knowing, or not knowing, which site asked. The display's
-       * disclosure says everything else about the check, and nothing about this.
-       */
-      readonly siteNote: string;
-    }
-  | { readonly state: "failed" };
+import { type WhatChangesCheck } from "./whatChangesCheck";
 
 type SigningType = Parameters<typeof runPayloadPreflight>[0]["signingType"];
 
@@ -54,7 +43,3 @@ export const checkMessageToSign = ({
     return { state: "failed" };
   }
 };
-
-/** Signing waits for the user to acknowledge a check that recommends against it. */
-export const isSigningGated = (check: WhatChangesCheck, acknowledged: boolean): boolean =>
-  check.state === "done" && check.display.requiresAcknowledgement && !acknowledged;

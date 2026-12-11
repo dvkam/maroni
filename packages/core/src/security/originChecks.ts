@@ -66,8 +66,9 @@ const isAscii = (text: string): boolean => {
 };
 
 /**
- * Checks the address an app reports for itself. That address is the app's own claim, so a
- * clean result says nothing about who is really asking.
+ * Checks the address of a site: the one that sent a request, which callers pass only when the
+ * protocol vouches for it, or the one a sign-in message names. A clean result says that the
+ * name is not on the list and does not imitate another; it does not say the site is safe.
  */
 export const inspectOrigin = (origin: string, threatList: ThreatListAdapter): SecurityFinding[] => {
   const host = hostOf(origin);

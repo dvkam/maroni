@@ -1,7 +1,8 @@
 import type * as Core from "@maroni/core";
 import { getSigningTypeFromPayload, runPayloadPreflight } from "@maroni/core";
 
-import { checkMessageToSign, isSigningGated } from "./checkMessageToSign";
+import { checkMessageToSign } from "./checkMessageToSign";
+import { isSigningGated } from "./whatChangesCheck";
 
 vi.mock("@maroni/core", async () => {
   const actual = await vi.importActual<typeof Core>("@maroni/core");

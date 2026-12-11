@@ -1,8 +1,9 @@
 import { formatPreflightDisplay, getSigningTypeFromPayload } from "@maroni/core";
 import { useState } from "react";
 
-import { type WhatChangesCheck, checkMessageToSign, isSigningGated } from "./checkMessageToSign";
+import { checkMessageToSign } from "./checkMessageToSign";
 import { WhatChangesCard } from "./WhatChangesCard";
+import { type WhatChangesCheck, isSigningGated } from "./whatChangesCheck";
 import { act, render, screen, userEvent } from "../testUtils";
 import { type MaroniUi, installMaroniUi } from "../utils/maroniUi";
 

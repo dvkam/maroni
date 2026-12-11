@@ -4,6 +4,7 @@ import {
   AccordionIcon,
   AccordionItem,
   AccordionPanel,
+  Box,
   Flex,
   FormLabel,
   Heading,
@@ -12,7 +13,14 @@ import {
   ModalFooter,
   Text,
 } from "@maroni/components/ui";
-import { useAppForm, useFormSelector } from "@maroni/components";
+import {
+  OperationCheckCard,
+  SIGNING_HELD_BY_CHECK,
+  useAppForm,
+  useFormSelector,
+  useOperationCheck,
+} from "@maroni/components";
+import { type TezosToolkit } from "@taquito/taquito";
 import {
   type ContractCall,
   type ContractOrigination,
@@ -59,7 +67,20 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
     signProps.headerProps.requestId.sdkType === "beacon"
       ? beaconCalculatedProps
       : walletConnectCalculatedProps;
-  const onSign = calculatedProps.onSign;
+  // Every dApp operation request on the web opens this page: Beacon and WalletConnect, single
+  // operations and batches. The check starts as it opens and holds nothing up while it runs.
+  const operationCheck = useOperationCheck({
+    operations: signProps.operation,
+    verifiedOrigin: signProps.headerProps.verifiedOrigin,
+  });
+  // A result that asks for a confirmation can arrive after the click on Sign, while the key is
+  // being unlocked. It still stops the operation, before anything is sent or the dApp is answered.
+  const onSign = async (tezosToolkit: TezosToolkit) => {
+    if (operationCheck.isSigningGatedNow()) {
+      throw new CustomError(SIGNING_HELD_BY_CHECK);
+    }
+    return calculatedProps.onSign(tezosToolkit);
+  };
 
   /**
    * FA1/2 are impossible to get here because we don't parse them
@@ -233,8 +254,12 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
 
             <AdvancedSettingsAccordion />
           </ModalBody>
+          <Box marginTop="24px">
+            <OperationCheckCard operationCheck={operationCheck} />
+          </Box>
           <ModalFooter>
             <SignButton
+              isDisabled={operationCheck.isSigningGated}
               isLoading={calculatedProps.isSigning}
               isOuterFormValid={isOuterFormValid}
               network={signProps.operation.network}

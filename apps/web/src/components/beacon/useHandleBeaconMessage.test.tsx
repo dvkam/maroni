@@ -30,8 +30,12 @@ import { CustomError } from "@maroni/utils";
 
 import { useHandleBeaconMessage } from "./useHandleBeaconMessage";
 import { act, dynamicModalContextMock, renderHook, screen, waitFor } from "../../testUtils";
-import { SingleSignPage } from "../SendFlow/common/RequestSignPage";
+import { LazySingleSignPage } from "../SendFlow/common/LazySingleSignPage";
 import { type SdkSignPageProps, type SignHeaderProps } from "../SendFlow/utils";
+// The app downloads the signing views when a request opens one. Loaded with this file, they
+// open without waiting for that, however slow the machine.
+import "../common/SignPayloadRequestModal";
+import "../SendFlow/common/RequestSignPage";
 
 vi.mock("@maroni/core", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
@@ -515,11 +519,12 @@ describe("<useHandleBeaconMessage />", () => {
 
         await waitFor(() =>
           expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
-            <SingleSignPage {...signProps} />,
+            <LazySingleSignPage {...signProps} />,
             { onClose: expect.any(Function) }
           )
         );
-        expect(screen.getByTestId("sign-page-header")).toHaveTextContent("Send request");
+        // The page is downloaded when a dApp asks for an operation.
+        expect(await screen.findByTestId("sign-page-header")).toHaveTextContent("Send request");
         expect(screen.getByTestId("app-name")).toHaveTextContent("mockDappName");
         expect(screen.queryByTestId("hints-accordion")).not.toBeInTheDocument();
 
@@ -628,7 +633,7 @@ describe("<useHandleBeaconMessage />", () => {
 
         await waitFor(() =>
           expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(
-            <SingleSignPage {...signProps} />,
+            <LazySingleSignPage {...signProps} />,
             { onClose: expect.any(Function) }
           )
         );
@@ -668,8 +673,9 @@ describe("<useHandleBeaconMessage />", () => {
       act(() => void handleMessage(message));
 
       await waitFor(() => expect(dynamicModalContextMock.openWith).toHaveBeenCalledTimes(1));
+      const close = await screen.findByRole("button", { name: "Close" });
 
-      act(() => screen.getByRole("button", { name: "Close" }).click());
+      act(() => close.click());
 
       expect(WalletClient.respond).toHaveBeenCalledWith({
         errorType: "ABORTED_ERROR",
