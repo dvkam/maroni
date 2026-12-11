@@ -33,8 +33,10 @@ import {
   useOpenSignPageFormAction,
 } from "../onSubmitFormActionHooks";
 import {
+  AddToBatchButton,
   type FormPagePropsWithSender,
   FormSubmitButton,
+  type SendSubmitMeta,
   formDefaultValues,
   getSmallestUnit,
   makeValidateDecimals,
@@ -97,7 +99,7 @@ export const FormPage = (
   const addToBatch = useAddToBatchFormAction(toOperation(token));
 
   const {
-    onFormSubmitActionHandlers: [onSingleSubmit],
+    onFormSubmitActionHandlers: [onSingleSubmit, onBatchSubmit],
     isLoading,
   } = useHandleOnSubmitFormActions([openSignPage, addToBatch]);
 
@@ -108,8 +110,9 @@ export const FormPage = (
       prettyAmount: "",
       ...formDefaultValues(props),
     } as FormValues,
-    onSubmit: async ({ value }) => {
-      await onSingleSubmit(value);
+    onSubmitMeta: "preview" as SendSubmitMeta,
+    onSubmit: async ({ value, meta }) => {
+      await (meta === "batch" ? onBatchSubmit(value) : onSingleSubmit(value));
     },
   });
 
@@ -163,8 +166,12 @@ export const FormPage = (
               <KnownAccountsAutocomplete allowUnknown inputName="recipient" label="To" />
             </FormFieldControl>
           </ModalBody>
-          <ModalFooter>
+          <ModalFooter flexDirection="column" gap="12px">
             <FormSubmitButton isLoading={isLoading} />
+            <AddToBatchButton
+              isLoading={isLoading}
+              onAddToBatch={() => void form.handleSubmit("batch")}
+            />
           </ModalFooter>
         </form>
       </ModalContent>

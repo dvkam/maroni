@@ -3,6 +3,17 @@ export * from "./utils";
 export * from "./components";
 export * from "./utils/maroniUi";
 export * from "./ui/index";
+// The apps' command registries. The confirmation modal is not exported: the gate loads it when
+// it first asks.
+export {
+  type AppCommand,
+  type AppCommandBusOptions,
+  COMMAND_CONFIRMATION_MODAL_ID,
+  type OpenConfirmation,
+  bindAppCommands,
+  createPersonConfirmationGate,
+  lazyAppCommand,
+} from "./commands";
 // The checks shown before signing. The message checks are only used by the apps' lazily loaded
 // signing dialogs. The operation check is used by the operation sign pages and downloads the
 // check, and the card that shows its result, when a page asks for it.

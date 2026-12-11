@@ -35,6 +35,7 @@ export { default as GoogleIcon } from "./google.svg";
 export { default as HourglassIcon } from "./hourglass.svg";
 export { default as IncomingArrowIcon } from "./incoming-arrow.svg";
 export { default as KeyIcon } from "./key.svg";
+export { default as LayersIcon } from "./layers.svg";
 export { default as LockIcon } from "./lock.svg";
 export { default as LoginIcon } from "./login.svg";
 export { MaroniLogo as LogoDarkIcon, MaroniLogo as LogoLightIcon } from "./MaroniLogo";

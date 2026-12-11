@@ -10,6 +10,7 @@ import {
 import { DynamicDisclosureProvider } from "@maroni/components";
 import { lazy } from "react";
 
+import { CommandBus } from "./commands/CommandBus";
 import { App } from "./components/App";
 import { loadActivity, loadEarn, loadNFTs, loadTokens } from "./routePreloaders";
 
@@ -36,7 +37,9 @@ export const validateWebRootSearch = (search: Record<string, unknown>): WebRootS
 
 const RootLayout = () => (
   <DynamicDisclosureProvider>
-    <App />
+    <CommandBus>
+      <App />
+    </CommandBus>
   </DynamicDisclosureProvider>
 );
 
