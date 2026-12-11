@@ -76,7 +76,6 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
         <PasswordAttemptsStatus
           {...(clock === undefined ? {} : { clock })}
           attentionColor={color("red")}
-          mutedColor={color("600")}
         />
       ),
     },
@@ -99,7 +98,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
   return (
     <DrawerContentWrapper title="Security">
       <Box marginTop={{ base: "36px", md: "40px" }} paddingBottom="40px">
-        <SecurityPanel groups={groups} mutedColor={color("600")} />
+        <SecurityPanel groups={groups} />
       </Box>
     </DrawerContentWrapper>
   );

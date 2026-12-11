@@ -335,6 +335,8 @@ const COLOR_TOKENS: Record<string, string> = {
   "gray.800": "var(--maroni-color-gray-800)",
   "gray.900": "var(--maroni-color-gray-900)",
   "text.dark": "var(--maroni-color-gray-400)",
+  // Readable text that is quieter than body text, in every theme (see ui.module.css).
+  "text.secondary": "var(--maroni-color-text-secondary)",
 };
 
 const isResponsiveObject = (value: unknown): value is ResponsiveObject<unknown> =>

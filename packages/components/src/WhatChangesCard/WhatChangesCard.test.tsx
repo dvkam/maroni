@@ -4,7 +4,7 @@ import { useState } from "react";
 import { checkMessageToSign } from "./checkMessageToSign";
 import { WhatChangesCard } from "./WhatChangesCard";
 import { type WhatChangesCheck, isSigningGated } from "./whatChangesCheck";
-import { act, render, screen, userEvent } from "../testUtils";
+import { act, render, screen, userEvent, within } from "../testUtils";
 import { type MaroniUi, installMaroniUi } from "../utils/maroniUi";
 
 const maroniApi = (): MaroniUi => {
@@ -42,6 +42,9 @@ const SIGN_IN = packedString(
 );
 
 const ACKNOWLEDGEMENT = "I verified the risk and want to sign";
+
+// The design system's secondary text, which each theme defines for the surfaces the card is on.
+const SECONDARY_TEXT = { color: "var(--maroni-color-text-secondary)" };
 
 const signNothing = () => undefined;
 
@@ -165,6 +168,48 @@ describe("<WhatChangesCard />", () => {
     expect(changes).toHaveTextContent(`You send${String.fromCodePoint(0x2212)}1.5 tez`);
     // An operation's result gets the limits of an operation check.
     expect(screen.getByText(/The result on chain can differ from this preview\./)).toBeVisible();
+  });
+
+  it("gives the limits of the check, its notes and its spinner the secondary text colour", () => {
+    const check: WhatChangesCheck = {
+      state: "done",
+      siteNote: "",
+      display: formatPreflightDisplay({
+        verdict: "clear",
+        findings: [
+          {
+            code: "SIMULATION_UNAVAILABLE",
+            severity: "info",
+            title: "No preview",
+            detail: "The preview could not run.",
+          },
+        ],
+        balanceChanges: [],
+      }),
+    };
+    const { unmount } = render(<SignWithCard check={check} />);
+
+    const card = screen.getByRole("region", { name: "No problems found" });
+    expect(within(card).getByText(/does not guarantee/)).toHaveStyle(SECONDARY_TEXT);
+    const note = within(card).getByText("Note: No preview").closest("li");
+    expect(note?.querySelector("svg")).toHaveStyle(SECONDARY_TEXT);
+    // Body text stays body text.
+    expect(within(card).getByText("The preview could not run.")).not.toHaveStyle(SECONDARY_TEXT);
+    unmount();
+
+    render(<SignWithCard check={{ state: "pending" }} />);
+    const pending = screen.getByRole("region", { name: "Checking what this operation does" });
+    expect(within(pending).getByText(/You can sign before it finishes/)).toHaveStyle(
+      SECONDARY_TEXT
+    );
+    expect(within(pending).getByRole("status", { hidden: true })).toHaveStyle(SECONDARY_TEXT);
+  });
+
+  it("keeps the limits of the check in secondary text inside the warning box", () => {
+    render(<SignWithCard check={checkOf(RAW_OPERATION)} />);
+
+    const card = screen.getByRole("region", { name: "Signing this is not recommended" });
+    expect(within(card).getByText(/does not guarantee/)).toHaveStyle(SECONDARY_TEXT);
   });
 
   it("puts the acknowledgement in the machine-interface catalogue", async () => {

@@ -57,13 +57,13 @@ const statusText = (query: string, shown: number, total: number) => {
 
 // The palette's styles travel with its code, so the app's stylesheet does not grow by them. The
 // colours and corners that differ between the apps are variables of the modal (modalSize_palette
-// in ui.module.css).
+// in ui.module.css); the quieter text is the design system's secondary text.
 const ellipsis: CSSProperties = {
   overflow: "hidden",
   whiteSpace: "nowrap",
   textOverflow: "ellipsis",
 };
-const muted: CSSProperties = { color: "var(--search-muted)" };
+const muted: CSSProperties = { color: "var(--maroni-color-text-secondary)" };
 const line = "1px solid var(--search-line)";
 const css = {
   field: { position: "relative", display: "flex", alignItems: "center" },

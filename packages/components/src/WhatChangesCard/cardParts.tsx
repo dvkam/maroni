@@ -10,7 +10,7 @@ import { Alert, Box, Flex, Heading, Icon, type IconProps, Spinner, Text } from "
 export const SEVERITY: Record<RiskSeverity, { label: string; color: string }> = {
   critical: { label: "High risk", color: "red" },
   warn: { label: "Caution", color: "orange" },
-  info: { label: "Note", color: "gray.600" },
+  info: { label: "Note", color: "text.secondary" },
 };
 
 export const HEADLINE: Record<PreflightVerdict, string> = {
@@ -85,7 +85,7 @@ const CheckedIcon = () => (
 // In the icon's place while the check runs. The spinner's speed follows the motion setting.
 const Working = () => (
   <Flex alignItems="center" justifyContent="center" width="18px" height="18px" flexShrink={0}>
-    <Spinner color="gray.600" aria-hidden label="" size="sm" thickness="2px" />
+    <Spinner color="text.secondary" aria-hidden label="" size="sm" thickness="2px" />
   </Flex>
 );
 
@@ -113,7 +113,7 @@ export const Title = ({
 );
 
 export const FinePrint = ({ children }: { children: ReactNode }) => (
-  <Text color="gray.600" fontSize="13px" lineHeight="1.5">
+  <Text color="text.secondary" fontSize="13px" lineHeight="1.5">
     {children}
   </Text>
 );
