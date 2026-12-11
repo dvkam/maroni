@@ -78,6 +78,7 @@ async function checkDesktopWindow() {
         autoUpdater: { checkForUpdates: noop, checkForUpdatesAndNotify: noop, on: noop },
       },
       "electron-log": { transports: { file: {} }, error: noop },
+      child_process: { execFile: noop },
       fs: { existsSync: () => false },
       level: {},
       path: require("node:path"),

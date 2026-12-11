@@ -23,7 +23,10 @@ module.exports = async function afterPack(
   let executableName, ext;
   switch (electronPlatformName) {
     case "linux": {
-      executableName = "@maronidesktop";
+      // The Linux packager names the executable after linux.executableName or, without it, the
+      // package name in lower case: @maronidesktop for the stable app, the nightly's own package
+      // name for a nightly (see electron-builder.nightly.js).
+      executableName = context.packager.executableName;
       ext = "";
       break;
     }
