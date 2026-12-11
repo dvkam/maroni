@@ -100,7 +100,16 @@ Windows `.appx` package on Windows:
 pnpm --filter @maroni/desktop exec electron-builder --win --publish never
 ```
 
-GitHub desktop prereleases do not publish automatically on push to `main`. Maintainers trigger them manually through the `Publish desktop beta/canary release` workflow in GitHub Actions.
+### Desktop releases
+
+Two workflows publish desktop releases on GitHub:
+
+- [`release.yaml`](.github/workflows/release.yaml) runs when a stable tag such as `v1.2.3` is pushed. Nightly tags do not start it.
+- [`desktop-nightly.yaml`](.github/workflows/desktop-nightly.yaml) publishes a nightly prerelease of `main`. A maintainer starts it by hand from the Actions tab (`Publish desktop nightly`); a real run must start from `main`. It builds unsigned installers for Linux (`.deb`), macOS (`.dmg` and `.zip` for Apple Silicon and Intel) and Windows (NSIS `.exe`), checks that each packaged app contains its native database binary, and publishes nothing unless all three platforms built. The release job creates a draft prerelease that is never marked as the latest release, uploads the installers, the `nightly` update channel files and `SHA256SUMS.txt`, and publishes the draft last.
+
+A nightly is versioned `<base>-nightly.<YYYYMMDD>.<run number>` and tagged `v<version>`. The base is the version in `apps/desktop/package.json`, or the patch after the highest stable tag when one at or above that version exists, so nightlies always sort above the last stable release. [`scripts/nightly-version.mjs`](scripts/nightly-version.mjs) computes it and refuses a version that is not newer than the last nightly; its tests run with `node --test scripts/nightly-version.test.mjs` and in the workflow.
+
+The release notes start with a short note for testers, then the highlights from [`release-notes/`](release-notes/README.md) that were added or changed since the previous nightly, then GitHub's generated list of changes. Tick `dry_run` to build without creating a tag or release: the installers and the assembled notes stay as workflow artifacts, and the notes are shown in the run summary.
 
 ### Web app
 
