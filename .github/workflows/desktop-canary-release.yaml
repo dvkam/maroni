@@ -1,7 +1,20 @@
 name: Publish desktop beta/canary release
 
+# How a run is put together:
+# - The build jobs run the package managers, electron-builder, Gradle and CocoaPods. They hold a
+#   read-only token, keep no credentials in the checkout, and hand everything a release needs
+#   over as one workflow artifact per platform. A dry run ends there.
+# - A real run starts only from main. The release job runs no repository code: it downloads the
+#   artifacts, creates a draft prerelease, uploads the files to it and publishes it last, so the
+#   tag and the public release appear only once every desktop installer is attached.
+
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build only: keep the installers as workflow artifacts and create no tag and no release"
+        type: boolean
+        default: false
 
 concurrency:
   group: desktop-canary-release-${{ github.ref }}
@@ -14,9 +27,18 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
+      - name: Allow a release only from main
+        if: ${{ !inputs.dry_run && github.ref != 'refs/heads/main' }}
+        env:
+          RUN_REF: ${{ github.ref }}
+        run: |
+          echo "::error title=Release only from main::A run that creates a release must start from refs/heads/main, but this one runs on ${RUN_REF}. Start it from main, or tick dry_run to only build this ref."
+          exit 1
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -40,21 +62,21 @@ jobs:
       - name: Run tests
         run: pnpm run test
 
-  prepare-release:
+  version:
     needs: verify
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     outputs:
       version: ${{ steps.meta.outputs.version }}
       tag: ${{ steps.meta.outputs.tag }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - name: Compute canary/beta version and create prerelease
+      - name: Compute canary/beta version
         id: meta
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           BASE_VERSION=$(node -p 'require("./apps/desktop/package.json").version.split("-")[0]')
           DATE_STAMP=$(date -u +%Y%m%d)
@@ -62,19 +84,19 @@ jobs:
           TAG="v${VERSION}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          gh release create "${TAG}" \
-            --prerelease \
-            --title "${TAG}" \
-            --target "${GITHUB_SHA}" \
-            --generate-notes
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "Build-only run for ${VERSION}: no tag and no release are created." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
-  publish-linux:
-    needs: prepare-release
+  build-linux:
+    needs: version
     runs-on: ubuntu-22.04
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -92,7 +114,7 @@ jobs:
 
       - name: Set canary/beta desktop version
         env:
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
         run: |
           node -e '
             const fs = require("node:fs");
@@ -113,24 +135,39 @@ jobs:
             -c.publish.channel=beta \
             -c.publish.releaseType=prerelease
 
-      - name: Upload Linux artifacts to GitHub prerelease
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+      - name: Check Linux installer and update metadata
         run: |
-          test -f apps/desktop/dist/beta-linux.yml
-          gh release upload "${RELEASE_TAG}" \
-            apps/desktop/dist/*.deb \
-            apps/desktop/dist/beta-linux.yml \
-            --clobber
+          shopt -s nullglob
+          files=(apps/desktop/dist/*.deb)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::electron-builder wrote no .deb to apps/desktop/dist"
+            exit 1
+          fi
+          if [ ! -f apps/desktop/dist/beta-linux.yml ]; then
+            echo "::error::electron-builder wrote no apps/desktop/dist/beta-linux.yml"
+            exit 1
+          fi
 
-  publish-mac:
-    needs: prepare-release
+      - name: Hand Linux release files over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-linux
+          path: |
+            apps/desktop/dist/*.deb
+            apps/desktop/dist/beta-linux.yml
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  build-mac:
+    needs: version
     runs-on: macos-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -140,9 +177,6 @@ jobs:
           node-version-file: package.json
           cache: "pnpm"
 
-      - name: Ensure yarn is available for git-hosted dependencies
-        run: command -v yarn >/dev/null 2>&1 || npm install -g yarn
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -151,7 +185,7 @@ jobs:
 
       - name: Set canary/beta desktop version
         env:
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
         run: |
           node -e '
             const fs = require("node:fs");
@@ -161,6 +195,9 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
           '
 
+      # classic-level (the only native module) ships N-API binaries for macOS and Windows that
+      # Electron loads as they are. Rebuilding it from source needs a compiler toolchain that
+      # these runners do not provide to node-gyp, so the rebuild is skipped here.
       - name: Package unsigned macOS DMG installers
         env:
           CI: "false"
@@ -171,29 +208,40 @@ jobs:
             --arm64 \
             --x64 \
             --publish never \
+            -c.npmRebuild=false \
             -c.publish.channel=beta \
             -c.publish.releaseType=prerelease
 
-      - name: Upload macOS installers to GitHub prerelease
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+      - name: Check macOS installers
         run: |
           shopt -s nullglob
           files=(apps/desktop/dist/*.dmg)
-          test "${#files[@]}" -gt 0
-          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::electron-builder wrote no .dmg to apps/desktop/dist"
+            exit 1
+          fi
 
-  publish-windows:
-    needs: prepare-release
+      - name: Hand macOS release files over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-macos
+          path: apps/desktop/dist/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  build-windows:
+    needs: version
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: read
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -203,9 +251,6 @@ jobs:
           node-version-file: package.json
           cache: "pnpm"
 
-      - name: Ensure yarn is available for git-hosted dependencies
-        run: command -v yarn >/dev/null 2>&1 || npm install -g yarn
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -214,7 +259,7 @@ jobs:
 
       - name: Set canary/beta desktop version
         env:
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
         run: |
           node -e '
             const fs = require("node:fs");
@@ -242,26 +287,37 @@ jobs:
             --x64 \
             --publish never \
             -c.forceCodeSigning=false \
+            -c.npmRebuild=false \
             -c.publish.channel=beta \
             -c.publish.releaseType=prerelease
 
-      - name: Upload Windows installer to GitHub prerelease
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+      - name: Check Windows installer
         run: |
           shopt -s nullglob
           files=(apps/desktop/dist/*.exe)
-          test "${#files[@]}" -gt 0
-          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::electron-builder wrote no .exe to apps/desktop/dist"
+            exit 1
+          fi
 
-  publish-android:
-    needs: prepare-release
+      - name: Hand Windows release files over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-windows
+          path: apps/desktop/dist/*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  build-android:
+    needs: version
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -279,6 +335,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          # The default also asks for "tools", a package the SDK manager no longer offers.
+          packages: platform-tools
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
@@ -291,7 +350,7 @@ jobs:
 
       - name: Set canary/beta Android version
         env:
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           node -e '
@@ -317,7 +376,11 @@ jobs:
             fs.writeFileSync(gradlePath, gradle);
           '
 
-      - name: Prepare Android release signing keystore
+      # The signing secrets and the keystore exist only inside this step: Gradle reads the
+      # MARONI_ANDROID_* variables exported here, and the keystore file is deleted when the step
+      # ends, so no later step of the job can read either.
+      - name: Build signed Android release APK
+        working-directory: apps/mobile/android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -326,13 +389,14 @@ jobs:
         run: |
           if [ -n "${ANDROID_KEYSTORE_BASE64}" ] && [ -n "${ANDROID_KEYSTORE_PASSWORD}" ] && [ -n "${ANDROID_KEY_ALIAS}" ] && [ -n "${ANDROID_KEY_PASSWORD}" ]; then
             KEYSTORE_PATH="${RUNNER_TEMP}/maroni-release.keystore"
+            trap 'rm -f "${KEYSTORE_PATH}"' EXIT
             printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_PATH}"
-            echo "MARONI_ANDROID_KEYSTORE_FILE=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
-            echo "MARONI_ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
-            echo "MARONI_ANDROID_KEY_ALIAS=${ANDROID_KEY_ALIAS}" >> "$GITHUB_ENV"
-            echo "MARONI_ANDROID_KEY_PASSWORD=${ANDROID_KEY_PASSWORD}" >> "$GITHUB_ENV"
+            export MARONI_ANDROID_KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
+            export MARONI_ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS}"
+            export MARONI_ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD}"
           else
             KEYSTORE_PATH="${RUNNER_TEMP}/maroni-ephemeral.keystore"
+            trap 'rm -f "${KEYSTORE_PATH}"' EXIT
             EPHEMERAL_PASSWORD="$(openssl rand -hex 32)"
             echo "::add-mask::${EPHEMERAL_PASSWORD}"
             keytool -genkeypair -v \
@@ -345,10 +409,9 @@ jobs:
               -storepass "${EPHEMERAL_PASSWORD}" \
               -keypass "${EPHEMERAL_PASSWORD}" \
               -dname "CN=Maroni Beta, O=Maroni"
-            echo "MARONI_ANDROID_KEYSTORE_FILE=${KEYSTORE_PATH}" >> "$GITHUB_ENV"
-            echo "MARONI_ANDROID_KEYSTORE_PASSWORD=${EPHEMERAL_PASSWORD}" >> "$GITHUB_ENV"
-            echo "MARONI_ANDROID_KEY_ALIAS=maroni-beta" >> "$GITHUB_ENV"
-            echo "MARONI_ANDROID_KEY_PASSWORD=${EPHEMERAL_PASSWORD}" >> "$GITHUB_ENV"
+            export MARONI_ANDROID_KEYSTORE_PASSWORD="${EPHEMERAL_PASSWORD}"
+            export MARONI_ANDROID_KEY_ALIAS="maroni-beta"
+            export MARONI_ANDROID_KEY_PASSWORD="${EPHEMERAL_PASSWORD}"
             echo "::notice title=Ephemeral Android signing key::Android signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) are not configured. Signed the beta APK with a one-time ephemeral keystore instead of the committed debug keystore."
             {
               echo "### Android beta build (ephemeral signing key)"
@@ -357,30 +420,37 @@ jobs:
               echo "Upgrading to a later beta requires uninstalling the previous APK unless persistent Android signing secrets are configured."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
+          export MARONI_ANDROID_KEYSTORE_FILE="${KEYSTORE_PATH}"
+          unset ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
+          ./gradlew assembleRelease
 
-      - name: Build Android release APK
-        working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease
-
-      - name: Upload Android APK to GitHub prerelease
+      - name: Name Android APK for the release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
         run: |
           APK_SRC="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
           APK_OUT="apps/mobile/android/app/build/outputs/apk/release/maroni-${RELEASE_VERSION}-android.apk"
           test -f "${APK_SRC}"
           cp "${APK_SRC}" "${APK_OUT}"
-          gh release upload "${RELEASE_TAG}" "${APK_OUT}" --clobber
 
-  publish-ios:
-    needs: prepare-release
+      - name: Hand Android APK over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-android
+          path: apps/mobile/android/app/build/outputs/apk/release/maroni-*-android.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  build-ios:
+    needs: version
     runs-on: macos-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -390,9 +460,6 @@ jobs:
           node-version-file: package.json
           cache: "pnpm"
 
-      - name: Ensure yarn is available for git-hosted dependencies
-        run: command -v yarn >/dev/null 2>&1 || npm install -g yarn
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -401,7 +468,7 @@ jobs:
 
       - name: Set canary/beta iOS version
         env:
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           node -e '
@@ -471,14 +538,140 @@ jobs:
             DEVELOPMENT_TEAM="" \
             archive
 
-      - name: Package and upload unsigned iOS archive to GitHub prerelease
+      - name: Package unsigned iOS archive
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
-          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          RELEASE_VERSION: ${{ needs.version.outputs.version }}
         run: |
           ARCHIVE_DIR="apps/mobile/ios/build/Maroni.xcarchive"
           ARCHIVE_ZIP="apps/mobile/ios/build/maroni-${RELEASE_VERSION}-ios-unsigned.xcarchive.zip"
           test -d "${ARCHIVE_DIR}"
           ditto -c -k --sequesterRsrc --keepParent "${ARCHIVE_DIR}" "${ARCHIVE_ZIP}"
-          gh release upload "${RELEASE_TAG}" "${ARCHIVE_ZIP}" --clobber
+
+      - name: Hand unsigned iOS archive over as a workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-ios
+          path: apps/mobile/ios/build/maroni-*-ios-unsigned.xcarchive.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # The only job that can write to the repository. It checks out nothing and runs only gh and the
+  # artifact download, never code from the repository or its dependencies.
+  #
+  # It waits for all five builds but requires only the three desktop ones. The Android and iOS
+  # builds are optional: the APK and the iOS archive are attached when their job succeeded and
+  # left out, with a note in the run summary, when it failed. A failing mobile build therefore
+  # still marks the run as failed but does not hold back the desktop installers. A failing
+  # desktop build skips this job, so no draft, tag or release is created at all.
+  release:
+    needs: [version, build-linux, build-mac, build-windows, build-android, build-ios]
+    if: >-
+      ${{ !cancelled() && !inputs.dry_run && github.ref == 'refs/heads/main'
+      && needs.build-linux.result == 'success'
+      && needs.build-mac.result == 'success'
+      && needs.build-windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - name: Download Linux release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-linux
+          path: release-files
+
+      - name: Download macOS release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-macos
+          path: release-files
+
+      - name: Download Windows release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-windows
+          path: release-files
+
+      - name: Download Android APK
+        if: ${{ needs.build-android.result == 'success' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-android
+          path: release-files
+
+      - name: Download unsigned iOS archive
+        if: ${{ needs.build-ios.result == 'success' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: maroni-${{ needs.version.outputs.version }}-ios
+          path: release-files
+
+      - name: Check release files
+        env:
+          ANDROID_RESULT: ${{ needs.build-android.result }}
+          IOS_RESULT: ${{ needs.build-ios.result }}
+        run: |
+          shopt -s nullglob
+          missing=0
+          for pattern in "*.deb" "beta-linux.yml" "*.dmg" "*.exe"; do
+            matches=(release-files/${pattern})
+            if [ "${#matches[@]}" -eq 0 ]; then
+              echo "::error::The workflow artifacts contain no ${pattern}"
+              missing=1
+            fi
+          done
+          [ "${missing}" -eq 0 ]
+          {
+            echo "### Files for ${RELEASE_TAG}"
+            echo ""
+            for file in release-files/*; do
+              echo "- \`${file#release-files/}\`"
+            done
+            if [ "${ANDROID_RESULT}" != "success" ]; then
+              echo ""
+              echo "The Android build ended with \`${ANDROID_RESULT}\`, so the release has no APK."
+            fi
+            if [ "${IOS_RESULT}" != "success" ]; then
+              echo ""
+              echo "The iOS build ended with \`${IOS_RESULT}\`, so the release has no iOS archive."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create draft prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A re-run of this job finds the draft an earlier attempt left and fills it again.
+          if is_draft=$(gh release view "${RELEASE_TAG}" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "${is_draft}" != "true" ]; then
+              echo "::error::Release ${RELEASE_TAG} is already published; this run does not change it."
+              exit 1
+            fi
+            echo "Reusing the draft release ${RELEASE_TAG}."
+          else
+            gh release create "${RELEASE_TAG}" \
+              --draft \
+              --prerelease \
+              --title "${RELEASE_TAG}" \
+              --target "${GITHUB_SHA}" \
+              --generate-notes
+          fi
+
+      - name: Upload files to draft prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s nullglob
+          files=(release-files/*)
+          gh release upload "${RELEASE_TAG}" "${files[@]}" --clobber
+
+      # Publishing creates the tag on the commit this run built and makes the release, including
+      # beta-linux.yml for installed Linux betas, visible. Until here everything is a draft.
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${RELEASE_TAG}" --draft=false
