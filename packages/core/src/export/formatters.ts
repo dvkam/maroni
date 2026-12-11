@@ -353,42 +353,63 @@ const UTC_CAVEAT = "Times in the file are in UTC.";
 export const COINTRACKER_MAX_ROWS = 40_000;
 export const KOINLY_MAX_BYTES = 10_000_000;
 
+/** The limits a file is checked against; only tests pass others than the documented ones. */
+export type FileLimits = { readonly cointrackerRows: number; readonly koinlyBytes: number };
+
+const FILE_LIMITS: FileLimits = {
+  cointrackerRows: COINTRACKER_MAX_ROWS,
+  koinlyBytes: KOINLY_MAX_BYTES,
+};
+
 const formatCount = (count: number) => count.toLocaleString("en-US");
 
+/** The caveat for a CoinTracker file of this many rows, or null when CoinTracker takes it. */
+export const cointrackerLimitCaveat = (
+  rows: number,
+  maxRows: number = COINTRACKER_MAX_ROWS
+): ExportCaveat | null =>
+  rows > maxRows
+    ? {
+        kind: "file_limit",
+        text:
+          `CoinTracker accepts at most ${formatCount(maxRows)} rows per file; ` +
+          `this file has ${formatCount(rows)}. Split it by time frame.`,
+      }
+    : null;
+
+/** The caveat for a Koinly file of this many bytes, or null when Koinly takes it. */
+export const koinlyLimitCaveat = (
+  bytes: number,
+  maxBytes: number = KOINLY_MAX_BYTES
+): ExportCaveat | null => {
+  if (bytes <= maxBytes) {
+    return null;
+  }
+  // Rounded up, so that a file just over the limit does not read as 10.0 MB.
+  const megabytes = (Math.ceil(bytes / 100_000) / 10).toFixed(1);
+  return {
+    kind: "file_limit",
+    text:
+      `Koinly accepts files of at most ${maxBytes / 1_000_000} MB; ` +
+      `this file is ${megabytes} MB. Split it by time frame.`,
+  };
+};
+
+// Measures the file the way its tax tool counts it: CoinTracker by rows, Koinly by bytes.
 const fileLimitCaveat = (
   records: readonly ExportRecord[],
   format: ExportFormat,
-  content: string
-): ExportCaveat[] => {
-  if (format === "csv_cointracker") {
-    const rows = taxRows(records).length;
-    return rows > COINTRACKER_MAX_ROWS
-      ? [
-          {
-            kind: "file_limit",
-            text:
-              `CoinTracker accepts at most ${formatCount(COINTRACKER_MAX_ROWS)} rows per file; ` +
-              `this file has ${formatCount(rows)}. Split it by time frame.`,
-          },
-        ]
-      : [];
+  content: string,
+  limits: FileLimits
+): ExportCaveat | null => {
+  switch (format) {
+    case "csv_cointracker":
+      return cointrackerLimitCaveat(taxRows(records).length, limits.cointrackerRows);
+    case "csv_koinly":
+      return koinlyLimitCaveat(new TextEncoder().encode(content).length, limits.koinlyBytes);
+    default:
+      return null;
   }
-  if (format === "csv_koinly") {
-    const bytes = new TextEncoder().encode(content).length;
-    // Rounded up, so that a file just over the limit does not read as 10.0 MB.
-    const megabytes = (Math.ceil(bytes / 100_000) / 10).toFixed(1);
-    return bytes > KOINLY_MAX_BYTES
-      ? [
-          {
-            kind: "file_limit",
-            text:
-              `Koinly accepts files of at most ${KOINLY_MAX_BYTES / 1_000_000} MB; ` +
-              `this file is ${megabytes} MB. Split it by time frame.`,
-          },
-        ]
-      : [];
-  }
-  return [];
 };
 
 // Whether the file shows an amount in base units. A tax layout leaves out rows that move nothing
@@ -402,10 +423,11 @@ const showsBaseUnits = (records: readonly ExportRecord[], format: ExportFormat) 
 const caveatsOf = (
   records: readonly ExportRecord[],
   format: ExportFormat,
-  content: string
+  content: string,
+  limits: FileLimits
 ): ExportCaveat[] => [
   // First, since the tool refuses the file until it is split.
-  ...fileLimitCaveat(records, format, content),
+  ...[fileLimitCaveat(records, format, content, limits)].filter(caveat => caveat !== null),
   ...(showsBaseUnits(records, format)
     ? [{ kind: "base_units", text: BASE_UNITS_CAVEAT[format] } as const]
     : []),
@@ -512,11 +534,15 @@ const FORMATS: Readonly<
 
 const fileSafe = (text: string) => text.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
 
-/** Renders ledger rows in one of the export formats. */
-export const serializeExportRecords = (
+/**
+ * `serializeExportRecords` with the file limits as a parameter, so that a test can reach them
+ * with a small file. Not exported from the package.
+ */
+export const serializeWithLimits = (
   records: readonly ExportRecord[],
   format: ExportFormat,
-  meta: ExportMeta
+  meta: ExportMeta,
+  limits: FileLimits
 ): ExportArtifact => {
   const { extension, mimeType, suffix, render } = FORMATS[format];
   const day = meta.generatedAt.slice(0, 10);
@@ -527,6 +553,13 @@ export const serializeExportRecords = (
     content,
     recordCount: records.length,
     notIncluded: NOT_INCLUDED,
-    caveats: caveatsOf(records, format, content),
+    caveats: caveatsOf(records, format, content, limits),
   };
 };
+
+/** Renders ledger rows in one of the export formats. */
+export const serializeExportRecords = (
+  records: readonly ExportRecord[],
+  format: ExportFormat,
+  meta: ExportMeta
+): ExportArtifact => serializeWithLimits(records, format, meta, FILE_LIMITS);
