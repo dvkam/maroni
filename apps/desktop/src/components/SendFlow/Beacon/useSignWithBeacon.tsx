@@ -12,6 +12,7 @@ import {
   totalFee,
 } from "@maroni/core";
 import { WalletClient, useAsyncActionHandler } from "@maroni/state";
+import { ChainMismatchError } from "@maroni/tezos";
 
 import { SuccessStep } from "../SuccessStep";
 
@@ -43,12 +44,14 @@ export const useSignWithBeacon = (
         return openWith(<SuccessStep hash={opHash} />);
       },
       // The refusal of another network already says what happened; only the dApp can send its
-      // request again.
+      // request again. The refusal of another chain already says what to check.
       error => ({
         description:
           error instanceof NetworkMismatchError
             ? error.forDApp(message.appMetadata.name).message
-            : `Failed to confirm Beacon operation: ${error.message}`,
+            : error instanceof ChainMismatchError
+              ? error.message
+              : `Failed to confirm Beacon operation: ${error.message}`,
       })
     );
 

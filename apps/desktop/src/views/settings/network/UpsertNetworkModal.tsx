@@ -1,8 +1,10 @@
 import {
   FormSubmitButton,
+  NetworkSaveNotice,
   getNetworkValidationScheme,
   useAppForm,
   useDynamicModalContext,
+  useSaveNetwork,
 } from "@maroni/components";
 import {
   FormLabel,
@@ -12,7 +14,7 @@ import {
   ModalFooter,
   ModalHeader,
 } from "@maroni/components/ui";
-import { networksActions, useAppDispatch, useAvailableNetworks } from "@maroni/state";
+import { useAvailableNetworks } from "@maroni/state";
 import { type Network } from "@maroni/tezos";
 import { z } from "zod";
 
@@ -48,7 +50,7 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
   const mode = network ? "edit" : "create";
 
   const { onClose } = useDynamicModalContext();
-  const dispatch = useAppDispatch();
+  const { saveNetwork, problem } = useSaveNetwork(network, onClose);
   const availableNetworks = useAvailableNetworks();
 
   const validationSchema = rawNetworkFormSchema
@@ -67,14 +69,17 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
       onMount: validationSchema,
       onChange: validationSchema,
     },
-    onSubmit: ({ value }) => {
+    onSubmitMeta: { saveAnyway: false },
+    onSubmit: async ({ value, meta }) => {
       const sanitized = sanitizeNetwork(value);
-      dispatch(
-        networksActions.upsertNetwork(
-          network ? ({ ...network, ...sanitized } as Network) : sanitized
-        )
+      await saveNetwork(
+        {
+          ...(network?.kind === "tezos-l1" ? { kind: network.kind } : {}),
+          ...sanitized,
+          name: network?.name ?? sanitized.name,
+        },
+        meta
       );
-      onClose();
     },
   });
 
@@ -139,6 +144,11 @@ export const UpsertNetworkModal = ({ network }: { network?: Network }) => {
                 </FormFieldControl>
               )}
             </form.AppField>
+            <NetworkSaveNotice
+              marginTop="24px"
+              onSaveAnyway={() => void form.handleSubmit({ saveAnyway: true })}
+              problem={problem}
+            />
             <ModalFooter>
               <FormSubmitButton width="100%">
                 {mode === "edit" ? "Save changes" : "Add network"}

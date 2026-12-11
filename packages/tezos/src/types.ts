@@ -11,6 +11,11 @@ export type TezosL1Network = {
   tzktApiUrl: string;
   tzktExplorerUrl?: string | undefined;
   buyTezUrl?: string | undefined;
+  /**
+   * The chain the RPC reported when the network was saved, or when it was first used if it was
+   * saved before Maroni recorded it. Signing refuses an RPC that reports another chain.
+   */
+  chainId?: string | undefined;
 };
 
 export type EtherlinkMichelsonNetwork = {

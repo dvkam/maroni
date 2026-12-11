@@ -1,10 +1,12 @@
 import { FormLabel, Input, VStack } from "@maroni/components/ui";
 import {
+  NetworkSaveNotice,
   getNetworkValidationScheme,
   useAppForm,
   useDynamicDrawerContext,
+  useSaveNetwork,
 } from "@maroni/components";
-import { networksActions, useAppDispatch, useAvailableNetworks } from "@maroni/state";
+import { useAvailableNetworks } from "@maroni/state";
 import { type Network } from "@maroni/tezos";
 
 import { FormFieldControl } from "../../form/FormFieldControl";
@@ -33,7 +35,7 @@ const normalizeNetworkValues = (values: NetworkFormValues): NetworkFormValues =>
 
 export const EditNetworkMenu = ({ network }: EditNetworkMenuProps) => {
   const { goBack } = useDynamicDrawerContext();
-  const dispatch = useAppDispatch();
+  const { saveNetwork, problem } = useSaveNetwork(network, goBack);
   const availableNetworks = useAvailableNetworks();
   const schema = getNetworkValidationScheme(availableNetworks, network);
 
@@ -69,19 +71,20 @@ export const EditNetworkMenu = ({ network }: EditNetworkMenuProps) => {
       onMount: validateNetwork,
       onChange: validateNetwork,
     },
-    onSubmit: ({ value }) => {
+    onSubmitMeta: { saveAnyway: false },
+    onSubmit: async ({ value, meta }) => {
       const normalized = normalizeNetworkValues(value);
-      dispatch(
-        networksActions.upsertNetwork({
+      await saveNetwork(
+        {
           ...(network?.kind === "tezos-l1" ? { kind: network.kind } : {}),
           name: network?.name ?? normalized.name,
           rpcUrl: normalized.rpcUrl,
           tzktApiUrl: normalized.tzktApiUrl,
           tzktExplorerUrl: normalized.tzktExplorerUrl,
           buyTezUrl: normalized.buyTezUrl,
-        })
+        },
+        meta
       );
-      goBack();
     },
   });
 
@@ -168,6 +171,10 @@ export const EditNetworkMenu = ({ network }: EditNetworkMenuProps) => {
                 )}
               </form.Field>
             </FormFieldControl>
+            <NetworkSaveNotice
+              onSaveAnyway={() => void form.handleSubmit({ saveAnyway: true })}
+              problem={problem}
+            />
           </VStack>
           <form.FormSubmitButton width="100%" marginTop="30px" variant="primary">
             {network ? "Save changes" : "Add network"}

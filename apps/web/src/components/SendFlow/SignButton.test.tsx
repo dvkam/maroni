@@ -21,7 +21,9 @@ import {
 import { encryptedMnemonic1 } from "@maroni/test-utils";
 import type * as MaroniTezosModule from "@maroni/tezos";
 import {
+  ChainMismatchError,
   MAINNET,
+  SHADOWNET,
   SignerMismatchError,
   getPublicKeyPairFromSk,
   makeToolkit,
@@ -183,6 +185,35 @@ describe("<SignButton /> for a social account", () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(store.getState().accounts.items).toEqual([renamed]);
   });
+
+  it("refuses to sign on a custom network whose RPC now reports another chain", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(() => Promise.resolve());
+    signInWith(KEY, "dana.k@example.com");
+    // Every RPC request is answered with Mainnet's chain id; no request leaves the test.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(() => Promise.resolve(Response.json(MAINNET.chainId)))
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const network = { ...SHADOWNET, name: "custom", rpcUrl: "https://rpc.custom.example" };
+    render(<SignButton network={network} onSubmit={onSubmit} signer={renamed} />, { store });
+
+    await act(() => user.click(screen.getByRole("button", { name: "Confirm transaction" })));
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: "error",
+          description:
+            "custom's RPC now points to a different chain. Nothing was sent. Check the RPC in Network settings.",
+        })
+      )
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });
 
 describe("<SignButton /> with a saved key that is not the account's", () => {
@@ -263,6 +294,24 @@ describe("<SignButton /> for a Ledger account", () => {
           status: "error",
           description:
             "This Ledger doesn't hold the key for this account. Nothing was signed. Connect the Ledger you added the account from. If you used a passphrase on it, unlock it with the same one.",
+        })
+      )
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("shows the refusal of another chain without the connection hint", async () => {
+    const onSubmit = vi.fn(() => Promise.resolve());
+    vi.mocked(makeToolkit).mockRejectedValueOnce(new ChainMismatchError("custom"));
+
+    await signWithLedger(onSubmit);
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: "error",
+          description:
+            "custom's RPC now points to a different chain. Nothing was sent. Check the RPC in Network settings.",
         })
       )
     );

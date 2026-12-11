@@ -4,7 +4,7 @@ import { type TezosToolkit } from "@taquito/taquito";
 import { useDynamicModalContext } from "@maroni/components";
 import { NetworkMismatchError, executeOperations, totalFee } from "@maroni/core";
 import { WalletClient, applyOptimisticOperations, useAsyncActionHandler } from "@maroni/state";
-import { type ExecuteParams } from "@maroni/tezos";
+import { ChainMismatchError, type ExecuteParams } from "@maroni/tezos";
 import { BeaconErrorType, BeaconMessageType, getErrorContext } from "@maroni/utils";
 
 import { SuccessStep } from "../SuccessStep";
@@ -45,6 +45,10 @@ export const useSignWithBeacon = ({
         // The refusal already says what happened; only the dApp can send its request again.
         if (error instanceof NetworkMismatchError) {
           return { description: error.forDApp(headerProps.appName).message };
+        }
+        // The refusal already says what happened and what to check.
+        if (error instanceof ChainMismatchError) {
+          return { description: error.message };
         }
         return { description: `Failed to confirm Beacon operation: ${context.description}` };
       }

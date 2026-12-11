@@ -18,7 +18,7 @@ import {
   useGetSecretKey,
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { GHOSTNET, MAINNET, makeToolkit } from "@maroni/tezos";
+import { ChainMismatchError, GHOSTNET, MAINNET, makeToolkit } from "@maroni/tezos";
 
 import { TezSignPage } from "./TezSignPage";
 import {
@@ -143,6 +143,45 @@ describe("<TezSignPage />", () => {
           status: "error",
           description:
             "This was prepared on mainnet, but it is being sent on shadownet. Nothing was sent. Ask mockDappName to send it again.",
+        })
+      )
+    );
+  });
+
+  it("says that nothing was sent when the network's RPC now points to another chain", async () => {
+    const store = makeStore();
+    const user = userEvent.setup();
+    const message = {
+      id: "messageid",
+      type: BeaconMessageType.OperationRequest,
+      network: { type: NetworkType.MAINNET },
+      appMetadata: { name: "mockDappName" },
+    } as OperationRequestOutput;
+    const operation = {
+      type: "implicit" as const,
+      sender: mockImplicitAccount(0),
+      signer: mockImplicitAccount(0),
+      operations: [mockTezOperation(0)],
+      network: MAINNET,
+      estimates: [executeParams({ fee: 123 })],
+    };
+    vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
+    // On a built-in network the chain is checked when Taquito asks for it to send.
+    vi.mocked(executeOperations).mockRejectedValue(new ChainMismatchError("mainnet"));
+
+    render(<TezSignPage message={message} operation={operation} />, { store });
+
+    await act(() => user.type(screen.getByLabelText("Password"), "Password"));
+    const signButton = screen.getByRole("button", { name: "Confirm Transaction" });
+    await waitFor(() => expect(signButton).toBeEnabled());
+    await act(() => user.click(signButton));
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: "error",
+          description:
+            "mainnet's RPC now points to a different chain. Nothing was sent. Check the RPC in Network settings.",
         })
       )
     );
