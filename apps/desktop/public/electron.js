@@ -321,6 +321,7 @@ const {
   isNavigationAllowed,
   schemeForLog,
 } = require("./navigationPolicy");
+const { APP_ID } = require("./appIdentity");
 
 const appOrigin = appOriginOf(appURL);
 
@@ -358,6 +359,12 @@ function applyNavigationPolicy(contents) {
 }
 
 function start() {
+  if (process.platform === "win32") {
+    // The installer gives the app's shortcuts the application id as their AppUserModelID. Without the
+    // same id here, Windows treats the running app as a different program from its pinned shortcut.
+    app.setAppUserModelId(APP_ID);
+  }
+
   app.on("web-contents-created", (_event, contents) => applyNavigationPolicy(contents));
 
   app.on("open-url", (_event, url) => {
@@ -393,6 +400,8 @@ function start() {
     log.error(e);
   }
 
+  // The social sign-in redirect page (auth.umamiwallet.com, see packages/social-auth/src/Auth.ts)
+  // returns to the app through umami://auth/, so the umami scheme stays until that page is our own.
   for (const scheme of ["umami", "maroni"]) {
     if (!app.isDefaultProtocolClient(scheme)) {
       // Define custom protocol handler. Deep linking works on packaged versions of the application!
@@ -456,7 +465,7 @@ function start() {
   // Send event to UI when app update is ready to be installed.
   // Nothing is installed until the user triggers it (autoInstallOnAppQuit is false).
   autoUpdater.on("update-downloaded", event => {
-    log.info(`Umami update ${event.version} downloaded and ready to be installed`);
+    log.info(`Maroni update ${event.version} downloaded and ready to be installed`);
     if (mainWindow) {
       mainWindow.webContents.send("app-update-downloaded");
     }

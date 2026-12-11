@@ -1,5 +1,5 @@
-appId: com.trilitech.umami
-productName: Umami
+appId: wtf.maroni.desktop
+productName: Maroni
 files:
   - build/**
 directories:
@@ -8,6 +8,7 @@ protocols:
   name: maroni
   schemes:
     - maroni
+    # Social sign-in returns through umami:// (see the scheme comment in public/electron.js).
     - umami
 afterPack: scripts/afterPack.js
 mac:
