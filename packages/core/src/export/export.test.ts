@@ -9,7 +9,16 @@ import {
   type TzktOperationStreamPage,
 } from "@maroni/tzkt";
 
-import { COINTRACKER_MAX_ROWS, KOINLY_MAX_BYTES, csvCell, escapeHtml } from "./formatters";
+import {
+  COINTRACKER_MAX_ROWS,
+  type FileLimits,
+  KOINLY_MAX_BYTES,
+  cointrackerLimitCaveat,
+  csvCell,
+  escapeHtml,
+  koinlyLimitCaveat,
+  serializeWithLimits,
+} from "./formatters";
 import { streamOperations } from "./streamOperations";
 import { type ExportDeps, type ExportFormat, type ExportMeta, type ExportRecord } from "./types";
 import { exportAccountHistory, fetchExportRecords, serializeExportRecords } from ".";
@@ -1244,45 +1253,65 @@ describe("what an export tells its caller besides the file", () => {
     }
   });
 
+  it("tells when a CoinTracker file has more rows than CoinTracker imports from one file", () => {
+    expect(cointrackerLimitCaveat(COINTRACKER_MAX_ROWS)).toBeNull();
+    expect(cointrackerLimitCaveat(COINTRACKER_MAX_ROWS + 1)).toEqual({
+      kind: "file_limit",
+      text: "CoinTracker accepts at most 40,000 rows per file; this file has 40,001. Split it by time frame.",
+    });
+  });
+
+  it("tells when a Koinly file is larger than Koinly imports", () => {
+    expect(koinlyLimitCaveat(KOINLY_MAX_BYTES)).toBeNull();
+    // Rounded up, so that it does not read as the limit itself.
+    expect(koinlyLimitCaveat(KOINLY_MAX_BYTES + 1)).toEqual({
+      kind: "file_limit",
+      text: "Koinly accepts files of at most 10 MB; this file is 10.1 MB. Split it by time frame.",
+    });
+    expect(koinlyLimitCaveat(11_050_000)?.text).toBe(
+      "Koinly accepts files of at most 10 MB; this file is 11.1 MB. Split it by time frame."
+    );
+  });
+
   // Each row moves tez once, so it is one line in a tax layout.
   const outgoing = (count: number, fields: Partial<ExportRecord> = {}) =>
     Array.from({ length: count }, (_, index) =>
       record({ operationId: index + 1, sourceId: index + 1, ...fields })
     );
 
-  it("tells when a CoinTracker file has more rows than CoinTracker imports from one file", () => {
-    expect(caveatKinds(outgoing(COINTRACKER_MAX_ROWS), "csv_cointracker")).toEqual([
-      "tax_layout",
-      "utc",
-    ]);
+  it("checks a CoinTracker file by the rows it writes and states the limit with the file", () => {
+    const limits: FileLimits = { cointrackerRows: 2, koinlyBytes: KOINLY_MAX_BYTES };
+    // A move between the exported accounts without a fee writes no row.
+    const records = [
+      ...outgoing(3),
+      record({ operationId: 9, sourceId: 9, direction: "self", feeXtz: "0" }),
+    ];
 
-    const { caveats } = serializeExportRecords(
-      outgoing(COINTRACKER_MAX_ROWS + 1),
-      "csv_cointracker",
-      meta
-    );
-    expect(caveats[0]).toEqual({
-      kind: "file_limit",
-      text: "CoinTracker accepts at most 40,000 rows per file; this file has 40,001. Split it by time frame.",
-    });
+    const { caveats, content } = serializeWithLimits(records, "csv_cointracker", meta, limits);
+
+    expect(lines(content)).toHaveLength(1 + 3);
+    expect(caveats.map(({ kind }) => kind)).toEqual(["file_limit", "tax_layout", "utc"]);
+    expect(caveats[0]).toEqual(cointrackerLimitCaveat(3, 2));
     // The other layouts have no such limit.
-    expect(caveatKinds(outgoing(COINTRACKER_MAX_ROWS + 1), "csv_standard")).toEqual(["utc"]);
+    expect(
+      serializeWithLimits(records, "csv_standard", meta, limits).caveats.map(({ kind }) => kind)
+    ).toEqual(["utc"]);
   });
 
-  it("tells when a Koinly file is larger than Koinly imports", () => {
-    // A long counterparty makes each line of the Koinly file about 10 kB.
-    const wide = { counterparty: "x".repeat(10_000) };
-    const small = serializeExportRecords(outgoing(900, wide), "csv_koinly", meta);
-    expect(small.content.length).toBeLessThan(KOINLY_MAX_BYTES);
-    expect(small.caveats.map(({ kind }) => kind)).toEqual(["tax_layout", "utc"]);
+  it("checks a Koinly file by its size in UTF-8 and states the limit with the file", () => {
+    // A name outside ASCII makes the file longer in bytes than in characters.
+    const records = outgoing(3, { counterparty: "Zoë" });
+    const { content } = serializeExportRecords(records, "csv_koinly", meta);
+    const bytes = new TextEncoder().encode(content).length;
+    expect(bytes).toBeGreaterThan(content.length);
+    const limitedTo = (koinlyBytes: number) =>
+      serializeWithLimits(records, "csv_koinly", meta, {
+        cointrackerRows: COINTRACKER_MAX_ROWS,
+        koinlyBytes,
+      }).caveats;
 
-    const large = serializeExportRecords(outgoing(1100, wide), "csv_koinly", meta);
-    expect(large.content.length).toBeGreaterThan(KOINLY_MAX_BYTES);
-    expect(large.caveats[0]).toEqual({
-      kind: "file_limit",
-      text: "Koinly accepts files of at most 10 MB; this file is 11.1 MB. Split it by time frame.",
-    });
-    expect(caveatKinds(outgoing(1100, wide), "csv_cointracker")).toEqual(["tax_layout", "utc"]);
+    expect(limitedTo(bytes).map(({ kind }) => kind)).toEqual(["tax_layout", "utc"]);
+    expect(limitedTo(bytes - 1)[0]).toEqual(koinlyLimitCaveat(bytes, bytes - 1));
   });
 
   it("states that some amounts are in base units and how each format marks them", () => {
