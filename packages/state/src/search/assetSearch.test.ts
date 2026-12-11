@@ -3,6 +3,7 @@ import { hedgehoge, uUSD } from "@maroni/test-utils";
 import { DefaultNetworks, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
 import {
+  type AssetSearchIndex,
   type AssetSearchResult,
   type SearchableAsset,
   buildAssetSearchIndex,
@@ -31,6 +32,23 @@ const asset = (fields: Partial<SearchableAsset> & { key: string }): SearchableAs
 });
 
 const keys = (result: AssetSearchResult) => result.hits.map(({ key }) => key);
+
+const collections = ["Tezzardz", "Hic et Nunc", "Objkt", "Dogami", "fxhash"];
+
+const catalogOf = (size: number) =>
+  Array.from({ length: size }, (_, position) =>
+    asset({
+      key: `asset-${position}`,
+      kind: position % 4 === 0 ? "token" : "nft",
+      accountPkh: position % 2 === 0 ? alice : bob,
+      contract: mockContractAddress(position % 4).pkh,
+      contractAlias: collections[position % collections.length]!,
+      tokenId: String(position),
+      symbol: position % 4 === 0 ? `TKN${position}` : "",
+      name: `${collections[position % collections.length]!} piece number ${position}`,
+      tags: ["generative", `trait-${position % 97}`, `artist ${position % 313}`],
+    })
+  );
 
 describe("toSearchableAsset", () => {
   it("makes a token without metadata findable by its contract and id", () => {
@@ -129,30 +147,25 @@ describe("buildAssetSearchIndex", () => {
   });
 
   it("stays correct and quick over 10,000 assets", () => {
-    const collections = ["Tezzardz", "Hic et Nunc", "Objkt", "Dogami", "fxhash"];
-    const catalog = Array.from({ length: 10_000 }, (_, position) =>
-      asset({
-        key: `asset-${position}`,
-        kind: position % 4 === 0 ? "token" : "nft",
-        accountPkh: position % 2 === 0 ? alice : bob,
-        contract: mockContractAddress(position % 4).pkh,
-        contractAlias: collections[position % collections.length]!,
-        tokenId: String(position),
-        symbol: position % 4 === 0 ? `TKN${position}` : "",
-        name: `${collections[position % collections.length]!} piece number ${position}`,
-        tags: ["generative", `trait-${position % 97}`, `artist ${position % 313}`],
-      })
-    );
-    const big = buildAssetSearchIndex(catalog);
+    const big = buildAssetSearchIndex(catalogOf(10_000));
+    const small = buildAssetSearchIndex(catalogOf(1000));
     const queries = ["t", "tezz", "piece 9999", "trait-42 dogami", "tkn1", "no such thing", "KT1"];
-
-    const durations = queries.map(query => {
-      big.search(query, { limit: 50 });
+    const runQueries = (searchIndex: AssetSearchIndex) => {
       const startedAt = performance.now();
-      big.search(query, { limit: 50 });
+      for (const query of queries) {
+        searchIndex.search(query, { limit: 50 });
+      }
       return performance.now() - startedAt;
-    });
-    durations.sort((a, b) => a - b);
+    };
+
+    runQueries(small);
+    runQueries(big);
+    let fastestSmall = Number.POSITIVE_INFINITY;
+    let fastestBig = Number.POSITIVE_INFINITY;
+    for (let run = 0; run < 7; run++) {
+      fastestSmall = Math.min(fastestSmall, runQueries(small));
+      fastestBig = Math.min(fastestBig, runQueries(big));
+    }
 
     expect(big.size).toBe(10_000);
     expect(big.search("piece 9999").hits[0]?.key).toBe("asset-9999");
@@ -160,10 +173,12 @@ describe("buildAssetSearchIndex", () => {
     // Every fifth asset is a Tezzard; the odd-numbered ones are Bob's NFTs.
     expect(filtered.total).toBe(1000);
     expect(filtered.hits).toHaveLength(5);
-    // Not a benchmark: this run is instrumented for coverage and shares its machine, and a
-    // query that takes about 1 ms in the app has taken 33 ms here. The bound only catches a
-    // change that makes a query grow faster than the catalog does.
-    expect(durations[Math.floor(durations.length / 2)]).toBeLessThan(250);
+    // Not a benchmark: this run is instrumented for coverage and shares its machine, so how long
+    // a query takes says nothing here. How much longer it takes over a catalog ten times larger,
+    // measured in turns in the same run, does: ten to twenty times for a scan that grows with the
+    // catalog (sorting the matches adds a little), a hundred or more for work that grows with its
+    // square. The fastest of several runs of each leaves out the ones another process slowed down.
+    expect(fastestBig / fastestSmall).toBeLessThan(40);
   });
 });
 

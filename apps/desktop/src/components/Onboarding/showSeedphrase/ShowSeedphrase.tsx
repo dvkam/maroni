@@ -12,7 +12,7 @@ import {
   VStack,
   useDisclosure,
 } from "@maroni/components/ui";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { EyeIcon, EyeSlashIcon, FileCopyIcon, KeyIcon } from "../../../assets/icons";
 import colors from "../../../style/colors";
@@ -36,14 +36,22 @@ export const ShowSeedphrase = ({
     onClose: setIsPopoverClose,
   } = useDisclosure();
 
+  // "Copied!" closes itself shortly after it opens. The timer is cleared when the popover closes
+  // or the screen unmounts, so it never updates a screen that is gone.
+  useEffect(() => {
+    if (!isPopoverOpen) {
+      return;
+    }
+    const timer = setTimeout(setIsPopoverClose, COPIED_POPUP_DURATION);
+    return () => clearTimeout(timer);
+  }, [isPopoverOpen, setIsPopoverClose]);
+
   const handleCopy = () => {
     window.electronAPI.clipboardWriteText(account.mnemonic);
     setIsPopoverOpen();
 
-    setTimeout(() => {
-      setIsPopoverClose();
-    }, COPIED_POPUP_DURATION);
-
+    // Clearing the copied seed phrase has to outlive this screen, which the user may leave right
+    // after copying, so this timer is not tied to the component and touches none of its state.
     setTimeout(() => {
       window.electronAPI.clipboardClear();
     }, COPY_TIMEOUT);
