@@ -204,12 +204,13 @@ export const useToast = (defaultOptions?: UseToastOptions): ToastFunction => {
           data: {
             status: options.status,
             isClosable: options.isClosable,
-            render: options.render,
+            // An updated toast keeps the look the app gave all its toasts.
+            render: options.render ?? defaultOptions?.render,
             originalId: id,
           },
         });
       },
     });
     return fn;
-  }, [showToast]);
+  }, [defaultOptions, showToast]);
 };

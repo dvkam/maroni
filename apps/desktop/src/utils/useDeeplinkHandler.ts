@@ -13,9 +13,9 @@ export const useDeeplinkHandler = () => {
   const addPeerRef = useRef(addPeer);
   const toastRef = useRef(toast);
 
-  const handleDeepLink = (_: unknown, _url: string) => {
+  const handleDeepLink = (rawUrl: string) => {
     // on Windows we have /// instead of // like on other platforms
-    const url = _url.replace(":///", "://");
+    const url = rawUrl.replace(":///", "://");
 
     if (url.startsWith("umami://auth/") || url.startsWith("maroni://auth/")) {
       // Deeplink handler for GoogleAuth
@@ -56,9 +56,9 @@ export const useDeeplinkHandler = () => {
   useEffect(() => {
     const electronAPI = (window as { electronAPI?: Window["electronAPI"] }).electronAPI;
     if (electronAPI) {
-      electronAPI.onDeeplink(
-        handleDeepLink as unknown as Parameters<Window["electronAPI"]["onDeeplink"]>[0]
-      );
+      // The preload script hands the listener the link alone. Registering returns nothing, so the
+      // listener cannot be removed from here.
+      electronAPI.onDeeplink(handleDeepLink);
     }
 
     return () => {

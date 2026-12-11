@@ -77,9 +77,8 @@ const useGetVerificationHandler = () => {
   const currentAccount = useCurrentAccount();
 
   return async (password: string) => {
-    const mnemonic = await getDecryptedMnemonic(currentAccount as MnemonicAccount, password);
+    await getDecryptedMnemonic(currentAccount as MnemonicAccount, password);
     // return openWith(<ImportantNoticeModal mnemonic={mnemonic} />, { size: "xl" });
-    console.log("mnemonic", mnemonic);
   };
 };
 

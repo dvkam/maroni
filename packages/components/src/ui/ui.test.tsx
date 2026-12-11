@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 
 import {
   Accordion,
@@ -189,6 +189,24 @@ const ToastBranches = () => {
         Run Toast Branches
       </Button>
     </div>
+  );
+};
+
+const renderOwnToast = ({ description }: { description?: ReactNode }) => (
+  <span>Own look: {description}</span>
+);
+
+const UpdatedToast = () => {
+  const toast = useToast({ render: renderOwnToast });
+  return (
+    <Button
+      onClick={() => {
+        const id = toast({ id: "updated-toast", description: "First", duration: null });
+        toast.update(id, { description: "Second", status: "warning" });
+      }}
+    >
+      Show and update
+    </Button>
   );
 };
 
@@ -1072,5 +1090,17 @@ describe("Base UI + CSS Modules UI primitives", () => {
     expect(attrBtn).toHaveAttribute("aria-expanded", "false");
     expect(propBtn).toHaveAttribute("aria-expanded", "true");
     expect(jsonBtn).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("keeps the app's own toast look when a toast is updated", async () => {
+    render(
+      <MaroniUiProvider>
+        <UpdatedToast />
+      </MaroniUiProvider>
+    );
+
+    fireEvent.click(screen.getByText("Show and update"));
+
+    expect(await screen.findByText("Own look: Second")).toBeInTheDocument();
   });
 });

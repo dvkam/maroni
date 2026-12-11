@@ -43,9 +43,20 @@ async function checkDesktopWindow() {
     setPermissionCheckHandler: noop,
     setPermissionRequestHandler: noop,
   };
+  // A handler reached by a refused sender would touch one of these.
+  const forbidden = name => () => assert.fail(`${name} ran for a refused IPC sender`);
   for (const isPackaged of [false, true]) {
     const windows = [];
     let startup;
+    // Registrations on Electron's ipcMain are "direct"; the guard gets its own recording ipcMain,
+    // whatever way electron.js passes or reaches it.
+    const registrations = [];
+    const warnings = [];
+    const recordingIpcMain = route => ({
+      handle: (channel, listener) =>
+        registrations.push({ route, method: "handle", channel, listener }),
+      on: (channel, listener) => registrations.push({ route, method: "on", channel, listener }),
+    });
     const modules = {
       electron: {
         app: {
@@ -71,13 +82,26 @@ async function checkDesktopWindow() {
             windows.push(options);
           }
         },
-        ipcMain: { handle: noop, on: noop },
+        clipboard: {
+          writeText: forbidden("clipboard.writeText"),
+          clear: forbidden("clipboard.clear"),
+        },
+        ipcMain: recordingIpcMain("direct"),
         protocol: { handle: noop, registerSchemesAsPrivileged: noop },
       },
       "electron-updater": {
-        autoUpdater: { checkForUpdates: noop, checkForUpdatesAndNotify: noop, on: noop },
+        autoUpdater: {
+          checkForUpdates: noop,
+          checkForUpdatesAndNotify: noop,
+          on: noop,
+          quitAndInstall: forbidden("autoUpdater.quitAndInstall"),
+        },
       },
-      "electron-log": { transports: { file: {} }, error: noop },
+      "electron-log": {
+        transports: { file: {} },
+        error: noop,
+        warn: message => warnings.push(String(message)),
+      },
       child_process: { execFile: noop },
       fs: { existsSync: () => false },
       level: {},
@@ -92,7 +116,15 @@ async function checkDesktopWindow() {
         require: name => {
           if (/^\.\/[\w-]+$/.test(name)) {
             // Electron-free helper modules shipped next to electron.js are loaded for real.
-            return require(resolve(root, "apps/desktop/public", `${name}.js`));
+            const helper = require(resolve(root, "apps/desktop/public", `${name}.js`));
+            if (name !== "./ipcGuard") {
+              return helper;
+            }
+            return {
+              ...helper,
+              createIpcGuard: options =>
+                helper.createIpcGuard({ ...options, ipcMain: recordingIpcMain("guard") }),
+            };
           }
           assert(Object.hasOwn(modules, name), `Unexpected Electron dependency: ${name}`);
           return modules[name];
@@ -108,6 +140,33 @@ async function checkDesktopWindow() {
       false,
       `DevTools must default to false in the ${isPackaged ? "packaged" : "development"} window`
     );
+
+    const direct = registrations.filter(({ route }) => route === "direct");
+    assert.deepEqual(
+      direct.map(({ method, channel }) => `ipcMain.${method}("${channel}")`),
+      [],
+      "Register every IPC channel in apps/desktop/public/electron.js through the IPC guard"
+    );
+    assert(registrations.length > 0, "Expected electron.js to register its IPC channels");
+    const channels = registrations.map(({ channel }) => channel);
+    assert.equal(new Set(channels).size, channels.length, "An IPC channel is registered twice");
+    // A frame that has gone away is never trusted, so no handler may run for it.
+    const refusedEvent = { sender: { send: forbidden("event.sender.send") }, senderFrame: null };
+    for (const { method, channel, listener } of registrations) {
+      if (method === "handle") {
+        await assert.rejects(
+          Promise.resolve(listener(refusedEvent, "text")),
+          `IPC channel ${channel} must reject a refused sender`
+        );
+      } else {
+        listener(refusedEvent, "text");
+      }
+      // The smoke test of the packaged app (apps/desktop-smoke) finds refusals by this log line.
+      assert(
+        warnings.some(warning => warning.startsWith(`Refused an IPC message on ${channel} `)),
+        `IPC channel ${channel} must log a refused sender`
+      );
+    }
   }
 }
 
@@ -567,6 +626,249 @@ function checkTodoReferences() {
   );
 }
 
+// Blanks out comments, the contents of string literals and the literal parts of template
+// literals, keeping every position and line break, so that code can be searched without
+// matching text. The expressions inside `${...}` stay, because they are code.
+function maskJsText(text) {
+  const out = text.split("");
+  const blank = (from, to) => {
+    for (let index = from; index < to; index++) {
+      if (out[index] !== "\n" && out[index] !== "\r") out[index] = " ";
+    }
+  };
+  let i = 0;
+  let canStartRegex = true;
+  const templateBraceDepths = [];
+  // From just after a backtick or the `}` closing an expression to the next `${` or backtick.
+  const readTemplate = () => {
+    const start = i;
+    while (i < text.length) {
+      if (text[i] === "\\") {
+        i += 2;
+      } else if (text[i] === "`") {
+        blank(start, i);
+        i++;
+        canStartRegex = false;
+        return;
+      } else if (text[i] === "$" && text[i + 1] === "{") {
+        blank(start, i);
+        i += 2;
+        templateBraceDepths.push(0);
+        canStartRegex = true;
+        return;
+      } else {
+        i++;
+      }
+    }
+    blank(start, i);
+  };
+
+  while (i < text.length) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (/\s/.test(ch)) {
+      i++;
+    } else if (ch === "/" && next === "/") {
+      const start = i;
+      while (i < text.length && text[i] !== "\n") i++;
+      blank(start, i);
+    } else if (ch === "/" && next === "*") {
+      const start = i;
+      const end = text.indexOf("*/", i + 2);
+      i = end === -1 ? text.length : end + 2;
+      blank(start, i);
+    } else if (ch === '"' || ch === "'") {
+      const start = ++i;
+      while (i < text.length && text[i] !== ch && text[i] !== "\n") {
+        if (text[i] === "\\") i++;
+        i++;
+      }
+      blank(start, i);
+      if (text[i] === ch) i++;
+      canStartRegex = false;
+    } else if (ch === "`") {
+      i++;
+      readTemplate();
+    } else if (ch === "}" && templateBraceDepths.at(-1) === 0) {
+      templateBraceDepths.pop();
+      i++;
+      readTemplate();
+    } else if (ch === "/" && canStartRegex) {
+      const start = ++i;
+      let inClass = false;
+      while (i < text.length && text[i] !== "\n") {
+        if (text[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (text[i] === "[") inClass = true;
+        else if (text[i] === "]") inClass = false;
+        else if (text[i] === "/" && !inClass) break;
+        i++;
+      }
+      blank(start, i);
+      i++;
+      while (i < text.length && /[a-z]/i.test(text[i])) i++;
+      canStartRegex = false;
+    } else if (/[A-Za-z_$]/.test(ch)) {
+      const start = i;
+      while (i < text.length && /[\w$]/.test(text[i])) i++;
+      canStartRegex = regexPrevKeywords.has(text.slice(start, i));
+    } else if (/[0-9]/.test(ch)) {
+      while (i < text.length && /[\w.]/.test(text[i])) i++;
+      canStartRegex = false;
+    } else {
+      if (templateBraceDepths.length > 0 && (ch === "{" || ch === "}")) {
+        templateBraceDepths[templateBraceDepths.length - 1] += ch === "{" ? 1 : -1;
+      }
+      canStartRegex = !/[)\]]/.test(ch);
+      i++;
+    }
+  }
+  return out.join("");
+}
+
+// The calls whose arguments end up somewhere a person or another program can read later: the
+// console (a phone's system log, the browser console), the apps' logger (`getLogger()`, whose
+// errors go to the error log shown under "Error logs"), and electron-log in the desktop main
+// process (a file in the user data folder).
+const logCall =
+  /(?<![\w$.])(?:console\.(?:log|info|warn|error|debug|trace|dir|dirxml|table|group|groupCollapsed|assert)|getLogger\(\s*\)\s*\.\s*(?:debug|info|warn|error|trackEvent|trackView)|log\.(?:log|info|warn|error|verbose|debug|silly))\s*(?:\?\.\s*)?\(/g;
+// Names this code base gives seed phrases, secret and private keys, passwords, the key of the
+// web client's stored state (the "nonce"), sign-in tokens, WalletConnect keys, and objects that
+// hold them (credentials, form values, the Redux state). A name matches when it contains one.
+const secretName =
+  /mnemonic|seed_?phrase|seed_?words|secret|private_?key|priv_?key|password|passphrase|nonce|id_?token|access_?token|refresh_?token|sym_?key|b64_?params|credentials|form_?values|getstate/i;
+const secretWord = /^(?:seed|sk|pwd)$/i;
+const allowance = /secret-log-ok:(.*)/;
+
+/**
+ * Names in the arguments of a log call that look like secrets, as `{ line, message }`.
+ *
+ * It reads names only: a secret under another name (`url`, `event`, `error`, `params`, a
+ * renamed variable) or one that reaches a log through a helper function is not found, and
+ * neither is a log call made through another object than the ones in `logCall`. A line can
+ * allow its names with `secret-log-ok: <reason>` in a comment on that line.
+ */
+function secretLogProblems(text) {
+  const masked = maskJsText(text);
+  const lines = text.split("\n");
+  const lineOf = index => masked.slice(0, index).split("\n").length;
+  const problems = [];
+  const seen = new Set();
+  for (const call of masked.matchAll(logCall)) {
+    let depth = 1;
+    let end = call.index + call[0].length;
+    while (end < masked.length && depth > 0) {
+      if (masked[end] === "(") depth++;
+      else if (masked[end] === ")") depth--;
+      end++;
+    }
+    const argsStart = call.index + call[0].length;
+    for (const name of masked.slice(argsStart, end - 1).matchAll(/(?<![\w$])[A-Za-z_$][\w$]*/g)) {
+      if (!secretName.test(name[0]) && !secretWord.test(name[0])) continue;
+      const line = lineOf(argsStart + name.index);
+      const key = `${line}:${name[0]}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const allowed = allowance.exec(lines[line - 1] ?? "");
+      const reason = allowed?.[1].replace(/\*\/|-->/g, "").trim();
+      if (allowed && reason) continue;
+      problems.push({
+        line,
+        message: allowed
+          ? "secret-log-ok needs a reason"
+          : `${name[0]} is passed to a log call; log that it happened, not the value`,
+      });
+    }
+  }
+  return problems;
+}
+
+// What runs in a user's hands: the apps and the packages they are built from, without tests,
+// test helpers, end-to-end and smoke suites, Storybook, and the scripts and configuration that
+// only run in development or CI.
+const shippedSource = /^(?:apps|packages)\/.+\.(?:[cm]?[jt]sx?|html)$/;
+const notShipped = [
+  /^apps\/[^/]+-(?:e2e|smoke)\//,
+  /^packages\/test-utils\//,
+  /(?:^|\/)(?:scripts|mocks|test|browser|\.storybook)\//,
+  /\.(?:test|spec|pw|stories)\.[^/]+$/,
+  /(?:^|\/)(?:setupTests|testUtils|testFixtures)[^/]*$/,
+  /(?:^|\/)[^/]*(?:[.-]config|electron-builder)[^/]*\.[cm]?[jt]s$/,
+];
+
+function checkSecretLogging() {
+  // Snippets with a known outcome, checked first, so the parsing cannot drift into missing a
+  // secret or into flagging text and comments.
+  const samples = [
+    ['console.log("mnemonic", mnemonic);', ["1: mnemonic"]],
+    ['console.log("mnemonic");', []],
+    [
+      "console.error(`Invalid key ${account.secretKey} for ${account.address.pkh}`);",
+      ["1: secretKey"],
+    ],
+    ["console.warn(`The secret key did not fit`, error.name);", []],
+    ['getLogger().error("Import failed", { password });', ["1: password"]],
+    ['getLogger().trackEvent?.("login", { idToken: result.idToken });', ["1: idToken"]],
+    [
+      'log.error("Migration failed", storage["persist:accounts"], seedPhrases);',
+      ["1: seedPhrases"],
+    ],
+    ['log.info("Backup created at:", backupPath);', []],
+    ['console.info(\n  "restored",\n  secretKeys.length\n);', ["3: secretKeys"]],
+    ["console.log(store.getState().accounts);", ["1: getState"]],
+    ["console.debug({ ...allFormValues });", ["1: allFormValues"]],
+    ['console.log("Deep link received:", url);', []],
+    ["// console.log(mnemonic);", []],
+    ['const message = "console.log(password)";', []],
+    ["const pattern = /console.log(password)/;", []],
+    ['console.log("mnemonic", mnemonic); // secret-log-ok: public fixture shown by the demo', []],
+    ['console.log("mnemonic", mnemonic); // secret-log-ok:', ["1: secret-log-ok needs a reason"]],
+    ['console.warn("Decimals cannot be negative");', []],
+  ];
+  const misread = samples.flatMap(([source, expected]) => {
+    const found = secretLogProblems(source).map(({ line, message }) =>
+      message.startsWith("secret-log-ok")
+        ? `${line}: ${message}`
+        : `${line}: ${message.split(" ")[0]}`
+    );
+    return JSON.stringify(found) === JSON.stringify(expected)
+      ? []
+      : [
+          `${JSON.stringify(source)}: expected ${JSON.stringify(expected)}, found ${JSON.stringify(found)}`,
+        ];
+  });
+  assert.equal(misread.length, 0, `The check misreads its samples:\n${misread.join("\n")}`);
+
+  const files = git(
+    "ls-files",
+    "-z",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+    "--",
+    "apps",
+    "packages"
+  )
+    .split("\0")
+    .filter(file => shippedSource.test(file) && !notShipped.some(pattern => pattern.test(file)));
+  const problems = [];
+  for (const file of new Set(files)) {
+    if (!existsSync(resolve(root, file))) continue;
+    const text = read(file);
+    if (!/console\.|getLogger\(|\blog\./.test(text)) continue;
+    for (const { line, message } of secretLogProblems(text)) {
+      problems.push(`${file}:${line}: ${message}`);
+    }
+  }
+  assert.equal(
+    problems.length,
+    0,
+    `Shipped code passes something named like a secret to a log call (${problems.length}):\n${problems.join("\n")}`
+  );
+}
+
 function checkDesktopAutoUpdater() {
   const expectedRepo = "https://github.com/dvkam/maroni";
   for (const file of ["package.json", "apps/desktop/package.json"]) {
@@ -941,13 +1243,14 @@ function checkMarkdownReferences() {
 for (const [name, check] of [
   ["Mainnet iframe origins", checkFrameAncestors],
   ["OAuth redirect exact origins", checkOAuthRedirectOrigins],
-  ["Desktop DevTools default", checkDesktopWindow],
+  ["Desktop DevTools default and IPC guard", checkDesktopWindow],
   ["Workflow action pins and permissions", checkWorkflowPins],
   ["Desktop auto-updater target", checkDesktopAutoUpdater],
   ["Node and pnpm versions", checkToolVersions],
   ["Workspace package descriptions", checkWorkspaceDescriptions],
   ["Markdown references", checkMarkdownReferences],
   ["New TODO/FIXME task references", checkTodoReferences],
+  ["No secrets in log calls", checkSecretLogging],
 ]) {
   try {
     await check();

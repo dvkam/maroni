@@ -9,14 +9,18 @@ process.once("loaded", () => {
   contextBridge.exposeInMainWorld("versions", process.versions);
 });
 
+// Every function below hands the page only what it asked for: a listener gets the message's values,
+// never the IPC event (whose `sender` is ipcRenderer), and nothing returns ipcRenderer or its methods.
 contextBridge.exposeInMainWorld("electronAPI", {
-  onDeeplink: callback => ipcRenderer.on("deeplinkURL", callback),
+  onDeeplink: callback => {
+    ipcRenderer.on("deeplinkURL", (_event, url) => callback(url));
+  },
 
   // Notify UI if app update is available to be installed.
   // The main process repeats the notification, or the announcement below, if the update was found before
   // this listener existed.
   onAppUpdateDownloaded: callback => {
-    ipcRenderer.on("app-update-downloaded", callback);
+    ipcRenderer.on("app-update-downloaded", () => callback());
     ipcRenderer.send("app-update-listener-ready");
   },
 
@@ -26,11 +30,18 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("app-update-announced", (_event, update) => callback(update));
   },
 
-  // Notify Electron that app update should be installed.
-  installAppUpdateAndQuit: () => ipcRenderer.send("install-app-update"),
+  // Ask Electron to install the downloaded update and quit. Rejects when it cannot.
+  installAppUpdateAndQuit: async () => {
+    await ipcRenderer.invoke("install-app-update");
+  },
 
-  clipboardWriteText: text => ipcRenderer.send("clipboard-write", text),
-  clipboardClear: () => ipcRenderer.send("clipboard-clear"),
+  // Rejects when the text did not reach the clipboard.
+  clipboardWriteText: async text => {
+    await ipcRenderer.invoke("clipboard-write", text);
+  },
+  clipboardClear: () => {
+    ipcRenderer.send("clipboard-clear");
+  },
 
   getBackupData: () => ipcRenderer.invoke("getBackupData"),
 });

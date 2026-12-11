@@ -11,6 +11,7 @@ import {
   Text,
   VStack,
   useDisclosure,
+  useToast,
 } from "@maroni/components/ui";
 import { useEffect, useState } from "react";
 
@@ -29,6 +30,7 @@ export const ShowSeedphrase = ({
   goToStep: (step: OnboardingStep) => void;
   account: ShowSeedphraseStep["account"];
 }) => {
+  const toast = useToast();
   const [isHidden, setIsHidden] = useState(true);
   const {
     isOpen: isPopoverOpen,
@@ -47,14 +49,23 @@ export const ShowSeedphrase = ({
   }, [isPopoverOpen, setIsPopoverClose]);
 
   const handleCopy = () => {
-    window.electronAPI.clipboardWriteText(account.mnemonic);
-    setIsPopoverOpen();
+    window.electronAPI.clipboardWriteText(account.mnemonic).then(
+      () => {
+        setIsPopoverOpen();
 
-    // Clearing the copied seed phrase has to outlive this screen, which the user may leave right
-    // after copying, so this timer is not tied to the component and touches none of its state.
-    setTimeout(() => {
-      window.electronAPI.clipboardClear();
-    }, COPY_TIMEOUT);
+        // Clearing the copied seed phrase has to outlive this screen, which the user may leave
+        // right after copying, so this timer is not tied to the component and touches none of its
+        // state. A failed copy put nothing on the clipboard, so it schedules no clearing.
+        setTimeout(() => {
+          window.electronAPI.clipboardClear();
+        }, COPY_TIMEOUT);
+      },
+      () =>
+        toast({
+          description: "Maroni couldn't copy the seed phrase. Write the words down instead.",
+          status: "error",
+        })
+    );
   };
 
   return (

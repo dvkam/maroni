@@ -1,5 +1,7 @@
 import {
   BeaconMessageType,
+  NetworkType,
+  PermissionScope,
   type SignPayloadRequestOutput,
   SigningType,
 } from "@ecadlabs/beacon-wallet";
@@ -27,6 +29,21 @@ vi.mock("./SignPayloadRequestModal", async importOriginal => {
 vi.spyOn(WalletClient, "respond").mockResolvedValue(undefined);
 
 const account = mockImplicitAccount(1);
+
+// What the Beacon SDK records when the user connects the dApp: `account`, allowed to ask for
+// signatures. Without it the handler declines the requests before any dialog opens.
+vi.spyOn(WalletClient, "getPermissions").mockResolvedValue([
+  {
+    accountIdentifier: "mockAccountIdentifier",
+    senderId: "mockSenderId",
+    appMetadata: { name: "mockDappName", senderId: "mockSenderId" },
+    website: "",
+    address: account.address.pkh,
+    network: { type: NetworkType.MAINNET },
+    scopes: [PermissionScope.SIGN],
+    connectedAt: 0,
+  },
+]);
 
 const message = (id: string): SignPayloadRequestOutput => ({
   payload: "mockPayload",

@@ -13,6 +13,7 @@ export { type KeyValueStorage, type StorePersistor } from "./persistence/persist
 export { StoreHydrationGate } from "./persistence/StoreHydrationGate";
 
 export * from "./beacon";
+export * from "./dappRequests";
 export * from "./hooks";
 export * from "./migrations";
 export * from "./queries";

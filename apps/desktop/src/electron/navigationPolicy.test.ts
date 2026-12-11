@@ -4,9 +4,10 @@ import type * as NavigationPolicyModule from "../../public/navigationPolicy.js";
 
 // navigationPolicy.js is a CommonJS file shipped next to electron.js, so it is loaded through
 // Node's own require (and therefore Node's URL parser), exactly as the Electron main process does.
-const { appOriginOf, decideWindowOpen, isNavigationAllowed, schemeForLog } = createRequire(
-  import.meta.url
-)("../../public/navigationPolicy.js") as typeof NavigationPolicyModule;
+const { appOriginOf, decideWindowOpen, hasAppOrigin, isNavigationAllowed, schemeForLog } =
+  createRequire(import.meta.url)(
+    "../../public/navigationPolicy.js"
+  ) as typeof NavigationPolicyModule;
 
 describe("decideWindowOpen", () => {
   it.each([
@@ -113,6 +114,32 @@ describe("isNavigationAllowed", () => {
   it("rejects an app URL that does not parse", () => {
     expect(() => appOriginOf("not a url")).toThrow("App URL is not a valid URL");
   });
+});
+
+describe("hasAppOrigin", () => {
+  const appOrigin = appOriginOf("app://assets/index.html");
+
+  it("accepts the app's origin in each form Electron reports it", () => {
+    // WebFrameMain.origin and the device permission handler's details.origin
+    expect(hasAppOrigin("app://assets", appOrigin)).toBe(true);
+    // requestingOrigin of the permission check handler
+    expect(hasAppOrigin("app://assets/", appOrigin)).toBe(true);
+    // details.requestingUrl of the permission request handler
+    expect(hasAppOrigin("app://assets/index.html?smoke=1#/home", appOrigin)).toBe(true);
+  });
+
+  it("never matches the origin the URL app:///assets/index.html gives", () => {
+    // Chromium loads that URL as app://assets/index.html; Node's parser reads an empty host.
+    expect(appOriginOf("app:///assets/index.html")).not.toBe(appOrigin);
+    expect(hasAppOrigin("app://assets", appOriginOf("app:///assets/index.html"))).toBe(false);
+  });
+
+  it.each(["null", "", "app://other-host", "https://assets", undefined, 42])(
+    "refuses %j",
+    origin => {
+      expect(hasAppOrigin(origin, appOrigin)).toBe(false);
+    }
+  );
 });
 
 describe("schemeForLog", () => {

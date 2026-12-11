@@ -260,8 +260,10 @@ describe("ImportWallet screens and hooks", () => {
       });
     });
 
-    it("handles verification mode by decrypting current account mnemonic", async () => {
-      const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    it("handles verification mode by decrypting current account mnemonic without logging it", async () => {
+      const logSpies = (["log", "info", "warn", "error", "debug"] as const).map(method =>
+        vi.spyOn(console, method).mockImplementation(() => undefined)
+      );
       addTestAccount(store, account0);
       store.dispatch(accountsActions.setCurrent(account0.address.pkh));
 
@@ -276,7 +278,10 @@ describe("ImportWallet screens and hooks", () => {
       await waitFor(() => {
         expect(mockGetDecryptedMnemonic).toHaveBeenCalledWith(account0, "pw3");
       });
-      logSpy.mockRestore();
+      for (const spy of logSpies) {
+        expect(spy).not.toHaveBeenCalled();
+        spy.mockRestore();
+      }
     });
   });
 });
