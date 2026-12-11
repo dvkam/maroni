@@ -374,7 +374,7 @@ describe("maroniApi.scroll", () => {
   });
 });
 
-it("keeps the API frozen with the original five methods first", () => {
+it("keeps the API frozen, with the ten page methods first and the command bus after them", () => {
   expect(Object.isFrozen(drive(api => api))).toBe(true);
   expect(Object.keys(drive(api => api))).toEqual([
     "list",
@@ -387,5 +387,9 @@ it("keeps the API frozen with the original five methods first", () => {
     "pressGlobalKey",
     "setFiles",
     "scroll",
+    "commands",
+    "dispatch",
+    "state",
+    "subscribe",
   ]);
 });

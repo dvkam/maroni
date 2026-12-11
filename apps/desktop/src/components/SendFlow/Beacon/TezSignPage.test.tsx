@@ -83,6 +83,7 @@ describe("<TezSignPage />", () => {
       type: "mnemonic",
       secretKey: "secretKey",
       network: GHOSTNET,
+      account: mockImplicitAccount(0),
     });
 
     await waitFor(() =>
