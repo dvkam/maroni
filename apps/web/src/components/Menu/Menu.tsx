@@ -24,7 +24,7 @@ import {
   UserPlusIcon,
   WindIcon,
 } from "../../assets/icons";
-import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
+import { lockWallet } from "../../utils/lockWallet";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { useHasVerifiedAccounts, useIsAccountVerified } from "../Onboarding/VerificationFlow";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
@@ -51,9 +51,7 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
     }
     lockingRef.current = true;
     setIsLocking(true);
-    sessionStorage.clear();
-    await clearQueryCacheBeforeLeaving().catch(() => {});
-    window.location.reload();
+    await lockWallet();
   };
 
   const addressBook = {

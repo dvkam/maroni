@@ -4,6 +4,7 @@ import { useSelectedNetwork } from "@maroni/state";
 import { type EtherlinkMichelsonNetwork, isEtherlinkMichelson } from "@maroni/tezos";
 import { Suspense, lazy, useLayoutEffect } from "react";
 
+import { useCommandWalletDialogs } from "../../commands/useCommandWalletDialogs";
 import { Layout } from "../../Layout";
 import { BeaconProvider } from "../beacon";
 import { WalletConnectProvider } from "../WalletConnect/WalletConnectProvider";
@@ -31,6 +32,7 @@ const EtherlinkLayout = ({ network }: { network: EtherlinkMichelsonNetwork }) =>
 
 export const AuthenticatedApp = () => {
   const network = useSelectedNetwork();
+  useCommandWalletDialogs();
 
   return (
     <BeaconProvider>

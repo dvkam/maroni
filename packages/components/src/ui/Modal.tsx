@@ -122,10 +122,12 @@ export const ModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(functi
 export type ModalContentProps = Omit<HTMLAttributes<HTMLDivElement>, "color"> &
   StyleProps & {
     containerProps?: Record<string, unknown>;
+    /** The element that has the focus when the modal opens; its focus trap keeps it there. */
+    initialFocus?: RefObject<HTMLElement | null>;
   };
 
 export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(function ModalContent(
-  { containerProps: _containerProps, className, children, ...props },
+  { containerProps: _containerProps, initialFocus, className, children, ...props },
   ref
 ) {
   const { size, inModal } = useContext(ModalContext);
@@ -156,6 +158,7 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(functi
       <BaseDialog.Popup
         ref={ref}
         aria-modal="true"
+        initialFocus={initialFocus}
         className={withStyledClass(
           cx(styles["modalPopup"], size && styles[`modalSize_${size}`]),
           hasStyledClass,
