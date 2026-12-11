@@ -226,6 +226,8 @@ jobs:
             echo "- macOS blocks the first start: open System Settings, Privacy & Security, and choose \"Open Anyway\"."
             echo "- Linux: install the \`.deb\` package."
             echo ""
+            echo "A nightly installs next to a stable Maroni as its own app, \"Maroni Nightly\", with its own data folder, so it never opens a stable wallet. It does not install updates itself: it shows when a newer nightly exists and links to its release page. Social sign-in does not work in nightlies."
+            echo ""
             echo "Checksums of all files are in \`SHA256SUMS.txt\`."
             if [ "${#highlights[@]}" -gt 0 ]; then
               echo ""
