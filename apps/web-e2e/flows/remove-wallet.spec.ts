@@ -1,3 +1,5 @@
+import { type Locator } from "@playwright/test";
+
 import {
   expectWalletRemoved,
   expectWalletStored,
@@ -8,31 +10,39 @@ import {
 import { expectFullyCataloged } from "../src/maroniApi";
 import { expect, test } from "../src/test";
 
+const hasFocusWithin = async (locator: Locator) =>
+  locator.evaluate(element => element.contains(document.activeElement));
+
 test("Sign Out in the menu removes the wallet", async ({ page }) => {
   await importSeedPhrase(page);
   await expectWalletStored(page);
 
   await signedInLayout(page).getByRole("button", { name: "Open menu" }).click();
   const signOut = page.getByRole("button", { name: "Sign Out", exact: true });
+  const menu = page.getByRole("dialog").filter({ has: signOut });
   await expect(signOut).toBeVisible();
   await expectFullyCataloged(page, "menu");
   await signOut.click();
 
-  // The confirmation opens underneath the menu. Its modal container was created for the security
-  // tips, before the menu opened: the menu's container comes later in the page, so it stays on
-  // top, and the menu marked the older container aria-hidden. Opening the confirmation then hides
-  // the menu too, so its close button is only found with `includeHidden`. A person closes the
-  // menu first and then confirms.
-  const menu = page
-    .getByRole("dialog", { includeHidden: true })
-    .filter({ has: page.getByRole("button", { name: "Sign Out", includeHidden: true }) });
-  await menu.getByRole("button", { name: "Close", includeHidden: true }).click();
-
+  // The confirmation opens over the menu, which stays open behind it, out of reach until the
+  // confirmation closes. The security tips shown after the import were a modal too, so this also
+  // covers a dialog opened from the menu after an earlier one has closed.
   const confirmation = page
     .getByRole("dialog")
     .filter({ has: page.getByRole("heading", { name: "Log out" }) });
   await expect(confirmation).toBeVisible();
+  await expect(menu).toBeHidden();
+  await expect.poll(async () => hasFocusWithin(confirmation)).toBe(true);
+
+  // Escape closes the confirmation and leaves the menu open, with focus back on Sign Out.
+  await page.keyboard.press("Escape");
+  await expect(confirmation).toBeHidden();
+  await expect(signOut).toBeFocused();
+
+  await signOut.click();
+  await expect(confirmation).toBeVisible();
   await expectFullyCataloged(page, "log out confirmation");
+  // Clicking checks that the button itself receives the click at its position: nothing covers it.
   await confirmation.getByRole("button", { name: "Log out", exact: true }).click();
 
   await expect(welcomeHeading(page)).toBeVisible();

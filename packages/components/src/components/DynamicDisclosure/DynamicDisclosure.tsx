@@ -3,6 +3,7 @@ import {
   DrawerContent,
   DrawerOverlay,
   Modal,
+  type ModalActions,
   ModalOverlay,
   type ThemingProps,
 } from "../../ui";
@@ -13,7 +14,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { RemoveScroll } from "react-remove-scroll";
@@ -208,11 +211,24 @@ export const useDynamicModal = () => {
   const disclosure = useDynamicDisclosure();
 
   const { isOpen, props, content, onClose, closeOnOverlayClick } = disclosure;
+  const actionsRef = useRef<ModalActions>(null);
+
+  // The popup is part of the content, which leaves the page in the same render that closes the
+  // modal. Base UI then has no exit animation to wait for and would keep the closed modal's
+  // portal in the page for good, where it comes before any drawer opened later: the next modal,
+  // rendered into that portal, would open behind the drawer and be hidden along with the rest of
+  // the page. Ending the close here lets every opening get a fresh portal at the end of the page.
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      actionsRef.current?.unmount();
+    }
+  }, [isOpen]);
 
   return {
     ...disclosure,
     content: (
       <Modal
+        actionsRef={actionsRef}
         autoFocus={false}
         blockScrollOnMount={false}
         closeOnOverlayClick={closeOnOverlayClick}
