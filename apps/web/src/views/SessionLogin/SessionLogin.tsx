@@ -13,6 +13,7 @@ import { type ImplicitAccount, type SocialAccount } from "@maroni/core";
 import {
   type AccountsBackup,
   clearStorageWithReload,
+  readStoredAccountsRecord,
   useAsyncActionHandler,
   useLoginToWallet,
 } from "@maroni/state";
@@ -26,7 +27,7 @@ import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { setupPersistence } from "../../utils/store";
 
 const getInitialAccounts = (): AccountsBackup | null => {
-  const accounts = localStorage.getItem("persist:accounts");
+  const accounts = readStoredAccountsRecord();
   if (!accounts) {
     return null;
   }

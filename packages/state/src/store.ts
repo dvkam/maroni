@@ -1,10 +1,4 @@
 import { type Middleware, configureStore } from "@reduxjs/toolkit";
-import {
-  REHYDRATE,
-  type Storage,
-  persistReducer,
-  persistStore as startReduxPersist,
-} from "redux-persist";
 
 import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
 import {
@@ -12,55 +6,14 @@ import {
   type StorePersistor,
   createPersistor,
 } from "./persistence/persistor";
+import { webLayout } from "./persistence/webLayout";
 import {
   ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
   PERSISTED_ROOT_SLICES,
-  makePersistConfigs,
+  WEB_PERSISTED_ROOT_SLICES,
   makePersistedReducer,
-  makeReducer,
 } from "./reducer";
-import { accountsSlice } from "./slices/accounts/accounts";
 import { deepFreeze } from "./utils/deepFreeze";
-
-const middleware = {
-  serializableCheck: {
-    // Needed to remove warning
-    // https://github.com/rt2zz/redux-persist/issues/988#issuecomment-552242978
-    ignoredActions: [
-      "persist/FLUSH",
-      "persist/REHYDRATE",
-      "persist/PAUSE",
-      "persist/PERSIST",
-      "persist/PURGE",
-      "persist/REGISTER",
-    ],
-  },
-};
-
-const observeRehydration = (onRestoreError: ((error: unknown) => void) | undefined): Middleware[] =>
-  onRestoreError === undefined
-    ? []
-    : [
-        () => next => action => {
-          if (
-            typeof action === "object" &&
-            action !== null &&
-            "type" in action &&
-            action.type === REHYDRATE
-          ) {
-            if ("err" in action && action.err !== undefined) {
-              onRestoreError(action.err);
-            }
-            try {
-              return next(action);
-            } catch (error) {
-              onRestoreError(error);
-              return undefined;
-            }
-          }
-          return next(action);
-        },
-      ];
 
 const devFreezeState: Middleware[] =
   process.env["NODE_ENV"] === "production"
@@ -73,17 +26,16 @@ const devFreezeState: Middleware[] =
         },
       ];
 
-// Create initial store without persistence
-export const makeStore = (onRestoreError?: (error: unknown) => void) => {
-  const rootReducer = makeReducer();
+const localStorageAdapter: KeyValueStorage = {
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: key => localStorage.removeItem(key),
+};
 
+const createStore = () => {
   const store = configureStore({
-    reducer: rootReducer,
-    middleware: getDefaultMiddleware =>
-      getDefaultMiddleware(middleware).concat([
-        ...observeRehydration(onRestoreError),
-        ...devFreezeState,
-      ]),
+    reducer: makePersistedReducer(),
+    middleware: getDefaultMiddleware => getDefaultMiddleware().concat(devFreezeState),
   });
   if (process.env["NODE_ENV"] !== "production") {
     deepFreeze(store.getState());
@@ -91,11 +43,9 @@ export const makeStore = (onRestoreError?: (error: unknown) => void) => {
   return store;
 };
 
-const localStorageAdapter: KeyValueStorage = {
-  getItem: key => localStorage.getItem(key),
-  setItem: (key, value) => localStorage.setItem(key, value),
-  removeItem: key => localStorage.removeItem(key),
-};
+// Store for the web client. It starts in memory; `initializePersistence` connects it to
+// storage once the user has logged in and the key to the stored state is known.
+export const makeStore = () => createStore();
 
 type PersistenceOptions = {
   storage: KeyValueStorage;
@@ -110,13 +60,7 @@ export const makePersistedStore = (
   storage: KeyValueStorage = localStorageAdapter,
   onRestoreError?: (error: unknown) => void
 ) => {
-  const store = configureStore({
-    reducer: makePersistedReducer(),
-    middleware: getDefaultMiddleware => getDefaultMiddleware(middleware).concat(devFreezeState),
-  });
-  if (process.env["NODE_ENV"] !== "production") {
-    deepFreeze(store.getState());
-  }
+  const store = createStore();
   persistenceOptions.set(store, { storage, onRestoreError });
   return store;
 };
@@ -137,49 +81,30 @@ export const persistStore = (store: ReturnType<typeof makePersistedStore>): Stor
   });
 };
 
-// Initialize persistence after authentication
+/**
+ * Connects the web store to storage after login. `nonce` is the key the stored state is
+ * encrypted with; see `persistence/webLayout.ts` for the layout.
+ */
 export const initializePersistence = (
   store: ReturnType<typeof makeStore>,
-  password: string,
-  storage?: Storage,
-  onRestoreError?: (error: Error) => void
-) => {
-  const configs = makePersistConfigs(storage, password, onRestoreError);
-  if (!configs) {
+  nonce: string,
+  storage: KeyValueStorage = localStorageAdapter,
+  onRestoreError?: (error: unknown) => void
+): { persistor: StorePersistor } => {
+  if (!nonce) {
     throw new Error("Failed to create persistence configuration");
   }
-
-  const { rootPersistConfig, accountsPersistConfig } = configs;
-  const rootReducer = makeReducer();
-
-  // Create persisted reducers
-  const persistedRootReducer = persistReducer<ReturnType<typeof rootReducer>>(
-    rootPersistConfig,
-    rootReducer
-  );
-  const persistedAccountsReducer = persistReducer<ReturnType<typeof accountsSlice.reducer>>(
-    accountsPersistConfig,
-    accountsSlice.reducer
-  );
-
-  // Combine persisted reducers
-  const finalReducer: Parameters<typeof store.replaceReducer>[0] = (state, action) => {
-    const rootState = persistedRootReducer(state, action);
-
-    if (state?.accounts) {
-      const accountsState = persistedAccountsReducer(state.accounts, action);
-      return { ...rootState, accounts: accountsState };
-    }
-
-    return rootState;
+  return {
+    persistor: createPersistor(store, {
+      storage,
+      version: VERSION,
+      rootSlices: WEB_PERSISTED_ROOT_SLICES,
+      accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+      migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+      layout: webLayout(nonce),
+      onRestoreError,
+    }),
   };
-
-  // Update store's reducer
-  store.replaceReducer(finalReducer);
-
-  const persistor = startReduxPersist(store);
-
-  return { persistor };
 };
 
 export type MaroniStore = ReturnType<typeof makeStore>;

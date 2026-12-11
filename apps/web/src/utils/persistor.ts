@@ -1,8 +1,8 @@
-import { type Persistor } from "redux-persist";
+import { type StorePersistor } from "@maroni/state";
 
-export let persistor: Persistor | null = null;
+export let persistor: StorePersistor | null = null;
 
-export const setupPersistor = (persistorVal: Persistor | null) => {
+export const setupPersistor = (persistorVal: StorePersistor | null) => {
   if (persistorVal) {
     persistor = persistorVal;
   }

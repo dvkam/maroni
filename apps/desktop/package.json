@@ -101,7 +101,6 @@
     "react-remove-scroll": "^2.6.2",
     "react-responsive-carousel": "^3.2.23",
     "redux": "^5.0.1",
-    "redux-persist": "^6.0.0",
     "typedoc": "^0.27.6",
     "typedoc-plugin-missing-exports": "^3.1.0",
     "typescript": "7.1.1-rc",

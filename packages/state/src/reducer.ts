@@ -1,10 +1,5 @@
 import { type Action, combineReducers } from "@reduxjs/toolkit";
-import { type Storage } from "redux-persist";
-import createWebStorage from "redux-persist/lib/storage/createWebStorage";
-import { encryptTransform } from "redux-persist-transform-encrypt";
 
-import { createAsyncMigrate } from "./createAsyncMigrate";
-import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
 import { hydrateAction } from "./persistence/hydrate";
 import { wcSlice } from "./slices";
 import { accountsSlice } from "./slices/accounts/accounts";
@@ -16,17 +11,6 @@ import { errorsSlice } from "./slices/errors";
 import { multisigsSlice } from "./slices/multisigs";
 import { networksSlice } from "./slices/networks";
 import { sessionSlice } from "./slices/session";
-
-let testStorage: Storage | undefined;
-
-const createLocalStorage = (
-  factory: typeof createWebStorage | { default: typeof createWebStorage } = createWebStorage
-) => (typeof factory === "function" ? factory : factory.default)("local");
-
-const getTestStorage = (): Storage | undefined =>
-  process.env["NODE_ENV"] === "test" || process.env["TEST_PARALLEL_INDEX"] !== undefined
-    ? (testStorage ??= createLocalStorage())
-    : undefined;
 
 export const makeReducer = () => {
   const appReducer = combineReducers({
@@ -63,6 +47,11 @@ export const PERSISTED_ROOT_SLICES = [
   "multisigs",
   "networks",
 ] as const;
+// The web client keeps the same slices except the announcement, which it fetches on every
+// start.
+export const WEB_PERSISTED_ROOT_SLICES = PERSISTED_ROOT_SLICES.filter(
+  slice => slice !== "announcement"
+);
 export const ACCOUNTS_FIELDS_KEPT_IN_MEMORY = ["password"] as const;
 
 const without = (values: Readonly<Record<string, unknown>>, omitted: readonly string[]) =>
@@ -95,61 +84,4 @@ export const makePersistedReducer = () => {
     }
     return appReducer(state, action);
   };
-};
-
-export const makePersistConfigs = (
-  storage_: Storage | undefined,
-  password?: string,
-  onRestoreError?: (error: Error) => void
-) => {
-  const storage = storage_ ?? getTestStorage() ?? createLocalStorage();
-
-  if (!password) {
-    return null;
-  }
-
-  const rootPersistConfig = {
-    key: "root",
-    version: VERSION,
-    storage,
-    // errors holds raw error messages and response bodies: keep it in memory only
-    blacklist: ["accounts", "announcement", "errors", "session"],
-    migrate: createAsyncMigrate(mainStoreMigrations, { debug: false }),
-    transforms: [
-      encryptTransform(
-        {
-          secretKey: password,
-          onError:
-            onRestoreError ??
-            (error => {
-              console.error("Error encrypting root state:", error);
-            }),
-        },
-        { whitelist: ["contacts", "batches", "multisigs", "networks"] }
-      ),
-    ],
-  };
-
-  const accountsPersistConfig = {
-    key: "accounts",
-    version: VERSION,
-    storage,
-    migrate: createAsyncMigrate(accountsMigrations, { debug: false }),
-    blacklist: ["password"],
-    transforms: [
-      encryptTransform(
-        {
-          secretKey: password,
-          onError:
-            onRestoreError ??
-            (error => {
-              console.error("Error encrypting accounts state:", error);
-            }),
-        },
-        { blacklist: ["defaultAccount", "seedPhrases", "secretKeys"] }
-      ),
-    ],
-  };
-
-  return { rootPersistConfig, accountsPersistConfig };
 };
