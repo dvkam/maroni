@@ -1,0 +1,284 @@
+import { type Page } from "@playwright/test";
+import { formatPkh } from "@maroni/tezos";
+import { LocalForger } from "@taquito/local-forging";
+import { PrefixV2, b58Encode, verifySignature } from "@taquito/utils";
+
+import {
+  amountField,
+  confirmWithPassword,
+  fillSendForm,
+  notifications,
+  openSendForm,
+  prepareSend,
+  previewButton,
+  recipientField,
+  sendForm,
+  signPage,
+  unlock,
+} from "../../src/app";
+import {
+  MAINNET_RPC_HOST,
+  MAINNET_TZKT_HOST,
+  PROTOCOL_CONSTANTS,
+  tzktFirstAccountRevealed,
+} from "../../src/mainnet";
+import {
+  BRANCH,
+  NODE_ANSWERS,
+  OPERATION_HASH,
+  PROTOCOL,
+  nodeAcceptingTransfers,
+  nodePreparingTransfers,
+} from "../../src/mainnetNode";
+import { expectFullyCataloged } from "../../src/maroniApi";
+import { type NetworkGuard } from "../../src/network";
+import { expect, test } from "../../src/test";
+import {
+  FIRST_ACCOUNT,
+  FIRST_ACCOUNT_PUBLIC_KEY,
+  NEXT_ACCOUNT,
+  PASSWORD,
+  RECIPIENT,
+} from "../../src/wallet";
+
+// Every test starts from the stored wallet in a browser context of its own, and the node answers
+// that a test adds are its own: only the tests that confirm with the right password let the node
+// accept an injection, and that node is the suite's.
+
+// 12.5 tez, as a person types it and in mutez, as the operation carries it.
+const AMOUNT = "12.5";
+const AMOUNT_MUTEZ = "12500000";
+
+// The fee the answered simulation implies, in mutez. Taquito prices a transfer at the mempool's
+// minimal fee of 100 mutez plus a fifth, 0.1 mutez per unit of gas and 1 mutez per byte
+// (Estimate.suggestedFeeMutez): the simulation reports 100 gas, and the simulated operation is
+// 89 bytes forged and 64 bytes of signature, so 120 + 10 + 153 = 283 mutez.
+const FEE_MUTEZ = "283";
+
+// The message of a wrong password (DECRYPTION_ERROR in packages/crypto/src/decryptionError.ts).
+const WRONG_PASSWORD_MESSAGE = "Error decrypting data: Invalid password";
+
+// A labelled part of the sign page, such as "From" or "To".
+const signPageField = (page: Page, label: string) =>
+  signPage(page)
+    .getByRole("group")
+    .filter({ has: page.getByText(label, { exact: true }) });
+
+const addressIn = (page: Page, label: string) =>
+  signPageField(page, label).getByRole("button", { name: "Copy Address" });
+
+const openUnlockedSendForm = async (page: Page) => {
+  await page.goto("/");
+  await unlock(page);
+  await openSendForm(page);
+};
+
+const fixtures = (network: NetworkGuard) => network.answered().map(({ fixture }) => fixture);
+
+const simulations = (network: NetworkGuard) =>
+  fixtures(network).filter(fixture => fixture === NODE_ANSWERS.simulation);
+
+test("a transfer reaches the sign page with the recipient, amount and fee of the simulation", async ({
+  page,
+  network,
+}) => {
+  network.answer(MAINNET_RPC_HOST, nodePreparingTransfers());
+  await openUnlockedSendForm(page);
+  await expectFullyCataloged(page, "send tez form");
+
+  await fillSendForm(page, { amount: AMOUNT, recipient: RECIPIENT });
+  await previewButton(page).click();
+
+  const sign = signPage(page);
+  await expect(sign).toBeVisible();
+  await expect(
+    signPageField(page, "Amount").getByRole("heading", { name: "12.500000 XTZ", exact: true })
+  ).toBeVisible();
+  await expect(sign.getByTestId("fee")).toHaveText("0.000283 XTZ");
+  await expect(addressIn(page, "From")).toHaveText(formatPkh(FIRST_ACCOUNT));
+  // An address the wallet does not know is shown in full.
+  await expect(addressIn(page, "To")).toHaveText(RECIPIENT);
+  // The sign page does not name the network the operation was prepared on and will be sent on:
+  // nothing on it says mainnet, although the app can switch between networks.
+
+  // The limits the operation is sent with: the gas of the simulation, and no storage for a
+  // transfer to an account that exists.
+  await sign.getByRole("button", { name: "Advanced" }).click();
+  await expect(sign.getByRole("spinbutton", { name: "Fee" })).toHaveValue("0.000283");
+  await expect(sign.getByRole("spinbutton", { name: "Gas limit" })).toHaveValue("100");
+  await expect(sign.getByRole("spinbutton", { name: "Storage limit" })).toHaveValue("0");
+  await expectFullyCataloged(page, "sign page");
+
+  expect(simulations(network)).toHaveLength(1);
+});
+
+test("the send form keeps a wrong recipient and too large an amount from continuing", async ({
+  page,
+  network,
+}) => {
+  await openUnlockedSendForm(page);
+  const form = sendForm(page);
+
+  await amountField(page).fill("1");
+  await recipientField(page).fill("tz1NotAnAddress");
+  await recipientField(page).blur();
+  await expect(form.getByText("Invalid address or contact name", { exact: true })).toBeVisible();
+  await expect(previewButton(page)).toBeDisabled();
+
+  // One mutez more than the balance the account card shows.
+  await recipientField(page).fill(RECIPIENT);
+  await amountField(page).fill("1234.567892");
+  await expect(form.getByText("Insufficient funds", { exact: true })).toBeVisible();
+  await expect(form.getByText("Invalid address or contact name", { exact: true })).toBeHidden();
+  await expect(previewButton(page)).toBeDisabled();
+
+  // The whole balance is allowed.
+  await amountField(page).fill("1234.567891");
+  await expect(form.getByText("Insufficient funds", { exact: true })).toBeHidden();
+  await expect(previewButton(page)).toBeEnabled();
+  // Nothing was sent to the node to estimate, which this test does not answer.
+  expect(simulations(network)).toEqual([]);
+});
+
+test("the wallet's next address is accepted as the recipient", async ({ page, network }) => {
+  network.answer(MAINNET_RPC_HOST, nodePreparingTransfers());
+  await openUnlockedSendForm(page);
+
+  // The address after the first one of the same seed phrase, which this wallet has not added.
+  await prepareSend(page, { amount: "1", recipient: NEXT_ACCOUNT });
+
+  await expect(addressIn(page, "To")).toHaveText(NEXT_ACCOUNT);
+  expect(simulations(network)).toHaveLength(1);
+});
+
+test("a simulation the node refuses keeps the form open and says why", async ({
+  page,
+  network,
+}) => {
+  network.answer(MAINNET_RPC_HOST, nodePreparingTransfers("balance too low"));
+  network.answer(MAINNET_TZKT_HOST, tzktFirstAccountRevealed);
+  await openUnlockedSendForm(page);
+
+  // Within the balance TzKT reported, so the form lets it through; the node knows less.
+  await fillSendForm(page, { amount: "100", recipient: RECIPIENT });
+  await previewButton(page).click();
+
+  await expect(notifications(page)).toContainText(
+    "Rejected by chain. Insufficient balance, please make sure you have enough funds."
+  );
+  await expect(sendForm(page)).toBeVisible();
+  await expect(signPage(page)).toBeHidden();
+  await expect(previewButton(page)).toBeEnabled();
+  expect(simulations(network)).toHaveLength(1);
+});
+
+test("a wrong password on the sign page signs nothing and sends nothing", async ({
+  page,
+  network,
+}) => {
+  network.answer(MAINNET_RPC_HOST, nodePreparingTransfers());
+  await openUnlockedSendForm(page);
+  await prepareSend(page, { amount: AMOUNT, recipient: RECIPIENT });
+  const answeredBeforeConfirming = network.answered().length;
+
+  await confirmWithPassword(page, `${PASSWORD}?`);
+
+  await expect(notifications(page)).toContainText(WRONG_PASSWORD_MESSAGE);
+  await expect(signPage(page)).toBeVisible();
+  // The password is checked before a toolkit is made, so the node hears nothing more: no second
+  // simulation and no injection, which this test does not answer either.
+  expect(network.answered().slice(answeredBeforeConfirming)).toEqual([]);
+  expect(network.refused()).toEqual([]);
+});
+
+test("the right password sends the transfer once, signed for the entered recipient and amount", async ({
+  page,
+  network,
+}) => {
+  network.answer(MAINNET_RPC_HOST, nodePreparingTransfers());
+  network.answer(MAINNET_RPC_HOST, nodeAcceptingTransfers);
+  await openUnlockedSendForm(page);
+  await prepareSend(page, { amount: AMOUNT, recipient: RECIPIENT });
+  const answeredBeforeConfirming = network.answered().length;
+
+  await confirmWithPassword(page, PASSWORD);
+
+  const success = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("heading", { name: "Operation submitted", exact: true }) });
+  await expect(success).toBeVisible();
+  await expect(success.getByRole("link", { name: "View in TzKT" })).toHaveAttribute(
+    "href",
+    `https://tzkt.io/${OPERATION_HASH}`
+  );
+  await expectFullyCataloged(page, "operation submitted");
+  // Taquito keeps watching for the operation's block after the success step opens, and stops at
+  // the block that includes it.
+  await expect.poll(() => fixtures(network)).toContain(NODE_ANSWERS.includingBlock);
+
+  const toNode = network
+    .answered()
+    .slice(answeredBeforeConfirming)
+    .filter(({ request }) => request.includes(` https://${MAINNET_RPC_HOST}/`));
+  expect(toNode.map(({ fixture }) => fixture)).toEqual([
+    // The level to watch for the operation's block from (sendOperations in Taquito's wallet).
+    NODE_ANSWERS.headAtSending,
+    // Taquito estimates the operation again, with the fee and limits of the sign page
+    // (RPCEstimateProvider.batch and PrepareProvider.batch): the second protocols request is the
+    // local forger's, and the chain id is checked against mainnet's before anything is signed.
+    PROTOCOL_CONSTANTS,
+    PROTOCOL_CONSTANTS,
+    NODE_ANSWERS.key,
+    NODE_ANSWERS.branch,
+    NODE_ANSWERS.protocols,
+    NODE_ANSWERS.account,
+    NODE_ANSWERS.mempoolFees,
+    NODE_ANSWERS.protocols,
+    NODE_ANSWERS.chainId,
+    NODE_ANSWERS.simulation,
+    // It prepares the operation with those values, forges it locally and signs it
+    // (PrepareProvider.batch, RPCBatchProvider.send) ...
+    PROTOCOL_CONSTANTS,
+    NODE_ANSWERS.key,
+    NODE_ANSWERS.branch,
+    NODE_ANSWERS.protocols,
+    NODE_ANSWERS.account,
+    // ... and has the node check and accept it (Provider.signAndInject).
+    NODE_ANSWERS.preapply,
+    NODE_ANSWERS.injection,
+    // Then it looks for the operation in the blocks from the head on (WalletOperation, and
+    // PollingSubscribeProvider, which paces itself by the block delay).
+    NODE_ANSWERS.blockAtSending,
+    PROTOCOL_CONSTANTS,
+    NODE_ANSWERS.nextHead,
+    NODE_ANSWERS.includingBlock,
+  ]);
+
+  const injection = toNode.find(({ fixture }) => fixture === NODE_ANSWERS.injection);
+  const signedHex: unknown = JSON.parse(injection?.body ?? "null");
+  if (typeof signedHex !== "string") {
+    throw new Error("The injection did not send the operation as a hex string");
+  }
+  // An Ed25519 signature is the last 64 bytes; the forged operation comes before it.
+  const forged = signedHex.slice(0, -128);
+  const signature = b58Encode(signedHex.slice(-128), PrefixV2.Ed25519Signature);
+  expect(await new LocalForger(PROTOCOL).parse(forged)).toEqual({
+    branch: BRANCH,
+    contents: [
+      {
+        kind: "transaction",
+        source: FIRST_ACCOUNT,
+        fee: FEE_MUTEZ,
+        counter: "42",
+        gas_limit: "100",
+        storage_limit: "0",
+        amount: AMOUNT_MUTEZ,
+        destination: RECIPIENT,
+      },
+    ],
+  });
+  // Signed with the first account's key, under the watermark of an operation.
+  expect(verifySignature(forged, FIRST_ACCOUNT_PUBLIC_KEY, signature, new Uint8Array([3]))).toBe(
+    true
+  );
+});

@@ -16,6 +16,8 @@
     "@maroni/tezos": "workspace:^",
     "@maroni/typescript-config": "workspace:^",
     "@playwright/test": "^1.65.2",
+    "@taquito/local-forging": "25.2.0",
+    "@taquito/utils": "25.2.0",
     "@types/node": "^24.0.0",
     "typescript": "7.1.1-rc"
   }

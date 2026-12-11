@@ -8,8 +8,11 @@ const fixture = (name: string): unknown =>
 
 // $0.50 per tez.
 const QUOTE = fixture("tzkt/quote.json");
-// Only the fields the app reads (getProtocolSettings in packages/tezos/src/fetch.ts and
-// transformProtocolSettings in packages/state/src/queries/transforms.ts), not a recorded answer.
+// Only the fields the app reads, not a recorded answer: getProtocolSettings in
+// packages/tezos/src/fetch.ts and transformProtocolSettings in
+// packages/state/src/queries/transforms.ts read the first five; Taquito reads the limits and the
+// cost per byte to estimate an operation (RpcReadAdapter.getProtocolConstants) and the block
+// delay to pace its watch for the operation's block (PollingSubscribeProvider).
 const CONSTANTS = fixture("rpc/constants.json");
 
 // The block level TzKT reports in a header of every response. The app takes the latest level
@@ -84,16 +87,34 @@ const tzktMainnet: Responder = url => {
 const tzktQuotes: Responder = url =>
   url.pathname === "/v1/quotes/last" ? json("tzkt: tez price in USD", QUOTE) : undefined;
 
+/** The name of the answer with the protocol constants, as the guard records it. */
+export const PROTOCOL_CONSTANTS = "rpc: protocol constants";
+
 // The mainnet RPC node (packages/tezos/src/Network.ts, MAINNET).
 const rpcMainnet: Responder = url =>
   url.pathname === "/chains/main/blocks/head/context/constants"
-    ? json("rpc: protocol constants", CONSTANTS)
+    ? json(PROTOCOL_CONSTANTS, CONSTANTS)
     : undefined;
+
+// The hosts of TzKT and the RPC node of mainnet, for answers a test adds.
+export const MAINNET_TZKT_HOST = "api.mainnet.tzkt.io";
+export const MAINNET_RPC_HOST = "rpc.tzbeta.net";
 
 /** The hosts the web app calls on mainnet, each with the answers the suite gives. */
 export const mainnetResponders = (): ReadonlyMap<string, Responder> =>
   new Map([
-    ["api.mainnet.tzkt.io", tzktMainnet],
+    [MAINNET_TZKT_HOST, tzktMainnet],
     ["api.tzkt.io", tzktQuotes],
-    ["rpc.tzbeta.net", rpcMainnet],
+    [MAINNET_RPC_HOST, rpcMainnet],
   ]);
+
+/**
+ * TzKT's word that the first account has revealed its key. The app asks for it only after the
+ * node refused to estimate an operation, to tell an unrevealed account from any other refusal
+ * (estimate and isAccountRevealed in packages/core/src/estimate.ts and packages/tezos/src/fetch.ts).
+ */
+export const tzktFirstAccountRevealed: Responder = url =>
+  url.pathname === `/v1/accounts/${FIRST_ACCOUNT}` &&
+  url.searchParams.get("select.fields") === "type,revealed"
+    ? json("tzkt: first account is revealed", { type: "user", revealed: true }, TZKT_LEVEL)
+    : undefined;
