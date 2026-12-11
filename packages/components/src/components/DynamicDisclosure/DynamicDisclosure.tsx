@@ -70,6 +70,8 @@ type OpenWithProps = ThemingProps & {
   closeOnEsc?: boolean;
   closeOnOverlayClick?: boolean;
   canBeOverridden?: boolean;
+  /** "none" for a modal that appears and goes at once, without a transition. */
+  motionPreset?: "none";
   /**
    * A stable name for what is being opened, for code that needs to know which modal or
    * drawer is on screen. Component names are not usable for that: minification changes them.
@@ -124,6 +126,7 @@ type DisclosureStackItem = {
     closeOnEsc?: boolean;
     closeOnOverlayClick?: boolean;
     canBeOverridden?: boolean; // protects WalletConnect and Beacon modals from being overriden
+    motionPreset?: "none";
   };
   modalId: string | undefined;
   formValues: Record<string, unknown>;

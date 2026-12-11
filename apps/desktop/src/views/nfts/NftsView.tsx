@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { NFTDrawerBody } from "./NFTDrawerBody";
 import { NFTGallery } from "./NFTGallery";
 import { SelectedNFTContext } from "./SelectedNFTContext";
+import { AssetSearchButton } from "../../components/AssetSearch/AssetSearchButton";
 import { NoNFTs } from "../../components/NoItems";
 import { TopBar } from "../../components/TopBar";
 import { useAccountsFilter } from "../../components/useAccountsFilter";
@@ -40,7 +41,7 @@ export const NFTsView = () => {
 
   return (
     <Flex flexDirection="column" height="100%">
-      <TopBar subtitle={`(${totalNFTs})`} title="NFTs" />
+      <TopBar actions=<AssetSearchButton /> subtitle={`(${totalNFTs})`} title="NFTs" />
       {accountsFilter}
 
       {noNFTs ? (

@@ -9,7 +9,12 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import { DynamicModalContext, useDynamicModal, useDynamicModalContext } from "@maroni/components";
+import {
+  DynamicModalContext,
+  useAssetSearchShortcut,
+  useDynamicModal,
+  useDynamicModalContext,
+} from "@maroni/components";
 import { Spinner } from "@maroni/components/ui";
 import { useDataPolling } from "@maroni/data-polling";
 import {
@@ -23,6 +28,7 @@ import {
 import { isEtherlinkMichelson } from "@maroni/tezos";
 import { Suspense, lazy, useEffect, useLayoutEffect } from "react";
 
+import { useOpenAssetSearch } from "./components/AssetSearch/useOpenAssetSearch";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
 import { parseDesktopSearch, stringifyDesktopSearch, validateAccountsSearch } from "./searchParams";
 import { BeaconProvider } from "./utils/beacon/BeaconProvider";
@@ -40,6 +46,8 @@ import { WelcomeScreen } from "./WelcomeScreen";
 
 const LoggedInShell = () => {
   useDataPolling();
+  const openAssetSearch = useOpenAssetSearch();
+  useAssetSearchShortcut(openAssetSearch);
   const modalDisclosure = useDynamicModalContext();
   const currentUser = useCurrentAccount();
   const getUserAlerts = useGetUserAlerts();

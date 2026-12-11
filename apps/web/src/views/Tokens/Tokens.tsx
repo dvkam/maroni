@@ -4,6 +4,7 @@ import { fullId } from "@maroni/core";
 import { useBuyTezUrl, useCurrentAccount, useGetAccountAllTokens } from "@maroni/state";
 
 import { Token } from "./Token";
+import { AssetSearchButton } from "../../components/AssetSearch/AssetSearchButton";
 import { EmptyMessage } from "../../components/EmptyMessage";
 import { useIsAccountVerified } from "../../components/Onboarding/VerificationFlow";
 import { VerifyMessage } from "../../components/Onboarding/VerificationFlow/VerifyMessage";
@@ -40,29 +41,36 @@ export const Tokens = () => {
     <>
       <Flex zIndex={1} flexGrow={1} width="full">
         {count ? (
-          <VStack ref={ref} width="full" {...(isWindowed ? { role: "list" } : {})}>
-            {virtualSlots(tokenWindow).map(slot => {
-              if (slot.kind === "space") {
+          <Flex flexDirection="column" width="full">
+            <Flex justifyContent="flex-end" marginBottom="12px">
+              <AssetSearchButton />
+            </Flex>
+            <VStack ref={ref} width="full" {...(isWindowed ? { role: "list" } : {})}>
+              {virtualSlots(tokenWindow).map(slot => {
+                if (slot.kind === "space") {
+                  return (
+                    <li
+                      key={slot.key}
+                      style={{ display: "block", height: slot.height }}
+                      aria-hidden
+                    />
+                  );
+                }
+                const token = availableTokens[slot.index];
                 return (
-                  <li
-                    key={slot.key}
-                    style={{ display: "block", height: slot.height }}
-                    aria-hidden
-                  />
+                  token && (
+                    <Token
+                      key={fullId(token)}
+                      token={token}
+                      {...(isWindowed
+                        ? { itemProps: virtualListItemProps(slot.index, count) }
+                        : {})}
+                    />
+                  )
                 );
-              }
-              const token = availableTokens[slot.index];
-              return (
-                token && (
-                  <Token
-                    key={fullId(token)}
-                    token={token}
-                    {...(isWindowed ? { itemProps: virtualListItemProps(slot.index, count) } : {})}
-                  />
-                )
-              );
-            })}
-          </VStack>
+              })}
+            </VStack>
+          </Flex>
         ) : isVerified ? (
           <EmptyMessage
             cta="Buy tez now"

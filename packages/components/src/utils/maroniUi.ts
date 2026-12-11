@@ -59,6 +59,14 @@ export type MaroniControl = {
 /** A text file to choose in a file input. */
 export type MaroniFile = { name: string; content: string; type?: string };
 
+/** Modifier keys held down while a key is pressed, as a keyboard event names them. */
+export type MaroniKeyModifiers = {
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+  altKey?: boolean;
+};
+
 export type MaroniUi = {
   list(): MaroniControl[];
   target(id: string): string | null;
@@ -72,8 +80,11 @@ export type MaroniUi = {
   press(id?: string): boolean;
   /** Moves the pointer onto a control, or off it again when `hovered` is false. */
   hover(id: string, hovered?: boolean): boolean;
-  /** Presses a key that is not aimed at a control; it goes to whatever has focus. */
-  pressGlobalKey(key: string): boolean;
+  /**
+   * Presses a key that is not aimed at a control; it goes to whatever has focus. `modifiers`
+   * holds keys such as Ctrl down for a shortcut like Ctrl+K.
+   */
+  pressGlobalKey(key: string, modifiers?: MaroniKeyModifiers): boolean;
   /** Chooses files in a file input, as the native file picker would. */
   setFiles(id: string, files: MaroniFile[]): boolean;
   /**
@@ -617,10 +628,23 @@ export const installMaroniUi = (host: Window, binding?: MaroniCommandBusBinding)
     return true;
   };
 
-  const pressGlobalKey = (key: string): boolean => {
+  const pressGlobalKey = (key: string, modifiers?: MaroniKeyModifiers): boolean => {
     const element = document.activeElement ?? document.documentElement;
+    // The page can pass anything here: only a modifier that is exactly true is held down.
+    const given: unknown = modifiers;
+    const isHeld = (name: keyof MaroniKeyModifiers) =>
+      typeof given === "object" && given !== null && Reflect.get(given, name) === true;
+    const init: KeyboardEventInit = {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: isHeld("ctrlKey"),
+      metaKey: isHeld("metaKey"),
+      shiftKey: isHeld("shiftKey"),
+      altKey: isHeld("altKey"),
+    };
     for (const type of ["keydown", "keypress", "keyup"]) {
-      element.dispatchEvent(new view.KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+      element.dispatchEvent(new view.KeyboardEvent(type, init));
     }
     return true;
   };

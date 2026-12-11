@@ -2,6 +2,7 @@ import { Box, Flex } from "@maroni/components/ui";
 import { useGetAccountAllTokens } from "@maroni/state";
 
 import { AccountTokens } from "./AccountTokens";
+import { AssetSearchButton } from "../../components/AssetSearch/AssetSearchButton";
 import { NoTokens } from "../../components/NoItems";
 import { TopBar } from "../../components/TopBar";
 import { useAccountsFilter } from "../../components/useAccountsFilter";
@@ -26,7 +27,7 @@ export const TokensPage = () => {
 
   return (
     <Flex flexDirection="column" height="100%">
-      <TopBar title="Tokens" />
+      <TopBar actions=<AssetSearchButton /> title="Tokens" />
       {accountsFilter}
       {accountsWithTokens.length === 0 ? (
         <NoTokens size="lg" />

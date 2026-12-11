@@ -85,3 +85,21 @@ export const ArrowBackIcon = forwardRef<SVGSVGElement, IconProps>(
     );
   }
 );
+
+export const SearchIcon = forwardRef<SVGSVGElement, IconProps>(function SearchIcon(props, ref) {
+  return (
+    <Icon
+      ref={ref}
+      aria-hidden
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeWidth={2}
+      viewBox="0 0 24 24"
+      {...props}
+    >
+      <circle cx="11" cy="11" r="7" />
+      <line x1="16.5" x2="21" y1="16.5" y2="21" />
+    </Icon>
+  );
+});

@@ -24,6 +24,8 @@ type ModalContextValue = {
   size?: string | undefined;
   onClose: () => void;
   inModal: boolean;
+  /** The modal and its backdrop appear and go at once, without a transition. */
+  isStill?: boolean;
 };
 
 const ModalContext = createContext<ModalContextValue>({
@@ -43,6 +45,7 @@ export type ModalProps = PropsWithChildren<
     closeOnEsc?: boolean;
     autoFocus?: boolean;
     blockScrollOnMount?: boolean;
+    /** "none" opens and closes the modal without a transition; other values keep the default. */
     motionPreset?: string;
     scrollBehavior?: "inside" | "outside";
     initialFocusRef?: RefObject<HTMLElement | null>;
@@ -61,12 +64,14 @@ export const Modal = ({
   size,
   closeOnOverlayClick = true,
   closeOnEsc = true,
+  motionPreset,
   children,
 }: ModalProps) => {
   const resolvedSize = resolveResponsive(size);
+  const isStill = motionPreset === "none";
   const contextValue = useMemo(
-    () => ({ size: resolvedSize, onClose, inModal: true }),
-    [resolvedSize, onClose]
+    () => ({ size: resolvedSize, onClose, inModal: true, isStill }),
+    [resolvedSize, onClose, isStill]
   );
   return (
     <ModalContext value={contextValue}>
@@ -95,7 +100,7 @@ export const ModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(functi
   { className, ...props },
   ref
 ) {
-  const { inModal } = useContext(ModalContext);
+  const { inModal, isStill } = useContext(ModalContext);
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
   if (!inModal) {
     return (
@@ -111,7 +116,11 @@ export const ModalOverlay = forwardRef<HTMLDivElement, ModalOverlayProps>(functi
   return (
     <BaseDialog.Backdrop
       ref={ref}
-      className={withStyledClass(styles["modalBackdrop"] ?? "", hasStyledClass, className)}
+      className={withStyledClass(
+        cx(styles["modalBackdrop"], isStill && styles["modalStill"]),
+        hasStyledClass,
+        className
+      )}
       style={style}
       {...dataAttrs}
       {...rest}
@@ -128,7 +137,7 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(functi
   { containerProps: _containerProps, className, children, ...props },
   ref
 ) {
-  const { size, inModal } = useContext(ModalContext);
+  const { size, inModal, isStill } = useContext(ModalContext);
   const { style, dataAttrs, hasStyledClass, rest } = splitStyleProps(props);
 
   if (!inModal) {
@@ -157,7 +166,11 @@ export const ModalContent = forwardRef<HTMLDivElement, ModalContentProps>(functi
         ref={ref}
         aria-modal="true"
         className={withStyledClass(
-          cx(styles["modalPopup"], size && styles[`modalSize_${size}`]),
+          cx(
+            styles["modalPopup"],
+            size && styles[`modalSize_${size}`],
+            isStill && styles["modalStill"]
+          ),
           hasStyledClass,
           className
         )}
