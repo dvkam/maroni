@@ -22,6 +22,17 @@ export {
   checkMessageToSign,
   isSigningGated,
 } from "./WhatChangesCard";
+// The Security panel of the settings. Each app passes its own statements.
+export {
+  PasswordAttemptsStatus,
+  type PasswordAttemptsStatusProps,
+  type SecurityClock,
+  type SecurityGroup,
+  SecurityPanel,
+  type SecurityPanelProps,
+  formatCountdown,
+  systemClock,
+} from "./SecurityPanel";
 // Activity export dialogs. Only the apps' lazily loaded dialogs use these.
 export {
   ActivityExportAnnouncer,

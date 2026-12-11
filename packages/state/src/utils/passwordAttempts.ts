@@ -1,11 +1,15 @@
 import {
+  ATTEMPT_WAITS,
   type AttemptLimiter,
   type AttemptStorage,
+  type VaultAttemptState,
   WrongPasswordError,
   createAttemptLimiter,
   createKeyValueAttemptStorage,
   createMemoryAttemptStorage,
   isDecryptionError,
+  runningWaitEnd,
+  waitAfterFailures,
   withAttemptLimit,
 } from "@maroni/crypto";
 
@@ -44,6 +48,47 @@ export const configurePasswordAttemptStorage = (storage: AttemptStorage): void =
 export const withPasswordAttempt = async <T>(submission: () => Promise<T>): Promise<T> => {
   limiter ??= createAttemptLimiter(defaultStorage());
   return withAttemptLimit(limiter, submission, isDecryptionError);
+};
+
+const NO_ATTEMPTS: VaultAttemptState = { failedCount: 0, lockedUntilMs: null };
+
+/** Where the wrong passwords stand at a given moment. */
+export type PasswordAttempts = {
+  /** Wrong passwords in a row since the last right one. */
+  readonly failedCount: number;
+  /** When the running wait ends, or null when none is running. */
+  readonly waitEndsAtMs: number | null;
+  /** How many more wrong passwords in a row start a wait, and how long it is. */
+  readonly nextWait: { readonly afterMoreFailures: number; readonly waitMs: number } | null;
+};
+
+// The first wrong password from now on that starts a wait. Every count from the lowest threshold
+// up starts one, so looking that far ahead is enough.
+const nextWaitAfter = (failedCount: number): PasswordAttempts["nextWait"] => {
+  const lowestThreshold = Math.min(...ATTEMPT_WAITS.map(({ afterFailures }) => afterFailures));
+  const lookAhead = Math.max(lowestThreshold - failedCount, 1);
+  for (let more = 1; more <= lookAhead; more++) {
+    const waitMs = waitAfterFailures(failedCount + more);
+    if (waitMs > 0) {
+      return { afterMoreFailures: more, waitMs };
+    }
+  }
+  return null;
+};
+
+/**
+ * Reads the count of wrong passwords and the running wait as they are at `nowMs`, for showing
+ * them. It records nothing and refuses nothing. A count that cannot be read reads as none, as it
+ * does for a submission.
+ */
+export const readPasswordAttempts = async (nowMs: number): Promise<PasswordAttempts> => {
+  limiter ??= createAttemptLimiter(defaultStorage());
+  const state = await limiter.getState().catch((): VaultAttemptState => NO_ATTEMPTS);
+  return {
+    failedCount: state.failedCount,
+    waitEndsAtMs: runningWaitEnd(state, nowMs),
+    nextWait: nextWaitAfter(state.failedCount),
+  };
 };
 
 /**

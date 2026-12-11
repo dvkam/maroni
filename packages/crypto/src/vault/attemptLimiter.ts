@@ -88,25 +88,34 @@ export type AttemptLimiter = {
   readonly reset: () => Promise<void>;
 };
 
-// The wait after the n-th wrong password in a row, longest first. It applies again after every
-// further one.
-const WAITS: readonly { readonly afterFailures: number; readonly waitMs: number }[] = [
-  { afterFailures: 8, waitMs: 15 * MINUTE_MS },
-  { afterFailures: 5, waitMs: 5 * MINUTE_MS },
-  { afterFailures: 3, waitMs: MINUTE_MS },
-];
+/**
+ * The wait after the n-th wrong password in a row, longest first. It applies again after every
+ * further one. The apps' Security panels describe these waits from this list.
+ */
+export const ATTEMPT_WAITS: readonly { readonly afterFailures: number; readonly waitMs: number }[] =
+  [
+    { afterFailures: 8, waitMs: 15 * MINUTE_MS },
+    { afterFailures: 5, waitMs: 5 * MINUTE_MS },
+    { afterFailures: 3, waitMs: MINUTE_MS },
+  ];
 
-const LONGEST_WAIT_MS = Math.max(...WAITS.map(({ waitMs }) => waitMs));
+const LONGEST_WAIT_MS = Math.max(...ATTEMPT_WAITS.map(({ waitMs }) => waitMs));
 
-const lockAfter = (failedCount: number): number =>
-  WAITS.find(({ afterFailures }) => failedCount >= afterFailures)?.waitMs ?? 0;
+/** The wait the `failedCount`-th wrong password in a row starts, or 0 when it starts none. */
+export const waitAfterFailures = (failedCount: number): number =>
+  ATTEMPT_WAITS.find(({ afterFailures }) => failedCount >= afterFailures)?.waitMs ?? 0;
 
-// When the running wait ends, or null when none is running.
-//
-// A lock that ends further ahead than the limiter ever waits was not set by it at this time: it
-// comes from a clock that has since been put right, or from damaged data. It does not refuse
-// anyone; the count it came with stays, so the next wrong password sets a proper lock.
-const runningWaitEnd = ({ lockedUntilMs }: VaultAttemptState, nowMs: number): number | null =>
+/**
+ * When the running wait ends, or null when none is running.
+ *
+ * A lock that ends further ahead than the limiter ever waits was not set by it at this time: it
+ * comes from a clock that has since been put right, or from damaged data. It does not refuse
+ * anyone; the count it came with stays, so the next wrong password sets a proper lock.
+ */
+export const runningWaitEnd = (
+  { lockedUntilMs }: VaultAttemptState,
+  nowMs: number
+): number | null =>
   lockedUntilMs !== null && nowMs < lockedUntilMs && lockedUntilMs - nowMs <= LONGEST_WAIT_MS
     ? lockedUntilMs
     : null;
@@ -138,7 +147,7 @@ export const createAttemptLimiter = (storage: AttemptStorage): AttemptLimiter =>
           return NO_ATTEMPTS;
         }
         const failedCount = (await storage.read()).failedCount + 1;
-        const wait = lockAfter(failedCount);
+        const wait = waitAfterFailures(failedCount);
         const state = { failedCount, lockedUntilMs: wait === 0 ? null : nowMs + wait };
         await storage.write(state);
         return state;

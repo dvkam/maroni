@@ -6,6 +6,7 @@ import { DAppsDrawerCard } from "./DAppsDrawerCard";
 import { ErrorLogsDrawerCard } from "./ErrorLogsDrawerCard";
 import { NetworkSettingsDrawerCard } from "./network/NetworkSettingsDrawerCard";
 import { ReduceMotionCard } from "./ReduceMotionCard";
+import { SecuritySettings } from "./SecuritySettings";
 import { DownloadIcon } from "../../assets/icons";
 import { ChangePasswordForm } from "../../components/ChangePassword/ChangePasswordForm";
 import { ClickableCard, SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
@@ -20,6 +21,7 @@ export const SettingsView = () => (
       <Box marginTop="16px">
         <GeneralSection />
       </Box>
+      <SecuritySection />
       <BackupSection />
       <AdvancedSection />
     </Box>
@@ -31,6 +33,14 @@ const GeneralSection = () => (
     <NetworkSettingsDrawerCard />
     <ErrorLogsDrawerCard />
     <ReduceMotionCard />
+  </SectionContainer>
+);
+
+const SecuritySection = () => (
+  <SectionContainer title="Security">
+    <Box marginBottom="24px">
+      <SecuritySettings />
+    </Box>
   </SectionContainer>
 );
 

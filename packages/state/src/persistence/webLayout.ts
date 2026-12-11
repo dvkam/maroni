@@ -15,7 +15,8 @@ export const LEGACY_ACCOUNTS_KEY = "persist:accounts";
 
 // The login screen needs these before the nonce is known: which account to log in with, and
 // the secrets to check the password against. The secrets are encrypted with the password
-// already; the default account is stored without its confidential fields.
+// already; the default account is stored without its confidential fields. The web Security menu
+// tells the user what stays readable (apps/web/src/utils/securityFacts.ts).
 const PLAIN_ACCOUNTS_FIELDS = new Set(["defaultAccount", "seedPhrases", "secretKeys"]);
 
 // The root slices the older layout encrypted. It left the others as plain JSON.

@@ -1,2 +1,6 @@
 export * from "./localEncryptionKey";
-export { configurePasswordAttemptStorage } from "./passwordAttempts";
+export {
+  type PasswordAttempts,
+  configurePasswordAttemptStorage,
+  readPasswordAttempts,
+} from "./passwordAttempts";

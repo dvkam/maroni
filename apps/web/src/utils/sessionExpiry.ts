@@ -2,7 +2,11 @@ import { NONCE_NAME } from "@maroni/state";
 
 import { clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet } from "./queryCache";
 
-const SESSION_DURATION = 30 * 60 * 1000;
+/**
+ * How long a tab stays unlocked, counted from the unlock; using the app does not extend it. The
+ * Security menu states this duration and what ends a session, so it reads it from here.
+ */
+export const SESSION_DURATION = 30 * 60 * 1000;
 const SESSION_EXPIRY = "sessionExpiresAt";
 let timeout: number | undefined;
 
