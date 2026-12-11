@@ -3,6 +3,17 @@ export * from "./utils";
 export * from "./components";
 export * from "./utils/maroniUi";
 export * from "./ui/index";
+// The apps' command registries. The confirmation modal is not exported: the gate loads it when
+// it first asks.
+export {
+  type AppCommand,
+  type AppCommandBusOptions,
+  COMMAND_CONFIRMATION_MODAL_ID,
+  type OpenConfirmation,
+  bindAppCommands,
+  createPersonConfirmationGate,
+  lazyAppCommand,
+} from "./commands";
 // The checks shown before signing. Only the apps' lazily loaded signing dialogs use these.
 export {
   type WhatChangesCardProps,
@@ -25,6 +36,17 @@ export {
   useAssetSearchOpener,
   useAssetSearchShortcut,
 } from "./assetSearch";
+// The Security panel of the settings. Each app passes its own statements.
+export {
+  PasswordAttemptsStatus,
+  type PasswordAttemptsStatusProps,
+  type SecurityClock,
+  type SecurityGroup,
+  SecurityPanel,
+  type SecurityPanelProps,
+  formatCountdown,
+  systemClock,
+} from "./SecurityPanel";
 // Activity export dialogs. Only the apps' lazily loaded dialogs use these.
 export {
   ActivityExportAnnouncer,

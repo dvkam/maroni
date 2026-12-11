@@ -28,6 +28,7 @@ import {
 import { isEtherlinkMichelson } from "@maroni/tezos";
 import { Suspense, lazy, useEffect, useLayoutEffect } from "react";
 
+import { CommandBus, useCommandModalPort } from "./commands/CommandBus";
 import { useOpenAssetSearch } from "./components/AssetSearch/useOpenAssetSearch";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
 import { parseDesktopSearch, stringifyDesktopSearch, validateAccountsSearch } from "./searchParams";
@@ -78,6 +79,7 @@ const LoggedInLayout = () => {
       modal.onClose();
     }
   }, [modal, readOnly]);
+  useCommandModalPort(modal.openWith, modal.activeModalId);
 
   if (!isLoggedIn) {
     return <Navigate replace to="/welcome" />;
@@ -153,8 +155,14 @@ const DefaultRedirect = () => {
   return <Navigate replace to={isLoggedIn ? "/home" : "/welcome"} />;
 };
 
+const RootLayout = () => (
+  <CommandBus>
+    <Outlet />
+  </CommandBus>
+);
+
 const rootRoute = createRootRoute({
-  component: Outlet,
+  component: RootLayout,
   validateSearch: validateAccountsSearch,
 });
 

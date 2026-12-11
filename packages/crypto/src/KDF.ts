@@ -7,6 +7,17 @@ const KEY_SIZE = 32;
 const NUM_ITERATIONS_V2 = 600000; // https://en.wikipedia.org/wiki/PBKDF2
 const NUM_ITERATIONS_V1 = 10000; // https://github.com/trilitech/umami-v1/blob/main/src/utils/SecureStorage.res#L168
 
+/**
+ * How the key that encrypts the seed phrases and secret keys is made from the password. The apps'
+ * Security panels show these values, so they change with the derivation itself.
+ */
+export const PASSWORD_KEY_DERIVATION = {
+  algorithm: "PBKDF2",
+  hash: "SHA-256",
+  iterations: NUM_ITERATIONS_V2,
+  keyBits: KEY_SIZE * BYTE_TO_BIT,
+} as const;
+
 export const derivePasswordBasedKeyV1 = async (
   password: string,
   salt: Uint8Array
@@ -17,7 +28,7 @@ export const derivePasswordBasedKeyV2 = async (
   password: string,
   salt: Uint8Array
 ): Promise<CryptoKey> =>
-  derivePasswordBasedKey(Buffer.from(password, "utf-8"), salt, NUM_ITERATIONS_V2);
+  derivePasswordBasedKey(Buffer.from(password, "utf-8"), salt, PASSWORD_KEY_DERIVATION.iterations);
 
 const derivePasswordBasedKey = async (
   password: Buffer<ArrayBuffer>,
@@ -26,10 +37,10 @@ const derivePasswordBasedKey = async (
 ): Promise<CryptoKey> => {
   // PBKDF2 (Password Based Key Derivation Function 2) is typically used for deriving a cryptographic key from a password
   const algorithm = {
-    name: "PBKDF2",
+    name: PASSWORD_KEY_DERIVATION.algorithm,
     salt: new Uint8Array(salt),
     iterations,
-    hash: "SHA-256",
+    hash: PASSWORD_KEY_DERIVATION.hash,
   };
 
   // brings raw password into the Web Cryptography API environment.
@@ -40,7 +51,7 @@ const derivePasswordBasedKey = async (
   return crypto.subtle.deriveKey(
     algorithm,
     baseKey,
-    { name: AES_MODE, length: KEY_SIZE * BYTE_TO_BIT },
+    { name: AES_MODE, length: PASSWORD_KEY_DERIVATION.keyBits },
     false,
     ["encrypt", "decrypt"]
   );

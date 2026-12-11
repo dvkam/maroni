@@ -9,6 +9,7 @@ import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { GenericMenu } from "./GenericMenu";
 import { LogoutModal } from "./LogoutModal";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
+import { SecurityMenu } from "./SecurityMenu/SecurityMenu";
 import { type TMenuSwitch } from "./types";
 import {
   AlertCircleIcon,
@@ -19,12 +20,13 @@ import {
   LogoutIcon,
   MoonIcon,
   RadioIcon,
+  ShieldCheckIcon,
   ShieldIcon,
   SunIcon,
   UserPlusIcon,
   WindIcon,
 } from "../../assets/icons";
-import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
+import { lockWallet } from "../../utils/lockWallet";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { useHasVerifiedAccounts, useIsAccountVerified } from "../Onboarding/VerificationFlow";
 import { ErrorLogsMenu } from "./ErrorLogsMenu/ErrorLogsMenu";
@@ -51,9 +53,7 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
     }
     lockingRef.current = true;
     setIsLocking(true);
-    sessionStorage.clear();
-    await clearQueryCacheBeforeLeaving().catch(() => {});
-    window.location.reload();
+    await lockWallet();
   };
 
   const addressBook = {
@@ -86,6 +86,12 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
     onClick: () => openDrawer(<ChangePasswordMenu />),
     hasArrow: true,
   };
+  const security = {
+    label: "Security",
+    icon: <ShieldCheckIcon />,
+    onClick: () => openDrawer(<SecurityMenu />),
+    hasArrow: true,
+  };
   const errorLogs = {
     label: "Error logs",
     icon: <AlertCircleIcon />,
@@ -111,8 +117,8 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   };
 
   const coreMenuItems = hasVerified
-    ? [addAccount, addressBook, changePassword, backup, apps, errorLogs]
-    : [addAccount, changePassword, errorLogs];
+    ? [addAccount, addressBook, changePassword, security, backup, apps, errorLogs]
+    : [addAccount, changePassword, security, errorLogs];
 
   if (isSelectedAccountVerified) {
     coreMenuItems.splice(coreMenuItems.length - 1, 0, network);

@@ -1,0 +1,30 @@
+/*
+ * The count sits over the corner of the button, outside the layout, so the header keeps its
+ * width when the count appears, grows or goes. Tabular numerals keep each digit the same width.
+ */
+.wrapper {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+}
+
+.count {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 2px solid var(--maroni-color-white);
+  border-radius: 9999px;
+  background: var(--maroni-color-blue-dark);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+  box-sizing: border-box;
+}
