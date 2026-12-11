@@ -1,3 +1,10 @@
+import {
+  type CommandFailureCode,
+  type CommandMeta,
+  type CommandRegistry,
+  type CommandResult,
+} from "@maroni/core";
+
 const controlAttribute = "data-maroni-control-id";
 const hiddenSelector = '[hidden],[aria-hidden="true"],[inert],input[type="hidden"]';
 const privateSelector = "[data-maroni-private]";
@@ -74,6 +81,169 @@ export type MaroniUi = {
    * A `top` beyond the content stops at the end.
    */
   scroll(id: string | null, top?: number): boolean;
+};
+
+/**
+ * What `window.maroniApi.state()` returns: counters and flags that say where the app is, and
+ * nothing that identifies the user. No addresses, balances, seed phrases, keys or passwords.
+ */
+export type MaroniStateSnapshot = {
+  readonly network: string;
+  readonly isReadOnlyNetwork: boolean;
+  readonly isOnboarded: boolean;
+  readonly accountCount: number;
+  readonly batchCount: number;
+  readonly vaultLocked: boolean;
+  readonly activeModal: string | null;
+};
+
+export type MaroniStateListener = (snapshot: MaroniStateSnapshot) => void;
+
+/** What an app connects to `window.maroniApi` once its store and command registry exist. */
+export type MaroniCommandBusBinding = {
+  readonly registry: Pick<CommandRegistry, "list" | "dispatchExternal">;
+  readonly getSnapshot: () => MaroniStateSnapshot;
+  readonly subscribe: (listener: MaroniStateListener) => () => void;
+};
+
+export type MaroniApi = MaroniUi & {
+  /** The commands the app offers, including those whose code has not been loaded yet. */
+  commands(): readonly CommandMeta[];
+  /**
+   * Runs a command by id. Unlike `invoke`, which clicks a control, this goes to the app's
+   * command registry: the input is validated, and the user confirms a sensitive command first.
+   */
+  dispatch<TOutput = unknown>(id: string, input?: unknown): Promise<CommandResult<TOutput>>;
+  state(): MaroniStateSnapshot;
+  /**
+   * Calls `listener` whenever the state changes. Returns a function that stops it. Something
+   * that is not a function is not kept; the function returned for it does nothing.
+   */
+  subscribe(listener: MaroniStateListener): () => void;
+};
+
+const UNBOUND_SNAPSHOT: MaroniStateSnapshot = {
+  network: "",
+  isReadOnlyNetwork: false,
+  isOnboarded: false,
+  accountCount: 0,
+  batchCount: 0,
+  vaultLocked: true,
+  activeModal: null,
+};
+
+// Primitives are converted; objects are not, because converting one runs its own code and
+// the page would get whatever that code returned.
+const isConvertible = (value: unknown): value is string | number | boolean | bigint =>
+  typeof value === "string" ||
+  typeof value === "number" ||
+  typeof value === "boolean" ||
+  typeof value === "bigint";
+
+const toText = (value: unknown): string => (isConvertible(value) ? String(value) : "");
+
+const toCount = (value: unknown): number => {
+  const count = isConvertible(value) ? Number(value) : 0;
+  return Number.isFinite(count) ? count : 0;
+};
+
+const toFlag = (value: unknown): boolean => Boolean(value);
+
+const toModal = (value: unknown): string | null => (isConvertible(value) ? String(value) : null);
+
+// Only the seven fields leave the app, whatever else a binding's snapshot object carries, and
+// each as a primitive, so the page never holds a reference into the app's state.
+const projectSnapshot = (snapshot: MaroniStateSnapshot): MaroniStateSnapshot =>
+  Object.freeze({
+    network: toText(snapshot.network),
+    isReadOnlyNetwork: toFlag(snapshot.isReadOnlyNetwork),
+    isOnboarded: toFlag(snapshot.isOnboarded),
+    accountCount: toCount(snapshot.accountCount),
+    batchCount: toCount(snapshot.batchCount),
+    vaultLocked: toFlag(snapshot.vaultLocked),
+    activeModal: toModal(snapshot.activeModal),
+  });
+
+const commandFailure = (code: CommandFailureCode, message: string): CommandResult<never> => ({
+  ok: false,
+  code,
+  message,
+});
+
+const isListener = (value: unknown): value is MaroniStateListener => typeof value === "function";
+
+// What `subscribe` returns for something it did not keep: there is nothing to stop.
+const stopNothing = (): void => undefined;
+
+// A listener is the page's code. What it throws is thrown again from a timer, so it shows up as
+// an uncaught error in the page and not inside the app's store update that called the listener.
+const reportLater = (host: Window, error: unknown) => {
+  host.setTimeout(() => {
+    throw error;
+  }, 0);
+};
+
+// `window.maroniApi` is frozen when the page starts, before the app has a store or a command
+// registry. Its command methods therefore read from this slot, which the app fills later.
+// Listeners are kept per window, so one added before the app attached is not lost.
+type CommandBusSlot = {
+  binding: MaroniCommandBusBinding | undefined;
+  detach: (() => void) | undefined;
+  readonly listeners: Set<MaroniStateListener>;
+};
+
+const commandBusSlots = new WeakMap<Window, CommandBusSlot>();
+
+const commandBusSlot = (host: Window): CommandBusSlot => {
+  let slot = commandBusSlots.get(host);
+  if (slot === undefined) {
+    slot = { binding: undefined, detach: undefined, listeners: new Set() };
+    commandBusSlots.set(host, slot);
+  }
+  return slot;
+};
+
+/**
+ * Connects an app's command registry and state to `window.maroniApi`. Returns a function that
+ * disconnects it again, which leaves the API in place with no commands and an empty state.
+ */
+export const attachMaroniCommandBus = (
+  host: Window,
+  binding: MaroniCommandBusBinding
+): (() => void) => {
+  const slot = commandBusSlot(host);
+  slot.detach?.();
+  slot.binding = binding;
+  // This runs inside the app's store update, so nothing may throw out of it.
+  slot.detach = binding.subscribe(snapshot => {
+    let projected: MaroniStateSnapshot;
+    try {
+      projected = projectSnapshot(snapshot);
+    } catch (error) {
+      reportLater(host, error);
+      return;
+    }
+    // The listeners as they are now: one added during this pass waits for the next change, and
+    // one removed during it is not called.
+    const current = [...slot.listeners];
+    for (const listener of current) {
+      if (slot.listeners.has(listener)) {
+        try {
+          listener(projected);
+        } catch (error) {
+          reportLater(host, error);
+        }
+      }
+    }
+  });
+  return () => {
+    if (slot.binding !== binding) {
+      return;
+    }
+    slot.detach?.();
+    slot.binding = undefined;
+    slot.detach = undefined;
+  };
 };
 
 const getRole = (element: Element): string => {
@@ -244,7 +414,15 @@ const setNativeInputValue = (
   }
 };
 
-export const installMaroniUi = (host: Window): void => {
+/**
+ * Puts `window.maroniApi` on the page. `binding` connects the app's commands and state right
+ * away; without it (the embed, or before the app has mounted) the command methods answer
+ * with no commands and an empty state until `attachMaroniCommandBus` is called.
+ */
+export const installMaroniUi = (host: Window, binding?: MaroniCommandBusBinding): void => {
+  if (binding !== undefined) {
+    attachMaroniCommandBus(host, binding);
+  }
   if (Object.prototype.hasOwnProperty.call(host, "maroniApi")) {
     return;
   }
@@ -488,6 +666,61 @@ export const installMaroniUi = (host: Window): void => {
     return true;
   };
 
+  const slot = commandBusSlot(host);
+
+  const commands: MaroniApi["commands"] = () =>
+    (slot.binding?.registry.list() ?? []).map(({ id, description, sensitivity }) =>
+      Object.freeze({ id, description, sensitivity })
+    );
+
+  // Any script in the page can call this with anything, so the arguments are typed as unknown,
+  // and the returned promise always resolves to a result.
+  const dispatch = async <TOutput = unknown>(
+    id: unknown,
+    input?: unknown
+  ): Promise<CommandResult<TOutput>> => {
+    if (typeof id !== "string") {
+      return commandFailure("UNKNOWN_COMMAND", "There is no such command.");
+    }
+    const attached = slot.binding;
+    if (attached === undefined) {
+      return commandFailure("UNKNOWN_COMMAND", `There is no command "${id}".`);
+    }
+    // The registry gets a copy made now. The page cannot change the input while the user is
+    // asked to confirm it, and no getter or Proxy of the page's runs inside the app.
+    let request: unknown;
+    try {
+      request = host.structuredClone(input);
+    } catch {
+      return commandFailure("INVALID_INPUT", "The input must be plain data that can be copied.");
+    }
+    let result: CommandResult<TOutput>;
+    try {
+      result = await attached.registry.dispatchExternal<TOutput>(id, request);
+    } catch {
+      return commandFailure("EXECUTION_FAILED", "The command failed.");
+    }
+    // The page gets a copy, never a reference into the app's objects.
+    try {
+      return host.structuredClone(result);
+    } catch {
+      return commandFailure("EXECUTION_FAILED", "The command's result cannot be copied.");
+    }
+  };
+
+  const state: MaroniApi["state"] = () =>
+    projectSnapshot(slot.binding?.getSnapshot() ?? UNBOUND_SNAPSHOT);
+
+  const subscribe = (listener: unknown): (() => void) => {
+    if (!isListener(listener)) {
+      return stopNothing;
+    }
+    slot.listeners.add(listener);
+    return () => {
+      slot.listeners.delete(listener);
+    };
+  };
+
   Object.defineProperty(host, "maroniApi", {
     value: Object.freeze({
       list,
@@ -500,6 +733,10 @@ export const installMaroniUi = (host: Window): void => {
       pressGlobalKey,
       setFiles,
       scroll,
-    } satisfies MaroniUi),
+      commands,
+      dispatch,
+      state,
+      subscribe,
+    } satisfies MaroniApi),
   });
 };

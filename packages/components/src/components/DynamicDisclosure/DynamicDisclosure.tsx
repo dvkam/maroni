@@ -62,18 +62,24 @@ export const deepMerge = (
   return target;
 };
 
+type OpenWithProps = ThemingProps & {
+  onClose?: () => void | Promise<void>;
+  closeOnEsc?: boolean;
+  closeOnOverlayClick?: boolean;
+  canBeOverridden?: boolean;
+  /**
+   * A stable name for what is being opened, for code that needs to know which modal or
+   * drawer is on screen. Component names are not usable for that: minification changes them.
+   */
+  modalId?: string;
+};
+
 interface DynamicDisclosureContextType {
-  openWith: (
-    content: ReactElement,
-    props?: ThemingProps & {
-      onClose?: () => void | Promise<void>;
-      closeOnEsc?: boolean;
-      closeOnOverlayClick?: boolean;
-      canBeOverridden?: boolean;
-    }
-  ) => Promise<void>;
+  openWith: (content: ReactElement, props?: OpenWithProps) => Promise<void>;
   onClose: () => void;
   isOpen: boolean;
+  /** The `modalId` of what is open, "open" when it was opened without one, null when closed. */
+  activeModalId: string | null;
   goBack: () => void;
   goToIndex: (index: number) => void;
   hasPrevious: boolean;
@@ -88,6 +94,7 @@ const defaultContextValue = {
   goBack: () => {},
   goToIndex: () => {},
   isOpen: false,
+  activeModalId: null,
   hasPrevious: false,
   canBeOverridden: false,
   formValues: {},
@@ -115,6 +122,7 @@ type DisclosureStackItem = {
     closeOnOverlayClick?: boolean;
     canBeOverridden?: boolean; // protects WalletConnect and Beacon modals from being overriden
   };
+  modalId: string | undefined;
   formValues: Record<string, unknown>;
 };
 
@@ -136,15 +144,7 @@ export const useDynamicDisclosure = () => {
   const [stack, setStack] = useState<DisclosureStackItem[]>([]);
 
   const openWith = useCallback(
-    async (
-      content: ReactElement,
-      props: ThemingProps & {
-        onClose?: () => void | Promise<void>;
-        closeOnEsc?: boolean;
-        closeOnOverlayClick?: boolean;
-        canBeOverridden?: boolean;
-      } = {}
-    ) => {
+    async (content: ReactElement, { modalId, ...props }: OpenWithProps = {}) => {
       const onClose = () => {
         setStack([]);
         void props.onClose?.();
@@ -154,7 +154,9 @@ export const useDynamicDisclosure = () => {
         ...prev,
         {
           content,
+          // The id is kept apart from the props, which go to the modal or drawer element.
           props: { ...props, onClose },
+          modalId,
           formValues: {},
         },
       ]);
@@ -187,6 +189,7 @@ export const useDynamicDisclosure = () => {
 
   return {
     isOpen: !!currentItem,
+    activeModalId: currentItem === null ? null : (currentItem.modalId ?? "open"),
     onClose: currentItem?.props.onClose ?? noop,
     openWith,
     goBack,
