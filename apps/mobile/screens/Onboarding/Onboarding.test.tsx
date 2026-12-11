@@ -50,22 +50,10 @@ describe("Onboarding & useOnboardingData", () => {
     vi.clearAllMocks();
   });
 
-  it("subscribes to deep link URLs, handles incoming events, and cleans up on unmount", async () => {
-    let capturedListener: ((event: { url: string }) => void) | undefined;
-    const remove = vi.fn();
-    vi.mocked(Linking.addEventListener).mockImplementation((_type, listener) => {
-      capturedListener = listener as (event: { url: string }) => void;
-      return { remove } as unknown as ReturnType<typeof Linking.addEventListener>;
-    });
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => undefined);
-
-    const { getByTestId, unmount } = await render(<OnboardingDataHarness />);
+  it("provides the onboarding strings and opens the terms and privacy pages", async () => {
+    const { getByTestId } = await render(<OnboardingDataHarness />);
 
     expect(getByTestId("title").props["children"]).toBe("Continue with:");
-    expect(Linking.addEventListener).toHaveBeenCalledWith("url", expect.any(Function));
-
-    capturedListener?.({ url: "umami://auth?code=123" });
-    expect(logSpy).toHaveBeenCalledWith("Deep link received:", "umami://auth?code=123");
 
     await fireEvent.press(getByTestId("terms"));
     await fireEvent.press(getByTestId("privacy"));
@@ -75,10 +63,14 @@ describe("Onboarding & useOnboardingData", () => {
         "https://umamiwallet.com/privacypolicy.html"
       );
     });
+  });
 
-    await unmount();
-    expect(remove).toHaveBeenCalledTimes(1);
-    logSpy.mockRestore();
+  // The social sign-in redirect (umami://auth#b64Params=...) carries the Web3Auth session id,
+  // and console output on a phone ends up in the system log.
+  it("does not subscribe to deep links", async () => {
+    await render(<OnboardingDataHarness />);
+
+    expect(Linking.addEventListener).not.toHaveBeenCalled();
   });
 
   it("invokes all social login handlers when social buttons are pressed", async () => {

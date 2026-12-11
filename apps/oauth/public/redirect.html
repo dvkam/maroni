@@ -296,11 +296,6 @@
               error: error,
             }).then(function () {
               bc.close();
-              console.log("posted", {
-                queryParams,
-                instanceParams,
-                hashParams,
-              });
               setTimeout(function () {
                 window.close();
                 showCloseText();
