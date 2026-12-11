@@ -62,6 +62,29 @@ describe("networksSlice", () => {
     });
   });
 
+  describe("recordChainId", () => {
+    const storedNetwork = { ...SHADOWNET, name: "custom", chainId: undefined };
+    const report = { name: "custom", rpcUrl: SHADOWNET.rpcUrl, chainId: "NetXsqzbfFenSTS" };
+
+    it("records nothing for a network whose RPC was changed while it was asked", () => {
+      const edited = { ...storedNetwork, rpcUrl: "https://rpc.other.example" };
+      store.dispatch(networksActions.upsertNetwork(edited));
+
+      store.dispatch(networksActions.recordChainId(report));
+
+      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, edited]);
+    });
+
+    it("keeps a chain that is already recorded", () => {
+      const recorded = { ...storedNetwork, chainId: "NetXdQprcVkpaWU" };
+      store.dispatch(networksActions.upsertNetwork(recorded));
+
+      store.dispatch(networksActions.recordChainId(report));
+
+      expect(store.getState().networks.available).toEqual([MAINNET, SHADOWNET, recorded]);
+    });
+  });
+
   describe("removeNetwork", () => {
     const newNetwork = { ...SHADOWNET, name: "Another Network" };
 

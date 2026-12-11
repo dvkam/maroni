@@ -7,6 +7,7 @@ export const MAINNET: TezosL1Network = {
   tzktApiUrl: "https://api.mainnet.tzkt.io",
   tzktExplorerUrl: "https://tzkt.io",
   buyTezUrl: "https://widget.wert.io",
+  chainId: "NetXdQprcVkpaWU",
 };
 
 export const SHADOWNET: TezosL1Network = {
@@ -15,6 +16,7 @@ export const SHADOWNET: TezosL1Network = {
   tzktApiUrl: "https://api.shadownet.tzkt.io",
   tzktExplorerUrl: "https://shadownet.tzkt.io",
   buyTezUrl: "https://faucet.shadownet.teztnets.com/",
+  chainId: "NetXsqzbfFenSTS",
 };
 
 /**

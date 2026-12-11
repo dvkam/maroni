@@ -1,10 +1,12 @@
 import {
   EtherlinkMichelsonNetworks,
+  fetchChainId,
   getEtherlinkMichelsonNetwork,
+  isDefault,
   isEtherlinkMichelson,
   networkSelectionId,
 } from "@maroni/tezos";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { useAppSelector } from "./useAppSelector";
 import { networksActions } from "../slices";
@@ -17,6 +19,36 @@ export const useSelectedNetwork = () =>
       ? (getEtherlinkMichelsonNetwork(network.name) ?? network)
       : network;
   });
+
+/**
+ * Records the chain of the selected custom network if it was saved before Maroni recorded one,
+ * from the first chain id its RPC reports. From then on, signing on it refuses another chain.
+ * A failed request is tried again the next time the network is selected.
+ */
+export const useRecordSelectedNetworkChainId = () => {
+  const network = useAppSelector(state => state.networks.current);
+  const dispatch = useAppDispatch();
+  const { name, rpcUrl } = network;
+  const needsChainId =
+    !isEtherlinkMichelson(network) && !isDefault(network) && network.chainId === undefined;
+
+  useEffect(() => {
+    let isCurrent = true;
+    if (needsChainId) {
+      void fetchChainId(rpcUrl).then(
+        chainId => {
+          if (isCurrent) {
+            dispatch(networksActions.recordChainId({ name, rpcUrl, chainId }));
+          }
+        },
+        () => {}
+      );
+    }
+    return () => {
+      isCurrent = false;
+    };
+  }, [dispatch, name, rpcUrl, needsChainId]);
+};
 
 export const useBuyTezUrl = (pkh?: string) => {
   const network = useSelectedNetwork();
