@@ -2,7 +2,7 @@
 import "@maroni/components/styles.css";
 import "./index.css";
 
-import { installMaroniUi } from "@maroni/components";
+import { applyStoredDisplayPreferences, installMaroniUi } from "@maroni/components";
 import { MaroniStoreProvider, StoreHydrationGate, errorsActions } from "@maroni/state";
 import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
@@ -32,6 +32,7 @@ Object.defineProperty(window, "reduxStore", { value: store });
 Object.defineProperty(window, "queryClient", { value: queryClient });
 
 const root = createRoot(document.getElementById("root") as HTMLElement);
+applyStoredDisplayPreferences(window);
 installMaroniUi(window);
 root.render(
   <StrictMode>

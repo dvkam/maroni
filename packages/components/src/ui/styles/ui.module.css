@@ -93,6 +93,33 @@
   --maroni-color-green-l: #00e7b6;
 }
 
+/*
+ * Motion tokens. Reduced motion is gentler, not none: --motion-move multiplies every distance,
+ * scale step and duration of a movement, so things fade in place instead of sliding or zooming;
+ * a press dims instead of shrinking; spinners keep turning, slower. Opacity and colour
+ * transitions stay as they are. Motion is reduced by the device setting or by Maroni's own
+ * "Reduce motion" setting, which sets the attribute below.
+ */
+:global(:root) {
+  --motion-move: 1;
+  --motion-press-opacity: 1;
+  --motion-spin: 0.55s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(:root) {
+    --motion-move: 0;
+    --motion-press-opacity: 0.8;
+    --motion-spin: 1.6s;
+  }
+}
+
+:global(:root[data-reduce-motion="always"]) {
+  --motion-move: 0;
+  --motion-press-opacity: 0.8;
+  --motion-spin: 1.6s;
+}
+
 :global(*),
 :global(*::before),
 :global(*::after) {
@@ -311,7 +338,8 @@
 }
 
 .button:not(:disabled):active {
-  transform: scale(0.97);
+  transform: scale(calc(1 - 0.03 * var(--motion-move)));
+  opacity: var(--motion-press-opacity);
 }
 
 .button:disabled {
@@ -913,7 +941,7 @@
   border: 2px solid currentColor;
   border-bottom-color: transparent;
   border-left-color: transparent;
-  animation: maroniSpin 0.55s linear infinite;
+  animation: maroniSpin var(--motion-spin) linear infinite;
 }
 
 /* SlideFade */
@@ -984,7 +1012,7 @@
 .modalPopup[data-ending-style],
 .modalPopup[data-closed] {
   opacity: 0;
-  transform: translateY(6px) scale(0.97);
+  transform: translateY(calc(6px * var(--motion-move))) scale(calc(1 - 0.03 * var(--motion-move)));
   pointer-events: none;
 }
 .modalSize_xl {
@@ -1064,14 +1092,14 @@
 .drawerPopup[data-starting-style],
 .drawerPopup[data-ending-style],
 .drawerPopup[data-closed] {
-  transform: translateX(100%);
+  transform: translateX(calc(100% * var(--motion-move)));
   opacity: 0;
   pointer-events: none;
 }
 .drawerPopup[data-placement="left"][data-starting-style],
 .drawerPopup[data-placement="left"][data-ending-style],
 .drawerPopup[data-placement="left"][data-closed] {
-  transform: translateX(-100%);
+  transform: translateX(calc(-100% * var(--motion-move)));
 }
 :global(:root[data-app-theme="desktop"]) .drawerPopup {
   background: var(--maroni-color-gray-900);
@@ -1116,7 +1144,7 @@
 .popoverPopup[data-starting-style],
 .popoverPopup[data-ending-style] {
   opacity: 0;
-  transform: scale(0.97);
+  transform: scale(calc(1 - 0.03 * var(--motion-move)));
 }
 .popoverVariant_dropdown {
   border-radius: 30px;
@@ -1155,7 +1183,7 @@
 .tooltipPopup[data-starting-style],
 .tooltipPopup[data-ending-style] {
   opacity: 0;
-  transform: scale(0.97);
+  transform: scale(calc(1 - 0.03 * var(--motion-move)));
 }
 
 /* Base UI Tabs */
@@ -1261,10 +1289,11 @@
   height: var(--accordion-panel-height);
   padding: 10px 0;
   overflow: hidden;
+  /* Base UI waits for the panel's transitions to end, so the height keeps a 0.01ms floor. */
   transition:
-    height 200ms var(--ease-out),
+    height calc(200ms * var(--motion-move) + 0.01ms) var(--ease-out),
     opacity 180ms var(--ease-out),
-    padding 200ms var(--ease-out);
+    padding calc(200ms * var(--motion-move) + 0.01ms) var(--ease-out);
 }
 .accordionPanel[data-starting-style],
 .accordionPanel[data-ending-style] {
@@ -1280,7 +1309,7 @@
   width: 24px;
   height: 24px;
   color: var(--maroni-color-gray-500);
-  transition: transform 200ms var(--ease-out);
+  transition: transform calc(200ms * var(--motion-move)) var(--ease-out);
   flex-shrink: 0;
 }
 .accordionTrigger[data-panel-open] .accordionIcon {
@@ -1372,12 +1401,22 @@
 .switchVariant_danger[data-checked] {
   background: var(--maroni-color-orange);
 }
+:global(:root[data-app-theme="desktop"]) .switchRoot[data-checked]:not(.switchVariant_danger) {
+  background: var(--maroni-color-green);
+}
+.switchRoot[data-disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.checkLabel:has(> .switchRoot[data-disabled]) {
+  cursor: default;
+}
 .switchThumb {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
   background: var(--maroni-color-white);
-  transition: transform 160ms var(--ease-out);
+  transition: transform calc(160ms * var(--motion-move)) var(--ease-out);
 }
 .switchRoot[data-checked] .switchThumb {
   transform: translateX(16px);
@@ -1432,7 +1471,7 @@
     translateY(var(--toast-swipe-movement-y, 0px));
   transition:
     opacity 180ms var(--ease-out),
-    transform 180ms var(--ease-out);
+    transform calc(180ms * var(--motion-move)) var(--ease-out);
 }
 .toastRoot[data-swiping] {
   transition: none;
@@ -1440,7 +1479,7 @@
 .toastRoot[data-starting-style],
 .toastRoot[data-ending-style] {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(calc(-8px * var(--motion-move)));
 }
 .toastDefault {
   display: flex;
@@ -1482,32 +1521,4 @@
 :global([data-testid*="amount"]),
 :global([data-testid*="total"]) {
   font-variant-numeric: tabular-nums;
-}
-
-/* Reduced motion: remove transforms while preserving opacity fades */
-@media (prefers-reduced-motion: reduce) {
-  .button:not(:disabled):active,
-  .modalPopup[data-starting-style],
-  .modalPopup[data-ending-style],
-  .modalPopup[data-closed],
-  .drawerPopup[data-starting-style],
-  .drawerPopup[data-ending-style],
-  .drawerPopup[data-closed],
-  .drawerPopup[data-placement="left"][data-starting-style],
-  .drawerPopup[data-placement="left"][data-ending-style],
-  .drawerPopup[data-placement="left"][data-closed],
-  .popoverPopup[data-starting-style],
-  .popoverPopup[data-ending-style],
-  .tooltipPopup[data-starting-style],
-  .tooltipPopup[data-ending-style],
-  .toastRoot[data-starting-style],
-  .toastRoot[data-ending-style] {
-    transform: none !important;
-  }
-
-  .accordionPanel,
-  .accordionIcon,
-  .switchThumb {
-    transition-duration: 0.01ms !important;
-  }
 }

@@ -1,7 +1,8 @@
 /*
  * Motion for the key backup surfaces. Only transform, opacity and filter animate; colour changes
  * use `ease`, everything else the app's --ease-out curve. Keyboard-triggered changes and the key
- * text itself are not animated beyond the one reveal fade.
+ * text itself are not animated beyond the one reveal fade. Movement, scaling and the icon blur
+ * follow the motion tokens in ui.module.css: with reduced motion only the fades stay.
  */
 
 /* A new step enters; the old one is unmounted at once. The first step gets no class, so it does
@@ -15,7 +16,7 @@
 @starting-style {
   .step {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(calc(8px * var(--motion-move)));
   }
 }
 
@@ -78,8 +79,8 @@
 
 .swapIcon[data-shown="false"] {
   opacity: 0;
-  transform: scale(0.3);
-  filter: blur(3px);
+  transform: scale(calc(1 - 0.7 * var(--motion-move)));
+  filter: blur(calc(3px * var(--motion-move)));
 }
 
 .pop {
@@ -91,12 +92,12 @@
 @starting-style {
   .pop {
     opacity: 0;
-    transform: scale(0.9);
+    transform: scale(calc(1 - 0.1 * var(--motion-move)));
   }
 }
 
 .spinner {
-  animation: keyBackupSpin 0.7s linear infinite;
+  animation: keyBackupSpin var(--motion-spin) linear infinite;
 }
 
 @keyframes keyBackupSpin {
@@ -136,35 +137,8 @@
   border: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* No movement; fades stay. Presses dim instead of scaling. */
-  .step,
-  .pop {
-    transition: opacity 220ms ease;
-  }
-
-  @starting-style {
-    .step,
-    .pop {
-      transform: none;
-    }
-  }
-
-  .swapIcon {
-    transition: opacity 150ms ease;
-  }
-
-  .swapIcon[data-shown="false"] {
-    transform: none;
-    filter: none;
-  }
-
-  .press:active:not(:disabled),
-  .amberLine:active {
-    opacity: 0.8;
-  }
-
-  .spinner {
-    animation-duration: 1.6s;
-  }
+/* Presses scale through the shared button style; with reduced motion they dim instead. */
+.press:active:not(:disabled),
+.amberLine:active {
+  opacity: var(--motion-press-opacity);
 }
