@@ -65,7 +65,7 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
 
   return (
     <ModalContent>
-      <SignPageHeader title="Sign payload request">
+      <SignPageHeader isOffChainSign title="Sign payload request">
         <Flex
           alignItems="center"
           marginTop="16px"

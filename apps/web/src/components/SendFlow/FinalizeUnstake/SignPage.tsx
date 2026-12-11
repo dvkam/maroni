@@ -1,14 +1,4 @@
-import {
-  Center,
-  Flex,
-  FormLabel,
-  Heading,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-} from "@maroni/components/ui";
+import { Flex, FormLabel, ModalBody, ModalContent, ModalFooter } from "@maroni/components/ui";
 import { type BigNumber } from "bignumber.js";
 
 import { AddressTile } from "../../AddressTile/AddressTile";
@@ -16,6 +6,7 @@ import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { TezTile } from "../../AssetTiles/TezTile";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
+import { SignPageHeader } from "../SignPageHeader";
 import { type SignPageProps, useSignPageHelpers } from "../utils";
 
 // TODO: test
@@ -30,12 +21,7 @@ export const SignPage = (props: SignPageProps<{ finalizableAmount: BigNumber }>)
     <form.AppForm>
       <ModalContent>
         <form>
-          <ModalHeader>
-            <Center>
-              <Heading>Finalize</Heading>
-            </Center>
-            <ModalCloseButton />
-          </ModalHeader>
+          <SignPageHeader network={operations.network} title="Finalize" />
           <ModalBody>
             <FormLabel marginTop="24px">From</FormLabel>
             <AddressTile address={operations.sender.address} />

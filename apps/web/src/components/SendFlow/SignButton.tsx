@@ -5,6 +5,7 @@ import {
   Button,
   Divider,
   FormControl,
+  FormErrorMessage,
   FormLabel,
   Input,
   VStack,
@@ -25,6 +26,7 @@ import {
   type SecretKeyAccount,
   type SocialAccount,
 } from "@maroni/core";
+import { PasswordWaitError, WrongPasswordError } from "@maroni/crypto";
 import {
   useAsyncActionHandler,
   useGetProtocolSettings,
@@ -40,17 +42,21 @@ import {
   makeToolkit,
 } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
-import { useEffect } from "react";
+import { useEffect, useId, useState } from "react";
 
-const SignPasswordField = () => {
+// `submitError` is what the last submission said about the password, such as that it was wrong.
+const SignPasswordField = ({ submitError }: { submitError: string | null }) => {
   const field = useFieldContext<string>();
   const value = useFormSelector(field.store, state => state.value);
   const { isVisible } = useFieldError();
+  const errorId = useId();
+  const hasError = isVisible || submitError !== null;
 
   return (
-    <FormControl isInvalid={isVisible}>
+    <FormControl isInvalid={hasError}>
       <FormLabel>Password</FormLabel>
       <Input
+        aria-describedby={hasError ? errorId : undefined}
         data-testid="password"
         name={field.name}
         onBlur={field.handleBlur}
@@ -58,7 +64,11 @@ const SignPasswordField = () => {
         type="password"
         value={value}
       />
-      <FormFieldError />
+      {submitError === null ? (
+        <FormFieldError id={errorId} />
+      ) : (
+        <FormErrorMessage id={errorId}>{submitError}</FormErrorMessage>
+      )}
     </FormControl>
   );
 };
@@ -113,15 +123,29 @@ export const SignButton = ({
     }
   }, [signer.type]);
 
+  // A wrong password, or a wait after too many, is said at the field as well as in a toast, which
+  // closes by itself. It stays until the password is edited, as on the lock screen.
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const getSecretKeyFor = async (account: MnemonicAccount | SecretKeyAccount, password: string) => {
+    try {
+      return await getSecretKey(account, password);
+    } catch (error) {
+      if (error instanceof WrongPasswordError || error instanceof PasswordWaitError) {
+        setPasswordError(error.message);
+      }
+      throw error;
+    }
+  };
+
   const onMnemonicSign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
-      const secretKey = await getSecretKey(signer as MnemonicAccount, password);
+      const secretKey = await getSecretKeyFor(signer as MnemonicAccount, password);
       return onSubmit(await makeToolkit({ type: "mnemonic", secretKey, network, account: signer }));
     });
 
   const onSecretKeySign = async ({ password }: { password: string }) =>
     handleAsyncAction(async () => {
-      const secretKey = await getSecretKey(signer as SecretKeyAccount, password);
+      const secretKey = await getSecretKeyFor(signer as SecretKeyAccount, password);
       return onSubmit(
         await makeToolkit({ type: "secret_key", secretKey, network, account: signer })
       );
@@ -129,7 +153,11 @@ export const SignButton = ({
 
   const form = useAppForm({
     defaultValues: { password: "" },
+    listeners: {
+      onChange: () => setPasswordError(null),
+    },
     onSubmit: async ({ value }) => {
+      setPasswordError(null);
       if (signer.type === "mnemonic") {
         await onMnemonicSign(value);
       } else {
@@ -213,7 +241,7 @@ export const SignButton = ({
                   onChange: validateRequiredPassword,
                 }}
               >
-                {() => <SignPasswordField />}
+                {() => <SignPasswordField submitError={passwordError} />}
               </form.AppField>
               <Button
                 width="full"

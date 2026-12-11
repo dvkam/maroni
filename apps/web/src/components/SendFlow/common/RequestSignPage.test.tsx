@@ -138,8 +138,8 @@ describe("<SingleSignPage />", () => {
 
     await renderInModal(<SingleSignPage {...signProps} />, store);
 
-    expect(screen.getByText("Ghostnet")).toBeInTheDocument();
-    expect(screen.queryByText("Mainnet")).not.toBeInTheDocument();
+    // Ghostnet is not one of the app's networks any more: it is named as it was added.
+    expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*ghostnet$/);
     expect(screen.getByTestId(key)).toBeInTheDocument(); // e.g. tez
 
     expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles[key]!);
@@ -385,8 +385,8 @@ describe("batch handling", () => {
 
     await renderInModal(<SingleSignPage {...signProps} />, store);
 
-    expect(screen.getByText("Ghostnet")).toBeInTheDocument();
-    expect(screen.queryByText("Mainnet")).not.toBeInTheDocument();
+    // Ghostnet is not one of the app's networks any more: it is named as it was added.
+    expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*ghostnet$/);
     expect(screen.getByTestId("batch")).toBeInTheDocument();
 
     expect(screen.getByTestId("sign-page-header")).toHaveTextContent(Titles["batch"]!);

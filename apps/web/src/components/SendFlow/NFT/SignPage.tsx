@@ -35,7 +35,7 @@ export const SignPage = (props: { nft: NFTBalance; operations: EstimatedAccountO
     <form.AppForm>
       <ModalContent>
         <form>
-          <SignPageHeader />
+          <SignPageHeader network={operations.network} />
           <ModalBody>
             <VStack alignItems="start" spacing="24px">
               <Flex flexDirection="column" gap="12px" width="full" color={color("700")}>

@@ -16,7 +16,7 @@ export const SignPage = (props: SignPageProps) => {
     <form.AppForm>
       <ModalContent>
         <form>
-          <SignPageHeader />
+          <SignPageHeader network={initialOperations.network} />
           <ModalBody>
             <FormLabel>From</FormLabel>
             <AddressTile address={signer.address} />

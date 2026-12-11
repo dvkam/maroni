@@ -1,5 +1,11 @@
 import { Toast as BaseToast } from "@base-ui/react/toast";
-import { type PropsWithChildren, type ReactNode, useCallback, useMemo } from "react";
+import {
+  type PropsWithChildren,
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useMemo,
+} from "react";
 
 import styles from "./styles/ui.module.css";
 import { cx } from "./styleProps";
@@ -8,7 +14,9 @@ export type ToastStatus = "info" | "warning" | "success" | "error" | "loading";
 
 export type ToastRenderProps = {
   id?: string | number | undefined;
+  /** The title, inside the part that names the toast. */
   title?: ReactNode;
+  /** The description, inside the part that names the toast when it has no title. */
   description?: ReactNode;
   status?: ToastStatus | undefined;
   duration?: number | null | undefined;
@@ -59,6 +67,39 @@ const ToastCustomContent = ({ render: Render, renderProps }: ToastCustomContentP
 const isToastData = (value: unknown): value is ToastData =>
   typeof value === "object" && value !== null;
 
+// An error interrupts the screen reader; any other toast waits until it is idle.
+const priorityOf = (status: ToastStatus | undefined) => (status === "error" ? "high" : "low");
+
+const hasContent = (node: ReactNode) => node !== undefined && node !== null;
+
+type TextElements = { title: ReactElement; description: ReactElement };
+
+// The toast is named by its Title part and described by its Description part. A toast with only
+// a description, as an error usually is, is named by that description.
+const labelledText = (
+  { title, description }: { title?: ReactNode; description?: ReactNode },
+  elements: TextElements
+) => {
+  if (!hasContent(title)) {
+    return {
+      title: undefined,
+      description: hasContent(description) ? (
+        <BaseToast.Title render={elements.description}>{description}</BaseToast.Title>
+      ) : undefined,
+    };
+  }
+  return {
+    title: <BaseToast.Title render={elements.title}>{title}</BaseToast.Title>,
+    description: hasContent(description) ? (
+      <BaseToast.Description render={elements.description}>{description}</BaseToast.Description>
+    ) : undefined,
+  };
+};
+
+// A toast the app renders itself gets its text inline, to place inside its own elements.
+const INLINE_TEXT: TextElements = { title: <span />, description: <span /> };
+const DEFAULT_TEXT: TextElements = { title: <h2 />, description: <p /> };
+
 const ToastList = () => {
   const { toasts, close } = BaseToast.useToastManager();
 
@@ -74,6 +115,7 @@ const ToastList = () => {
             allOpenToastIds.delete(toast.id);
             close(toast.id);
           };
+          const text = labelledText(toast, data.render ? INLINE_TEXT : DEFAULT_TEXT);
 
           return (
             <BaseToast.Root
@@ -87,8 +129,7 @@ const ToastList = () => {
                   render={data.render}
                   renderProps={{
                     id: data.originalId ?? toast.id,
-                    title: toast.title,
-                    description: toast.description,
+                    ...text,
                     status: data.status,
                     isClosable: data.isClosable,
                     onClose: handleClose,
@@ -104,12 +145,8 @@ const ToastList = () => {
                   )}
                 >
                   <div>
-                    {toast.title !== undefined && toast.title !== null && (
-                      <BaseToast.Title>{toast.title}</BaseToast.Title>
-                    )}
-                    {toast.description !== undefined && toast.description !== null && (
-                      <BaseToast.Description>{toast.description}</BaseToast.Description>
-                    )}
+                    {text.title}
+                    {text.description}
                   </div>
                   {data.isClosable !== false && (
                     <BaseToast.Close
@@ -150,6 +187,7 @@ export const useToast = (defaultOptions?: UseToastOptions): ToastFunction => {
         title: merged.title,
         description: merged.description,
         timeout,
+        priority: priorityOf(merged.status),
         data: {
           status: merged.status,
           isClosable: merged.isClosable,
@@ -201,6 +239,7 @@ export const useToast = (defaultOptions?: UseToastOptions): ToastFunction => {
         toastManager.update<ToastData>(internalId, {
           title: options.title,
           description: options.description,
+          priority: priorityOf(options.status),
           data: {
             status: options.status,
             isClosable: options.isClosable,
