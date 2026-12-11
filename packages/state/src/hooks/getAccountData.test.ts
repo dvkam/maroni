@@ -197,9 +197,7 @@ describe("getAccountDataHooks", () => {
           timeout: 10000,
         }
       );
-      await expect(result!("wrong password")).rejects.toThrow(
-        "Error decrypting data: Invalid password"
-      );
+      await expect(result!("wrong password")).rejects.toThrow("Wrong password.");
     });
 
     it("returns a validation function if secret key account exists", async () => {
@@ -218,9 +216,7 @@ describe("getAccountDataHooks", () => {
       } = renderHook(() => useValidateMasterPassword(), { store });
 
       await expect(result!("123123123")).resolves.toBeUndefined();
-      await expect(result!("wrong password")).rejects.toThrow(
-        "Error decrypting data: Invalid password"
-      );
+      await expect(result!("wrong password")).rejects.toThrow("Wrong password.");
     });
   });
 

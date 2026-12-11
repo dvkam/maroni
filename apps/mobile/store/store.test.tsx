@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { mockMnemonicAccount } from "@maroni/core";
-import { DECRYPTION_ERROR, PASSWORD_ATTEMPTS_STORAGE_KEY, encrypt } from "@maroni/crypto";
+import { PASSWORD_ATTEMPTS_STORAGE_KEY, encrypt } from "@maroni/crypto";
 import {
   MaroniStoreProvider,
   StoreHydrationGate,
@@ -141,7 +141,7 @@ describe("mobile store persistence", () => {
       run.default.dispatch(
         changeMnemonicPassword({ currentPassword: "wrong", newPassword: "a new password" })
       )
-    ).rejects.toThrow(DECRYPTION_ERROR);
+    ).rejects.toThrow("Wrong password.");
 
     expect(disk.get(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(
       JSON.stringify({ failedCount: 1, lockedUntilMs: null })
