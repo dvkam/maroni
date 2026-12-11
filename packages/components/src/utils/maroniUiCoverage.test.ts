@@ -128,11 +128,14 @@ const imperativeInteractions: Record<string, keyof MaroniUi | { harness: string 
     harness: "media queries follow the viewport size and the OS theme",
   },
   "packages/components/src/ui/Hooks.ts mousedown": "press",
-  "packages/components/src/ui/Hooks.ts resize": {
-    harness: "the viewport size belongs to the browser window",
-  },
   // Same listener as mousedown; `press` reaches it through the mouse event.
   "packages/components/src/ui/Hooks.ts touchstart": "press",
+  "packages/components/src/ui/breakpoints.ts change": {
+    harness: "media queries follow the viewport size",
+  },
+  "packages/components/src/ui/breakpoints.ts resize": {
+    harness: "the viewport size belongs to the browser window",
+  },
   "packages/data-polling/src/useGetOperations.tsx IntersectionObserver": "scroll",
 };
 /** Library elements that react to hover without a JSX handler; they must be cataloged. */
