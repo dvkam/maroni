@@ -5,7 +5,7 @@ import { type PropsWithChildren } from "react";
 import { useAppDispatch } from "./hooks/useAppDispatch";
 import { useAppSelector } from "./hooks/useAppSelector";
 import { accountsActions } from "./slices/accounts/accounts";
-import { contactsActions } from "./slices/contacts";
+import { contactsActions, contactsSlice } from "./slices/contacts";
 import { type MaroniStore, type MaroniThunk, makeStore } from "./store";
 import { MaroniStoreProvider } from "./storeContext";
 
@@ -25,6 +25,10 @@ const addAndCount = (): MaroniThunk<Promise<number>> => async (dispatch, getStat
 
 const sameNames = (a: string[], b: string[]) =>
   a.length === b.length && a.every((name, index) => name === b[index]);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("the store", () => {
   it("starts from the slices' initial state and applies actions through their reducers", () => {
@@ -59,15 +63,55 @@ describe("the store", () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(listener).toHaveBeenLastCalledWith(store.getState());
 
+    store.dispatch(contactsActions.rename({ pkh: contact.pkh, name: "Bob" }));
+    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener).toHaveBeenLastCalledWith(store.getState());
+
     subscription.unsubscribe();
     store.dispatch(contactsActions.remove(contact.pkh));
-    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledTimes(2);
   });
 
   it("runs a thunk with dispatch and the current state and returns its result", async () => {
     const store = makeStore();
 
+    expect(store.dispatch((_dispatch, getState) => Object.keys(getState().contacts).length)).toBe(
+      0
+    );
     await expect(store.dispatch(addAndCount())).resolves.toBe(1);
+  });
+
+  it("keeps the state and tells nobody when a reducer throws", () => {
+    const store = makeStore();
+    const before = store.getState();
+    const listener = vi.fn<() => void>();
+    store.subscribe(listener);
+    vi.spyOn(contactsSlice, "reducer").mockImplementationOnce(() => {
+      throw new Error("reducer failed");
+    });
+
+    expect(() => store.dispatch(contactsActions.upsert(contact))).toThrow("reducer failed");
+
+    expect(store.getState()).toBe(before);
+    expect(listener).not.toHaveBeenCalled();
+    store.dispatch(contactsActions.upsert(contact));
+    expect(store.getState().contacts).toEqual({ [contact.pkh]: contact });
+  });
+
+  it("refuses a dispatch from inside a reducer", () => {
+    const store = makeStore();
+    vi.spyOn(contactsSlice, "reducer").mockImplementationOnce((state = {}) => {
+      store.dispatch(accountsActions.addAccount(mockMnemonicAccount(0)));
+      return state;
+    });
+
+    expect(() => store.dispatch(contactsActions.upsert(contact))).toThrow(
+      "Reducers may not dispatch actions."
+    );
+
+    expect(store.getState().accounts.items).toEqual([]);
+    store.dispatch(contactsActions.upsert(contact));
+    expect(store.getState().contacts).toEqual({ [contact.pkh]: contact });
   });
 
   it("resets every slice on RESET_ALL", () => {

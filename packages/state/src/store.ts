@@ -50,14 +50,27 @@ const createStore = (): MaroniStore => {
   const reduce = makePersistedReducer();
   const state = new Store<RootState>(guard(reduce(undefined, { type: "@@maroni/init" })));
   const getState = () => state.get();
+  let reducing = false;
 
   function dispatch<TResult>(thunk: MaroniThunk<TResult>): TResult;
   function dispatch<TAction extends ActionLike>(action: TAction): TAction;
   function dispatch(actionOrThunk: MaroniThunk<unknown> | ActionLike): unknown {
+    // The state a reducer returns replaces whatever was set while it ran, so a dispatch from
+    // inside a reducer would be lost without a trace.
+    if (reducing) {
+      throw new Error("Reducers may not dispatch actions.");
+    }
     if (typeof actionOrThunk === "function") {
       return actionOrThunk(dispatch, getState);
     }
-    state.setState(previous => guard(reduce(previous, actionOrThunk)));
+    state.setState(previous => {
+      reducing = true;
+      try {
+        return guard(reduce(previous, actionOrThunk));
+      } finally {
+        reducing = false;
+      }
+    });
     return actionOrThunk;
   }
 
