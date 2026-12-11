@@ -14,12 +14,23 @@ permissions:
   contents: read
 
 jobs:
+  # The desktop and web suites are the slowest; each runs on its own runner so they do not
+  # compete for CPU. "other" is every remaining workspace, defined by exclusion.
   test:
+    name: test (${{ matrix.node-version }}, ${{ matrix.group }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         node-version: [24, 26]
+        group: [desktop, web, other]
+        include:
+          - group: desktop
+            packages: --only @maroni/desktop
+          - group: web
+            packages: --only @maroni/web
+          - group: other
+            packages: --exclude @maroni/desktop --exclude @maroni/web
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -39,28 +50,43 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .turbo
-          key: turbo-test-${{ runner.os }}-node${{ matrix.node-version }}-${{ github.sha }}
+          key: turbo-test-${{ matrix.group }}-${{ runner.os }}-node${{ matrix.node-version }}-${{ github.sha }}
           restore-keys: |
-            turbo-test-${{ runner.os }}-node${{ matrix.node-version }}-
+            turbo-test-${{ matrix.group }}-${{ runner.os }}-node${{ matrix.node-version }}-
 
-      - name: Build and test full workspace (main)
+      - name: Build and test group, full workspace (main)
         if: github.event_name != 'pull_request'
         run: |
-          pnpm run build
-          pnpm run test
+          node scripts/ci-affected.mjs ${{ matrix.packages }} -- build
+          node scripts/ci-affected.mjs ${{ matrix.packages }} -- test
 
-      - name: Build and test affected packages (PR)
+      - name: Build and test affected packages in group (PR)
         if: github.event_name == 'pull_request'
         run: |
-          node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" -- build
-          node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" -- test
+          node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" ${{ matrix.packages }} -- build
+          node scripts/ci-affected.mjs --base "origin/${GITHUB_BASE_REF}" ${{ matrix.packages }} -- test
 
       - name: Upload coverage reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: vitest-coverage-node-${{ matrix.node-version }}
+          name: vitest-coverage-node-${{ matrix.node-version }}-${{ matrix.group }}
           if-no-files-found: ignore
           path: |
             apps/*/coverage/coverage-summary.json
             packages/*/coverage/coverage-summary.json
+
+  # One check to look at and to require: fails if any group job above failed or was cancelled.
+  test-result:
+    name: test result
+    if: always()
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check group results
+        env:
+          RESULT: ${{ needs.test.result }}
+        run: |
+          echo "Group jobs: $RESULT"
+          [ "$RESULT" = success ] || [ "$RESULT" = skipped ]

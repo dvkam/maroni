@@ -32,18 +32,22 @@ function isGlobalChange(files) {
   );
 }
 
-function affectedPackages(base) {
-  const output = execFileSync(
-    "pnpm",
-    ["exec", "turbo", "ls", `--filter=...[${base}...HEAD]`, "--output=json"],
-    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }
-  );
+function listPackages(filter) {
+  const filterArgs = filter ? [`--filter=${filter}`] : [];
+  const output = execFileSync("pnpm", ["exec", "turbo", "ls", ...filterArgs, "--output=json"], {
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+  });
   const jsonStart = output.indexOf("{");
   if (jsonStart === -1) {
     throw new Error(`Unexpected turbo ls output:\n${output}`);
   }
   const parsed = JSON.parse(output.slice(jsonStart));
   return (parsed.packages?.items ?? []).map(item => item.name);
+}
+
+function affectedPackages(base) {
+  return listPackages(`...[${base}...HEAD]`);
 }
 
 const separatorIndex = process.argv.indexOf("--");
@@ -56,11 +60,19 @@ const { values } = parseArgs({
   options: {
     base: { type: "string" },
     "check-package": { type: "string" },
+    // Narrow the run to one group of packages: --only keeps just the named packages,
+    // --exclude drops them. Both can repeat. Selected packages are passed to turbo as
+    // explicit --filter flags, because turbo would union them with the affected filter.
+    only: { type: "string", multiple: true },
+    exclude: { type: "string", multiple: true },
   },
 });
 
 const base = values.base?.trim() || "";
 const checkPackage = values["check-package"]?.trim() || "";
+const only = values.only ?? [];
+const exclude = values.exclude ?? [];
+const selecting = only.length > 0 || exclude.length > 0;
 
 if (checkPackage) {
   if (!base) {
@@ -78,11 +90,24 @@ if (checkPackage) {
 }
 
 if (turboTasks.length === 0) {
-  console.error("Usage: node scripts/ci-affected.mjs [--base <ref>] -- <turbo-tasks...>");
+  console.error(
+    "Usage: node scripts/ci-affected.mjs [--base <ref>] [--only <pkg>]... [--exclude <pkg>]... -- <turbo-tasks...>"
+  );
   process.exit(1);
 }
 
 const turboArgs = ["exec", "turbo", "run", ...turboTasks];
+let candidates;
+
+if (selecting) {
+  const workspace = listPackages();
+  const unknown = [...only, ...exclude].filter(name => !workspace.includes(name));
+  if (unknown.length > 0) {
+    console.error(`Not a workspace package: ${unknown.join(", ")}`);
+    process.exit(1);
+  }
+  candidates = workspace;
+}
 
 if (base) {
   const changed = gitChangedFiles(base);
@@ -95,10 +120,30 @@ if (base) {
       process.exit(0);
     }
     console.log(`Affected packages against ${base} (${affected.length}): ${affected.join(", ")}`);
-    turboArgs.push(`--filter=...[${base}...HEAD]`);
+    if (selecting) {
+      candidates = affected;
+    } else {
+      turboArgs.push(`--filter=...[${base}...HEAD]`);
+    }
   }
 } else {
   console.log("Running full workspace.");
+}
+
+if (selecting) {
+  const selected = candidates.filter(
+    name => (only.length === 0 || only.includes(name)) && !exclude.includes(name)
+  );
+  const group = [
+    ...only.map(name => `only ${name}`),
+    ...exclude.map(name => `excluding ${name}`),
+  ].join(", ");
+  if (selected.length === 0) {
+    console.log(`Nothing to run in this group (${group}); skipping turbo tasks.`);
+    process.exit(0);
+  }
+  console.log(`Running in this group (${group}) (${selected.length}): ${selected.join(", ")}`);
+  turboArgs.push(...selected.map(name => `--filter=${name}`));
 }
 
 const result = spawnSync("pnpm", turboArgs, { stdio: "inherit" });
