@@ -197,7 +197,7 @@ test.describe("User Onboarding", () => {
       path.resolve(__dirname, "../../../../packages/test-utils/src/fixtures/backups/V2Backup.json")
     );
 
-    await wallet.fillInput("Your password (if you have one)", "123123123");
+    // The file is restored as it is; its secrets keep their password until they are used.
     await wallet.clickButton("Import Wallet");
     await wallet.expectOnPage("Accounts");
 

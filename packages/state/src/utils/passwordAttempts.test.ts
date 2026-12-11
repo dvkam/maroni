@@ -9,13 +9,17 @@ import {
 import type * as CryptoModule from "@maroni/crypto";
 import { encryptedMnemonic1, mnemonic1, mnemonic2 } from "@maroni/test-utils";
 
-import { configurePasswordAttemptStorage, withPasswordAttempt } from "./passwordAttempts";
+import {
+  configurePasswordAttemptStorage,
+  withBackupFilePassword,
+  withPasswordAttempt,
+} from "./passwordAttempts";
 import {
   useGetDecryptedMnemonic,
   useGetSecretKey,
   useValidateMasterPassword,
 } from "../hooks/getAccountData";
-import { useLoginToWallet } from "../hooks/session";
+import { type LoginPasswordSource, useLoginToWallet } from "../hooks/session";
 import { useDeriveMnemonicAccount } from "../hooks/setAccountData";
 import { accountsActions } from "../slices/accounts/accounts";
 import { type MaroniStore, makeStore } from "../store";
@@ -149,9 +153,12 @@ const credentials = {
 const logIn = async (
   store: MaroniStore,
   defaultAccount: Parameters<typeof useLoginToWallet>[0],
-  attempt: string
+  attempt: string,
+  passwordSource: LoginPasswordSource = "storedWallet"
 ) => {
-  const { result } = renderHook(() => useLoginToWallet(defaultAccount, vi.fn()), { store });
+  const { result } = renderHook(() => useLoginToWallet(defaultAccount, vi.fn(), passwordSource), {
+    store,
+  });
   const login = result.current.handleLogin<MnemonicAccount>();
   await act(async () => login(credentials, { password: attempt }));
 };
@@ -253,5 +260,56 @@ describe.each(places)("password attempts when $name", ({ submit }) => {
     expect(refusal).toMatchObject({ message: refused("4 minutes"), retryAtMs: START + 5 * MINUTE });
     expect(decrypt).not.toHaveBeenCalled();
     await expect(storage.read()).resolves.toEqual(locked);
+  });
+});
+
+describe("the password of a backup file", () => {
+  const backupDefaultAccount = {
+    type: "mnemonic",
+    seedFingerPrint: mnemonicAccount.seedFingerPrint,
+  } as const;
+  let storage: ReturnType<typeof createMemoryAttemptStorage>;
+
+  beforeEach(() => {
+    storage = createMemoryAttemptStorage();
+    configurePasswordAttemptStorage(storage);
+  });
+
+  it("is said to be wrong without counting against the stored wallet", async () => {
+    const counted = { failedCount: 2, lockedUntilMs: null };
+    await storage.write(counted);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const failure = await failureOf(
+        logIn(makeWalletStore(), backupDefaultAccount, "wrong", "backupFile")
+      );
+      expect(failure).toBeInstanceOf(WrongPasswordError);
+      expect(failure).toMatchObject({ message: WRONG_PASSWORD, retryAtMs: null });
+    }
+
+    await expect(storage.read()).resolves.toEqual(counted);
+  });
+
+  it("is checked while the stored wallet waits, and leaves its wait alone", async () => {
+    const locked = { failedCount: 5, lockedUntilMs: START + 5 * MINUTE };
+    await storage.write(locked);
+    const setupPersistence = vi.fn();
+    const { result } = renderHook(
+      () => useLoginToWallet(backupDefaultAccount, setupPersistence, "backupFile"),
+      { store: makeWalletStore() }
+    );
+
+    await act(async () =>
+      result.current.handleLogin<MnemonicAccount>()(credentials, { password: "123123123" })
+    );
+
+    expect(setupPersistence).toHaveBeenCalledWith(mnemonic1);
+    await expect(storage.read()).resolves.toEqual(locked);
+  });
+
+  it("passes on a failure that is not about the password", async () => {
+    await expect(
+      withBackupFilePassword(async () => Promise.reject(new Error("Invalid backup file.")))
+    ).rejects.toThrow("Invalid backup file.");
   });
 });

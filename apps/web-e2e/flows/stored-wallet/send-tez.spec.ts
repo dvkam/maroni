@@ -208,14 +208,15 @@ test("a wrong password on the sign page signs nothing and sends nothing", async 
   await confirmWithPassword(page, `${PASSWORD}?`);
 
   // The first wrong password starts no wait. The password field says so and keeps what was
-  // typed; an alert announces it, and a notification shows it until it closes by itself.
+  // typed, and the message under it is announced as an alert. It is said there only: a wrong
+  // password is not a failure of the app, so no notification shows it.
   const password = signPage(page).getByLabel("Password", { exact: true });
   await expect(password).toHaveAttribute("aria-invalid", "true");
   await expect(password).toHaveAccessibleDescription(WRONG_PASSWORD_MESSAGE);
   await expect(password).toHaveValue(`${PASSWORD}?`);
   await expect(page.getByRole("alert").filter({ hasText: WRONG_PASSWORD_MESSAGE })).toHaveCount(1);
-  await expect(notifications(page)).toContainText(WRONG_PASSWORD_MESSAGE);
-  await expect(notifications(page)).not.toContainText("Too many attempts");
+  await expect(signPage(page).getByRole("alert")).toHaveText(WRONG_PASSWORD_MESSAGE);
+  await expect(notifications(page)).not.toContainText(WRONG_PASSWORD_MESSAGE);
   await expect(signPage(page)).toBeVisible();
 
   // Correcting the password takes the error away from the field.

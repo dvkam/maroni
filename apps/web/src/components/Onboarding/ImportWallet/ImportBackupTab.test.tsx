@@ -1,5 +1,5 @@
 import { mockMnemonicAccount } from "@maroni/core";
-import { encrypt } from "@maroni/crypto";
+import { PASSWORD_ATTEMPTS_STORAGE_KEY, encrypt } from "@maroni/crypto";
 import { NONCE_NAME, WRAPPED_NONCE_KEY, mockToast, unlockOrCreateUserNonce } from "@maroni/state";
 import { backup, fileUploadMock } from "@maroni/test-utils";
 
@@ -66,14 +66,14 @@ describe("<ImportBackupTab />", () => {
     });
   });
 
-  it("shows a toast if the password is invalid", async () => {
+  it("says at the password field that the file's password is wrong, until it is edited", async () => {
     const user = userEvent.setup();
     const file = fileUploadMock(backup);
 
     localStorage.setItem("persist:accounts", "existing accounts");
     localStorage.setItem("persist:root", "existing settings");
     localStorage.setItem("user_requirements_nonce", "existing nonce");
-    render(<ImportBackupTab />);
+    const { store } = render(<ImportBackupTab />);
 
     await act(() => user.upload(screen.getByTestId("file-input"), file));
 
@@ -85,16 +85,37 @@ describe("<ImportBackupTab />", () => {
     fireEvent.change(passwordInput, { target: { value: "invalid" } });
     await act(() => user.click(screen.getByText("Submit")));
 
-    await waitFor(() =>
-      expect(mockToast).toHaveBeenCalledWith({
-        status: "error",
-        isClosable: true,
-        description: "Wrong password.",
-      })
-    );
+    await waitFor(() => expect(passwordInput).toBeInvalid());
+    expect(passwordInput).toHaveAccessibleDescription("Wrong password.");
+    expect(passwordInput).toHaveValue("invalid");
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(store.getState().errors).toEqual([]);
     expect(localStorage.getItem("persist:accounts")).toBe("existing accounts");
     expect(localStorage.getItem("persist:root")).toBe("existing settings");
     expect(localStorage.getItem("user_requirements_nonce")).toBe("existing nonce");
+
+    await act(() => user.type(passwordInput, "!"));
+
+    expect(passwordInput).toBeValid();
+    expect(screen.queryByText("Wrong password.")).not.toBeInTheDocument();
+  });
+
+  it("checks the file's password apart from the count of the wallet in this browser", async () => {
+    const user = userEvent.setup();
+    // The wallet stored here is waiting after wrong passwords of its own.
+    const walletCount = JSON.stringify({ failedCount: 5, lockedUntilMs: Date.now() + 300_000 });
+    localStorage.setItem(PASSWORD_ATTEMPTS_STORAGE_KEY, walletCount);
+    render(<ImportBackupTab />);
+
+    await act(() => user.upload(screen.getByTestId("file-input"), fileUploadMock(backup)));
+    await act(() => user.click(screen.getByRole("button", { name: "Next" })));
+    const passwordInput = await screen.findByLabelText("Password");
+    fireEvent.change(passwordInput, { target: { value: "invalid" } });
+    await act(() => user.click(screen.getByText("Submit")));
+
+    // Checked rather than refused, and not counted.
+    await waitFor(() => expect(passwordInput).toHaveAccessibleDescription("Wrong password."));
+    expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(walletCount);
   });
 
   it.each(["missing nonce", "unreadable accounts"])(

@@ -1,6 +1,7 @@
 import {
   type AttemptLimiter,
   type AttemptStorage,
+  WrongPasswordError,
   createAttemptLimiter,
   createKeyValueAttemptStorage,
   createMemoryAttemptStorage,
@@ -43,4 +44,24 @@ export const configurePasswordAttemptStorage = (storage: AttemptStorage): void =
 export const withPasswordAttempt = async <T>(submission: () => Promise<T>): Promise<T> => {
   limiter ??= createAttemptLimiter(defaultStorage());
   return withAttemptLimit(limiter, submission, isDecryptionError);
+};
+
+/**
+ * Runs one submission of the password of a backup file, which is not the password of the wallet
+ * stored here.
+ *
+ * It is neither counted nor refused during a wait: the count belongs to the stored wallet, and
+ * whoever holds the file can try passwords against it offline, as fast as the key derivation
+ * allows, so a wait in this form would only hold up its owner. A wrong password still ends in a
+ * `WrongPasswordError`, which starts no wait.
+ */
+export const withBackupFilePassword = async <T>(submission: () => Promise<T>): Promise<T> => {
+  try {
+    return await submission();
+  } catch (error) {
+    if (isDecryptionError(error)) {
+      throw new WrongPasswordError(null, Date.now(), error);
+    }
+    throw error;
+  }
 };

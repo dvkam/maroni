@@ -1,20 +1,25 @@
 import {
   PasswordStrengthBar,
   useFieldContext,
+  useFieldError,
   useFormSelector,
   validatePasswordStrength,
 } from "@maroni/components";
 import {
   Button,
+  type FormControlProps,
   FormLabel,
   Input,
   InputGroup,
   type InputProps,
   InputRightElement,
 } from "@maroni/components/ui";
-import { useState } from "react";
+import { type PasswordCheck } from "@maroni/state";
+import { useId, useState } from "react";
 
 import { EyeIcon, EyeSlashIcon } from "../assets/icons";
+import { FormErrorMessage } from "./FormErrorMessage";
+import { FieldErrorMessage, FormFieldControl } from "./FormFields";
 
 export type PasswordValidationOptions = {
   required?: string | false;
@@ -64,12 +69,14 @@ type PasswordInputProps = {
   label?: string;
   placeholder?: string;
   isStrengthCheckEnabled?: boolean;
+  onValueChange?: (value: string) => void;
 } & Omit<InputProps, "value" | "onChange" | "onBlur" | "name" | "type">;
 
 export const PasswordInput = ({
   label = "Password",
   placeholder = "Enter your password",
   isStrengthCheckEnabled = false,
+  onValueChange,
   ...rest
 }: PasswordInputProps) => {
   const field = useFieldContext<string>();
@@ -86,7 +93,10 @@ export const PasswordInput = ({
           autoComplete="off"
           name={field.name}
           onBlur={() => field.handleBlur()}
-          onChange={event => field.handleChange(event.target.value)}
+          onChange={event => {
+            field.handleChange(event.target.value);
+            onValueChange?.(event.target.value);
+          }}
           placeholder={placeholder}
           type={showPassword ? "text" : "password"}
           value={value}
@@ -111,5 +121,44 @@ export const PasswordInput = ({
       </InputGroup>
       {isStrengthCheckEnabled && <PasswordStrengthBar isDirty={isDirty} value={value} />}
     </>
+  );
+};
+
+type PasswordFieldProps = Omit<PasswordInputProps, "onValueChange" | "aria-describedby"> & {
+  /** The check the form's submission runs this password through. */
+  check: PasswordCheck;
+  /** Layout of the control around the field, such as its margins. */
+  controlProps?: Omit<FormControlProps, "isInvalid">;
+  "data-testid"?: string;
+};
+
+/**
+ * The field of a password that the form's submission checks. Besides its own validation it says
+ * what the check said, that the password was wrong or that a wait is running, until the
+ * password is edited.
+ */
+export const PasswordField = ({ check, controlProps, ...inputProps }: PasswordFieldProps) => {
+  const { isInvalid, isVisible } = useFieldError();
+  const errorId = useId();
+  const hasMessage = isVisible || check.error !== null;
+  const testId = inputProps["data-testid"];
+  const errorTestId = testId === undefined ? {} : { "data-testid": `${testId}-error` };
+
+  return (
+    <FormFieldControl {...controlProps} isInvalid={isInvalid || check.error !== null}>
+      <PasswordInput
+        {...inputProps}
+        aria-describedby={hasMessage ? errorId : undefined}
+        onValueChange={check.clear}
+      />
+      {check.error === null ? (
+        <FieldErrorMessage id={errorId} {...errorTestId} />
+      ) : (
+        // Announced once, when the submission ends; it is not about what is being typed.
+        <FormErrorMessage id={errorId} aria-live="assertive" role="alert" {...errorTestId}>
+          {check.error}
+        </FormErrorMessage>
+      )}
+    </FormFieldControl>
   );
 };

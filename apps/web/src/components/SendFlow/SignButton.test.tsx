@@ -7,7 +7,7 @@ import {
   mockSecretKeyAccount,
   mockSocialAccount,
 } from "@maroni/core";
-import { encrypt } from "@maroni/crypto";
+import { PASSWORD_ATTEMPTS_STORAGE_KEY, encrypt } from "@maroni/crypto";
 import { forIDP } from "@maroni/social-auth";
 import {
   type MaroniStore,
@@ -295,10 +295,10 @@ describe("<SignButton /> with a wrong password", () => {
     await waitFor(() => expect(field).toBeInvalid());
     expect(field).toHaveAccessibleDescription("Wrong password.");
     expect(field).toHaveValue("not the password");
-    // The toast says it too, and closes by itself.
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ status: "error", description: "Wrong password." })
-    );
+    expect(screen.getByRole("alert")).toHaveTextContent("Wrong password.");
+    // It is said there only: an expected outcome, not a failure of the app.
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(store.getState().errors).toEqual([]);
     expect(onSubmit).not.toHaveBeenCalled();
 
     await act(() => user.type(field, "!"));
@@ -306,6 +306,41 @@ describe("<SignButton /> with a wrong password", () => {
     expect(field).toBeValid();
     expect(field).not.toHaveAccessibleDescription();
     expect(screen.queryByText("Wrong password.")).not.toBeInTheDocument();
+  });
+
+  it("says at the password field how long to wait after too many", async () => {
+    const user = userEvent.setup();
+    const waitMessage = "Too many attempts. Try again in 1 minute. The password was not checked.";
+    localStorage.setItem(
+      PASSWORD_ATTEMPTS_STORAGE_KEY,
+      JSON.stringify({ failedCount: 3, lockedUntilMs: Date.now() + 60_000 })
+    );
+    const onSubmit = vi.fn(() => Promise.resolve());
+    const account = mockMnemonicAccount(0);
+    store.dispatch(
+      accountsActions.addMnemonicAccounts({
+        seedFingerprint: account.seedFingerPrint,
+        accounts: [account],
+        encryptedMnemonic: encryptedMnemonic1,
+      })
+    );
+    render(<Wrapper onSubmit={onSubmit} signer={account} />, { store });
+    const field = screen.getByLabelText("Password");
+
+    await act(() => user.type(field, "123123123"));
+    await act(() => user.click(screen.getByRole("button", { name: "Confirm transaction" })));
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(field).toHaveAccessibleDescription(waitMessage);
+    expect(field).toHaveValue("123123123");
+    expect(mockToast).not.toHaveBeenCalled();
+    expect(store.getState().errors).toEqual([]);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await act(() => user.type(field, "4"));
+
+    expect(field).toBeValid();
+    expect(field).not.toHaveAccessibleDescription();
   });
 });
 

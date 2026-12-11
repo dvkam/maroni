@@ -6,6 +6,7 @@ import {
   useAppDispatch,
   useAppSelector,
   useAsyncActionHandler,
+  usePasswordCheck,
 } from "@maroni/state";
 import { useCustomToast } from "@maroni/utils";
 
@@ -23,10 +24,13 @@ export const ChangePasswordMenu = () => {
   const dispatch = useAppDispatch();
   const accounts = useAppSelector(state => state.accounts);
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
+  const currentPasswordCheck = usePasswordCheck();
 
   const onSubmit = ({ currentPassword, newPassword }: ChangePasswordMenuValues) =>
     handleAsyncAction(async () => {
-      await dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+      await currentPasswordCheck.run(async () =>
+        dispatch(changeMnemonicPassword({ currentPassword, newPassword }))
+      );
 
       if (accounts.password) {
         dispatch(accountsActions.setPassword(newPassword));
@@ -61,6 +65,7 @@ export const ChangePasswordMenu = () => {
         >
           <VStack gap="30px" marginTop="40px" spacing="0">
             <PasswordInput
+              check={currentPasswordCheck}
               data-testid="current-password"
               inputName="currentPassword"
               label="Current password"
