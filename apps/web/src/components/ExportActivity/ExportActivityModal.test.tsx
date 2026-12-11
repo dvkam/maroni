@@ -81,6 +81,16 @@ const readBlob = (blob: Blob) =>
     reader.readAsText(blob);
   });
 
+const readFirstBytes = (blob: Blob, count: number) =>
+  new Promise<number[]>(resolve => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const { result } = reader;
+      resolve(result instanceof ArrayBuffer ? [...new Uint8Array(result, 0, count)] : []);
+    };
+    reader.readAsArrayBuffer(blob);
+  });
+
 const accountCheckbox = (account: Account) =>
   within(screen.getByRole("group", { name: "Accounts" })).getByRole("checkbox", {
     name: `${account.label} ${formatPkh(account.address.pkh)}`,
@@ -271,6 +281,8 @@ describe("<ExportActivityModal />", () => {
     const blob = vi.mocked(URL.createObjectURL).mock.calls[0]?.[0];
     expect(blob).toBeInstanceOf(Blob);
     expect((blob as Blob).type).toBe("text/csv");
+    // UTF-8 with a byte order mark, which a text reader takes off before the header.
+    expect(await readFirstBytes(blob as Blob, 4)).toEqual([0xef, 0xbb, 0xbf, "t".charCodeAt(0)]);
     expect(await readBlob(blob as Blob)).toMatch(/^timestamp,level,hash,/);
 
     const summary = screen.getByTestId("export-summary");
