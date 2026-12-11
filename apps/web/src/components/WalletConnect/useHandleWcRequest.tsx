@@ -18,6 +18,7 @@ import {
   useGetOwnedAccountSafe,
   useNotifyDeclinedDappRequest,
   useValidateWcRequest,
+  verifiedDomain,
   walletConnectGrants,
   walletKit,
 } from "@maroni/state";
@@ -59,18 +60,6 @@ const REFUSAL_ERRORS = {
   network: "UNSUPPORTED_CHAINS",
   scope: "UNAUTHORIZED_METHOD",
 } as const satisfies Record<DappRequestRefusal, string>;
-
-// Only an origin WalletConnect's Verify API confirmed is shown; the dApp's own metadata is a claim.
-const verifiedDomain = ({ verified }: Verify.Context): string | undefined => {
-  if (verified.validation !== "VALID") {
-    return undefined;
-  }
-  try {
-    return new URL(verified.origin).host || undefined;
-  } catch {
-    return undefined;
-  }
-};
 
 /**
  * @returns a function that handles a beacon message and opens a modal with the appropriate content

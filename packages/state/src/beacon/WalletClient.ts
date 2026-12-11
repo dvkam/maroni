@@ -207,6 +207,18 @@ class ManagedWalletClient {
     return client.getPermissions();
   }
 
+  /**
+   * Removes one grant of a dApp: the permission for one account and network. The dApp stays
+   * connected with its other grants. Only storage changes, so the relay is not needed.
+   */
+  async removePermission(
+    ...args: Parameters<WalletClientClass["removePermission"]>
+  ): ReturnType<WalletClientClass["removePermission"]> {
+    await this.waitForPendingDestroy();
+    const client = await this.getClient();
+    return client.removePermission(...args);
+  }
+
   async addPeer(
     ...args: Parameters<WalletClientClass["addPeer"]>
   ): ReturnType<WalletClientClass["addPeer"]> {

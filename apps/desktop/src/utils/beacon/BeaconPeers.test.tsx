@@ -1,4 +1,9 @@
-import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
+import {
+  type ExtendedPeerInfo,
+  NetworkType,
+  type PermissionInfo,
+  PermissionScope,
+} from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount } from "@maroni/core";
 import {
   type MaroniStore,
@@ -42,12 +47,30 @@ const peersData: [ExtendedPeerInfo, ExtendedPeerInfo, ExtendedPeerInfo] = [
   },
 ];
 
+const DEC_3 = new Date(2026, 11, 3, 12).getTime();
+const NOV_20 = new Date(2026, 10, 20, 12).getTime();
+const connectedOn = (time: number) =>
+  `Connected ${new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" }).format(time)}`;
+
+const permission = (overrides: Partial<PermissionInfo>): PermissionInfo => ({
+  accountIdentifier: "identifier",
+  senderId: peersData[1].senderId,
+  appMetadata: { senderId: peersData[1].senderId, name: "dApp-2" },
+  website: "",
+  address: mockMnemonicAccount(1).address.pkh,
+  network: { type: NetworkType.MAINNET },
+  scopes: [PermissionScope.OPERATION_REQUEST],
+  connectedAt: DEC_3,
+  ...overrides,
+});
+
 let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();
   addTestAccounts(store, [mockMnemonicAccount(1), mockMnemonicAccount(2)]);
   vi.spyOn(WalletClient, "getPeers").mockResolvedValue(peersData);
+  vi.spyOn(WalletClient, "getPermissions").mockResolvedValue([]);
 });
 
 describe("<BeaconPeers />", () => {
@@ -85,19 +108,79 @@ describe("<BeaconPeers />", () => {
       expect(peerRows[2]).toHaveTextContent("dApp-3");
     });
 
-    // TODO: shows icons / placeholder icons
-
-    it("shows enabled delete button for each dApp", async () => {
+    it("shows a labelled Disconnect button for each dApp", async () => {
       const peerRows = await getPeerRows();
 
-      for (const peerRow of peerRows) {
-        const deleteButton = within(peerRow).getByRole("button", { name: "Remove Peer" });
-        expect(deleteButton).toBeEnabled();
+      for (const [index, peerRow] of peerRows.entries()) {
+        const disconnect = within(peerRow).getByRole("button", {
+          name: `Disconnect ${peersData[index]!.name}`,
+        });
+        expect(disconnect).toHaveTextContent("Disconnect");
+        expect(disconnect).toBeEnabled();
       }
     });
 
-    describe("for saved connections", () => {
-      it("displays address pill with acc label if connected acc is present", async () => {
+    describe("for granted connections", () => {
+      it("shows the account, network, what the dApp may ask for and when it was connected", async () => {
+        vi.spyOn(WalletClient, "getPermissions").mockResolvedValue([permission({})]);
+
+        const peerRows = await getPeerRows();
+
+        const grant = await within(peerRows[1]).findByTestId("dapp-grant");
+        expect(within(grant).getByTestId("dapp-grant-account")).toHaveTextContent(
+          `${mockMnemonicAccount(1).label} ${formatPkh(mockMnemonicAccount(1).address.pkh)}`
+        );
+        expect(within(grant).getByTestId("dapp-connection-network")).toHaveTextContent("Mainnet");
+        expect(within(grant).getByTestId("dapp-grant-scopes")).toHaveTextContent(
+          "Can ask you to approve operations"
+        );
+        expect(within(grant).getByTestId("dapp-grant-connected")).toHaveTextContent(
+          connectedOn(DEC_3)
+        );
+      });
+
+      it("shows each grant of a dApp that reconnected and removes one on its own", async () => {
+        const user = userEvent.setup();
+        vi.spyOn(WalletClient, "removePermission").mockResolvedValue();
+        vi.spyOn(WalletClient, "removePeer").mockResolvedValue();
+        vi.spyOn(WalletClient, "getPermissions").mockResolvedValue([
+          permission({
+            accountIdentifier: "earlier",
+            address: mockMnemonicAccount(2).address.pkh,
+            scopes: [PermissionScope.SIGN],
+            connectedAt: NOV_20,
+          }),
+          permission({ accountIdentifier: "current" }),
+        ]);
+
+        const peerRows = await getPeerRows();
+
+        await waitFor(() =>
+          expect(within(peerRows[1]).getAllByTestId("dapp-grant")).toHaveLength(2)
+        );
+        const [newest, oldest] = within(peerRows[1]).getAllByTestId("dapp-grant");
+        expect(newest).toHaveTextContent(mockMnemonicAccount(1).label);
+        expect(oldest).toHaveTextContent("Can ask you to sign messages");
+        expect(oldest).toHaveTextContent(connectedOn(NOV_20));
+
+        await act(() =>
+          user.click(
+            within(oldest!).getByRole("button", {
+              name: `Remove ${mockMnemonicAccount(2).label} on Mainnet from dApp-2`,
+            })
+          )
+        );
+
+        expect(WalletClient.removePermission).toHaveBeenCalledWith(
+          "earlier",
+          peersData[1].senderId
+        );
+        expect(WalletClient.removePeer).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("for connections known only from Maroni's own record", () => {
+      it("shows the account by its label and shortened address", async () => {
         store.dispatch(
           beaconActions.addConnection({
             dAppId: peersData[1].senderId,
@@ -108,11 +191,12 @@ describe("<BeaconPeers />", () => {
 
         const peerRows = await getPeerRows();
 
-        const addressPill = within(peerRows[1]).getByTestId("address-pill-text");
-        expect(addressPill).toHaveTextContent(mockMnemonicAccount(1).label);
+        expect(within(peerRows[1]).getByTestId("dapp-grant-account")).toHaveTextContent(
+          `${mockMnemonicAccount(1).label} ${formatPkh(mockMnemonicAccount(1).address.pkh)}`
+        );
       });
 
-      it("displays address pill with acc pkh if connected acc was removed", async () => {
+      it("shows the shortened address of an account the wallet no longer has", async () => {
         store.dispatch(
           beaconActions.addConnection({
             dAppId: peersData[1].senderId,
@@ -123,11 +207,12 @@ describe("<BeaconPeers />", () => {
 
         const peerRows = await getPeerRows();
 
-        const addressPill = within(peerRows[1]).getByTestId("address-pill-text");
-        expect(addressPill).toHaveTextContent(formatPkh(mockMnemonicAccount(5).address.pkh));
+        expect(within(peerRows[1]).getByTestId("dapp-grant-account")).toHaveTextContent(
+          formatPkh(mockMnemonicAccount(5).address.pkh)
+        );
       });
 
-      it("displays network type from beacon connection request", async () => {
+      it("displays the network the dApp was connected on", async () => {
         store.dispatch(
           beaconActions.addConnection({
             dAppId: peersData[2].senderId,
@@ -143,24 +228,19 @@ describe("<BeaconPeers />", () => {
       });
     });
 
-    describe("for connections without saved info", () => {
-      it("hides address pill", async () => {
+    describe("for connections without any record", () => {
+      it("says the dApp can't ask for anything", async () => {
         const peerRows = await getPeerRows();
 
-        expect(within(peerRows[0]).queryByTestId("address-pill")).not.toBeInTheDocument();
-      });
-
-      it("hides network", async () => {
-        const peerRows = await getPeerRows();
-
-        expect(
-          within(peerRows[0]).queryByTestId("dapp-connection-network")
-        ).not.toBeInTheDocument();
+        expect(within(peerRows[0]).queryByTestId("dapp-grant")).not.toBeInTheDocument();
+        expect(peerRows[0]).toHaveTextContent(
+          "Can't ask you to approve operations or sign messages"
+        );
       });
     });
   });
 
-  describe("deleting a peer", () => {
+  describe("disconnecting a dApp", () => {
     beforeEach(() => {
       vi.spyOn(WalletClient, "removePeer").mockResolvedValue();
     });
@@ -169,8 +249,8 @@ describe("<BeaconPeers />", () => {
       const user = userEvent.setup();
       const peerRows = await getPeerRows();
 
-      const deleteButton = within(peerRows[1]).getByRole("button", { name: "Remove Peer" });
-      await act(() => user.click(deleteButton));
+      const disconnect = within(peerRows[1]).getByRole("button", { name: "Disconnect dApp-2" });
+      await act(() => user.click(disconnect));
 
       expect(WalletClient.removePeer).toHaveBeenCalledWith(peersData[1], true);
     });
@@ -198,10 +278,8 @@ describe("<BeaconPeers />", () => {
       });
       const peerRows = await getPeerRows();
 
-      const deleteButton = within(peerRows[1]).getByRole("button", {
-        name: "Remove Peer",
-      });
-      await act(() => user.click(deleteButton));
+      const disconnect = within(peerRows[1]).getByRole("button", { name: "Disconnect dApp-2" });
+      await act(() => user.click(disconnect));
 
       expect(store.getState().beacon).toEqual({
         [peersData[0].senderId]: {

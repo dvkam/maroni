@@ -62,6 +62,11 @@ const BEACON_SCOPES: Record<string, DappRequestScope | undefined> = {
   sign: "sign",
 };
 
+const WALLET_CONNECT_SCOPES: Record<string, DappRequestScope | undefined> = {
+  tezos_send: "operation",
+  tezos_sign: "sign",
+};
+
 // What Maroni's connect screen grants: it approves every scope a dApp asks for.
 const ALL_SCOPES: readonly DappRequestScope[] = ["operation", "sign"];
 
@@ -70,6 +75,32 @@ const toScopes = (names: readonly string[], known: Record<string, DappRequestSco
     const scope = known[name];
     return scope ? [scope] : [];
   });
+
+/** The scopes Maroni acts on among a Beacon permission's scopes. */
+export const beaconScopes = (names: readonly string[]) => toScopes(names, BEACON_SCOPES);
+
+/** The scopes Maroni acts on among WalletConnect methods. */
+export const walletConnectScopes = (methods: readonly string[]) =>
+  toScopes(methods, WALLET_CONNECT_SCOPES);
+
+/** The grant one Beacon permission records. */
+export const beaconPermissionGrant = (permission: PermissionInfo): DappGrant => ({
+  peerId: permission.senderId,
+  accountPkh: permission.address,
+  networkName: permission.network.type,
+  scopes: beaconScopes(permission.scopes),
+});
+
+/** The grant that stands in for a Beacon dApp that has no permission left in the SDK. */
+export const recordedBeaconGrant = (
+  peerId: string,
+  connection: DAppBeaconConnectionInfo
+): DappGrant => ({
+  peerId,
+  accountPkh: connection.accountPkh,
+  networkName: connection.networkType,
+  scopes: ALL_SCOPES,
+});
 
 /**
  * The grants of Beacon dApps.
@@ -83,27 +114,12 @@ export const beaconGrants = (
   permissions: readonly PermissionInfo[],
   connections: Readonly<Record<string, DAppBeaconConnectionInfo>>
 ): DappGrant[] => {
-  const grants = permissions.map((permission): DappGrant => ({
-    peerId: permission.senderId,
-    accountPkh: permission.address,
-    networkName: permission.network.type,
-    scopes: toScopes(permission.scopes, BEACON_SCOPES),
-  }));
+  const grants = permissions.map(beaconPermissionGrant);
   const withPermission = new Set(grants.map(grant => grant.peerId));
   const recorded = Object.entries(connections)
     .filter(([peerId]) => !withPermission.has(peerId))
-    .map(([peerId, connection]): DappGrant => ({
-      peerId,
-      accountPkh: connection.accountPkh,
-      networkName: connection.networkType,
-      scopes: ALL_SCOPES,
-    }));
+    .map(([peerId, connection]) => recordedBeaconGrant(peerId, connection));
   return [...grants, ...recorded];
-};
-
-const WALLET_CONNECT_SCOPES: Record<string, DappRequestScope | undefined> = {
-  tezos_send: "operation",
-  tezos_sign: "sign",
 };
 
 /** The grants of a WalletConnect session: its approved Tezos accounts ("tezos:<network>:<pkh>"). */
@@ -111,7 +127,7 @@ export const walletConnectGrants = (
   session: Pick<SessionTypes.Struct, "topic" | "namespaces">
 ): DappGrant[] =>
   Object.values(session.namespaces).flatMap(namespace => {
-    const scopes = toScopes(namespace.methods, WALLET_CONNECT_SCOPES);
+    const scopes = walletConnectScopes(namespace.methods);
     return namespace.accounts.flatMap(account => {
       const [chainNamespace, networkName, accountPkh] = account.split(":");
       return chainNamespace === "tezos" && networkName && accountPkh

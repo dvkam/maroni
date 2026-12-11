@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type Account, type ImplicitAccount } from "@maroni/core";
 
 import { useRemoveBeaconPeersByAccounts } from "./beacon";
+import { useDisconnectWalletConnectSessionsByAccounts } from "./WalletConnect";
 import { useCurrentAccount, useImplicitAccounts } from "./getAccountData";
 import { useMultisigAccounts } from "./multisig";
 import { useSelectedNetwork } from "./network";
@@ -42,6 +43,7 @@ export const useRemoveDependenciesAndMultisigs = () => {
  * That means:
  * - removing all batches related to the given accounts
  * - removing all peers related to the given accounts
+ * - ending the WalletConnect sessions of the given accounts
  * - balances of the given accounts
  */
 const useRemoveAccountsDependencies = () => {
@@ -49,6 +51,7 @@ const useRemoveAccountsDependencies = () => {
   const queryClient = useQueryClient();
   const network = useSelectedNetwork();
   const removePeersByAccounts = useRemoveBeaconPeersByAccounts();
+  const disconnectWalletConnectSessions = useDisconnectWalletConnectSessionsByAccounts();
   const currentAccount = useCurrentAccount();
   const implicitAccounts = useImplicitAccounts();
 
@@ -57,6 +60,7 @@ const useRemoveAccountsDependencies = () => {
     dispatch(batchesActions.removeByAccounts(pkhs));
     void removePeersByAccounts(pkhs);
     dispatch(beaconActions.removeConnections(pkhs));
+    void disconnectWalletConnectSessions(pkhs);
     removeAccountsFromCache(queryClient, network, pkhs);
 
     if (!accounts.find(acc => acc.address.pkh === currentAccount?.address.pkh)) {

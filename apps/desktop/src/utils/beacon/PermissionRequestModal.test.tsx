@@ -66,6 +66,36 @@ describe("<PermissionRequestModal />", () => {
     );
   });
 
+  it.each([
+    [[PermissionScope.SIGN], "mockDappName will be able to ask you to sign messages."],
+    [
+      [PermissionScope.OPERATION_REQUEST],
+      "mockDappName will be able to ask you to approve operations.",
+    ],
+    [
+      [PermissionScope.OPERATION_REQUEST, PermissionScope.SIGN],
+      "mockDappName will be able to ask you to approve operations and sign messages.",
+    ],
+  ])("states what granting %j allows", (scopes, text) => {
+    render(<TestComponent request={{ ...request, scopes }} />, { store });
+
+    expect(screen.getByTestId("requested-scopes")).toHaveTextContent(text);
+    expect(screen.queryByTestId("unsupported-scopes")).not.toBeInTheDocument();
+  });
+
+  it("names the scopes Maroni doesn't support", () => {
+    render(
+      <TestComponent
+        request={{ ...request, scopes: [PermissionScope.SIGN, PermissionScope.THRESHOLD] }}
+      />,
+      { store }
+    );
+
+    expect(screen.getByTestId("unsupported-scopes")).toHaveTextContent(
+      "It also asks for threshold, which Maroni doesn't support and won't act on."
+    );
+  });
+
   it("requires the account", async () => {
     render(<TestComponent request={request} />, { store });
     const grantButton = screen.getByRole("button", { name: "Allow" });

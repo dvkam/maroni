@@ -15,11 +15,15 @@ import { type NetworkType } from "@ecadlabs/beacon-wallet";
 import { type WalletKitTypes } from "@reown/walletkit";
 import { useAppForm, useDynamicModalContext, useFormSelector } from "@maroni/components";
 import {
+  WALLET_CONNECT_METHODS,
   WcScenarioType,
+  connectScopesText,
   useAsyncActionHandler,
   useGetImplicitAccount,
   useToggleWcPeerListUpdated,
   useValidateWcRequest,
+  walletConnectRequestedScopes,
+  walletConnectUnsupportedMethodsText,
   walletKit,
 } from "@maroni/state";
 import { WalletConnectError, WcErrorCode } from "@maroni/utils";
@@ -51,6 +55,8 @@ export const SessionProposalModal = ({
   const verifyContext: Verify.Context = proposal.verifyContext;
   const isScam = verifyContext.verified.isScam;
   const validationStatus = verifyContext.verified.validation;
+  const requested = walletConnectRequestedScopes(proposal.params);
+  const unsupportedText = walletConnectUnsupportedMethodsText(requested);
 
   const form = useAppForm({
     defaultValues: { address: "" },
@@ -67,7 +73,7 @@ export const SessionProposalModal = ({
         supportedNamespaces: {
           tezos: {
             chains: [network],
-            methods: ["tezos_getAccounts", "tezos_sign", "tezos_send"],
+            methods: [...WALLET_CONNECT_METHODS],
             events: [],
             accounts: [`${network}:${account.address.pkh}`],
           },
@@ -161,6 +167,14 @@ export const SessionProposalModal = ({
                 Network:
               </Text>
               <Text marginLeft="8px">{network}</Text>
+              <Text marginTop="16px" data-testid="requested-scopes">
+                {connectScopesText(proposal.params.proposer.metadata.name, requested.scopes)}
+              </Text>
+              {unsupportedText && (
+                <Text marginTop="8px" color={color("500")} data-testid="unsupported-scopes">
+                  {unsupportedText}
+                </Text>
+              )}
             </Box>
             <Divider />
           </Card>

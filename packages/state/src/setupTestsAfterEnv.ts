@@ -11,6 +11,8 @@ vi.mock("./beacon/WalletClient", () => ({
   WalletClient: {
     getPeers: vi.fn(),
     removePeer: vi.fn(),
+    getPermissions: vi.fn().mockResolvedValue([]),
+    removePermission: vi.fn().mockResolvedValue(undefined),
   },
 }));
 

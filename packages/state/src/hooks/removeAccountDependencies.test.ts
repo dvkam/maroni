@@ -1,4 +1,9 @@
-import { type ExtendedPeerInfo, NetworkType } from "@ecadlabs/beacon-wallet";
+import {
+  type ExtendedPeerInfo,
+  NetworkType,
+  type PermissionInfo,
+  PermissionScope,
+} from "@ecadlabs/beacon-wallet";
 import { type QueryClient } from "@tanstack/react-query";
 import {
   makeAccountOperations,
@@ -8,6 +13,8 @@ import {
   rawAccountFixture,
 } from "@maroni/core";
 import { GHOSTNET, MAINNET } from "@maroni/tezos";
+
+import { type SessionTypes } from "@walletconnect/types";
 
 import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import { WalletClient } from "../beacon/WalletClient";
@@ -20,9 +27,32 @@ import {
 import { batchesActions, beaconActions, multisigsActions } from "../slices";
 import { type MaroniStore, makeStore } from "../store";
 import { act, addTestAccount, renderHook } from "../testUtils";
+import { walletKit } from "../walletConnect";
+
+vi.mock("../walletConnect", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("../walletConnect")),
+  walletKit: {
+    getActiveSessions: vi.fn(),
+    disconnectSession: vi.fn(),
+  },
+}));
 
 // oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
+
+// The parts of a session that tell which account it was approved for.
+const session = (topic: string, pkh: string) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the hook reads only topic and namespaces
+  ({
+    topic,
+    namespaces: {
+      tezos: {
+        accounts: [`tezos:mainnet:${pkh}`],
+        methods: ["tezos_sign", "tezos_send"],
+        events: [],
+      },
+    },
+  }) as unknown as SessionTypes.Struct;
 
 let store: MaroniStore;
 let queryClient: QueryClient;
@@ -31,6 +61,8 @@ beforeEach(() => {
   store = makeStore();
   queryClient = makeQueryClient();
   vi.spyOn(WalletClient, "getPeers").mockResolvedValue([]);
+  vi.mocked(walletKit.getActiveSessions).mockReturnValue({});
+  vi.mocked(walletKit.disconnectSession).mockResolvedValue();
 });
 
 describe("useRemoveDependenciesAndMultisigs", () => {
@@ -143,6 +175,74 @@ describe("useRemoveDependenciesAndMultisigs", () => {
             networkType: connections[1]!.networkType,
           },
         });
+      });
+
+      it("removes a grant left for a removed account from a dApp now connected with another", async () => {
+        const permission = (address: string, accountIdentifier: string): PermissionInfo => ({
+          accountIdentifier,
+          senderId: peersData[1]!.senderId,
+          appMetadata: { senderId: peersData[1]!.senderId, name: "dApp-2" },
+          website: "",
+          address,
+          network: { type: NetworkType.MAINNET },
+          scopes: [PermissionScope.SIGN],
+          connectedAt: 1,
+        });
+        vi.mocked(WalletClient.getPermissions).mockResolvedValueOnce([
+          permission(account0.address.pkh, "earlier"),
+          permission(account1.address.pkh, "current"),
+        ]);
+        const {
+          result: { current: removeAccountsDependencies },
+        } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+
+        act(() => removeAccountsDependencies([account0]));
+
+        await vi.waitFor(() =>
+          expect(WalletClient.removePermission).toHaveBeenCalledWith(
+            "earlier",
+            peersData[1]!.senderId
+          )
+        );
+        expect(WalletClient.removePermission).toHaveBeenCalledTimes(1);
+        // dApp-2's latest connection is with account1: it stays.
+        expect(WalletClient.removePeer).toHaveBeenCalledTimes(1);
+        expect(WalletClient.removePeer).toHaveBeenCalledWith(peersData[0], true);
+      });
+    });
+
+    describe("for WalletConnect sessions", () => {
+      it("ends the sessions of the given accounts and leaves the others", async () => {
+        vi.mocked(walletKit.getActiveSessions).mockReturnValue({
+          first: session("first", account0.address.pkh),
+          second: session("second", account1.address.pkh),
+          third: session("third", account2.address.pkh),
+        });
+        const {
+          result: { current: removeAccountsDependencies },
+        } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+
+        act(() => removeAccountsDependencies([account0, account2]));
+
+        await vi.waitFor(() => expect(walletKit.disconnectSession).toHaveBeenCalledTimes(2));
+        const reason = { code: 6000, message: "User disconnected." };
+        expect(walletKit.disconnectSession).toHaveBeenCalledWith({ topic: "first", reason });
+        expect(walletKit.disconnectSession).toHaveBeenCalledWith({ topic: "third", reason });
+        expect(store.getState().walletconnect.peerListUpdatedToggle).toBe(true);
+      });
+
+      it("ends no session when none is for the given accounts", async () => {
+        vi.mocked(walletKit.getActiveSessions).mockReturnValue({
+          second: session("second", account1.address.pkh),
+        });
+        const {
+          result: { current: removeAccountsDependencies },
+        } = renderHook(() => useRemoveDependenciesAndMultisigs(), { store });
+
+        act(() => removeAccountsDependencies([account0]));
+
+        await vi.waitFor(() => expect(walletKit.getActiveSessions).toHaveBeenCalled());
+        expect(walletKit.disconnectSession).not.toHaveBeenCalled();
       });
     });
 
