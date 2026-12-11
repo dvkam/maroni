@@ -66,11 +66,30 @@ export type ExportRequest = {
   readonly onProgress?: ((progress: ExportProgress) => void) | undefined;
 };
 
+/** Something a reader must know to read one exported file correctly. */
+export type ExportCaveat = {
+  /**
+   * `base_units`: some amounts in the file are in a token's smallest unit.
+   * `tax_layout`: the file is laid out for a tax tool, which merges, drops or reduces rows to fees.
+   * `utc`: times in the file are in UTC.
+   */
+  readonly kind: "base_units" | "tax_layout" | "utc";
+  /** The same fact as a sentence for the person who uses the file. */
+  readonly text: string;
+};
+
 export type ExportArtifact = {
   readonly filename: string;
   readonly mimeType: string;
   readonly content: string;
   readonly recordCount: number;
+  /**
+   * Activity that no export contains, one sentence per kind. Whoever hands the file to a person
+   * shows them this list: the CSV formats have no room for it.
+   */
+  readonly notIncluded: readonly string[];
+  /** What applies to this file in particular, in the order to show it. */
+  readonly caveats: readonly ExportCaveat[];
 };
 
 export type ExportMeta = {

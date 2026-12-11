@@ -59,6 +59,7 @@ export * from "./getAccountGroupLabel";
 export {
   EXPORT_ROW_WARNING_THRESHOLD,
   type ExportArtifact,
+  type ExportCaveat,
   type ExportFormat,
   type ExportMeta,
   type ExportProgress,

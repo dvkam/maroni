@@ -14,6 +14,7 @@ import {
 export { printableLedger, serializeExportRecords } from "./formatters";
 export type {
   ExportArtifact,
+  ExportCaveat,
   ExportDeps,
   ExportFormat,
   ExportMeta,
