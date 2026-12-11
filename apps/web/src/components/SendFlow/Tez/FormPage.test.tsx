@@ -9,6 +9,8 @@ import {
 import {
   type MaroniStore,
   addTestAccount,
+  batchesActions,
+  estimateAndUpdateBatch,
   makeQueryClient,
   makeStore,
   mockToast,
@@ -43,6 +45,7 @@ vi.mock("@maroni/components/ui", async () => ({
 
 vi.mock("@maroni/state", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
+  estimateAndUpdateBatch: vi.fn(),
   useGetAccountBalanceDetails: vi.fn(),
 }));
 
@@ -280,5 +283,41 @@ describe("<Form />", () => {
         expect(mockToast).not.toHaveBeenCalled();
       }
     );
+
+    it("adds the transfer to the sender's batch instead of opening the sign page", async () => {
+      const user = userEvent.setup();
+      const sender = mockImplicitAccount(0);
+      await renderInModal(
+        <FormPage
+          form={{
+            sender: sender.address.pkh,
+            recipient: mockImplicitAccount(1).address.pkh,
+            prettyAmount: "0.5",
+          }}
+        />,
+        store
+      );
+      const addButton = screen.getByRole("button", { name: "Add to batch" });
+      await waitFor(() => expect(addButton).toBeEnabled());
+      const operations = makeAccountOperations(sender, sender, [
+        { type: "tez", amount: "500000", recipient: mockImplicitAccount(1).address },
+      ]);
+      // Adds without asking the node, which the thunk's own tests cover.
+      vi.mocked(estimateAndUpdateBatch).mockImplementation((queued, network) => dispatch => {
+        dispatch(batchesActions.add({ operations: queued, network }));
+        return Promise.resolve();
+      });
+
+      await act(() => user.click(addButton));
+
+      await waitFor(() => expect(store.getState().batches[MAINNET.name]).toEqual([operations]));
+      expect(estimateAndUpdateBatch).toHaveBeenCalledExactlyOnceWith(operations, MAINNET);
+      // Only the form itself was opened.
+      expect(dynamicModalContextMock.openWith).toHaveBeenCalledTimes(1);
+      expect(mockToast).toHaveBeenCalledWith({
+        description: "Transaction added to batch!",
+        status: "success",
+      });
+    });
   });
 });

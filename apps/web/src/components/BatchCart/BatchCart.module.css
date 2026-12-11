@@ -1,0 +1,38 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * A row that the check names as failing gets a red edge; the border is always there so marking a
+ * row does not move its content.
+ */
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0 12px 12px;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--maroni-color-gray-100);
+}
+
+.row[data-failing] {
+  border-left-color: var(--maroni-color-red);
+}
+
+.position {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+}
+
+.description {
+  overflow-wrap: anywhere;
+}
+
+/* Amounts and fees in the check result line up and do not jump while they change. */
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
