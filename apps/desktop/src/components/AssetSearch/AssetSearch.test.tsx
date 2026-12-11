@@ -1,5 +1,10 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { useAssetSearchShortcut } from "@maroni/components";
+import {
+  type MaroniApi,
+  installMaroniUi,
+  useAssetSearchShortcut,
+  useDynamicModalContext,
+} from "@maroni/components";
 import { mockFA2TokenRaw, mockMnemonicAccount, mockNFTRaw } from "@maroni/core";
 import {
   type MaroniStore,
@@ -15,6 +20,9 @@ import { type ReactElement } from "react";
 
 import { AssetSearchButton } from "./AssetSearchButton";
 import { useOpenAssetSearch } from "./useOpenAssetSearch";
+import { CommandBus, useCommandModalPort } from "../../commands/CommandBus";
+// Loaded with this file, so the dispatch below does not wait for the command's first import.
+import "../../commands/send";
 import {
   act,
   dynamicModalContextMock,
@@ -51,6 +59,13 @@ beforeEach(() => {
   );
 });
 
+/** Hands the modal to the commands, as the layout of an open wallet does. */
+const ModalPort = () => {
+  const { openWith, activeModalId } = useDynamicModalContext();
+  useCommandModalPort(openWith, activeModalId);
+  return null;
+};
+
 // What the signed-in shell does with the shortcut.
 const Shell = () => {
   useAssetSearchShortcut(useOpenAssetSearch());
@@ -58,6 +73,12 @@ const Shell = () => {
 };
 
 const field = () => screen.findByRole("combobox", { name: "Search tokens and NFTs" });
+
+// The dialog appears once its code has loaded, and takes the focus a moment after.
+const expectFieldFocused = async () =>
+  waitFor(() =>
+    expect(screen.getByRole("combobox", { name: "Search tokens and NFTs" })).toHaveFocus()
+  );
 
 const openFromButton = async () => {
   const user = userEvent.setup();
@@ -75,12 +96,40 @@ describe("the asset search of the desktop app", () => {
 
     await user.click(button);
 
-    expect(await field()).toHaveFocus();
+    await expectFieldFocused();
     expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
       `uUSDyouves uUSD${formatPkh(mockContractAddress(0).pkh)} · ${first.label}0.0001`,
       `uUSDTTether${formatPkh(mockContractAddress(1).pkh)} · ${second.label}0.0001`,
       `Tezzard #42Tezzardz · ${second.label}1`,
     ]);
+  });
+
+  it("is a dialog that commands open nothing over, and report as open", async () => {
+    const user = userEvent.setup();
+    render(
+      <CommandBus>
+        <ModalPort />
+        <AssetSearchButton />
+      </CommandBus>,
+      { store, queryClient }
+    );
+    await user.click(screen.getByRole("button", { name: "Search tokens and NFTs" }));
+    await expectFieldFocused();
+
+    installMaroniUi(window);
+    const api = (window as Window & { maroniApi?: MaroniApi }).maroniApi!;
+    let result: unknown;
+    await act(async () => {
+      result = await api.dispatch("send.open", { recipient: second.address.pkh, amount: "1" });
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      code: "EXECUTION_FAILED",
+      message: "Another dialog is open.",
+    });
+    expect(api.state().activeModal).toBe("asset-search");
+    expect(await field()).toBeVisible();
   });
 
   it("opens with Ctrl+K", async () => {
@@ -92,7 +141,7 @@ describe("the asset search of the desktop app", () => {
       );
     });
 
-    expect(await field()).toHaveFocus();
+    await expectFieldFocused();
   });
 
   it("opens the send form for a chosen token, from the account that holds it", async () => {

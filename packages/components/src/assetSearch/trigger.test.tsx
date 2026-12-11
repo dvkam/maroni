@@ -1,4 +1,6 @@
 import { assetSearchShortcut, useAssetSearchShortcut } from "./trigger";
+import { createPersonConfirmationGate } from "../commands";
+import { useDynamicModalContext } from "../components/DynamicDisclosure";
 import { type MaroniKeyModifiers, type MaroniUi, installMaroniUi } from "../utils/maroniUi";
 import { act, render } from "../testUtils";
 import { Modal, ModalContent, ModalOverlay } from "../ui";
@@ -26,6 +28,25 @@ const Page = ({ isModalOpen = false }: { isModalOpen?: boolean }) => {
         <ModalContent>Another dialog</ModalContent>
       </Modal>
     </>
+  );
+};
+
+// A command that asks the person to confirm it, in the app's modal, as the command bus does.
+const AskingCommand = () => {
+  const { openWith } = useDynamicModalContext();
+  useAssetSearchShortcut(open);
+  return (
+    <button
+      onClick={() => {
+        void createPersonConfirmationGate(() => openWith)({
+          commandId: "send.open",
+          summary: "Opens the send form.",
+        });
+      }}
+      type="button"
+    >
+      Run a command
+    </button>
   );
 };
 
@@ -97,6 +118,17 @@ describe("useAssetSearchShortcut", () => {
     view.rerender(<Page isModalOpen />);
     expect(view.getByRole("dialog")).toBeVisible();
     press("k", { ctrlKey: true });
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it("leaves the key alone while a command waits for the person's confirmation", async () => {
+    setUserAgent(WINDOWS);
+    const view = render(<AskingCommand />);
+
+    act(() => view.getByRole("button", { name: "Run a command" }).click());
+    expect(await view.findByRole("dialog")).toBeVisible();
+    press("k", { ctrlKey: true });
+
     expect(open).not.toHaveBeenCalled();
   });
 

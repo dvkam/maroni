@@ -1,5 +1,5 @@
 import { type QueryClient } from "@tanstack/react-query";
-import { useDynamicModalContext } from "@maroni/components";
+import { type MaroniApi, installMaroniUi, useDynamicModalContext } from "@maroni/components";
 import { Button, ModalContent } from "@maroni/components/ui";
 import { mockFA2TokenRaw, mockMnemonicAccount, mockNFTRaw } from "@maroni/core";
 import {
@@ -16,6 +16,9 @@ import { MAINNET, mockContractAddress } from "@maroni/tezos";
 import { type ReactElement } from "react";
 
 import { AssetSearchButton } from "./AssetSearchButton";
+import { CommandBus } from "../../commands/CommandBus";
+// Loaded with this file, so the dispatch below does not wait for the command's first import.
+import "../../commands/send";
 import { Layout } from "../../Layout";
 import {
   act,
@@ -24,6 +27,7 @@ import {
   render,
   screen,
   userEvent,
+  waitFor,
 } from "../../testUtils";
 import { NFTDrawer } from "../../views/NFTs/NFTDrawer";
 import { App } from "../App";
@@ -77,6 +81,12 @@ afterEach(() => {
 
 const field = () => screen.findByRole("combobox", { name: "Search tokens and NFTs" });
 
+// The dialog appears once its code has loaded, and takes the focus a moment after.
+const expectFieldFocused = async () =>
+  waitFor(() =>
+    expect(screen.getByRole("combobox", { name: "Search tokens and NFTs" })).toHaveFocus()
+  );
+
 const pressShortcut = () => {
   const event = new KeyboardEvent("keydown", {
     key: "k",
@@ -114,7 +124,7 @@ describe("the asset search of the web app", () => {
 
     await user.click(button);
 
-    expect(await field()).toHaveFocus();
+    await expectFieldFocused();
     // The current account's assets, as the token and NFT lists show them.
     expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
       expect.stringMatching(/^uUSDyouves uUSD/),
@@ -158,12 +168,39 @@ describe("the asset search of the web app", () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
 
+  it("is a dialog that commands open nothing over, and report as open", async () => {
+    const user = userEvent.setup();
+    render(
+      <CommandBus>
+        <AssetSearchButton />
+      </CommandBus>,
+      { store, queryClient }
+    );
+    await user.click(screen.getByRole("button", { name: "Search tokens and NFTs" }));
+    await expectFieldFocused();
+
+    installMaroniUi(window);
+    const api = (window as Window & { maroniApi?: MaroniApi }).maroniApi!;
+    let result: unknown;
+    await act(async () => {
+      result = await api.dispatch("send.open", { recipient: other.address.pkh, amount: "1" });
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      code: "EXECUTION_FAILED",
+      message: "Another dialog is open.",
+    });
+    expect(api.state().activeModal).toBe("asset-search");
+    expect(await field()).toBeVisible();
+  });
+
   it("opens with Ctrl+K in the signed-in wallet", async () => {
     render(<Layout />, { store, queryClient });
 
     expect(pressShortcut().defaultPrevented).toBe(true);
 
-    expect(await field()).toHaveFocus();
+    await expectFieldFocused();
   });
 
   it("leaves Ctrl+K alone while another dialog is open", async () => {
