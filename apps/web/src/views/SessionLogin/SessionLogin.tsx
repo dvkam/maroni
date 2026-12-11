@@ -15,11 +15,12 @@ import {
   clearStorageWithReload,
   hasPasskeyUnlock,
   readStoredAccountsRecord,
+  removePasskeyUnlock,
   useAsyncActionHandler,
   useLoginToWallet,
   usePasswordCheck,
 } from "@maroni/state";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
@@ -100,8 +101,11 @@ export const SessionLogin = () => {
   // Offered only where it was turned on in this browser and passkeys work; the password stays.
   const [offersPasskey, setOffersPasskey] = useState(() => hasPasskeyUnlock() && canUsePasskeys());
   const [isPasskeyPending, setIsPasskeyPending] = useState(false);
+  // After a passkey prompt that did not unlock, the person can stop the offer here.
+  const [offersTurnOff, setOffersTurnOff] = useState(false);
   const passkeyPendingRef = useRef(false);
   const passwordFormRef = useRef<HTMLFormElement>(null);
+  const passkeyButtonRef = useRef<HTMLButtonElement>(null);
 
   // Only ever from this button: nothing prompts for the passkey on load, focus or a timer. A
   // prompt that does not unlock is no wrong password; the count of those stays as it is.
@@ -127,7 +131,35 @@ export const SessionLogin = () => {
     setIsPasskeyPending(false);
     setLoginError(failure);
     // A value that will never open has been removed: the button goes with it.
-    setOffersPasskey(hasPasskeyUnlock());
+    const isStillOn = hasPasskeyUnlock();
+    setOffersPasskey(isStillOn);
+    setOffersTurnOff(isStillOn);
+    focusPasswordField(passwordFormRef.current);
+  };
+
+  // The prompt starts only from a trusted click: one the browser made from the person's own
+  // pointer or keyboard. Clicks a script makes, `window.maroniApi.invoke`, `press` and `pressKey`
+  // included, are marked untrusted by the browser and do nothing here. The listener is a native
+  // one, as in CommandConfirmation, so it reads `isTrusted` from the browser's own event.
+  useEffect(() => {
+    const button = passkeyButtonRef.current;
+    const unlockByPerson = (event: MouseEvent) => {
+      if (event.isTrusted) {
+        void handlePasskeyUnlock();
+      }
+    };
+    button?.addEventListener("click", unlockByPerson);
+    return () => button?.removeEventListener("click", unlockByPerson);
+  });
+
+  // A passkey deleted from the passkey manager fails like a cancelled prompt, and the two cannot
+  // always be told apart, so nothing is removed on a failure by itself. This removes the stored
+  // value without the password: it only ever makes unlocking stricter.
+  const handleTurnOffPasskey = () => {
+    removePasskeyUnlock();
+    setOffersPasskey(false);
+    setOffersTurnOff(false);
+    setLoginError(null);
     focusPasswordField(passwordFormRef.current);
   };
 
@@ -234,16 +266,28 @@ export const SessionLogin = () => {
               </FormSubmitButton>
               {offersPasskey && (
                 <Button
+                  ref={passkeyButtonRef}
                   width="full"
                   isDisabled={isLoading || isPasskeyPending}
                   isLoading={isPasskeyPending}
                   loadingText="Waiting for your passkey…"
-                  onClick={() => void handlePasskeyUnlock()}
                   size="lg"
                   type="button"
                   variant="tertiary"
                 >
                   Unlock with passkey
+                </Button>
+              )}
+              {offersPasskey && offersTurnOff && (
+                <Button
+                  alignSelf="center"
+                  isDisabled={isPasskeyPending}
+                  onClick={handleTurnOffPasskey}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  Turn off passkey unlock
                 </Button>
               )}
             </form>

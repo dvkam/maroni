@@ -336,7 +336,9 @@ const restoreBackupFile = (backup: Backup, reload: () => void) => {
       writtenKeys.add(entry[0]);
     }
     // A backup never holds passkey unlock, and the one stored here opens the key the backup
-    // replaces. It stays off when the restore fails as well.
+    // replaces, so it goes once every entry is written. When a write fails before that, the old
+    // wallet is put back and its passkey unlock, which still fits it, stays; when the reload
+    // fails after it, passkey unlock stays off.
     removePasskeyUnlock();
     reload();
   } catch (error) {

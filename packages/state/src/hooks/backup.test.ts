@@ -421,7 +421,22 @@ describe("<RestoreBackupFile />", () => {
       expect(window.location.reload).toHaveBeenCalledTimes(1);
     });
 
-    it("stays off when the restore fails and the old wallet is put back", async () => {
+    it("tells the passkey manager that the removed passkey is no longer used", async () => {
+      const signalUnknownCredential = vi.fn();
+      vi.stubGlobal("PublicKeyCredential", { signalUnknownCredential });
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, JSON.stringify({ v: 1, credentialId: "AAECAw" }));
+      const staged = await prepareDesktopBackup(JSON.stringify(backup));
+
+      try {
+        await reloadWithBackup(staged, null);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+
+      expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays off when the reload fails after the backup was written", async () => {
       localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
       const persistor = { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() };
 
@@ -432,6 +447,23 @@ describe("<RestoreBackupFile />", () => {
       ).rejects.toThrow("Reload failed");
 
       expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+    });
+
+    it("stays on when a write fails and the old wallet, which it fits, is put back", async () => {
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+      const setItem = vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
+        throw new Error("Quota exceeded");
+      });
+      const persistor = { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() };
+
+      try {
+        await expect(reloadWithBackup(backup, persistor)).rejects.toThrow("Quota exceeded");
+      } finally {
+        setItem.mockRestore();
+      }
+
+      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
+      expect(window.location.reload).not.toHaveBeenCalled();
     });
   });
 });

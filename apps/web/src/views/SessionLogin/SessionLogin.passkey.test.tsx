@@ -1,10 +1,13 @@
+import { createRequire } from "node:module";
+
+import { type MaroniApi, installMaroniUi } from "@maroni/components";
 import { mockMnemonicAccount } from "@maroni/core";
 import { PASSWORD_ATTEMPTS_STORAGE_KEY, createPasskeyUnlock } from "@maroni/crypto";
 import { NONCE_NAME, PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY } from "@maroni/state";
 import { type FakePasskeyAuthenticator, encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { SessionLogin } from "./SessionLogin";
-import { render, screen, userEvent, waitFor } from "../../testUtils";
+import { act, render, screen, userEvent, waitFor } from "../../testUtils";
 import { browserPasskeyAuthenticator } from "../../utils/passkeyAuthenticator";
 import { openUnlockedWallet, setupPersistence } from "../../utils/store";
 
@@ -61,9 +64,12 @@ const turnOnPasskeyUnlock = async () => {
   passkeys.calls.get.length = 0;
 };
 
+// The browser's signal API, which tells the passkey manager that a passkey is no longer used.
+const signalUnknownCredential = vi.fn();
+
 // A browser with WebAuthn, in a secure context, whose main pointer is a mouse.
 const supportPasskeys = () => {
-  vi.stubGlobal("PublicKeyCredential", vi.fn());
+  vi.stubGlobal("PublicKeyCredential", Object.assign(vi.fn(), { signalUnknownCredential }));
   vi.stubGlobal("isSecureContext", true);
   vi.stubGlobal(
     "matchMedia",
@@ -72,7 +78,39 @@ const supportPasskeys = () => {
   Object.defineProperty(navigator, "credentials", { value: {}, configurable: true });
 };
 
+const hasFunction = <TName extends string>(
+  value: unknown,
+  name: TName
+): value is Record<TName, (...args: unknown[]) => unknown> =>
+  typeof value === "object" && value !== null && typeof Reflect.get(value, name) === "function";
+
+/**
+ * A click the browser itself dispatches, as it does for a person's pointer or key press. jsdom,
+ * like a browser, marks every event a script creates as untrusted, user-event's included; its own
+ * helper for the events it fires stands in for the person here.
+ */
+const clickAsPerson = (element: Element) => {
+  const load = createRequire(import.meta.url);
+  const events: unknown = load("jsdom/lib/jsdom/living/helpers/events.js");
+  const utils: unknown = load("jsdom/lib/jsdom/living/generated/utils.js");
+  if (!hasFunction(events, "fireAnEvent") || !hasFunction(utils, "implForWrapper")) {
+    throw new Error("jsdom no longer has the helpers this test fires a trusted click with.");
+  }
+  act(() => {
+    events.fireAnEvent("click", utils.implForWrapper(element), undefined, {
+      bubbles: true,
+      cancelable: true,
+    });
+  });
+};
+
 const passkeyButton = () => screen.queryByRole("button", { name: "Unlock with passkey" });
+const turnOffButton = () => screen.queryByRole("button", { name: "Turn off passkey unlock" });
+
+const getApi = (): MaroniApi => {
+  installMaroniUi(window);
+  return Reflect.get(window, "maroniApi") as MaroniApi;
+};
 
 beforeEach(() => {
   Object.assign(passkeys.settings, { verifiesUser: true, prf: true, prfOnCreate: true });
@@ -95,6 +133,7 @@ describe("<SessionLogin /> with passkey unlock", () => {
     expect(screen.getByLabelText("Password")).toBeEnabled();
     const buttons = screen.getAllByRole("button").map(button => button.textContent);
     expect(buttons.indexOf("Unlock")).toBeLessThan(buttons.indexOf("Unlock with passkey"));
+    expect(turnOffButton()).not.toBeInTheDocument();
     expect(passkeys.calls.get).toHaveLength(0);
   });
 
@@ -116,19 +155,46 @@ describe("<SessionLogin /> with passkey unlock", () => {
     expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).not.toBeNull();
   });
 
-  it("opens the wallet with the sealed key, as the password would, on a click", async () => {
+  it("opens the wallet with the sealed key, as the password would, on the person's click", async () => {
     supportPasskeys();
     await turnOnPasskeyUnlock();
-    const user = userEvent.setup();
     render(<SessionLogin />);
 
-    await user.click(passkeyButton()!);
+    clickAsPerson(passkeyButton()!);
 
     await waitFor(() => expect(openUnlockedWallet).toHaveBeenCalledWith(SESSION_KEY));
     expect(sessionStorage.getItem(NONCE_NAME)).toBe(SESSION_KEY);
     expect(passkeys.calls.get).toHaveLength(1);
     expect(setupPersistence).not.toHaveBeenCalled();
     expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(ATTEMPTS);
+  });
+
+  it("starts no prompt from window.maroniApi or a script's click", async () => {
+    supportPasskeys();
+    await turnOnPasskeyUnlock();
+    render(<SessionLogin />);
+    const api = getApi();
+    const control = api.list().find(({ label }) => label === "Unlock with passkey");
+    // The button is in the catalog like every other control.
+    expect(control).toBeDefined();
+    const id = control?.id ?? "";
+
+    act(() => {
+      expect(api.invoke(id)).toBe(true);
+      expect(api.press(id)).toBe(true);
+      expect(api.pressKey(id, "Enter")).toBe(true);
+      expect(api.pressKey(id, " ")).toBe(true);
+    });
+    await userEvent.click(passkeyButton()!);
+    await act(async () => {
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 0);
+      });
+    });
+
+    expect(passkeys.calls.get).toHaveLength(0);
+    expect(passkeyButton()).toBeEnabled();
+    expect(openUnlockedWallet).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -150,16 +216,16 @@ describe("<SessionLogin /> with passkey unlock", () => {
     async (_name, failNext, message) => {
       supportPasskeys();
       await turnOnPasskeyUnlock();
-      const user = userEvent.setup();
       render(<SessionLogin />);
 
       failNext();
-      await user.click(passkeyButton()!);
+      clickAsPerson(passkeyButton()!);
 
       await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
       expect(screen.getByLabelText("Password")).toHaveFocus();
       expect(screen.getByLabelText("Password")).toBeValid();
       expect(passkeyButton()).toBeEnabled();
+      expect(turnOffButton()).toBeVisible();
       expect(openUnlockedWallet).not.toHaveBeenCalled();
       expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
       expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(ATTEMPTS);
@@ -167,15 +233,34 @@ describe("<SessionLogin /> with passkey unlock", () => {
     }
   );
 
+  // A passkey deleted from the passkey manager fails like a cancelled prompt.
+  it("lets the person turn it off after a failed prompt, without the password", async () => {
+    supportPasskeys();
+    await turnOnPasskeyUnlock();
+    const user = userEvent.setup();
+    render(<SessionLogin />);
+    passkeys.failNextWith(new DOMException("No such passkey.", "NotAllowedError"));
+    clickAsPerson(passkeyButton()!);
+    await waitFor(() => expect(turnOffButton()).toBeVisible());
+
+    await user.click(turnOffButton()!);
+
+    expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+    expect(passkeyButton()).not.toBeInTheDocument();
+    expect(turnOffButton()).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveFocus();
+    expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(ATTEMPTS);
+  });
+
   it("removes a sealed key that does not open, and the button with it", async () => {
     supportPasskeys();
     await turnOnPasskeyUnlock();
     // The stored wallet was replaced meanwhile, so the seal no longer fits it.
     localStorage.setItem(WRAPPED_NONCE_KEY, "the wrapped key of another wallet");
-    const user = userEvent.setup();
     render(<SessionLogin />);
 
-    await user.click(passkeyButton()!);
+    clickAsPerson(passkeyButton()!);
 
     await waitFor(() =>
       expect(screen.getByRole("alert")).toHaveTextContent(
@@ -183,8 +268,27 @@ describe("<SessionLogin /> with passkey unlock", () => {
       )
     );
     expect(passkeyButton()).not.toBeInTheDocument();
+    expect(turnOffButton()).not.toBeInTheDocument();
     expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
     expect(openUnlockedWallet).not.toHaveBeenCalled();
     expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(ATTEMPTS);
+  });
+
+  it("stays locked when passkey unlock was turned off before the click", async () => {
+    supportPasskeys();
+    await turnOnPasskeyUnlock();
+    render(<SessionLogin />);
+    // Another tab turned it off after this lock screen appeared.
+    localStorage.removeItem(PASSKEY_UNLOCK_KEY);
+
+    clickAsPerson(passkeyButton()!);
+
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Passkey unlock was turned off in this browser. Use your password."
+      )
+    );
+    expect(passkeyButton()).not.toBeInTheDocument();
+    expect(openUnlockedWallet).not.toHaveBeenCalled();
   });
 });

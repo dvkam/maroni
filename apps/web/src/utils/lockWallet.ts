@@ -8,7 +8,8 @@ import { clearQueryCacheBeforeLeaving } from "./queryCache";
  * menu describes this (./securityFacts.ts).
  *
  * Locking on purpose means "ask for my password next time", so it also turns off passkey unlock
- * in this browser. A tab that closes or runs out of time locks without it and keeps it.
+ * in this browser and tells the passkey manager, without waiting for it. A tab that closes or
+ * runs out of time locks without it and keeps it.
  */
 export const lockWallet = async (): Promise<void> => {
   removePasskeyUnlock();

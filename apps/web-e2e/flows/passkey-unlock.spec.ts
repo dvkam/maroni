@@ -66,6 +66,9 @@ const passkeysOf = async ({ cdp, authenticatorId }: VirtualAuthenticator) =>
 const passkeyButton = (page: Page) =>
   page.getByRole("button", { name: "Unlock with passkey", exact: true });
 
+const turnOffButton = (page: Page) =>
+  page.getByRole("button", { name: "Turn off passkey unlock", exact: true });
+
 const passkeySection = (page: Page) =>
   page.getByTestId("security-panel").getByRole("region", { name: "Passkey unlock" });
 
@@ -249,6 +252,14 @@ test("a passkey reopens the wallet in this browser, and signing still asks for t
     await expect(sign).toBeHidden();
   });
 
+  await test.step("a tab the passkey unlocked locks after its session, like any other", async () => {
+    await page.clock.fastForward(PAST_THE_SESSION);
+    await expect(lockScreenHeading(page)).toBeVisible();
+    await expect(passkeyButton(page)).toBeVisible();
+    await passkeyButton(page).click();
+    await expect(signedInLayout(page)).toBeVisible();
+  });
+
   await test.step("Lock Maroni turns passkey unlock off", async () => {
     await lockFromMenu(page);
     await expect(passkeyButton(page)).toHaveCount(0);
@@ -274,8 +285,9 @@ test("a passkey reopens the wallet in this browser, and signing still asks for t
     await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
     await expect(passkeyButton(page)).toBeEnabled();
     await expect(lockScreenHeading(page)).toBeVisible();
+    await expect(turnOffButton(page)).toBeVisible();
     await capture(page, testInfo, "6-lock-screen-passkey-failed", {
-      subject: passkeyButton(page),
+      subject: turnOffButton(page),
       restore: async () => failPasskeyPrompt(page),
     });
 
@@ -295,10 +307,13 @@ test("a passkey reopens the wallet in this browser, and signing still asks for t
     expect(await storedPasswordAttempts(page)).toBe(attemptsBefore);
     expect(await storedPasskeyUnlock(page)).not.toBeNull();
 
-    // The password works as before; typing it takes the passkey's message away.
-    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-    await expect(unlockError(page)).toHaveText("");
-    await page.getByRole("button", { name: "Unlock", exact: true }).click();
-    await expect(signedInLayout(page)).toBeVisible();
+    // The way out after a failed prompt: no password needed, since it only takes something away.
+    await turnOffButton(page).click();
+    await expect(passkeyButton(page)).toHaveCount(0);
+    await expect(turnOffButton(page)).toHaveCount(0);
+    expect(await storedPasskeyUnlock(page)).toBeNull();
+
+    // The password works as before.
+    await unlock(page);
   });
 });

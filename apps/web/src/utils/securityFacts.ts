@@ -128,12 +128,12 @@ export const webLimitFacts = ({ passkeyUnlock }: PasskeyUnlockState): readonly S
   NO_RECOVERY,
   passkeyUnlock
     ? {
-        title: "A passkey only reopens the wallet",
-        text: "Your passkey opens your wallet data in this browser. Your seed phrases and secret keys stay encrypted with your password alone, and Maroni doesn't use your system's keychain.",
+        title: "A passkey only reopens the wallet here",
+        text: "Your passkey opens your wallet in this browser, but it can't sign: your seed phrases and secret keys stay encrypted with your password alone. Maroni stores nothing in your system's keychain. Your passkey manager keeps the passkey, and it may be your system's or one that syncs; anyone who can use the passkey in this browser can open your wallet here. A synced passkey opens nothing on your other devices, because the key it unlocks is kept in this browser, not in the passkey.",
       }
     : {
         title: "No fingerprint, face or passkey unlock here",
-        text: "Passkey unlock is off in this browser, and Maroni doesn't use your system's keychain. Your password is what protects your wallet.",
+        text: "Passkey unlock is off in this browser, and Maroni stores nothing in your system's keychain. Your password is what protects your wallet.",
       },
 ];
 
@@ -150,6 +150,10 @@ export const WEB_PASSKEY_FACTS: readonly SecurityFact[] = [
   {
     title: "Lock Maroni turns it off",
     text: `So do changing your password, signing out, resetting the wallet and restoring a backup. Closing the tab and the lock after ${SESSION} don't.`,
+  },
+  {
+    title: "Turning it off doesn't delete the passkey",
+    text: "Turning it off and Lock Maroni remove what this browser stores. The passkey may stay in your passkey manager, and until you delete it there it can still open a copy of this browser's data made while passkey unlock was on, which shows your wallet but never your secrets.",
   },
 ];
 

@@ -95,12 +95,19 @@ describe("changeMnemonicPassword", () => {
   });
 
   describe("passkey unlock", () => {
-    it("is turned off by a password change", async () => {
-      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+    it("is turned off by a password change, and the passkey manager is told", async () => {
+      const signalUnknownCredential = vi.fn();
+      vi.stubGlobal("PublicKeyCredential", { signalUnknownCredential });
+      localStorage.setItem(PASSKEY_UNLOCK_KEY, JSON.stringify({ v: 1, credentialId: "AAECAw" }));
 
-      await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+      try {
+        await store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+      } finally {
+        vi.unstubAllGlobals();
+      }
 
       expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+      expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
     });
 
     it("stays on when the current password is wrong and nothing changes", async () => {

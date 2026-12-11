@@ -233,13 +233,22 @@ describe("logout", () => {
     restoreOriginalWindowLocation();
   });
 
-  it("turns off passkey unlock along with the wallet", async () => {
+  it("turns off passkey unlock along with the wallet, and tells the passkey manager", async () => {
+    const signalUnknownCredential = vi.fn();
+    vi.stubGlobal("PublicKeyCredential", { signalUnknownCredential });
     const { logout } = await loadWalletClientModule();
-    localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+    localStorage.setItem(PASSKEY_UNLOCK_KEY, JSON.stringify({ v: 1, credentialId: "AAECAw" }));
 
-    await logout({ pause: vi.fn<() => void>() });
+    try {
+      await logout({ pause: vi.fn<() => void>() });
+    } finally {
+      vi.unstubAllGlobals();
+    }
 
-    expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+    // Nothing is left behind, the marker of passkey unlock's generation included.
+    expect(localStorage.length).toBe(0);
+    expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
+    expect(signalUnknownCredential.mock.calls[0]?.[0]).toMatchObject({ credentialId: "AAECAw" });
   });
 
   it("turns off passkey unlock even when the caller keeps it", async () => {

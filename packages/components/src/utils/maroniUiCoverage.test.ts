@@ -110,6 +110,11 @@ const imperativeInteractions: Record<string, keyof MaroniUi | { harness: string 
   "apps/web/src/components/AccountSelectorModal/AccountSelectorModal.tsx IntersectionObserver":
     "scroll",
   "apps/web/src/components/Header/Header.tsx IntersectionObserver": "scroll",
+  // Unlock with passkey reacts only to a trusted click: the operating system's passkey prompt
+  // opens only when the person asks for it. `invoke` reaches the button and is ignored on purpose.
+  "apps/web/src/views/SessionLogin/SessionLogin.tsx click": {
+    harness: "only the person's own click or key press starts a passkey prompt",
+  },
   // Ctrl+K or Cmd+K, which opens the asset search; pressed with modifiers.
   "packages/components/src/assetSearch/trigger.tsx keydown": "pressGlobalKey",
   // Confirm reacts only to a trusted click, which no script can produce. `invoke` reaches the

@@ -1,7 +1,7 @@
 import { Box, Button, Flex, Text } from "@maroni/components/ui";
 import { type SecurityGroup, useAppForm, useFormSelector } from "@maroni/components";
 import {
-  type AccountsState,
+  PASSKEY_UNLOCK_KEY,
   hasPasskeyUnlock,
   isPasswordError,
   removePasskeyUnlock,
@@ -23,28 +23,19 @@ import {
 } from "../../../utils/securityFacts";
 import { PasswordInput } from "../../PasswordInput";
 
-// Turning it off removes what this browser stores; a website cannot reliably delete the passkey.
+// Turning it off removes what this browser stores and tells the passkey manager, where the
+// browser can; a website cannot make sure the passkey is deleted.
 const PASSKEY_MANAGER_NOTE =
-  "The passkey itself stays in your passkey manager, where you can delete it.";
+  "The passkey may stay in your passkey manager, where you can delete it.";
 
 const UNAVAILABLE = "Passkey unlock isn't available right now. Try again later.";
 
-type PasswordAccounts = Pick<AccountsState, "defaultAccount" | "seedPhrases" | "secretKeys">;
-
 /**
- * The step that turns passkey unlock on: the wallet password first, checked and counted as on the
- * lock screen, then the browser's passkey prompt. Someone who finds the tab unlocked cannot add a
- * passkey of their own without the password.
+ * The step that turns passkey unlock on: the wallet password first, checked against the stored
+ * wallet and counted as on the lock screen, then the browser's passkey prompt. This screen accepts
+ * no passkey without the password, also in a tab left unlocked.
  */
-const TurnOnForm = ({
-  accounts,
-  onTurnedOn,
-  onCancel,
-}: {
-  accounts: PasswordAccounts;
-  onTurnedOn: () => void;
-  onCancel: () => void;
-}) => {
+const TurnOnForm = ({ onTurnedOn, onCancel }: { onTurnedOn: () => void; onCancel: () => void }) => {
   const color = useColor();
   const passwordCheck = usePasswordCheck();
   const [failure, setFailure] = useState<string | null>(null);
@@ -65,9 +56,7 @@ const TurnOnForm = ({
         return;
       }
       try {
-        await passwordCheck.run(async () =>
-          passkeyUnlock.turnOnPasskeyUnlock({ accounts, password: value.password })
-        );
+        await passwordCheck.run(async () => passkeyUnlock.turnOnPasskeyUnlock(value.password));
         onTurnedOn();
       } catch (error) {
         // A wrong password, or a wait, is said at the field.
@@ -171,13 +160,22 @@ export const usePasskeyUnlockGroup = ({ canLock }: { canLock: boolean }) => {
     }
   }, [focusAfterStep]);
 
-  const turnOff = async () => {
-    try {
-      (await loadPasskeyUnlock()).turnOffPasskeyUnlockHere();
-    } catch {
-      // Without the code that tells the passkey manager, the entry is still removed.
-      removePasskeyUnlock();
-    }
+  // Another tab can turn it on or off, or lock, while this panel is open; the panel follows, so
+  // its status and the statements that depend on it stay true.
+  useEffect(() => {
+    const follow = (event: StorageEvent) => {
+      if (event.key === null || event.key === PASSKEY_UNLOCK_KEY) {
+        setIsOn(hasPasskeyUnlock());
+      }
+    };
+    window.addEventListener("storage", follow);
+    return () => window.removeEventListener("storage", follow);
+  }, []);
+
+  // No password needed: removing makes unlocking stricter, never easier. It works whether or not
+  // the passkey still exists.
+  const turnOff = () => {
+    removePasskeyUnlock();
     setIsOn(hasPasskeyUnlock());
     setWasTurnedOff(true);
     setFocusAfterStep(true);
@@ -207,7 +205,7 @@ export const usePasskeyUnlockGroup = ({ canLock }: { canLock: boolean }) => {
       status,
       actions: (
         <>
-          <Button ref={toggleRef} onClick={() => void turnOff()} size="lg" variant="tertiary">
+          <Button ref={toggleRef} onClick={turnOff} size="lg" variant="tertiary">
             Turn off passkey unlock
           </Button>
           {note}
@@ -225,7 +223,6 @@ export const usePasskeyUnlockGroup = ({ canLock }: { canLock: boolean }) => {
       status,
       actions: isTurningOn ? (
         <TurnOnForm
-          accounts={accounts}
           onCancel={() => {
             setIsTurningOn(false);
             setFocusAfterStep(true);

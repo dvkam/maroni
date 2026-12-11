@@ -1,9 +1,8 @@
 import { PasskeyUnlockError } from "@maroni/crypto";
 import {
-  type AccountsState,
   NONCE_NAME,
+  PasskeyUnlockTurnedOffError,
   enablePasskeyUnlock,
-  turnOffPasskeyUnlock,
   unlockWithPasskey,
 } from "@maroni/state";
 
@@ -44,8 +43,11 @@ export const isPasskeyUnlockSupported = async (): Promise<boolean> => {
   }
 };
 
-/** What the user reads when a passkey unlock, or turning it on, did not go through. */
+/** What the user reads when a passkey unlock did not go through. */
 export const passkeyFailureMessage = (error: unknown): string => {
+  if (error instanceof PasskeyUnlockTurnedOffError) {
+    return "Passkey unlock was turned off in this browser. Use your password.";
+  }
   if (!(error instanceof PasskeyUnlockError)) {
     return "Passkey unlock didn't work. Use your password.";
   }
@@ -116,18 +118,9 @@ export const tryUnlockTabWithPasskey = async (): Promise<string | null> => {
 };
 
 /**
- * Turns passkey unlock on for the wallet open in this tab. A wrong password throws the error the
- * password field shows (`isPasswordError` in @maroni/state).
+ * Turns passkey unlock on for the wallet open in this tab, checking the password against the
+ * stored wallet. A wrong password throws the error the password field shows (`isPasswordError`
+ * in @maroni/state).
  */
-export const turnOnPasskeyUnlock = async ({
-  accounts,
-  password,
-}: {
-  accounts: Pick<AccountsState, "defaultAccount" | "seedPhrases" | "secretKeys">;
-  password: string;
-}): Promise<void> =>
-  enablePasskeyUnlock({ authenticator: browserPasskeyAuthenticator, accounts, password });
-
-export const turnOffPasskeyUnlockHere = (): void => {
-  turnOffPasskeyUnlock(browserPasskeyAuthenticator);
-};
+export const turnOnPasskeyUnlock = async (password: string): Promise<void> =>
+  enablePasskeyUnlock({ authenticator: browserPasskeyAuthenticator, password });

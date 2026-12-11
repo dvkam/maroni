@@ -15,7 +15,7 @@ import {
   WEB_ROOT_KEY,
 } from "../persistence/webLayout";
 import { NONCE_NAME, WRAPPED_NONCE_KEY, hasStoredNonce } from "../utils/localEncryptionKey";
-import { PASSKEY_UNLOCK_KEY, removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
+import { PASSKEY_UNLOCK_GENERATION_KEY, removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
 import { withBackupFilePassword, withPasswordAttempt } from "../utils/passwordAttempts";
 
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
@@ -57,6 +57,48 @@ export const readStoredAccountsRecord = (): string | null => {
     }
   }
   return null;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * The encrypted secret the lock screen checks the password against, as the stored wallet has it
+ * now: the default account's seed phrase or secret key, read from the stored accounts record as
+ * the lock screen reads it. A tab that has not noticed a password change made in another tab
+ * still holds the older copy in memory; this is the one the current password opens. Null when
+ * the record has no such secret.
+ */
+export const readStoredPasswordSecret = (): EncryptedData | null => {
+  const record = readStoredAccountsRecord();
+  if (record === null) {
+    return null;
+  }
+  try {
+    const accounts: unknown = JSON.parse(record);
+    if (!isRecord(accounts) || typeof accounts["defaultAccount"] !== "string") {
+      return null;
+    }
+    const account: unknown = JSON.parse(accounts["defaultAccount"]);
+    if (!isRecord(account)) {
+      return null;
+    }
+    const { type, seedFingerPrint, address } = account;
+    const { seedPhrases, secretKeys } = accounts;
+    if (type === "mnemonic" && typeof seedFingerPrint === "string") {
+      return typeof seedPhrases === "string"
+        ? (parseEncryptedRecord(seedPhrases)[seedFingerPrint] ?? null)
+        : null;
+    }
+    if (type === "secret_key" && isRecord(address) && typeof address["pkh"] === "string") {
+      return typeof secretKeys === "string"
+        ? (parseEncryptedRecord(secretKeys)[address["pkh"]] ?? null)
+        : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 };
 
 export const useHandleSession = () => {
@@ -181,8 +223,9 @@ export const useLoginToWallet = (
   };
 };
 
-// Everything the web client stores about a wallet, in the current and in the older layout, and
-// the passkey unlock of it.
+// Everything the web client stores about a wallet, in the current and in the older layout. The
+// passkey unlock of it is removed on its own first (removePasskeyUnlock), so that the passkey
+// manager is told; its generation marker goes with the rest.
 const WALLET_STORAGE_KEYS = [
   WEB_ACCOUNTS_KEY,
   WEB_ROOT_KEY,
@@ -190,10 +233,11 @@ const WALLET_STORAGE_KEYS = [
   LEGACY_ACCOUNTS_KEY,
   LEGACY_ROOT_KEY,
   NONCE_NAME,
-  PASSKEY_UNLOCK_KEY,
+  PASSKEY_UNLOCK_GENERATION_KEY,
 ];
 
 export const clearStorage = () => {
+  removePasskeyUnlock();
   for (const key of WALLET_STORAGE_KEYS) {
     localStorage.removeItem(key);
     localStorage.removeItem(`${key}:unreadable`);

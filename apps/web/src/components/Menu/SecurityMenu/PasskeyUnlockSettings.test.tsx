@@ -11,12 +11,13 @@ import {
 } from "@maroni/state";
 import {
   type FakePasskeyAuthenticator,
+  createFakePasskeyAuthenticator,
   createManualClock,
   encryptedMnemonic1,
 } from "@maroni/test-utils";
 
 import { SecurityMenu } from "./SecurityMenu";
-import { renderInDrawer, screen, userEvent, waitFor, within } from "../../../testUtils";
+import { act, renderInDrawer, screen, userEvent, waitFor, within } from "../../../testUtils";
 import { browserPasskeyAuthenticator } from "../../../utils/passkeyAuthenticator";
 
 vi.mock("../../../utils/passkeyAuthenticator", async () => {
@@ -58,12 +59,23 @@ beforeEach(async () => {
   );
   store.dispatch(accountsActions.setDefaultAccount());
   store.dispatch(accountsActions.setCurrent(account.address.pkh));
+  // The stored accounts record, which turning on checks the password against.
+  localStorage.setItem(
+    "maroni:persist:v1:accounts",
+    JSON.stringify({
+      defaultAccount: JSON.stringify(account),
+      seedPhrases: JSON.stringify({ [account.seedFingerPrint]: encryptedMnemonic1 }),
+    })
+  );
   sessionKey = await unlockOrCreateUserNonce(secret);
 });
 
+// The browser's signal API, which tells the passkey manager that a passkey is no longer used.
+const signalUnknownCredential = vi.fn();
+
 // A browser with WebAuthn in a secure context.
 const supportPasskeys = () => {
-  vi.stubGlobal("PublicKeyCredential", vi.fn());
+  vi.stubGlobal("PublicKeyCredential", Object.assign(vi.fn(), { signalUnknownCredential }));
   vi.stubGlobal("isSecureContext", true);
   Object.defineProperty(navigator, "credentials", { value: {}, configurable: true });
 };
@@ -143,18 +155,31 @@ describe("Passkey unlock in the Security menu", () => {
     await waitFor(() => expect(turnOff).toHaveFocus());
   });
 
-  it("says what changes while it is on, and that the passkey stays in the passkey manager", async () => {
+  it("says what changes while it is on, and that the passkey may stay in the passkey manager", async () => {
     supportPasskeys();
     await turnedOnBefore();
     await renderMenu();
 
     expect(status()).toHaveTextContent("On in this browser");
     expect(
-      screen.getByText("The passkey itself stays in your passkey manager, where you can delete it.")
+      screen.getByText("The passkey may stay in your passkey manager, where you can delete it.")
     ).toBeVisible();
-    expect(statement("A passkey only reopens the wallet")).toHaveTextContent(
-      "Your seed phrases and secret keys stay encrypted with your password alone"
+    expect(statement("Turning it off doesn't delete the passkey")).toHaveTextContent(
+      "it can still open a copy of this browser's data made while passkey unlock was on, which shows your wallet but never your secrets."
     );
+    // True wherever the passkey lives: Maroni keeps nothing in the system keychain itself.
+    const limit = statement("A passkey only reopens the wallet here");
+    expect(limit).toHaveTextContent(
+      "Your passkey opens your wallet in this browser, but it can't sign: your seed phrases and secret keys stay encrypted with your password alone."
+    );
+    expect(limit).toHaveTextContent("Maroni stores nothing in your system's keychain.");
+    expect(limit).toHaveTextContent(
+      "Your passkey manager keeps the passkey, and it may be your system's or one that syncs; anyone who can use the passkey in this browser can open your wallet here."
+    );
+    expect(limit).toHaveTextContent(
+      "A synced passkey opens nothing on your other devices, because the key it unlocks is kept in this browser, not in the passkey."
+    );
+    expect(limit).not.toHaveTextContent("doesn't use your system's keychain");
     expect(
       screen.queryByText("No fingerprint, face or passkey unlock here")
     ).not.toBeInTheDocument();
@@ -180,10 +205,50 @@ describe("Passkey unlock in the Security menu", () => {
 
     await waitFor(() => expect(status()).toHaveTextContent("Off"));
     expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
-    expect(passkeys.calls.forget).toHaveLength(1);
+    expect(signalUnknownCredential).toHaveBeenCalledTimes(1);
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "Turn on passkey unlock" })).toHaveFocus()
     );
+  });
+
+  it("turns off a value whose passkey no longer exists", async () => {
+    supportPasskeys();
+    // Sealed with a passkey the passkey manager no longer has.
+    localStorage.setItem(
+      PASSKEY_UNLOCK_KEY,
+      await createPasskeyUnlock({
+        authenticator: createFakePasskeyAuthenticator(),
+        secret: sessionKey,
+        binding: localStorage.getItem(WRAPPED_NONCE_KEY) ?? "",
+      })
+    );
+    const user = userEvent.setup();
+    await renderMenu();
+
+    await user.click(screen.getByRole("button", { name: "Turn off passkey unlock" }));
+
+    expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
+    expect(status()).toHaveTextContent("Off");
+  });
+
+  it("follows another tab that turns it on or off while the panel is open", async () => {
+    supportPasskeys();
+    await renderMenu();
+    expect(status()).toHaveTextContent("Off");
+
+    await turnedOnBefore();
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PASSKEY_UNLOCK_KEY }));
+    });
+    expect(status()).toHaveTextContent("On in this browser");
+    expect(screen.getByText("A passkey only reopens the wallet here")).toBeVisible();
+
+    localStorage.removeItem(PASSKEY_UNLOCK_KEY);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: PASSKEY_UNLOCK_KEY }));
+    });
+    expect(status()).toHaveTextContent("Off");
+    expect(screen.getByText("No fingerprint, face or passkey unlock here")).toBeVisible();
   });
 
   it("stores nothing and says so when the passkey turns out to have no PRF", async () => {

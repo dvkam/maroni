@@ -261,6 +261,9 @@ export const logout = async (
   persistor: { pause: () => void },
   keepLocalStorageKeys: readonly string[] = []
 ) => {
+  // First, and whatever a caller keeps: passkey unlock opens the wallet that is removed here.
+  // Its generation marker goes with the rest of localStorage below.
+  removePasskeyUnlock();
   try {
     await WalletClient.destroy();
   } catch {
@@ -280,8 +283,6 @@ export const logout = async (
     }
   }
   sessionStorage.clear();
-  // Even when a caller keeps it: passkey unlock opens the wallet that is removed here.
-  removePasskeyUnlock();
   if (migrationCompleted) {
     localStorage.setItem("migration_to_2_3_5_completed", "true");
   }
