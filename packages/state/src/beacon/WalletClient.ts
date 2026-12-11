@@ -197,6 +197,16 @@ class ManagedWalletClient {
     return client.getPeers();
   }
 
+  /**
+   * What each connected dApp was granted when it connected: account, network and scopes.
+   * Read from storage like the peers, so it neither opens the relay nor waits for a start.
+   */
+  async getPermissions(): ReturnType<WalletClientClass["getPermissions"]> {
+    await this.waitForPendingDestroy();
+    const client = await this.getClient();
+    return client.getPermissions();
+  }
+
   async addPeer(
     ...args: Parameters<WalletClientClass["addPeer"]>
   ): ReturnType<WalletClientClass["addPeer"]> {

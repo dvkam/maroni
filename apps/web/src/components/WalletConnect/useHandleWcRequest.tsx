@@ -7,12 +7,18 @@ import {
   toAccountOperations,
 } from "@maroni/core";
 import {
+  type DappRequest,
+  type DappRequestRefusal,
+  type DappRequestScope,
   WcScenarioType,
+  checkDappRequest,
   useAsyncActionHandler,
   useFindNetwork,
   useGetImplicitAccount,
   useGetOwnedAccountSafe,
+  useNotifyDeclinedDappRequest,
   useValidateWcRequest,
+  walletConnectGrants,
   walletKit,
 } from "@maroni/state";
 import { isEtherlinkMichelson } from "@maroni/tezos";
@@ -46,6 +52,26 @@ export const getWalletConnectAlgo = (pkh: string): WalletConnectAlgo => {
   return "ed25519";
 };
 
+// WalletConnect's own answers for a request outside what the session was approved for.
+const REFUSAL_ERRORS = {
+  "unknown-dapp": "UNSUPPORTED_ACCOUNTS",
+  account: "UNSUPPORTED_ACCOUNTS",
+  network: "UNSUPPORTED_CHAINS",
+  scope: "UNAUTHORIZED_METHOD",
+} as const satisfies Record<DappRequestRefusal, string>;
+
+// Only an origin WalletConnect's Verify API confirmed is shown; the dApp's own metadata is a claim.
+const verifiedDomain = ({ verified }: Verify.Context): string | undefined => {
+  if (verified.validation !== "VALID") {
+    return undefined;
+  }
+  try {
+    return new URL(verified.origin).host || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * @returns a function that handles a beacon message and opens a modal with the appropriate content
  *
@@ -60,6 +86,7 @@ export const useHandleWcRequest = () => {
   const getImplicitAccount = useGetImplicitAccount();
   const findNetwork = useFindNetwork();
   const toast = useCustomToast();
+  const notifyDeclined = useNotifyDeclinedDappRequest();
 
   return async (
     event: {
@@ -95,6 +122,37 @@ export const useHandleWcRequest = () => {
           console.info("WC request rejected by user", event, response);
           void walletKit.respondSessionRequest({ topic, response });
         }
+      };
+
+      // The protocol checks the chain and the method against the session, but not the account.
+      // Resolves to true when the request was declined and answered.
+      const declineUngranted = async (scope: DappRequestScope, accountPkh: string) => {
+        const networkName = chainId.split(":")[1];
+        const dappRequest: DappRequest = {
+          peerId: topic,
+          accountPkh,
+          scope,
+          ...(networkName ? { networkName } : {}),
+        };
+        const grants = walletConnectGrants(session);
+        const result = checkDappRequest(grants, dappRequest);
+        if (result.ok) {
+          return false;
+        }
+        const domain = verifiedDomain(event.verifyContext);
+        notifyDeclined({
+          dappName: session.peer.metadata.name,
+          ...(domain ? { domain } : {}),
+          reason: result.reason,
+          request: dappRequest,
+          grants,
+        });
+        const { getSdkError } = await import("@walletconnect/utils");
+        await walletKit.respondSessionRequest({
+          topic,
+          response: formatJsonRpcError(id, getSdkError(REFUSAL_ERRORS[result.reason])),
+        });
+        return true;
       };
 
       switch (request.method) {
@@ -156,6 +214,9 @@ export const useHandleWcRequest = () => {
               session
             );
           }
+          if (await declineUngranted("sign", request.params.account)) {
+            return;
+          }
           const signer = getImplicitAccount(request.params.account);
           const networkName = chainId.split(":")[1];
           const network = networkName ? findNetwork(networkName) : undefined;
@@ -194,6 +255,9 @@ export const useHandleWcRequest = () => {
               WcErrorCode.MISSING_ACCOUNT_IN_REQUEST,
               session
             );
+          }
+          if (await declineUngranted("operation", request.params.account)) {
+            return;
           }
           const signer = getAccount(request.params.account);
           if (!signer) {

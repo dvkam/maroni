@@ -3,6 +3,8 @@ import {
   BeaconMessageType,
   type BeaconRequestOutputMessage,
   NetworkType,
+  type OperationRequestOutput,
+  type PermissionInfo,
   type PermissionRequestOutput,
   PermissionScope,
   type SignPayloadRequestOutput,
@@ -14,12 +16,13 @@ import {
   type MaroniStore,
   WalletClient,
   addTestAccount,
+  beaconActions,
   makeStore,
   mockToast,
   networksActions,
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { EtherlinkMichelsonNetworks, MAINNET, mockImplicitAddress } from "@maroni/tezos";
+import { EtherlinkMichelsonNetworks, MAINNET, formatPkh, mockImplicitAddress } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { useHandleBeaconMessage } from "./useHandleBeaconMessage";
@@ -34,16 +37,82 @@ vi.mock("@maroni/core", async () => ({
 }));
 
 vi.spyOn(WalletClient, "respond").mockResolvedValue();
+vi.spyOn(WalletClient, "getPermissions").mockResolvedValue([]);
 
 const SENDER_ID = "mockSenderId";
 
 const account = mockImplicitAccount(1);
+
+// What the Beacon SDK records when the user connects the dApp: by default `account` on mainnet,
+// allowed to ask for operations and signatures.
+const grant = (overrides: Partial<PermissionInfo> = {}) =>
+  vi.mocked(WalletClient.getPermissions).mockResolvedValue([
+    {
+      accountIdentifier: "mockAccountIdentifier",
+      senderId: SENDER_ID,
+      appMetadata: { name: "mockDappName", senderId: SENDER_ID },
+      website: "",
+      address: account.address.pkh,
+      network: { type: NetworkType.MAINNET },
+      scopes: [PermissionScope.OPERATION_REQUEST, PermissionScope.SIGN],
+      connectedAt: 0,
+      ...overrides,
+    },
+  ]);
+
+const operationRequest = (
+  overrides: Partial<OperationRequestOutput> = {}
+): OperationRequestOutput => ({
+  type: BeaconMessageType.OperationRequest,
+  operationDetails: [
+    { kind: TezosOperationType.TRANSACTION, amount: "1", destination: mockImplicitAddress(2).pkh },
+  ],
+  senderId: SENDER_ID,
+  id: "mockMessageId",
+  version: "2",
+  network: { type: NetworkType.MAINNET },
+  appMetadata: { name: "mockDappName", senderId: SENDER_ID },
+  sourceAddress: account.address.pkh,
+  ...overrides,
+});
+
+const signRequest = (
+  overrides: Partial<SignPayloadRequestOutput> = {}
+): SignPayloadRequestOutput => ({
+  type: BeaconMessageType.SignPayloadRequest,
+  payload: "mockPayload",
+  signingType: SigningType.RAW,
+  senderId: SENDER_ID,
+  id: "mockMessageId",
+  version: "2",
+  appMetadata: { name: "mockDappName", senderId: SENDER_ID },
+  sourceAddress: account.address.pkh,
+  ...overrides,
+});
+
+const expectDeclined = async (description: string) => {
+  await waitFor(() =>
+    expect(WalletClient.respond).toHaveBeenCalledWith({
+      errorType: "NOT_GRANTED_ERROR",
+      id: "mockMessageId",
+      type: "error",
+    })
+  );
+  expect(WalletClient.respond).toHaveBeenCalledTimes(1);
+  expect(mockToast).toHaveBeenCalledWith(
+    expect.objectContaining({ description, status: "warning" })
+  );
+  expect(mockToast).toHaveBeenCalledTimes(1);
+  expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+  expect(estimate).not.toHaveBeenCalled();
+};
 
 let store: MaroniStore;
 
 beforeEach(() => {
   store = makeStore();
   addTestAccount(store, account);
+  grant();
 });
 
 describe("<useHandleBeaconMessage />", () => {
@@ -229,6 +298,7 @@ describe("<useHandleBeaconMessage />", () => {
       const message = {
         type: BeaconMessageType.OperationRequest,
         operationDetails: [],
+        senderId: SENDER_ID,
         sourceAddress: account.address.pkh,
         network: { type: NetworkType.MAINNET },
       } as unknown as BeaconRequestOutputMessage;
@@ -253,6 +323,7 @@ describe("<useHandleBeaconMessage />", () => {
       const message = {
         type: BeaconMessageType.OperationRequest,
         operationDetails: [{ kind: TezosOperationType.ACTIVATE_ACCOUNT }],
+        senderId: SENDER_ID,
         sourceAddress: account.address.pkh,
         network: { type: NetworkType.MAINNET },
       } as unknown as BeaconRequestOutputMessage;
@@ -275,6 +346,8 @@ describe("<useHandleBeaconMessage />", () => {
     });
 
     it("doesn't open a modal when account is not owned", async () => {
+      // A grant can outlive the account it names.
+      grant({ address: mockImplicitAddress(3).pkh });
       const message: BeaconRequestOutputMessage = {
         type: BeaconMessageType.OperationRequest,
         operationDetails: [
@@ -349,6 +422,8 @@ describe("<useHandleBeaconMessage />", () => {
     });
 
     it("doesn't open a modal when the network is unknown", async () => {
+      // A grant can outlive the network it names.
+      grant({ network: { type: "Whatever" as NetworkType } });
       const message: BeaconRequestOutputMessage = {
         type: BeaconMessageType.OperationRequest,
         operationDetails: [],
@@ -573,6 +648,99 @@ describe("<useHandleBeaconMessage />", () => {
         id: "mockMessageId",
         type: "error",
       });
+    });
+  });
+
+  describe("requests the dApp was not granted", () => {
+    const handle = (message: BeaconRequestOutputMessage) => {
+      const {
+        result: { current: handleMessage },
+      } = renderHook(() => useHandleBeaconMessage(), { store });
+      act(() => void handleMessage(message));
+    };
+
+    it("declines an operation request for another account of the wallet", async () => {
+      const otherAccount = mockImplicitAccount(2);
+      addTestAccount(store, otherAccount);
+
+      handle(operationRequest({ sourceAddress: otherAccount.address.pkh }));
+
+      await expectDeclined(
+        `mockDappName asked to use ${otherAccount.label}, which you haven't connected to it. Maroni declined; nothing was signed.`
+      );
+    });
+
+    it("declines an operation request on another network", async () => {
+      handle(operationRequest({ network: { type: NetworkType.SHADOWNET } }));
+
+      await expectDeclined(
+        "mockDappName asked for shadownet, but you connected it on mainnet. Maroni declined; nothing was signed."
+      );
+    });
+
+    it("declines an operation request when only signing was allowed", async () => {
+      grant({ scopes: [PermissionScope.SIGN] });
+
+      handle(operationRequest());
+
+      await expectDeclined(
+        "mockDappName asked you to approve an operation, which you didn't allow when connecting. Maroni declined; nothing was signed."
+      );
+    });
+
+    it("declines a sign request for an account outside the wallet", async () => {
+      const address = mockImplicitAddress(3).pkh;
+
+      handle(signRequest({ sourceAddress: address }));
+
+      await expectDeclined(
+        `mockDappName asked to use ${formatPkh(address)}, which you haven't connected to it. Maroni declined; nothing was signed.`
+      );
+    });
+
+    it("declines a sign request when only operations were allowed", async () => {
+      grant({ scopes: [PermissionScope.OPERATION_REQUEST] });
+
+      handle(signRequest());
+
+      await expectDeclined(
+        "mockDappName asked you to sign a message, which you didn't allow when connecting. Maroni declined; nothing was signed."
+      );
+    });
+
+    it("only logs a request from a dApp that is not connected", async () => {
+      vi.mocked(WalletClient.getPermissions).mockResolvedValue([]);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      handle(signRequest());
+
+      await waitFor(() =>
+        expect(WalletClient.respond).toHaveBeenCalledWith({
+          errorType: "NOT_GRANTED_ERROR",
+          id: "mockMessageId",
+          type: "error",
+        })
+      );
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+    });
+
+    it("keeps a connection whose SDK grant is gone to what Maroni recorded for it", async () => {
+      vi.mocked(WalletClient.getPermissions).mockResolvedValue([]);
+      store.dispatch(
+        beaconActions.addConnection({
+          dAppId: SENDER_ID,
+          accountPkh: account.address.pkh,
+          networkType: NetworkType.MAINNET,
+        })
+      );
+
+      handle(signRequest());
+
+      await screen.findByText("mockDappName/dApp Pairing Request");
+      expect(mockToast).not.toHaveBeenCalled();
     });
   });
 });

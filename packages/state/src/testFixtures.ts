@@ -41,4 +41,5 @@ export const addTestAccounts = (
 const noop = () => undefined;
 export const mockToast = Object.assign(typeof vi === "undefined" ? noop : vi.fn(), {
   close: typeof vi === "undefined" ? noop : vi.fn(),
+  update: typeof vi === "undefined" ? noop : vi.fn(),
 });
