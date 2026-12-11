@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import { APP_ORIGIN, APP_PORT } from "./src/origin";
+import { STORED_WALLET_STATE } from "./src/storedWallet";
 
 const isCI = Boolean(process.env["CI"]);
 // CI and local runs use the same pinned Chromium Headless Shell; see .github/workflows/web-flows.yaml.
@@ -32,7 +33,30 @@ export default defineConfig({
     video: "off",
     ...(executablePath !== undefined ? { launchOptions: { executablePath } } : {}),
   },
-  projects: [{ name: "web-chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    // Specs that start from an empty browser, as a person who opens the app for the first time.
+    {
+      name: "web-chromium",
+      testIgnore: "**/stored-wallet/**",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Imports the wallet once and saves the browser's storage for the specs in stored-wallet.
+    {
+      name: "stored-wallet-setup",
+      testDir: "./flows/stored-wallet",
+      testMatch: "**/wallet.setup.ts",
+      use: { ...devices["Desktop Chrome"] },
+    },
+    // Every test gets a new browser context that holds the wallet in localStorage. A saved
+    // storage state never includes sessionStorage, where an unlocked tab keeps its session, so
+    // every page starts at the lock screen.
+    {
+      name: "web-chromium-stored-wallet",
+      testDir: "./flows/stored-wallet",
+      dependencies: ["stored-wallet-setup"],
+      use: { ...devices["Desktop Chrome"], storageState: STORED_WALLET_STATE },
+    },
+  ],
   webServer: {
     command: `node serve-dist.ts --root ../web/dist --config ../web/vercel.json --port ${APP_PORT}`,
     url: `${APP_ORIGIN}/`,

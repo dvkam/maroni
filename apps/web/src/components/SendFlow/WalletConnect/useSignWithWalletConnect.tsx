@@ -9,7 +9,7 @@ import {
   useValidateWcRequest,
   walletKit,
 } from "@maroni/state";
-import { type ExecuteParams } from "@maroni/tezos";
+import { ChainMismatchError, type ExecuteParams } from "@maroni/tezos";
 import { getErrorContext } from "@maroni/utils";
 import { formatJsonRpcResult } from "@walletconnect/jsonrpc-utils";
 
@@ -66,12 +66,14 @@ export const useSignWithWalletConnect = ({
         return openWith(<SuccessStep hash={opHash} />, { canBeOverridden: true });
       },
       // The refusal of another network already says what happened; only the dApp can send its
-      // request again.
+      // request again. The refusal of another chain already says what to check.
       error => ({
         description:
           error instanceof NetworkMismatchError
             ? error.forDApp(headerProps.appName).message
-            : `Failed to perform WalletConnect operation: ${error.message}`,
+            : error instanceof ChainMismatchError
+              ? error.message
+              : `Failed to perform WalletConnect operation: ${error.message}`,
       })
     );
 
