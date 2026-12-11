@@ -1,5 +1,5 @@
 import { type ImplicitAccount, type SocialAccount, withTimeout } from "@maroni/core";
-import { type EncryptedData, decrypt } from "@maroni/crypto";
+import { type EncryptedData, PASSWORD_ATTEMPTS_STORAGE_KEY, decrypt } from "@maroni/crypto";
 import { type IDP } from "@maroni/social-auth";
 import { getPublicKeyPairFromSk } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
@@ -14,6 +14,7 @@ import {
   WEB_ROOT_KEY,
 } from "../persistence/webLayout";
 import { NONCE_NAME, WRAPPED_NONCE_KEY, hasStoredNonce } from "../utils/localEncryptionKey";
+import { withPasswordAttempt } from "../utils/passwordAttempts";
 
 const LOGIN_TIMEOUT = 1000 * 60; // 1 minute;
 
@@ -83,7 +84,7 @@ const useLoginWithPassword = (
           throw new Error("Missing encrypted mnemonic for default account");
         }
 
-        const result = await decrypt(mnemonic, data.password);
+        const result = await withPasswordAttempt(async () => decrypt(mnemonic, data.password));
         await setupPersistence(result);
       } else if (defaultAccount?.type === "secret_key") {
         const secretKey = parseEncryptedRecord(accounts.secretKeys)[defaultAccount.address.pkh];
@@ -91,7 +92,7 @@ const useLoginWithPassword = (
           throw new Error("Missing encrypted secret key for default account");
         }
 
-        const result = await decrypt(secretKey, data.password);
+        const result = await withPasswordAttempt(async () => decrypt(secretKey, data.password));
         await setupPersistence(result);
       }
     });
@@ -174,6 +175,8 @@ export const clearStorage = () => {
     localStorage.removeItem(key);
     localStorage.removeItem(`${key}:unreadable`);
   }
+  // The count of wrong passwords belongs to the wallet being removed.
+  localStorage.removeItem(PASSWORD_ATTEMPTS_STORAGE_KEY);
 };
 
 export const clearStorageWithReload = () => {
