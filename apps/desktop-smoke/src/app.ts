@@ -1,7 +1,6 @@
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import {
   type Dirent,
-  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -12,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 
 import {
@@ -23,7 +22,7 @@ import {
   type Request,
 } from "@playwright/test";
 
-import { type DesktopAppLocation, executableIn } from "./platform";
+import { type DesktopAppLocation, executableIn, isolatedProfile } from "./platform";
 import { RefusingProxy } from "./proxy";
 
 /** The file the main process logs to, in its data folder (see public/electron.js). */
@@ -59,9 +58,6 @@ const filesNamed = (name: string, dir: string, depth: number): string[] => {
 
 /** Whether a request of the page goes anywhere but the app's own files. */
 const external = (request: Request) => !/^(?:app|data|blob):/.test(request.url());
-
-/** `value` quoted for /bin/sh. */
-const shellQuote = (value: string) => `'${value.replaceAll("'", `'"'"'`)}'`;
 
 /**
  * The packaged desktop app, started by the suite with a profile of its own and every network
@@ -140,7 +136,7 @@ export class DesktopApp {
     const executable = executableIn(location);
     const root = mkdtempSync(join(tmpdir(), "maroni-desktop-smoke-"));
     const proxy = await RefusingProxy.start();
-    const { env, args: profileArgs, openedFile } = isolatedEnvironment(location, root);
+    const { env, args: profileArgs, openedFile } = isolatedProfile(location, root);
     const args = [
       // Port 0: Chromium picks a free port and prints the address on stderr.
       "--remote-debugging-port=0",
@@ -355,7 +351,9 @@ export class DesktopApp {
         cpSync(file, join(keepIn, index === 0 ? MAIN_LOG_NAME : `${index}-${MAIN_LOG_NAME}`));
       }
     }
-    rmSync(this.root, { recursive: true, force: true, maxRetries: 3 });
+    // On Windows taskkill can return before the killed processes have closed their files in the
+    // profile (process termination there is asynchronous), so deleting it may need a few tries.
+    rmSync(this.root, { recursive: true, force: true, maxRetries: 10 });
   }
 
   // A method rather than a field comparison, which TypeScript would narrow across the awaits
@@ -376,51 +374,3 @@ export class DesktopApp {
     }
   }
 }
-
-/**
- * Environment and switches that keep everything the app stores inside `root`, so a run never
- * reads or writes a real profile and two runs never share one.
- */
-const isolatedEnvironment = (
-  { platform }: DesktopAppLocation,
-  root: string
-): { env: NodeJS.ProcessEnv; args: string[]; openedFile: string | undefined } => {
-  const env: NodeJS.ProcessEnv = { ...process.env, ELECTRON_ENABLE_LOGGING: "1" };
-  // Switched off by the app's fuses anyway; removed so a runner's settings cannot matter.
-  delete env["NODE_OPTIONS"];
-  delete env["ELECTRON_RUN_AS_NODE"];
-  if (platform !== "linux") {
-    // Untested so far: Windows and macOS do not take the data folder from the environment.
-    return { env, args: [`--user-data-dir=${join(root, "profile")}`], openedFile: undefined };
-  }
-  // Electron keeps app data in $XDG_CONFIG_HOME/<productName>, the runner sets XDG_CONFIG_HOME
-  // itself, and Chromium keeps its certificate store under $HOME/.pki.
-  const home = join(root, "home");
-  const xdg = {
-    XDG_CONFIG_HOME: join(home, ".config"),
-    XDG_CACHE_HOME: join(home, ".cache"),
-    XDG_DATA_HOME: join(home, ".local", "share"),
-    XDG_STATE_HOME: join(home, ".local", "state"),
-  };
-  for (const dir of [home, ...Object.values(xdg)]) {
-    mkdirSync(dir, { recursive: true });
-  }
-  // shell.openExternal runs xdg-open, and registering the app's link schemes runs xdg-settings.
-  // Stand-ins earlier on PATH record the call and open or change nothing on the runner.
-  const bin = join(root, "bin");
-  const openedFile = join(root, "opened-externally.txt");
-  mkdirSync(bin);
-  const standIns = {
-    "xdg-open": `printf '%s\\n' "$1" >> ${shellQuote(openedFile)}`,
-    "xdg-settings": `printf '%s\\n' "$*" >> ${shellQuote(join(root, "xdg-settings.txt"))}`,
-  };
-  for (const [name, body] of Object.entries(standIns)) {
-    writeFileSync(join(bin, name), `#!/bin/sh\n${body}\nexit 0\n`);
-    chmodSync(join(bin, name), 0o755);
-  }
-  return {
-    env: { ...env, HOME: home, ...xdg, PATH: [bin, env["PATH"] ?? ""].join(delimiter) },
-    args: [],
-    openedFile,
-  };
-};
