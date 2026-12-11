@@ -8,6 +8,12 @@ import { type ThreatListAdapter } from "./types";
 const BUNDLED_ADDRESS_HASHES: readonly string[] = [];
 const BUNDLED_DOMAIN_HASHES: readonly string[] = [];
 
+/** Which parts of the list built into the app have no entries, so that the apps can say so. */
+export const bundledThreatListIsEmpty = {
+  addresses: BUNDLED_ADDRESS_HASHES.length === 0,
+  domains: BUNDLED_DOMAIN_HASHES.length === 0,
+} as const;
+
 // The longest name DNS allows, and how many of a name's last labels are compared. An entry is
 // a site's domain or a name a few levels below it, so an entry of more labels is not matched.
 const MAX_HOST_LENGTH = 253;

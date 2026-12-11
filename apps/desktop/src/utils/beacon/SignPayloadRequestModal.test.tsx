@@ -88,6 +88,9 @@ describe("<SignPayloadRequestModal />", () => {
     // A readable message: the check says so quietly and asks for nothing.
     expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    // Beacon vouches for no site, and the limits stated are those of a message check.
+    expect(screen.getByText(/can't confirm which site sent this request/)).toBeVisible();
+    expect(screen.getByTestId("what-changes")).not.toHaveTextContent(/on chain|site's address/);
 
     const confirmButton = screen.getByRole("button", { name: "Sign" });
     expect(confirmButton).toBeDisabled();

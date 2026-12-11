@@ -73,9 +73,15 @@ describe("<WhatChangesCard />", () => {
     const onSign = vi.fn<() => void>();
     render(<SignWithCard check={checkOf(PLAIN_MESSAGE)} onSign={onSign} />);
 
-    expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
-    expect(screen.getByText(/whether this is a readable message/)).toBeVisible();
-    expect(screen.getByText(/does not guarantee that signing is safe/)).toBeVisible();
+    const card = screen.getByRole("region", { name: "No problems found" });
+    expect(card).toBeVisible();
+    // The limits of a message check, then what not knowing the site means; nothing about operations.
+    expect(
+      screen.getByText(
+        "This check does not guarantee that signing is safe. It checks whether you are asked to sign a readable message, a sign-in message, or data that could authorise an operation or that a contract could act on, and whether the names of the sites involved use letters that imitate other sites. It cannot tell what a message means to the site that asked, or what that site will do with your signature. Maroni does not yet recognise known scam sites. Maroni can't confirm which site sent this request, so it can't check that a sign-in message is for that site."
+      )
+    ).toBeVisible();
+    expect(card).not.toHaveTextContent(/on chain|preview|site's address/);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByText(/^(Caution|High risk):/)).not.toBeInTheDocument();
 
@@ -129,6 +135,10 @@ describe("<WhatChangesCard />", () => {
 
     expect(screen.getByText("High risk: The sign-in message is for another site")).toBeVisible();
     expect(screen.getByRole("button", { name: "Sign" })).toBeDisabled();
+    expect(
+      screen.getByText(/The site that sent this request is verified, so Maroni also checked/)
+    ).toBeVisible();
+    expect(screen.queryByText(/can't confirm which site/)).not.toBeInTheDocument();
   });
 
   it("says when it cannot tell which site asked", () => {
@@ -141,7 +151,7 @@ describe("<WhatChangesCard />", () => {
   it("shows balance changes with their direction in words", () => {
     const check: WhatChangesCheck = {
       state: "done",
-      scope: "Checked.",
+      siteNote: "",
       display: formatPreflightDisplay({
         verdict: "clear",
         findings: [],
@@ -152,6 +162,8 @@ describe("<WhatChangesCard />", () => {
 
     const changes = screen.getByRole("list", { name: "Balance changes" });
     expect(changes).toHaveTextContent(`You send${String.fromCodePoint(0x2212)}1.5 tez`);
+    // An operation's result gets the limits of an operation check.
+    expect(screen.getByText(/The result on chain can differ from this preview\./)).toBeVisible();
   });
 
   it("puts the acknowledgement in the machine-interface catalogue", async () => {

@@ -187,8 +187,9 @@ export const WhatChangesCard = ({
     );
   }
 
-  const { display, scope } = check;
+  const { display, siteNote } = check;
   const headline = HEADLINE[display.verdict];
+  const finePrint = `${display.disclosure} ${siteNote}`;
 
   if (display.verdict === "clear") {
     // Nothing to act on: no box, no colour beyond the check mark, nothing to click.
@@ -207,7 +208,7 @@ export const WhatChangesCard = ({
         </Title>
         {display.notices.length > 0 && <Notices notices={display.notices} />}
         {display.rows.length > 0 && <BalanceChanges rows={display.rows} />}
-        <FinePrint>{`${scope} ${display.disclosure}`}</FinePrint>
+        <FinePrint>{finePrint}</FinePrint>
       </Box>
     );
   }
@@ -233,7 +234,7 @@ export const WhatChangesCard = ({
               {display.acknowledgementLabel}
             </Checkbox>
           )}
-          <FinePrint>{`${scope} ${display.disclosure}`}</FinePrint>
+          <FinePrint>{finePrint}</FinePrint>
         </Box>
       </Alert>
     </Box>

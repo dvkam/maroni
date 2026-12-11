@@ -5,18 +5,21 @@ export type WhatChangesCheck =
   | {
       readonly state: "done";
       readonly display: PreflightDisplay;
-      /** What the check looked at, in one or two sentences. */
-      readonly scope: string;
+      /**
+       * What the check could do knowing, or not knowing, which site asked. The display's
+       * disclosure says everything else about the check, and nothing about this.
+       */
+      readonly siteNote: string;
     }
   | { readonly state: "failed" };
 
 type SigningType = Parameters<typeof runPayloadPreflight>[0]["signingType"];
 
-const MESSAGE_SCOPE =
-  "Maroni checked whether this is a readable message or data that could authorise an operation, and whether a sign-in message is for the site that asked.";
+const VERIFIED_SITE_NOTE =
+  "The site that sent this request is verified, so Maroni also checked that a sign-in message is for that site.";
 
-const MESSAGE_SCOPE_WITHOUT_SITE =
-  "Maroni checked whether this is a readable message or data that could authorise an operation. It can't confirm which site sent this request, so it can't check that a sign-in message is for that site.";
+const UNKNOWN_SITE_NOTE =
+  "Maroni can't confirm which site sent this request, so it can't check that a sign-in message is for that site.";
 
 /**
  * Checks a message a dApp asks the user to sign. Never throws: a check that fails ends as a
@@ -45,7 +48,7 @@ export const checkMessageToSign = ({
     return {
       state: "done",
       display: formatPreflightDisplay(report),
-      scope: origin === undefined ? MESSAGE_SCOPE_WITHOUT_SITE : MESSAGE_SCOPE,
+      siteNote: origin === undefined ? UNKNOWN_SITE_NOTE : VERIFIED_SITE_NOTE,
     };
   } catch {
     return { state: "failed" };

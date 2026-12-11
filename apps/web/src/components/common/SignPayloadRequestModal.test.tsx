@@ -228,6 +228,8 @@ describe("<SignPayloadRequestModal />", () => {
     expect(
       screen.getByRole("checkbox", { name: "I verified the risk and want to sign" })
     ).toBeVisible();
+    expect(screen.getByText(/The site that sent this request is verified/)).toBeVisible();
+    expect(screen.getByTestId("what-changes")).not.toHaveTextContent(/on chain|site's address/);
   });
 
   it("says that a Beacon request names no site it could check a sign-in message against", async () => {
@@ -236,6 +238,7 @@ describe("<SignPayloadRequestModal />", () => {
 
     expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
     expect(screen.getByText(/can't confirm which site sent this request/)).toBeVisible();
+    expect(screen.getByTestId("what-changes")).not.toHaveTextContent(/on chain|site's address/);
   });
 
   it("Verify info box is visible for default", async () => {
