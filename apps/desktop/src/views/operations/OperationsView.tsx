@@ -1,6 +1,7 @@
 import { Box, Center, Divider, Flex, Image } from "@maroni/components/ui";
 import { useGetOperations } from "@maroni/data-polling";
 
+import { ExportActivityButton } from "../../components/ExportActivity/ExportActivityButton";
 import { NoOperations } from "../../components/NoItems";
 import { OperationTile, OperationTileContext } from "../../components/OperationTile";
 import { TopBar } from "../../components/TopBar";
@@ -14,7 +15,14 @@ export const OperationsView = () => {
   return (
     <Flex flexDirection="column" height="100%">
       <TopBar title="Operations" />
-      {accountsFilter}
+      <Flex alignItems="flex-start" justifyContent="space-between" gap="16px">
+        <Box flex={1}>{accountsFilter}</Box>
+        {operations.length > 0 && (
+          <Box marginY="16px">
+            <ExportActivityButton accounts={selectedAccounts} />
+          </Box>
+        )}
+      </Flex>
 
       <Center display={isLoading && isFirstLoad ? "flex" : "none"} height="100%">
         <Image

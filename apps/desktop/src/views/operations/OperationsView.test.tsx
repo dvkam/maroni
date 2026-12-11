@@ -1,6 +1,6 @@
 import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
 import { type MaroniStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
-import { MAINNET } from "@maroni/tezos";
+import { MAINNET, formatPkh } from "@maroni/tezos";
 import {
   type TzktCombinedOperation,
   getCombinedOperations,
@@ -91,6 +91,22 @@ describe("OperationsView", () => {
       await waitFor(() => {
         expect(screen.queryByTestId("empty-state-message")).not.toBeInTheDocument();
       });
+    });
+
+    it("opens the export dialog for the accounts the filter shows", async () => {
+      const user = userEvent.setup();
+      const shown = mockMnemonicAccount(1);
+      render(<OperationsView />, { store });
+
+      await act(() => user.click(screen.getByTestId("account-filter")));
+      await act(() => user.click(screen.getAllByTestId("address-tile")[0]!));
+      await act(async () => user.click(await screen.findByRole("button", { name: "Export" })));
+
+      expect(await screen.findByRole("heading", { name: "Export activity" })).toBeVisible();
+      expect(
+        screen.getByRole("checkbox", { name: `${shown.label} ${formatPkh(shown.address.pkh)}` })
+      ).toBeChecked();
+      expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(1);
     });
   });
 });

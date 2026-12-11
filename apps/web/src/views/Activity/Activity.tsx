@@ -5,6 +5,7 @@ import { useBuyTezUrl, useCurrentAccount } from "@maroni/state";
 
 import loadingDots from "../../assets/loading-dots.gif";
 import { EmptyMessage } from "../../components/EmptyMessage";
+import { ExportActivityButton } from "../../components/ExportActivity/ExportActivityButton";
 import { VerifyMessage, useIsAccountVerified } from "../../components/Onboarding/VerificationFlow";
 import { OperationTile } from "../../components/OperationTile";
 import { ViewOverlay } from "../../components/ViewOverlay/ViewOverlay";
@@ -46,6 +47,11 @@ export const Activity = () => {
           )
         ) : (
           <VerifyMessage />
+        )}
+        {isVerified && operations.length > 0 && currentAccount && (
+          <Flex justifyContent="flex-end" marginBottom="12px">
+            <ExportActivityButton accounts={[currentAccount]} />
+          </Flex>
         )}
         {isVerified && operations.length > 0 && (
           <Box borderRadius="8px">
