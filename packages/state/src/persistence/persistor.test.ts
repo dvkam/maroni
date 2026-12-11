@@ -68,6 +68,7 @@ describe("createPersistor", () => {
     expect(Object.keys(root).toSorted()).toEqual([
       "_persist",
       "announcement",
+      "batchTemplates",
       "batches",
       "beacon",
       "contacts",
