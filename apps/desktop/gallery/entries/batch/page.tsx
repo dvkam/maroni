@@ -1,0 +1,130 @@
+import {
+  type MnemonicAccount,
+  type Operation,
+  makeAccountOperations,
+  mockMultisigAccount,
+} from "@maroni/core";
+import { addTestAccount, batchesActions, describeOperationExamples } from "@maroni/state";
+import { MAINNET, mockContractAddress } from "@maroni/tezos";
+
+import { BatchPage } from "../../../src/views/batch/BatchPage";
+import { type GalleryFixture, defineEntry } from "../../entry";
+import { addFixtureWallet, sendTez, strangerAddress } from "../../fixtures";
+
+/** Queues operations of an account in the batch of mainnet, signed by `signer`. */
+const queue = (
+  { store }: GalleryFixture,
+  sender: Parameters<typeof makeAccountOperations>[0],
+  signer: MnemonicAccount,
+  operations: Operation[]
+) => {
+  store.dispatch(
+    batchesActions.add({
+      operations: makeAccountOperations(sender, signer, operations),
+      network: MAINNET,
+    })
+  );
+};
+
+/** `count` transfers of 1, 2, 3, … tez from the main account to someone else. */
+export const queueTransfers = (count: number) => async (fixture: GalleryFixture) => {
+  const { main } = await addFixtureWallet(fixture);
+  const stranger = await strangerAddress();
+  queue(
+    fixture,
+    main,
+    main,
+    Array.from({ length: count }, (_, index) => sendTez(index + 1, stranger))
+  );
+  return { main };
+};
+
+const page = () => <BatchPage />;
+
+// The side menu says how many operations are queued: none, one, a few and more than 99.
+const counted = (count: number) => ({
+  texts: ["Batch", `Batch, ${count === 1 ? "1 operation" : `${count} operations`}`],
+  setup: queueTransfers(count),
+  render: page,
+});
+
+// A contract call with a long entrypoint, as a dApp can ask for.
+const longEntrypointCall: Operation = {
+  type: "contract_call",
+  contract: mockContractAddress(1),
+  amount: "0",
+  entrypoint: "update_operators_and_settle_all_pending_marketplace_royalties",
+  args: { prim: "Unit" },
+};
+
+export default defineEntry({
+  opens: "page",
+  path: "/batch",
+  cataloged: true,
+  states: {
+    empty: {
+      texts: ["Your batch is empty", "Batch, empty"],
+      setup: addFixtureWallet,
+      render: page,
+    },
+    "three-transfers": {
+      texts: ["3 operations", "Send 3.000000 XTZ to"],
+      setup: queueTransfers(3),
+      render: page,
+    },
+    "every-kind": {
+      texts: ["Main account", "11 operations"],
+      setup: async fixture => {
+        const { main } = await addFixtureWallet(fixture);
+        queue(
+          fixture,
+          main,
+          main,
+          describeOperationExamples(main.address).map(({ operation }) => operation)
+        );
+      },
+      render: page,
+    },
+    "multisig-proposal": {
+      texts: ["Sent to the multisig as one proposal, signed by Main account"],
+      setup: async fixture => {
+        const { main } = await addFixtureWallet(fixture);
+        const multisig = mockMultisigAccount(0, [main.address]);
+        addTestAccount(fixture.store, multisig, fixture.queryClient);
+        queue(fixture, multisig, main, [sendTez(5, await strangerAddress())]);
+      },
+      render: page,
+    },
+    "two-accounts": {
+      texts: ["Main account", "Savings"],
+      setup: async fixture => {
+        const { main } = await queueTransfers(3)(fixture);
+        const savings = fixture.store
+          .getState()
+          .accounts.items.find(account => account.label === "Savings");
+        if (savings?.type === "mnemonic") {
+          queue(fixture, savings, savings, [sendTez(10, main.address)]);
+        }
+      },
+      render: page,
+    },
+    "worst-case": {
+      texts: ["30 operations"],
+      setup: async fixture => {
+        const { main } = await addFixtureWallet(
+          fixture,
+          "Household savings for the renovation of the old farmhouse in Wiśniewska-Kowalczyk"
+        );
+        const stranger = await strangerAddress();
+        queue(fixture, main, main, [
+          longEntrypointCall,
+          ...Array.from({ length: 29 }, (_, index) => sendTez(1_234_567 + index, stranger)),
+        ]);
+      },
+      render: page,
+    },
+    "count-1": counted(1),
+    "count-4": counted(4),
+    "count-120": counted(120),
+  },
+});

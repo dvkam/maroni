@@ -1,6 +1,14 @@
 {
   "extends": "@maroni/typescript-config/tsconfig.json",
-  "include": ["../../vitest-env.d.ts", "src", "scripts", "public", "vite.config.mts"],
+  "include": [
+    "../../vitest-env.d.ts",
+    "src",
+    "gallery",
+    "scripts",
+    "public",
+    "vite.config.mts",
+    "vite.gallery.config.mts"
+  ],
   "typedocOptions": {
     "entryPoints": ["src"],
     "entryPointStrategy": "expand",

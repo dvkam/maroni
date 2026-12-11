@@ -10,6 +10,7 @@
   "scripts": {
     "audit": "pnpm audit --exclude @toruslabs/customauth",
     "build": "vite build",
+    "build:gallery": "vite build --config vite.gallery.config.ts",
     "check:wire-budget": "node scripts/check-wire-budget.mjs",
     "clean": "node -e \"for (const d of ['dist', '.turbo']) require('node:fs').rmSync(d, { recursive: true, force: true })\"",
     "check-circular-deps": "madge --circular src/main.tsx",
@@ -18,8 +19,8 @@
     "dev": "vite --host 127.0.0.1 --open",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
-    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src",
-    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src",
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings src gallery vite.gallery.config.ts",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix src gallery vite.gallery.config.ts",
     "preview": "vite preview",
     "test:watch": "cross-env TZ=CET vitest --watch --config ../../vitest.config.mts",
     "test": "cross-env TZ=CET vitest run --coverage --config ../../vitest.config.mts",

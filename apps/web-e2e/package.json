@@ -7,9 +7,10 @@
     "check-types": "node ../../node_modules/typescript/bin/tsc",
     "format:ci": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore --check .",
     "format": "oxfmt --config ../../oxfmt.config.mts --ignore-path ../../.gitignore .",
-    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings playwright.config.ts serve-dist.ts src flows",
-    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix playwright.config.ts serve-dist.ts src flows",
-    "test:flows": "playwright test"
+    "lint:ci": "oxlint --config ../../oxlint.config.mts --type-aware --deny-warnings playwright.config.ts playwright.gallery.config.ts serve-dist.ts src flows gallery",
+    "lint": "oxlint --config ../../oxlint.config.mts --type-aware --fix playwright.config.ts playwright.gallery.config.ts serve-dist.ts src flows gallery",
+    "test:flows": "playwright test",
+    "test:gallery": "playwright test --config playwright.gallery.config.ts"
   },
   "devDependencies": {
     "@maroni/test-utils": "workspace:^",
