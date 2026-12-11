@@ -80,7 +80,6 @@ const composedControls = new Set([
   "NameAccountDisplay",
   "NameAccountModal",
   "NFTCard",
-  "RightHeader",
   "RoundButton",
   "Select",
   "SendButton",

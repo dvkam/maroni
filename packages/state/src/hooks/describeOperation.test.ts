@@ -4,11 +4,18 @@ import {
   fromRawTokenBalance,
   mockFA2Token,
   mockImplicitAccount,
+  mockImplicitContact,
+  mockMnemonicAccount,
   mockNFTToken,
 } from "@maroni/core";
 import { type RawPkh, formatPkh, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
-import { describeOperation } from "./describeOperation";
+import { operationsText } from "./batches";
+import { describeOperation, useDescribeOperation } from "./describeOperation";
+import { contactsActions } from "../slices";
+import { type MaroniStore, makeStore } from "../store";
+import { describeOperationExamples } from "../testFixtures";
+import { addTestAccount, renderHook } from "../testUtils";
 
 const sender = mockImplicitAddress(0);
 const recipient = mockImplicitAddress(1);
@@ -91,5 +98,59 @@ describe("describeOperation", () => {
     const unknown = { type: "smart_rollup_add_messages" } as unknown as Operation;
 
     expect(say(unknown)).toBe("An operation Maroni cannot describe");
+  });
+
+  // The table both apps' batch screens are tested against.
+  it.each(describeOperationExamples(sender))("says what $kind does in shared words", example => {
+    expect(
+      describeOperation(example.operation, { nameOf: formatPkh, getToken: () => undefined })
+    ).toBe(example.text);
+  });
+});
+
+const sendTo = (pkh: RawPkh): Operation => ({
+  type: "tez",
+  amount: "1000000",
+  recipient: { type: "implicit", pkh },
+});
+
+describe("useDescribeOperation", () => {
+  const account = mockMnemonicAccount(1);
+  const contact = mockImplicitContact(2);
+  const stranger = mockImplicitAddress(5);
+
+  let store: MaroniStore;
+  beforeEach(() => {
+    store = makeStore();
+    addTestAccount(store, account);
+    store.dispatch(contactsActions.upsert(contact));
+  });
+
+  it("names an address by the account or contact the wallet knows it as", () => {
+    const { result } = renderHook(() => useDescribeOperation(), { store });
+
+    expect(result.current(sendTo(account.address.pkh))).toBe(
+      `Send 1.000000 XTZ to ${account.label}`
+    );
+    expect(result.current(sendTo(contact.pkh))).toBe(`Send 1.000000 XTZ to ${contact.name}`);
+    expect(result.current(sendTo(stranger.pkh))).toBe(
+      `Send 1.000000 XTZ to ${formatPkh(stranger.pkh)}`
+    );
+  });
+
+  it("keeps an unknown address whole when asked to", () => {
+    const { result } = renderHook(() => useDescribeOperation({ fullAddresses: true }), { store });
+
+    expect(result.current(sendTo(stranger.pkh))).toBe(`Send 1.000000 XTZ to ${stranger.pkh}`);
+  });
+});
+
+describe("operationsText", () => {
+  it.each([
+    [0, "0 operations"],
+    [1, "1 operation"],
+    [12, "12 operations"],
+  ])("counts %i", (count, text) => {
+    expect(operationsText(count)).toBe(text);
   });
 });

@@ -1,7 +1,13 @@
 import { Box, Divider, Flex, type FlexProps, Text, useMediaQuery } from "@maroni/components/ui";
 import { Link, useLocation } from "@tanstack/react-router";
 import { usePrefetchOperations } from "@maroni/data-polling";
-import { useAllAccounts, useSpendableBalanceOfAllAccounts } from "@maroni/state";
+import {
+  operationsText,
+  summarizeBatchCart,
+  useAllAccounts,
+  useBatches,
+  useSpendableBalanceOfAllAccounts,
+} from "@maroni/state";
 import { type ReactElement, useCallback } from "react";
 
 import { AppVersion } from "./AppVersion";
@@ -81,7 +87,7 @@ export const SideNavbar = () => {
               to="/operations"
             />
             <MenuItem icon=<CoinIcon /> isCollapsed={isCollapsed} label="Tokens" to="/tokens" />
-            <MenuItem icon=<BatchIcon /> isCollapsed={isCollapsed} label="Batch" to="/batch" />
+            <BatchMenuItem isCollapsed={isCollapsed} />
           </Box>
         </Box>
         <Box>
@@ -118,17 +124,31 @@ type SideNavRoute =
   | "/settings"
   | "/help";
 
+// The name a screen reader gives the item; a count is said with it.
+const accessibleName = (label: string, count: number | undefined) => {
+  if (count === undefined) {
+    return label;
+  }
+  return `${label}, ${count === 0 ? "empty" : operationsText(count)}`;
+};
+
+// Two digits fit the badge of the collapsed menu; a longer batch still reads as large.
+const badgeText = (count: number) => (count > 99 ? "99+" : String(count));
+
 const MenuItem = ({
   icon,
   label,
   to,
   isCollapsed,
+  count,
   ...flexProps
 }: {
   label: string;
   icon: ReactElement;
   to: SideNavRoute;
   isCollapsed: boolean;
+  /** A number shown with the label, such as the operations queued in the batch. */
+  count?: number;
 } & FlexProps) => {
   const currentLocation = useLocation();
   const isSelected = currentLocation.pathname.startsWith(to);
@@ -142,8 +162,14 @@ const MenuItem = ({
   }, [to, allAccounts, prefetchOperations]);
 
   return (
-    <Link onFocus={handlePrefetch} onMouseEnter={handlePrefetch} to={to}>
+    <Link
+      aria-label={accessibleName(label, count)}
+      onFocus={handlePrefetch}
+      onMouseEnter={handlePrefetch}
+      to={to}
+    >
       <Flex
+        position="relative"
         alignItems="center"
         justifyContent="flex-start"
         width={isCollapsed ? "44px" : "176px"}
@@ -163,8 +189,47 @@ const MenuItem = ({
             {label}
           </Text>
         )}
+        {/* The count sits at the end of the item, or over the icon's corner when the menu is
+            collapsed, so the item keeps its size and the label its place as the count changes.
+            The link's name already says it. */}
+        {count !== undefined && count > 0 && (
+          <Text
+            as="span"
+            position={isCollapsed ? "absolute" : "static"}
+            top="2px"
+            right="2px"
+            minWidth={isCollapsed ? "18px" : "3ch"}
+            marginLeft="auto"
+            paddingX={isCollapsed ? "4px" : "0"}
+            color={isCollapsed ? colors.white : colors.gray[400]}
+            lineHeight="18px"
+            textAlign={isCollapsed ? "center" : "right"}
+            background={isCollapsed ? colors.gray[500] : "transparent"}
+            borderRadius="9px"
+            aria-hidden="true"
+            data-testid="batch-count"
+            size={isCollapsed ? "xs" : "sm"}
+            style={{ fontVariantNumeric: "tabular-nums" }}
+          >
+            {isCollapsed ? badgeText(count) : count}
+          </Text>
+        )}
       </Flex>
     </Link>
+  );
+};
+
+/** The batch item says how many operations are queued on the selected network. */
+const BatchMenuItem = ({ isCollapsed }: { isCollapsed: boolean }) => {
+  const { operationCount } = summarizeBatchCart(useBatches());
+  return (
+    <MenuItem
+      count={operationCount}
+      icon=<BatchIcon />
+      isCollapsed={isCollapsed}
+      label="Batch"
+      to="/batch"
+    />
   );
 };
 

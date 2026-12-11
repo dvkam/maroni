@@ -14,8 +14,9 @@ import {
 } from "@maroni/core";
 import {
   applyOptimisticOperations,
+  batchesActions,
+  useAppDispatch,
   useAsyncActionHandler,
-  useClearBatch,
   useGetBestSignerForAccount,
   useGetImplicitAccount,
   useGetOwnedAccount,
@@ -119,7 +120,7 @@ export const useSignPageHelpers = (
   const getSigner = useGetImplicitAccount();
   const [operations, setOperations] = useState<EstimatedAccountOperations>(initialOperations);
   const queryClient = useQueryClient();
-  const clearBatch = useClearBatch();
+  const dispatch = useAppDispatch();
   const { isLoading, handleAsyncAction, handleAsyncActionUnsafe } = useAsyncActionHandler();
   const { openWith } = useDynamicModalContext();
 
@@ -176,8 +177,15 @@ export const useSignPageHelpers = (
         executedOperations,
         operation.opHash
       );
+      // The signed batch leaves the list once the network has accepted it: the one on the network
+      // it was estimated and signed on, whichever network is selected by now.
       if (mode === "batch") {
-        clearBatch(operations.sender);
+        dispatch(
+          batchesActions.clear({
+            pkh: executedOperations.sender.address.pkh,
+            network: executedOperations.network,
+          })
+        );
       }
       await openWith(<SuccessStep hash={operation.opHash} />);
       return operation;

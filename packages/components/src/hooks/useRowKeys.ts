@@ -30,7 +30,7 @@ export const carryKeys = <T>(
  * operation's object when the batch is reordered or other items are added or removed, so the
  * object tells which row is which.
  */
-export const useRowKeys = <T>(items: readonly T[]): readonly string[] => {
+export const useRowKeys = (items: readonly unknown[]): readonly string[] => {
   const [state, setState] = useState(() => ({ items, keys: items.map(() => newKey()) }));
   if (state.items === items) {
     return state.keys;
