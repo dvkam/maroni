@@ -47,7 +47,6 @@ export const SecuritySettings = ({ clock }: { clock?: SecurityClock }) => {
         <PasswordAttemptsStatus
           {...(clock === undefined ? {} : { clock })}
           attentionColor={colors.orange}
-          mutedColor={colors.gray[400]}
         />
       ),
     },
@@ -66,7 +65,7 @@ export const SecuritySettings = ({ clock }: { clock?: SecurityClock }) => {
   return (
     <>
       {saveBackupModal}
-      <SecurityPanel groups={groups} mutedColor={colors.gray[400]} />
+      <SecurityPanel groups={groups} />
     </>
   );
 };

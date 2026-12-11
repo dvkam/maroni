@@ -107,7 +107,7 @@ export const PasswordStrengthBar = ({ value, isDirty = true }: PasswordStrengthB
           data-testid={`${path}-${passed ? "passed" : "failed"}`}
         >
           <ListIcon as={CheckmarkIcon} boxSize="18px" color={passed ? "green" : "gray.400"} />
-          <Text color="gray.700" size="md">
+          <Text color="text.secondary" size="md">
             {message}
           </Text>
         </ListItem>

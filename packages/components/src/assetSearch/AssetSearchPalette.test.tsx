@@ -194,7 +194,10 @@ describe("<AssetSearchPalette />", () => {
     const lpContract = mockContractAddress(2).pkh;
     expect(within(lp!).getByText("Liquidity for uusd and tez")).toBeVisible();
     expect(within(lp!).getByTestId(`icon-${lpContract}`)).toBeInTheDocument();
-    expect(within(lp!).getByText(`${formatPkh(lpContract)} · ${alice.label}`)).toBeVisible();
+    const lpDetail = within(lp!).getByText(`${formatPkh(lpContract)} · ${alice.label}`);
+    expect(lpDetail).toBeVisible();
+    // What identifies the asset is secondary text.
+    expect(lpDetail).toHaveStyle({ color: "var(--maroni-color-text-secondary)" });
     // Four decimals for the token, a count for the NFT.
     expect(within(lp!).getByText("0.0001")).toBeVisible();
     expect(within(nft!).getByText(`Tezzardz · ${bob.label}`)).toBeVisible();

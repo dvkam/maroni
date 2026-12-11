@@ -32,8 +32,6 @@ const describeNextWait = (nextWait: PasswordAttempts["nextWait"]): string | null
 type Reading = { readonly attempts: PasswordAttempts; readonly atMs: number };
 
 export type PasswordAttemptsStatusProps = {
-  /** Text color of the secondary line. */
-  mutedColor: string;
   /** Text color of the count once there are wrong passwords. */
   attentionColor: string;
   /** Where the attempts are read from; by default the count every password prompt keeps. */
@@ -50,7 +48,6 @@ export type PasswordAttemptsStatusProps = {
  * second would drown out everything else, and the current value is read when it is reached.
  */
 export const PasswordAttemptsStatus = ({
-  mutedColor,
   attentionColor,
   read = readPasswordAttempts,
   clock = systemClock,
@@ -103,7 +100,7 @@ export const PasswordAttemptsStatus = ({
         {describeCount(attempts.failedCount)}
       </Text>
       {attempts.failedCount > 0 && (
-        <Text marginTop="2px" color={mutedColor} size="sm">
+        <Text marginTop="2px" color="text.secondary" size="sm">
           {waitLeftMs > 0 ? (
             <>
               Maroni checks passwords again in{" "}

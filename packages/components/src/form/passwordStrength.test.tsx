@@ -47,6 +47,10 @@ describe("validatePasswordStrength and <PasswordStrengthBar />", () => {
     expect(screen.getByTestId("uppercase-failed")).toBeInTheDocument();
     expect(screen.getByTestId("number-failed")).toBeInTheDocument();
     expect(screen.getByTestId("special-failed")).toBeInTheDocument();
+    // The rules are secondary text, which each theme makes readable on its own surfaces.
+    expect(screen.getByText("At least one number")).toHaveStyle({
+      color: "var(--maroni-color-text-secondary)",
+    });
 
     rerender(<PasswordStrengthBar isDirty value="1234567890a!" />);
     expect(screen.getByTestId("minlength-passed")).toBeInTheDocument();

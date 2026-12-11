@@ -10,6 +10,9 @@ const MINUTE = 60_000;
 
 const ONE_MINUTE_LATER = { afterMoreFailures: 1, waitMs: MINUTE };
 
+// The design system's secondary text, which each theme defines for its own surfaces.
+const SECONDARY_TEXT = { color: "var(--maroni-color-text-secondary)" };
+
 // Answers like the stored count would, at whatever time it is asked.
 const attemptsReader =
   (failedCount: number, lockedUntilMs: number | null) =>
@@ -22,9 +25,7 @@ const attemptsReader =
 
 const renderStatus = (read: (nowMs: number) => Promise<PasswordAttempts>) => {
   const clock = createManualClock(START);
-  const result = render(
-    <PasswordAttemptsStatus attentionColor="red" clock={clock} mutedColor="gray" read={read} />
-  );
+  const result = render(<PasswordAttemptsStatus attentionColor="red" clock={clock} read={read} />);
   return { clock, ...result };
 };
 
@@ -52,7 +53,9 @@ describe("<PasswordAttemptsStatus />", () => {
 
     await advance(clock, 9_500);
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
-    expect(screen.getByText("The next wrong password starts a wait of 1 minute.")).toBeVisible();
+    const nextWait = screen.getByText("The next wrong password starts a wait of 1 minute.");
+    expect(nextWait).toBeVisible();
+    expect(nextWait).toHaveStyle(SECONDARY_TEXT);
     expect(screen.getByText("3 failed attempts in a row")).toBeVisible();
   });
 
@@ -116,7 +119,6 @@ describe("<SecurityPanel />", () => {
           },
           { title: "Backups", facts: [{ title: "Third", text: "Last words." }] },
         ]}
-        mutedColor="gray"
       />
     );
 
@@ -128,6 +130,10 @@ describe("<SecurityPanel />", () => {
         .getAllByRole("listitem")
         .map(item => item.textContent)
     ).toEqual(["FirstPlain words.PBKDF2-SHA-256", "SecondMore plain words."]);
+    // The explanations and details are secondary text; the statements' titles are body text.
+    expect(within(password).getByText("Plain words.")).toHaveStyle(SECONDARY_TEXT);
+    expect(within(password).getByText("PBKDF2-SHA-256")).toHaveStyle(SECONDARY_TEXT);
+    expect(within(password).getByText("First")).not.toHaveStyle(SECONDARY_TEXT);
     expect(within(password).getByRole("button", { name: "Change password" })).toBeVisible();
 
     const backups = screen.getByRole("region", { name: "Backups" });

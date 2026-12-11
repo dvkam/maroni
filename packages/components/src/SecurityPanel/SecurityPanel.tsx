@@ -14,26 +14,30 @@ export type SecurityGroup = {
 
 export type SecurityPanelProps = {
   groups: readonly SecurityGroup[];
-  /** Text color of the explanations and the technical details, which each app sets for its theme. */
-  mutedColor: string;
 };
 
 // Explanations are read, not scanned: the line is kept to a readable length.
 const READING_WIDTH = "65ch";
 
-const Fact = ({ fact, mutedColor }: { fact: SecurityFact; mutedColor: string }) => (
+const Fact = ({ fact }: { fact: SecurityFact }) => (
   <ListItem>
     <Text fontWeight="600" size="sm">
       {fact.title}
     </Text>
-    <Text maxWidth={READING_WIDTH} marginTop="4px" color={mutedColor} lineHeight="1.5" size="sm">
+    <Text
+      maxWidth={READING_WIDTH}
+      marginTop="4px"
+      color="text.secondary"
+      lineHeight="1.5"
+      size="sm"
+    >
       {fact.text}
     </Text>
     {fact.detail !== undefined && (
       <Text
         maxWidth={READING_WIDTH}
         marginTop="4px"
-        color={mutedColor}
+        color="text.secondary"
         fontSize="13px"
         lineHeight="1.5"
         style={{ fontVariantNumeric: "tabular-nums" }}
@@ -44,7 +48,7 @@ const Fact = ({ fact, mutedColor }: { fact: SecurityFact; mutedColor: string }) 
   </ListItem>
 );
 
-const Group = ({ group, mutedColor }: { group: SecurityGroup; mutedColor: string }) => {
+const Group = ({ group }: { group: SecurityGroup }) => {
   const titleId = useId();
   return (
     <Box as="section" aria-labelledby={titleId}>
@@ -54,7 +58,7 @@ const Group = ({ group, mutedColor }: { group: SecurityGroup; mutedColor: string
       {group.status !== undefined && <Box marginTop="12px">{group.status}</Box>}
       <List marginTop="12px" spacing="16px">
         {group.facts.map(fact => (
-          <Fact key={fact.title} fact={fact} mutedColor={mutedColor} />
+          <Fact key={fact.title} fact={fact} />
         ))}
       </List>
       {group.actions !== undefined && (
@@ -71,10 +75,10 @@ const Group = ({ group, mutedColor }: { group: SecurityGroup; mutedColor: string
  * Each app passes its own statements: the same words where the two apps work alike, its own where
  * they differ. It only describes; its buttons open flows the app already has.
  */
-export const SecurityPanel = ({ groups, mutedColor }: SecurityPanelProps) => (
+export const SecurityPanel = ({ groups }: SecurityPanelProps) => (
   <Flex flexDirection="column" gap="32px" data-testid="security-panel">
     {groups.map(group => (
-      <Group key={group.title} group={group} mutedColor={mutedColor} />
+      <Group key={group.title} group={group} />
     ))}
   </Flex>
 );

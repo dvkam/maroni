@@ -35,6 +35,12 @@
     #16162b 100%
   );
   --maroni-color-bg-mask: #16162b;
+  /*
+   * Text that is quieter than body text and still readable: explanations, captions, the limits
+   * of a check. It names a role, not a step of the grey scale, because the steps mean different
+   * things in each theme. Both web themes use their gray-600.
+   */
+  --maroni-color-text-secondary: var(--maroni-color-gray-600);
   --maroni-font-body: Inter, "Inter Fallback", system-ui, -apple-system, sans-serif;
   --maroni-font-weight-bold: 600;
 }
@@ -91,6 +97,8 @@
   --maroni-color-blue-l: #4fa2ff;
   --maroni-color-green: #00c39a;
   --maroni-color-green-l: #00e7b6;
+  /* This scale runs from light to dark on a dark app, so its light grey does the role. */
+  --maroni-color-text-secondary: var(--maroni-color-gray-400);
 }
 
 /*
@@ -877,7 +885,10 @@
   padding: 12px 16px;
 }
 
-/* Alert */
+/*
+ * Alert. It sets its own text colours, as on the desktop it is a light panel in a dark app,
+ * where the text around it is light.
+ */
 .alert {
   display: flex;
   align-items: center;
@@ -887,7 +898,11 @@
   border-radius: 6px;
   box-shadow: 0px 0px 8px 0px rgba(45, 55, 72, 0.25);
   background: var(--maroni-color-white);
+  color: var(--maroni-color-gray-900);
   border-left: 4px solid var(--maroni-color-gray-400);
+}
+:global(:root[data-app-theme="desktop"]) .alert {
+  --maroni-color-text-secondary: var(--maroni-color-gray-500);
 }
 .alertStatus_success {
   border-left-color: var(--maroni-color-green);
@@ -1083,7 +1098,6 @@
 .modalSize_palette {
   --search-line: var(--maroni-color-gray-100);
   --search-active: var(--maroni-color-gray-100);
-  --search-muted: var(--maroni-color-gray-600);
   --search-surface: var(--maroni-color-gray-50);
   --search-outline: rgb(255 255 255 / 0.1);
   --search-radius: 12px;
@@ -1099,7 +1113,6 @@
 :global(:root[data-app-theme="desktop"]) .modalSize_palette {
   --search-line: var(--maroni-color-gray-700);
   --search-active: var(--maroni-color-gray-700);
-  --search-muted: var(--maroni-color-gray-400);
   --search-surface: var(--maroni-color-gray-800);
   --search-outline: rgb(255 255 255 / 0.1);
   --search-radius: 4px;
