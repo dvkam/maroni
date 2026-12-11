@@ -6,7 +6,7 @@ import {
   makeStore,
   networksActions,
 } from "@maroni/state";
-import { GHOSTNET, MAINNET } from "@maroni/tezos";
+import { GHOSTNET, MAINNET, formatPkh } from "@maroni/tezos";
 import {
   type TzktCombinedOperation,
   getCombinedOperations,
@@ -15,7 +15,7 @@ import {
 } from "@maroni/tzkt";
 
 import { Activity } from "./Activity";
-import { render, screen, waitFor } from "../../testUtils";
+import { act, render, screen, userEvent, waitFor } from "../../testUtils";
 
 vi.mock("@maroni/tzkt", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/tzkt")),
@@ -116,6 +116,19 @@ describe("<Activity />", () => {
       );
 
       await waitFor(() => expect(screen.getAllByTestId(/operation-tile-/).length).toEqual(2));
+    });
+
+    it("opens the export dialog for the account it shows", async () => {
+      const user = userEvent.setup();
+      render(<Activity />, { store });
+
+      await act(async () => user.click(await screen.findByRole("button", { name: "Export" })));
+
+      expect(await screen.findByRole("heading", { name: "Export activity" })).toBeVisible();
+      expect(
+        screen.getByRole("checkbox", { name: `${account.label} ${formatPkh(account.address.pkh)}` })
+      ).toBeChecked();
+      expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(1);
     });
   });
 

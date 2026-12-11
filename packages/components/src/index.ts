@@ -3,6 +3,35 @@ export * from "./utils";
 export * from "./components";
 export * from "./utils/maroniUi";
 export * from "./ui/index";
+// Activity export dialogs. Only the apps' lazily loaded dialogs use these.
+export {
+  ActivityExportAnnouncer,
+  type ActivityExportFormValues,
+  type ActivityExportOutcome,
+  type ActivityExportRequest,
+  type ActivityExportResult,
+  type ActivityExportState,
+  EXPORT_FILE_FORMATS,
+  type ExportFileFormat,
+  LARGE_EXPORT_NOTE,
+  type LocalDate,
+  OUTCOME_MESSAGES,
+  type ResolvedTimeframe,
+  TIMEFRAME_PRESETS,
+  type TimeframeChoice,
+  type TimeframePreset,
+  activityExportDefaults,
+  describeTimeframe,
+  describeUtcWindow,
+  formatRowCount,
+  resolveTimeframe,
+  timeframeError,
+  toExportFileFormat,
+  toTimeframePreset,
+  toggleExportAccount,
+  useActivityExport,
+  validateExportAccounts,
+} from "./activityExport";
 export {
   type AnyFieldApi,
   type AnyFormApi,
