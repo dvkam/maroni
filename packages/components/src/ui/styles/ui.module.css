@@ -1062,6 +1062,52 @@
   z-index: 2;
 }
 
+/*
+ * A modal that appears and goes at once (motionPreset "none"), for a dialog opened from the
+ * keyboard many times a day, where a fade only delays what was asked for.
+ */
+.modalStill {
+  transition: none;
+}
+.modalStill[data-starting-style] {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+ * The asset search: a field over a list of a fixed height, whatever it holds, so the dialog
+ * never changes size while typing. It sits towards the top, where the eye is after pressing
+ * the shortcut, and stays clear of an on-screen keyboard. Only its colours and corners, which
+ * differ between the apps, are here; its other styles come with its code.
+ */
+.modalSize_palette {
+  --search-line: var(--maroni-color-gray-100);
+  --search-active: var(--maroni-color-gray-100);
+  --search-muted: var(--maroni-color-gray-600);
+  --search-surface: var(--maroni-color-gray-50);
+  --search-outline: rgb(255 255 255 / 0.1);
+  --search-radius: 12px;
+  max-width: 600px;
+  padding: 8px;
+  border-radius: 20px;
+  align-self: flex-start;
+  margin-top: min(12vh, 96px);
+}
+:global(:root[data-theme="light"]) .modalSize_palette {
+  --search-outline: rgb(0 0 0 / 0.1);
+}
+:global(:root[data-app-theme="desktop"]) .modalSize_palette {
+  --search-line: var(--maroni-color-gray-700);
+  --search-active: var(--maroni-color-gray-700);
+  --search-muted: var(--maroni-color-gray-400);
+  --search-surface: var(--maroni-color-gray-800);
+  --search-outline: rgb(255 255 255 / 0.1);
+  --search-radius: 4px;
+  max-width: 600px;
+  padding: 8px;
+  border-radius: 12px;
+}
+
 /* Base UI Drawer */
 .drawerViewport {
   position: fixed;

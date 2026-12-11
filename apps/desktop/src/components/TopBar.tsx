@@ -11,7 +11,7 @@ import {
 import { useDynamicModalContext } from "@maroni/components";
 import { useIsLoading, useLastTimeUpdated, useRefetchPolling } from "@maroni/state";
 import { differenceInMinutes, differenceInSeconds, formatDistance } from "date-fns";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { BuyTezForm } from "./BuyTez/BuyTezForm";
 import { FetchingIcon } from "../assets/icons";
@@ -90,7 +90,16 @@ const UpdateButton = () => {
   );
 };
 
-export const TopBar = ({ title, subtitle }: { title: string; subtitle?: string }) => {
+export const TopBar = ({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: string;
+  /** The page's own buttons, before the ones every page has. */
+  actions?: ReactNode;
+}) => {
   const { openWith } = useDynamicModalContext();
 
   return (
@@ -105,6 +114,7 @@ export const TopBar = ({ title, subtitle }: { title: string; subtitle?: string }
           </Text>
         </Flex>
         <Box>
+          {actions}
           <UpdateButton />
           <Button onClick={() => openWith(<BuyTezForm />)} variant="tertiary">
             Buy Tez

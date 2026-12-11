@@ -28,6 +28,20 @@ export {
   isSigningGated,
   useOperationCheck,
 } from "./WhatChangesCard";
+// Token and NFT search. Only the apps' lazily loaded search dialogs use the palette; the signed-in
+// screens use what opens it.
+export {
+  ASSET_SEARCH_LABEL,
+  ASSET_SEARCH_RESULT_LIMIT,
+  type AssetSearchChoice,
+  AssetSearchPalette,
+  type AssetSearchPaletteProps,
+  assetSearchShortcut,
+  isAssetSearchShortcut,
+  isModalDialogOpen,
+  useAssetSearchOpener,
+  useAssetSearchShortcut,
+} from "./assetSearch";
 // The Security panel of the settings. Each app passes its own statements.
 export {
   PasswordAttemptsStatus,

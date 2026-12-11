@@ -6,6 +6,7 @@ import { BigNumber } from "bignumber.js";
 import { NFTCard } from "./NFTCard";
 import { NFTDrawer } from "./NFTDrawer";
 import { NFTFilter, useNFTFilter } from "./NFTFilter";
+import { AssetSearchButton } from "../../components/AssetSearch/AssetSearchButton";
 import { EmptyMessage } from "../../components/EmptyMessage";
 import { VerifyMessage, useIsAccountVerified } from "../../components/Onboarding/VerificationFlow";
 import { ViewOverlay } from "../../components/ViewOverlay/ViewOverlay";
@@ -34,10 +35,11 @@ export const NFTs = () => {
                 options={nftFilterOptions}
                 selected={selected}
               />
-              <Flex alignItems="center" height="30px">
+              <Flex alignItems="center" gap="8px" height="30px">
                 <Heading color={color("600")} data-testid="total-count" size="sm">
                   {totalCount}
                 </Heading>
+                <AssetSearchButton />
               </Flex>
             </Flex>
             <SimpleGrid

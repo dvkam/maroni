@@ -1,5 +1,5 @@
 import { Box, Grid, GridItem } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
+import { useAssetSearchShortcut, useDynamicModalContext } from "@maroni/components";
 import { useDataPolling, usePrefetchOperations } from "@maroni/data-polling";
 import {
   accountsActions,
@@ -9,6 +9,7 @@ import {
 } from "@maroni/state";
 import { useEffect } from "react";
 
+import { useOpenAssetSearch } from "./components/AssetSearch/useOpenAssetSearch";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Main } from "./components/Main";
@@ -27,6 +28,8 @@ export const Layout = () => {
   const getUserAlerts = useGetUserAlerts();
   const dispatch = useAppDispatch();
   const prefetchOperations = usePrefetchOperations();
+  const openAssetSearch = useOpenAssetSearch();
+  useAssetSearchShortcut(openAssetSearch);
 
   useEffect(() => {
     if (!currentUser || import.meta.env.MODE === "test") {

@@ -306,6 +306,28 @@ describe("maroniApi.pressGlobalKey", () => {
 
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("holds the modifiers of a shortcut, and only those set to true", () => {
+    const pressed: string[] = [];
+    const onKeyDown = (event: KeyboardEvent) => {
+      const held = (["ctrlKey", "metaKey", "shiftKey", "altKey"] as const).filter(
+        name => event[name]
+      );
+      pressed.push([...held, event.key].join("+"));
+    };
+    document.addEventListener("keydown", onKeyDown);
+
+    drive(api => api.pressGlobalKey("k", { ctrlKey: true }));
+    drive(api => api.pressGlobalKey("k", { metaKey: true, shiftKey: true }));
+    // What a page script might pass instead of a set of modifiers.
+    const notModifiers: unknown = { ctrlKey: "yes", altKey: 1 };
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- calls it as a page script could
+    drive(api => api.pressGlobalKey("k", notModifiers as { ctrlKey: boolean }));
+    drive(api => api.pressGlobalKey("k"));
+    document.removeEventListener("keydown", onKeyDown);
+
+    expect(pressed).toEqual(["ctrlKey+k", "metaKey+shiftKey+k", "k", "k"]);
+  });
 });
 
 describe("maroniApi.setFiles", () => {

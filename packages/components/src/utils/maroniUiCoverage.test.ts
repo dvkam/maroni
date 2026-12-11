@@ -111,6 +111,8 @@ const imperativeInteractions: Record<string, keyof MaroniUi | { harness: string 
   "apps/web/src/components/AccountSelectorModal/AccountSelectorModal.tsx IntersectionObserver":
     "scroll",
   "apps/web/src/components/Header/Header.tsx IntersectionObserver": "scroll",
+  // Ctrl+K or Cmd+K, which opens the asset search; pressed with modifiers.
+  "packages/components/src/assetSearch/trigger.tsx keydown": "pressGlobalKey",
   // Confirm reacts only to a trusted click, which no script can produce. `invoke` reaches the
   // button and is ignored on purpose: a command dispatched through maroniApi is confirmed by the
   // person alone.
