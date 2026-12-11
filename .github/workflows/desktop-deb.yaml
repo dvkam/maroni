@@ -49,12 +49,16 @@ jobs:
         if: steps.affected.outputs.run == 'true'
         run: pnpm exec turbo run build --filter=@maroni/desktop
 
+      # Most of this step is compressing the package data with xz at level 9, the deb default. A
+      # pull request only proves that packaging works and its package is not uploaded, so it uses
+      # gzip; main keeps the default and the artifact.
       - name: Build unsigned Debian package
         if: steps.affected.outputs.run == 'true'
         env:
           CI: "false"
           npm_config_python: /usr/bin/python3
-        run: pnpm --filter @maroni/desktop exec electron-builder --linux deb --publish never
+          PR_PACKAGE_ARGS: ${{ github.event_name == 'pull_request' && '--config.deb.compression=gz' || '' }}
+        run: pnpm --filter @maroni/desktop exec electron-builder --linux deb --publish never $PR_PACKAGE_ARGS
 
       - name: Inspect Debian package metadata
         if: steps.affected.outputs.run == 'true'
