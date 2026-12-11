@@ -1,30 +1,28 @@
-import { AspectRatio, Flex, Heading, Image, Text } from "@maroni/components/ui";
+import { AspectRatio, Flex, Heading, Image } from "@maroni/components/ui";
 import { type OperationRequestOutput } from "@ecadlabs/beacon-wallet";
-import { type AccountOperations } from "@maroni/core";
+import { type EstimatedAccountOperations } from "@maroni/core";
 
 import colors from "../../../style/colors";
 import { SignPageHeader } from "../SignPageHeader";
 import { type SignPageMode } from "../utils";
 
+// The network line names the network of the estimate, which the operation is sent on, as the
+// wallet names it, not as the dApp's request spells it.
 export const Header = ({
   operation,
   message,
   mode,
 }: {
-  operation: AccountOperations;
+  operation: EstimatedAccountOperations;
   message: OperationRequestOutput;
   mode: SignPageMode;
 }) => (
-  <SignPageHeader mode={mode} operationsType={operation.type} signer={operation.signer}>
-    <Flex alignItems="center" justifyContent="center" marginTop="10px">
-      <Heading marginRight="4px" color={colors.gray[450]} size="sm">
-        Network:
-      </Heading>
-      <Text color={colors.gray[400]} size="sm">
-        {message.network.type.charAt(0).toUpperCase() + message.network.type.slice(1).toLowerCase()}
-      </Text>
-    </Flex>
-
+  <SignPageHeader
+    mode={mode}
+    network={operation.network}
+    operationsType={operation.type}
+    signer={operation.signer}
+  >
     <Flex
       alignItems="center"
       marginTop="16px"

@@ -6,9 +6,9 @@ import {
   mockMultisigAccount,
   mockNFTBalance,
 } from "@maroni/core";
-import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
+import { type MaroniStore, addTestAccount, makeStore, networksActions } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { MAINNET, TEZ, parseContractPkh } from "@maroni/tezos";
+import { MAINNET, SHADOWNET, TEZ, parseContractPkh } from "@maroni/tezos";
 
 import { SignPage } from "./SignPage";
 import { render, screen, waitFor } from "../../../mocks/testUtils";
@@ -44,6 +44,16 @@ describe("<SignPage />", () => {
       render(<SignPage initialOperations={operation} />, { store });
 
       await waitFor(() => expect(screen.getByTestId("fee")).toHaveTextContent(`1.234567 ${TEZ}`));
+    });
+  });
+
+  describe("network", () => {
+    it("names the network the batch was prepared on, not the selected one", () => {
+      store.dispatch(networksActions.setCurrent(SHADOWNET));
+
+      render(<SignPage initialOperations={operation} />, { store });
+
+      expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*Mainnet$/);
     });
   });
 

@@ -13,7 +13,6 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
-  Text,
 } from "@maroni/components/ui";
 import { type ContractOrigination } from "@maroni/core";
 
@@ -24,7 +23,7 @@ import { JsValueWrap } from "../../AccountDrawer/JsValueWrap";
 import { AdvancedSettingsAccordion } from "../../AdvancedSettingsAccordion";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
-import { headerText } from "../SignPageHeader";
+import { SignPageNetwork, headerText } from "../SignPageHeader";
 
 export const OriginationOperationSignPage = ({ operation, message }: BeaconSignPageProps) => {
   const { isSigning, onSign, network, form, fee } = useSignWithBeacon(operation, message);
@@ -38,15 +37,7 @@ export const OriginationOperationSignPage = ({ operation, message }: BeaconSignP
             <Flex alignItems="center" justifyContent="center">
               Operation Request
             </Flex>
-            <Flex alignItems="center" justifyContent="center" marginTop="10px">
-              <Heading marginRight="4px" color={colors.gray[450]} size="sm">
-                Network:
-              </Heading>
-              <Text color={colors.gray[400]} size="sm">
-                {message.network.type.charAt(0).toUpperCase() +
-                  message.network.type.slice(1).toLowerCase()}
-              </Text>
-            </Flex>
+            <SignPageNetwork network={operation.network} />
           </ModalHeader>
           <ModalCloseButton />
           <ModalBody data-testid="beacon-request-body">

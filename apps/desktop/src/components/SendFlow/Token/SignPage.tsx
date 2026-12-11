@@ -25,7 +25,12 @@ export const SignPage = (props: SignPageProps<{ token: FA12TokenBalance | FA2Tok
     <form.AppForm>
       <ModalContent>
         <form onSubmit={e => e.preventDefault()}>
-          <SignPageHeader {...props} operationsType={operations.type} signer={operations.signer} />
+          <SignPageHeader
+            {...props}
+            network={operations.network}
+            operationsType={operations.type}
+            signer={operations.signer}
+          />
           <ModalBody>
             <TokenTile amount={amount} token={token} />
 

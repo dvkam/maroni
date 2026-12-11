@@ -18,7 +18,7 @@ import {
   useGetSecretKey,
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { ChainMismatchError, GHOSTNET, MAINNET, makeToolkit } from "@maroni/tezos";
+import { ChainMismatchError, GHOSTNET, MAINNET, SHADOWNET, makeToolkit } from "@maroni/tezos";
 
 import { TezSignPage } from "./TezSignPage";
 import {
@@ -80,7 +80,8 @@ describe("<TezSignPage />", () => {
 
     render(<TezSignPage message={message} operation={operation} />, { store });
 
-    expect(screen.getByText("Ghostnet")).toBeVisible();
+    // Ghostnet is not one of the app's networks any more: it is named as it was added.
+    expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*ghostnet$/);
     expect(screen.queryByText("Mainnet")).not.toBeInTheDocument();
 
     await act(() => user.type(screen.getByLabelText("Password"), "Password"));
@@ -106,6 +107,32 @@ describe("<TezSignPage />", () => {
       })
     );
     expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(<SuccessStep hash="ophash" />);
+  });
+
+  it("names the network of the estimate, not the one in the request or the selected one", () => {
+    const store = makeStore();
+    const localNode = { ...SHADOWNET, name: "Local node" };
+    store.dispatch(networksActions.upsertNetwork(localNode));
+    store.dispatch(networksActions.setCurrent(MAINNET));
+    const message = {
+      id: "messageid",
+      type: BeaconMessageType.OperationRequest,
+      network: { type: NetworkType.MAINNET },
+      appMetadata: { name: "mockDappName" },
+    } as OperationRequestOutput;
+    const operation = {
+      type: "implicit" as const,
+      sender: mockImplicitAccount(0),
+      signer: mockImplicitAccount(0),
+      operations: [mockTezOperation(0)],
+      network: localNode,
+      estimates: [executeParams({ fee: 123 })],
+    };
+
+    render(<TezSignPage message={message} operation={operation} />, { store });
+
+    expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*Local node$/);
+    expect(screen.queryByText("Mainnet")).not.toBeInTheDocument();
   });
 
   it("asks the dApp to send its request again when it would be sent on another network", async () => {

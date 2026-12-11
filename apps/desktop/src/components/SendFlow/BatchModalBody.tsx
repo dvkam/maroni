@@ -4,7 +4,7 @@ import { type PropsWithChildren } from "react";
 
 import { FormPageHeader } from "./FormPageHeader";
 import { SignPageFee } from "./SignPageFee";
-import { subTitle } from "./SignPageHeader";
+import { SignPageNetwork, subTitle } from "./SignPageHeader";
 import colors from "../../style/colors";
 import { AddressTile } from "../AddressTile/AddressTile";
 
@@ -24,7 +24,9 @@ export const BatchModalBody = ({
       <FormPageHeader
         {...(modalSubTitle !== undefined ? { subTitle: modalSubTitle } : {})}
         title={title}
-      />
+      >
+        <SignPageNetwork network={operation.network} />
+      </FormPageHeader>
       <ModalBody>
         <FormLabel>From</FormLabel>
         <AddressTile address={operation.signer.address} />

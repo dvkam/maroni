@@ -4,7 +4,7 @@ import {
   mockMnemonicAccount,
   mockSecretKeyAccount,
 } from "@maroni/core";
-import { encrypt } from "@maroni/crypto";
+import { PASSWORD_ATTEMPTS_STORAGE_KEY, encrypt } from "@maroni/crypto";
 import {
   type MaroniStore,
   accountsActions,
@@ -90,6 +90,74 @@ describe("<SignButton /> with a saved key that is not the account's", () => {
       )
     );
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe("<SignButton /> with a wrong password", () => {
+  const addAccount = () => {
+    const account = mockMnemonicAccount(0);
+    store.dispatch(
+      accountsActions.addMnemonicAccounts({
+        seedFingerprint: account.seedFingerPrint,
+        accounts: [account],
+        encryptedMnemonic: encryptedMnemonic1,
+      })
+    );
+    return account;
+  };
+
+  const submit = async (password: string) => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn(() => Promise.resolve());
+    render(<SignButton network={MAINNET} onSubmit={onSubmit} signer={addAccount()} />, { store });
+    const field = screen.getByLabelText("Password");
+
+    await act(() => user.type(field, password));
+    await act(() => user.click(screen.getByRole("button", { name: "Submit Transaction" })));
+
+    return { user, field, onSubmit };
+  };
+
+  it("says so at the password field, marked invalid, until the password is edited", async () => {
+    const { user, field, onSubmit } = await submit("not the password");
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(field).toHaveAccessibleDescription("Wrong password.");
+    expect(field).toHaveValue("not the password");
+    // The toast says it too, and closes by itself.
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "error", description: "Wrong password." })
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await act(() => user.type(field, "!"));
+
+    expect(field).toBeValid();
+    expect(field).not.toHaveAccessibleDescription();
+    expect(screen.queryByText("Wrong password.")).not.toBeInTheDocument();
+  });
+
+  it("says at the password field how long to wait after too many", async () => {
+    const waitMessage = "Too many attempts. Try again in 1 minute. The password was not checked.";
+    localStorage.setItem(
+      PASSWORD_ATTEMPTS_STORAGE_KEY,
+      JSON.stringify({ failedCount: 3, lockedUntilMs: Date.now() + 60_000 })
+    );
+
+    const { user, field, onSubmit } = await submit(PASSWORD);
+
+    await waitFor(() => expect(field).toBeInvalid());
+    expect(field).toHaveAccessibleDescription(waitMessage);
+    expect(field).toHaveValue(PASSWORD);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "error", description: waitMessage })
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await act(() => user.type(field, "4"));
+
+    expect(field).toBeValid();
+    expect(field).not.toHaveAccessibleDescription();
   });
 });
 

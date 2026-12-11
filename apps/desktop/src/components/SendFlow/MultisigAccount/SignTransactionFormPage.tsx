@@ -80,6 +80,7 @@ export const SignTransactionFormPage = (props: SignPageProps<FormValues>) => {
           <SignPageHeader
             {...props}
             description="Please review the details and then continue to submit contract."
+            network={operations.network}
             operationsType={operations.type}
             signer={signer}
             title="Review & Submit"

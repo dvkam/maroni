@@ -1,6 +1,6 @@
 import { Flex, Heading, ModalHeader, Text } from "@maroni/components/ui";
 import { type AccountOperations, type ImplicitAccount } from "@maroni/core";
-import { type Network, isDefault, networkLabel } from "@maroni/tezos";
+import { type Network, networkDisplayName } from "@maroni/tezos";
 import { type PropsWithChildren } from "react";
 
 import { type SignPageMode } from "./utils";
@@ -27,12 +27,6 @@ export const subTitle = (signer: ImplicitAccount): string | undefined => {
   }
 };
 
-// A network of the app by its name capitalised; a network the user added by the name they gave it.
-const networkName = (network: Network): string => {
-  const label = networkLabel(network);
-  return isDefault(network) ? label.charAt(0).toUpperCase() + label.slice(1) : label;
-};
-
 const NetworkLine = ({ network }: { network: Network }) => {
   const color = useColor();
 
@@ -42,7 +36,7 @@ const NetworkLine = ({ network }: { network: Network }) => {
         Network:
       </Heading>
       <Text color={color("700")} fontWeight="400" size="sm">
-        {networkName(network)}
+        {networkDisplayName(network)}
       </Text>
     </Flex>
   );
