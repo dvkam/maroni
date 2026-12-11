@@ -56,6 +56,18 @@ const changeItems = (
   };
 };
 
+// Positions come from the screen and may be anything a number can be; only a whole number
+// that points at an item is one.
+const isPosition = (value: number, operations: readonly Operation[]): boolean =>
+  Number.isInteger(value) && value >= 0 && value < operations.length;
+
+// A batch is signed by its account, so an operation that names its own sender has to name that
+// account. A token transfer from another account would otherwise spend that account's tokens
+// wherever it has given this one an allowance or operator rights, and a delegation or stake for
+// another account could not be signed at all.
+const belongsTo = (operation: Operation, pkh: RawPkh): boolean =>
+  !("sender" in operation) || operation.sender.pkh === pkh;
+
 const batchesReducer = (state: State = batchesInitialState, action: ActionLike): State => {
   if (batchesActions.reset.match(action)) {
     return batchesInitialState;
@@ -119,7 +131,12 @@ const batchesReducer = (state: State = batchesInitialState, action: ActionLike):
     const { from, to } = action.payload;
     return changeItems(state, action.payload, operations => {
       const moved = operations[from];
-      if (moved === undefined || to < 0 || to >= operations.length || from === to) {
+      if (
+        moved === undefined ||
+        !isPosition(from, operations) ||
+        !isPosition(to, operations) ||
+        from === to
+      ) {
         return undefined;
       }
       const rest = operations.filter((_, index) => index !== from);
@@ -128,19 +145,21 @@ const batchesReducer = (state: State = batchesInitialState, action: ActionLike):
   }
 
   if (batchesActions.updateItem.match(action)) {
-    const { index, operation } = action.payload;
+    const { pkh, index, operation } = action.payload;
     return changeItems(state, action.payload, operations =>
-      operations[index] === undefined
+      !isPosition(index, operations) || !belongsTo(operation, pkh)
         ? undefined
         : operations.map((existing, position) => (position === index ? operation : existing))
     );
   }
 
+  // Duplicating and moving only rearrange items already in the batch, so neither can bring in
+  // an operation for another account.
   if (batchesActions.duplicateItem.match(action)) {
     const { index } = action.payload;
     return changeItems(state, action.payload, operations => {
       const original = operations[index];
-      return original === undefined
+      return original === undefined || !isPosition(index, operations)
         ? undefined
         : [...operations.slice(0, index + 1), original, ...operations.slice(index + 1)];
     });

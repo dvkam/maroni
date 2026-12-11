@@ -20,7 +20,10 @@ export const batchTemplatesInitialState: State = {};
 
 export const batchTemplatesActions = {
   reset: createEmptyAction("batchTemplates/reset"),
-  /** Adds a template, or replaces the one with the same id. */
+  /**
+   * Adds a template, or replaces the one with the same id. A template without operations is
+   * ignored.
+   */
   saveTemplate: createPayloadAction<{ template: BatchTemplate; network: Network }>(
     "batchTemplates/saveTemplate"
   ),
@@ -39,6 +42,10 @@ const batchTemplatesReducer = (
 
   if (batchTemplatesActions.saveTemplate.match(action)) {
     const { template, network } = action.payload;
+    // Loaded into a batch, a template without operations would only leave an empty batch.
+    if (template.operations.length === 0) {
+      return state;
+    }
     const templates = state[network.name] ?? [];
     return {
       ...state,
