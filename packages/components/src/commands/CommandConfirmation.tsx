@@ -35,6 +35,10 @@ export type CommandConfirmationProps = {
 export const CommandConfirmation = ({ commandId, summary, onAnswer }: CommandConfirmationProps) => {
   const { onClose } = useDynamicModalContext();
   const confirmRef = useRef<HTMLButtonElement>(null);
+  // A script can bring the question up at any moment, also while the person is typing. With the
+  // focus on Confirm, their next Enter or Space would be a trusted click on it. The question
+  // therefore opens with the focus on Cancel, where that key press answers no.
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const button = confirmRef.current;
@@ -65,7 +69,7 @@ export const CommandConfirmation = ({ commandId, summary, onAnswer }: CommandCon
   }, [onAnswer]);
 
   return (
-    <ModalContent>
+    <ModalContent initialFocus={cancelRef}>
       <ModalHeader>
         <Heading size="xl">Allow this request?</Heading>
         <ModalCloseButton />
@@ -82,6 +86,7 @@ export const CommandConfirmation = ({ commandId, summary, onAnswer }: CommandCon
       <ModalFooter>
         <Flex gap="12px" width="full">
           <Button
+            ref={cancelRef}
             flex="1"
             onClick={() => {
               onAnswer(false);

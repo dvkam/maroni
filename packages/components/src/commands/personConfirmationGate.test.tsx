@@ -201,6 +201,21 @@ describe("createPersonConfirmationGate", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("opens with the focus on Cancel, so a key press already under way answers no", async () => {
+    const handler = vi.fn(() => ({ shown: true }));
+    renderBus(<Bus handler={handler} />);
+    const { pending } = dispatchReveal();
+    await question();
+
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    await userEvent.keyboard("{Enter}");
+
+    expect(await pending).toMatchObject({ ok: false, code: "SENSITIVE_DENIED" });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it("answers no when the question leaves the screen unanswered", async () => {
     const handler = vi.fn(() => ({ shown: true }));
     const view = renderBus(<Bus handler={handler} />);
