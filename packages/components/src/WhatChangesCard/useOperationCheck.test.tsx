@@ -15,6 +15,7 @@ import {
 } from "@maroni/state";
 import {
   GHOSTNET,
+  MAINNET,
   TEZ,
   makeToolkit,
   mockContractAddress,
@@ -258,6 +259,25 @@ describe("useOperationCheck", () => {
         "High risk: This address looks like one you know, but is a different one"
       )
     ).toBeVisible();
+  });
+
+  it.each([
+    ["trusts", "the request's network", GHOSTNET, "No problems found"],
+    [
+      "does not trust",
+      "only the network the app shows",
+      MAINNET,
+      "Signing this is not recommended",
+    ],
+  ])("%s the user's multisig account on %s", async (_, __, network, verdict) => {
+    mockNode(async () => Promise.resolve(applied()));
+    const multisig = mockContractAddress(3);
+    const queryClient = makeQueryClient();
+    queryClient.setQueryData(queryKeys.multisigs(network), [{ address: multisig }]);
+    // The app shows mainnet; the request is for Ghostnet.
+    renderPage(request(grantOperator(multisig.pkh)), queryClient);
+
+    expect(await screen.findByRole("region", { name: verdict })).toBeVisible();
   });
 
   it("says that the operation could not be simulated, and keeps what was found without it", async () => {

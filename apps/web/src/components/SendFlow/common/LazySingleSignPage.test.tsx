@@ -4,6 +4,9 @@ import { executeParams } from "@maroni/test-utils";
 import { GHOSTNET } from "@maroni/tezos";
 
 import { LazySingleSignPage, reloadSingleSignPage } from "./LazySingleSignPage";
+// Loaded with this file, so that the page's download fails or succeeds at once, however slow the
+// machine: only the getter below decides which.
+import "./RequestSignPage";
 import { act, renderInModal, screen, userEvent } from "../../../testUtils";
 import { type SdkSignPageProps } from "../utils";
 

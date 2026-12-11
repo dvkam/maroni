@@ -45,6 +45,8 @@ import {
 import { useCustomToast } from "@maroni/utils";
 import { useEffect, useId } from "react";
 
+import { SigningHeldError } from "./SigningHeldError";
+
 // What the check of the last submission said about the password stays until it is edited.
 const SignPasswordField = ({ check }: { check: PasswordCheck }) => {
   const field = useFieldContext<string>();
@@ -198,9 +200,12 @@ export const SignButton = ({
           })
         );
       },
-      // A mismatch message already says what to do; the generic hint would contradict it.
+      // A mismatch message, or a signature the check held back, already says what to do; the
+      // generic hint would contradict it.
       error =>
-        error instanceof SignerMismatchError || error instanceof ChainMismatchError
+        error instanceof SignerMismatchError ||
+        error instanceof ChainMismatchError ||
+        error instanceof SigningHeldError
           ? {}
           : {
               description: `${error.message} Please connect your ledger, open Tezos app and try submitting transaction again`,

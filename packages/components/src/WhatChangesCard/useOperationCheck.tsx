@@ -1,8 +1,9 @@
 import { type InfiniteData, type QueryClient, useQueryClient } from "@tanstack/react-query";
 import {
-  type Account,
   type EstimatedAccountOperations,
+  type ImplicitAccount,
   type KnownAddress,
+  type MultisigAccount,
   type StoredContactInfo,
 } from "@maroni/core";
 import {
@@ -10,8 +11,9 @@ import {
   type TokenTransfersMap,
   type TokensMap,
   queryKeys,
-  useAllAccounts,
   useAllContacts,
+  useAppSelector,
+  useImplicitAccounts,
 } from "@maroni/state";
 import { type Network, isValidImplicitPkh } from "@maroni/tezos";
 import { type TzktCombinedOperation } from "@maroni/tzkt";
@@ -35,10 +37,6 @@ const loadCheck = async () => import("./checkOperationToSign");
 
 const PENDING: WhatChangesCheck = { state: "pending" };
 const FAILED: WhatChangesCheck = { state: "failed" };
-
-/** Shown when a page signs while the check is running and the result asks for a confirmation. */
-export const SIGNING_HELD_BY_CHECK =
-  "Nothing was signed. Maroni found a risk in this operation while you were signing it. Read the check above the sign button before you sign.";
 
 type Outcome = {
   readonly check: WhatChangesCheck;
@@ -72,15 +70,28 @@ const knownTo = (
   queryClient: QueryClient,
   network: Network,
   sender: string,
-  accounts: Account[],
+  implicitAccounts: ImplicitAccount[],
+  multisigLabels: Record<string, string | undefined>,
   contacts: Record<string, StoredContactInfo>
 ): Known => {
-  const own = new Set(accounts.map(account => account.address.pkh));
+  // The user's multisig accounts on the network the request is for, which need not be the
+  // network the app shows.
+  const multisigs =
+    queryClient.getQueryData<Pick<MultisigAccount, "address">[]>(queryKeys.multisigs(network)) ??
+    [];
+  const accounts: KnownAddress[] = [
+    ...implicitAccounts.map(account => ({ pkh: account.address.pkh, label: account.label })),
+    ...multisigs.map(({ address: { pkh } }) => {
+      const label = multisigLabels[pkh];
+      return label === undefined ? { pkh } : { pkh, label };
+    }),
+  ];
+  const own = new Set(accounts.map(({ pkh }) => pkh));
   const savedContacts = Object.values(contacts).filter(
     contact => isValidImplicitPkh(contact.pkh) || contact.network === network.name
   );
   const trustedAddresses: KnownAddress[] = [
-    ...accounts.map(account => ({ pkh: account.address.pkh, label: account.label })),
+    ...accounts,
     ...savedContacts.map(contact => ({ pkh: contact.pkh, label: contact.name })),
   ];
 
@@ -195,7 +206,8 @@ export const useOperationCheck = ({
   verifiedOrigin?: string | undefined;
 }): OperationCheck => {
   const queryClient = useQueryClient();
-  const accounts = useAllAccounts();
+  const implicitAccounts = useImplicitAccounts();
+  const multisigLabels = useAppSelector(s => s.multisigs.labelsMap);
   const contacts = useAllContacts();
 
   const [state, setState] = useState(() => initialState(operations));
@@ -212,7 +224,8 @@ export const useOperationCheck = ({
         queryClient,
         operations.network,
         operations.sender.address.pkh,
-        accounts,
+        implicitAccounts,
+        multisigLabels,
         contacts
       );
       const fresh: Run = { operations, outcome: Promise.resolve({ check: PENDING }), watchers: 0 };
@@ -241,7 +254,7 @@ export const useOperationCheck = ({
       isOpen = false;
       watched.watchers -= 1;
     };
-  }, [operations, verifiedOrigin, queryClient, accounts, contacts]);
+  }, [operations, verifiedOrigin, queryClient, implicitAccounts, multisigLabels, contacts]);
 
   const onAcknowledgedChange = (acknowledged: boolean) => {
     const previous = latest.current;

@@ -15,7 +15,6 @@ import {
 } from "@maroni/components/ui";
 import {
   OperationCheckCard,
-  SIGNING_HELD_BY_CHECK,
   useAppForm,
   useFormSelector,
   useOperationCheck,
@@ -44,6 +43,7 @@ import { JsValueWrap } from "../../JsValueWrap";
 import { useSignWithBeacon } from "../Beacon/useSignWithBeacon";
 import { SignButton } from "../SignButton";
 import { SignPageFee } from "../SignPageFee";
+import { SigningHeldError } from "../SigningHeldError";
 import { type SdkSignPageProps } from "../utils";
 import { useSignWithWalletConnect } from "../WalletConnect/useSignWithWalletConnect";
 
@@ -77,7 +77,7 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
   // being unlocked. It still stops the operation, before anything is sent or the dApp is answered.
   const onSign = async (tezosToolkit: TezosToolkit) => {
     if (operationCheck.isSigningGatedNow()) {
-      throw new CustomError(SIGNING_HELD_BY_CHECK);
+      throw new SigningHeldError();
     }
     return calculatedProps.onSign(tezosToolkit);
   };

@@ -18,6 +18,13 @@ export type WhatChangesCheck =
   | { readonly state: "pending" };
 
 /**
+ * Said when a result that asks for a confirmation arrives after the click on Sign, before the
+ * operation goes out, and the operation is stopped.
+ */
+export const SIGNING_HELD_BY_CHECK =
+  "Nothing was signed. Maroni found a risk in this operation while you were signing it. Read the check above the sign button before you sign.";
+
+/**
  * Signing waits for the user to acknowledge a check that recommends against it. A check that is
  * still running holds nothing up: the user who is ready to sign does not wait for it.
  */

@@ -557,6 +557,7 @@ describe("the checks before a dApp's operation is signed", () => {
 
   afterEach(() => {
     vi.mocked(fetch).mockReset();
+    vi.mocked(makeToolkit).mockReset();
   });
 
   it("opens with the check pending and signs without waiting for it", async () => {
@@ -619,6 +620,48 @@ describe("the checks before a dApp's operation is signed", () => {
       user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
     );
     expect(signButton).toBeEnabled();
+  });
+
+  it("says why a Ledger signature was held back, without the advice to reconnect the Ledger", async () => {
+    const { held, simulateOperation } = heldNode();
+    const device: { connect: () => void } = { connect: () => undefined };
+    vi.mocked(makeToolkit).mockImplementation(
+      async () =>
+        new Promise(resolve => {
+          device.connect = () => resolve({} as Awaited<ReturnType<typeof makeToolkit>>);
+        })
+    );
+    const ledger = mockLedgerAccount(0);
+    const ledgerOperation: EstimatedAccountOperations = {
+      type: "implicit",
+      sender: ledger,
+      signer: ledger,
+      operations: [operatorGrant()],
+      network: GHOSTNET,
+      estimates: [executeParams({ fee: 123 })],
+    };
+    await renderInModal(<SingleSignPage {...dAppRequest([])} operation={ledgerOperation} />, store);
+    const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+    await waitFor(() => expect(signButton).toBeEnabled());
+
+    // Clicked while the check runs; the Ledger is still connecting when the result arrives.
+    await act(() => user.click(signButton));
+    await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
+    act(() => {
+      held.answer(applied());
+    });
+    await screen.findByRole("region", { name: "Signing this is not recommended" });
+    act(() => {
+      device.connect();
+    });
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: SIGNING_HELD_BY_CHECK })
+      )
+    );
+    expect(executeOperations).not.toHaveBeenCalled();
+    expect(WalletClient.respond).not.toHaveBeenCalled();
   });
 
   it("asks the network once, however the fee and the password are edited", async () => {

@@ -3,26 +3,41 @@ import {
   NetworkType,
   type OperationRequestOutput,
 } from "@ecadlabs/beacon-wallet";
+import { SIGNING_HELD_BY_CHECK } from "@maroni/components";
 import {
   type EstimatedAccountOperations,
   type Operation,
+  executeOperations,
   mockContractCall,
   mockContractOrigination,
   mockDelegationOperation,
   mockFinalizeUnstakeOperation,
   mockImplicitAccount,
+  mockLedgerAccount,
   mockStakeOperation,
   mockTezOperation,
   mockUndelegationOperation,
   mockUnstakeOperation,
 } from "@maroni/core";
-import { makeStore, networksActions } from "@maroni/state";
+import { makeStore, mockToast, networksActions } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
-import { MAINNET } from "@maroni/tezos";
+import { MAINNET, makeToolkit } from "@maroni/tezos";
 
 import { BatchSignPage } from "./BatchSignPage";
 import { BeaconSignPage } from "./BeaconSignPage";
 import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
+
+// The sign button's own toolkit, to hold a Ledger while it connects. The check's simulation does
+// not use this one: it reaches the node through the stubbed fetch.
+vi.mock("@maroni/tezos", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/tezos")),
+  makeToolkit: vi.fn(),
+}));
+
+vi.mock("@maroni/core", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
+  executeOperations: vi.fn(),
+}));
 
 const message = {
   id: "messageid",
@@ -69,23 +84,23 @@ const reply = (status: number, body: unknown) =>
     text: async () => Promise.resolve(JSON.stringify(body)),
   }) as unknown as Response;
 
+// The node's answer to a simulation that applies the operation and changes no balance.
+const APPLIED = {
+  contents: [{ kind: "transaction", metadata: { operation_result: { status: "applied" } } }],
+};
+
 /**
- * Stands in for the node the check's simulation talks to, over the app's fetch: it applies the
- * operation and changes no balance. Returns the requests, to count the simulations.
+ * Stands in for the node the check's simulation talks to, over the app's fetch. The simulation
+ * is answered with `simulation`, by default at once. Returns the requests, to count the
+ * simulations.
  */
-const stubNode = () => {
+const stubNode = (simulation: () => Promise<unknown> = () => Promise.resolve(APPLIED)) => {
   const requests: string[] = [];
   vi.mocked(fetch).mockImplementation(input => {
     const path = new URL(String(input)).pathname;
     requests.push(path);
     if (path.endsWith("/helpers/scripts/simulate_operation")) {
-      return Promise.resolve(
-        reply(200, {
-          contents: [
-            { kind: "transaction", metadata: { operation_result: { status: "applied" } } },
-          ],
-        })
-      );
+      return simulation().then(answer => reply(200, answer));
     }
     const known = NODE_STATE.find(([suffix]) => path.endsWith(suffix));
     return Promise.resolve(known === undefined ? reply(404, "Not found") : reply(200, known[1]));
@@ -95,6 +110,26 @@ const stubNode = () => {
 
 const simulationsIn = (requests: string[]) =>
   requests.filter(path => path.endsWith("/simulate_operation")).length;
+
+// Gives an unknown address control of the sender's tokens: signing it is not recommended.
+const grant: Operation = {
+  ...mockContractCall(0),
+  entrypoint: "update_operators",
+  args: [
+    {
+      prim: "Left",
+      args: [
+        {
+          prim: "Pair",
+          args: [
+            { string: mockImplicitAccount(0).address.pkh },
+            { prim: "Pair", args: [{ string: mockImplicitAccount(5).address.pkh }, { int: "0" }] },
+          ],
+        },
+      ],
+    },
+  ],
+};
 
 // Each page a dApp's operation request can open, by the kind of its operation.
 const singleOperations: [string, Operation][] = [
@@ -128,6 +163,7 @@ describe("<BeaconSignFooter />", () => {
 
   afterEach(() => {
     vi.mocked(fetch).mockReset();
+    vi.mocked(makeToolkit).mockReset();
   });
 
   it.each(singleOperations)("checks a %s request before it is signed", async (_, operation) => {
@@ -165,27 +201,6 @@ describe("<BeaconSignFooter />", () => {
   it("keeps Sign disabled for an operator grant to an unknown address until the risk is acknowledged", async () => {
     const user = userEvent.setup();
     stubNode();
-    const grant: Operation = {
-      ...mockContractCall(0),
-      entrypoint: "update_operators",
-      args: [
-        {
-          prim: "Left",
-          args: [
-            {
-              prim: "Pair",
-              args: [
-                { string: mockImplicitAccount(0).address.pkh },
-                {
-                  prim: "Pair",
-                  args: [{ string: mockImplicitAccount(5).address.pkh }, { int: "0" }],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    };
     render(<BeaconSignPage message={message} operation={request(grant)} />, { store });
 
     expect(
@@ -199,5 +214,52 @@ describe("<BeaconSignFooter />", () => {
       user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
     );
     expect(sign).toBeEnabled();
+  });
+
+  it("says why a Ledger signature was held back, without the advice to reconnect the Ledger", async () => {
+    const user = userEvent.setup();
+    const node: { answer: () => void } = { answer: () => undefined };
+    const requests = stubNode(
+      () =>
+        new Promise(resolve => {
+          node.answer = () => resolve(APPLIED);
+        })
+    );
+    const device: { connect: () => void } = { connect: () => undefined };
+    vi.mocked(makeToolkit).mockImplementation(
+      () =>
+        new Promise(resolve => {
+          device.connect = () => resolve({} as Awaited<ReturnType<typeof makeToolkit>>);
+        })
+    );
+    const ledger = mockLedgerAccount(0);
+    render(
+      <BeaconSignPage
+        message={message}
+        operation={{
+          type: "implicit",
+          sender: ledger,
+          signer: ledger,
+          operations: [grant],
+          network: MAINNET,
+          estimates: [executeParams({ fee: 123 })],
+        }}
+      />,
+      { store }
+    );
+
+    // Clicked while the check runs; the Ledger is still connecting when the result arrives.
+    await act(() => user.click(screen.getByRole("button", { name: "Confirm Transaction" })));
+    await waitFor(() => expect(simulationsIn(requests)).toBe(1));
+    act(() => node.answer());
+    await screen.findByRole("region", { name: "Signing this is not recommended" });
+    act(() => device.connect());
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ description: SIGNING_HELD_BY_CHECK })
+      )
+    );
+    expect(executeOperations).not.toHaveBeenCalled();
   });
 });

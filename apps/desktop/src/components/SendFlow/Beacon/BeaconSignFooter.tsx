@@ -1,11 +1,11 @@
 import { Box, ModalFooter } from "@maroni/components/ui";
 import { type TezosToolkit } from "@taquito/taquito";
-import { OperationCheckCard, SIGNING_HELD_BY_CHECK, useOperationCheck } from "@maroni/components";
+import { OperationCheckCard, useOperationCheck } from "@maroni/components";
 import { type EstimatedAccountOperations } from "@maroni/core";
-import { CustomError } from "@maroni/utils";
 
 import { type useSignWithBeacon } from "./useSignWithBeacon";
 import { SignButton } from "../SignButton";
+import { SigningHeldError } from "../SigningHeldError";
 
 type BeaconSignFooterProps = {
   operation: EstimatedAccountOperations;
@@ -27,7 +27,7 @@ export const BeaconSignFooter = ({ operation, signing, text, padding }: BeaconSi
   // being unlocked. It still stops the operation, before anything is sent or the dApp is answered.
   const sign = async (tezosToolkit: TezosToolkit) => {
     if (operationCheck.isSigningGatedNow()) {
-      throw new CustomError(SIGNING_HELD_BY_CHECK);
+      throw new SigningHeldError();
     }
     return onSign(tezosToolkit);
   };
