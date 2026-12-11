@@ -25,6 +25,9 @@ import {
 import { FormFieldError, useAppForm, useDynamicModalContext } from "@maroni/components";
 import {
   WalletClient,
+  beaconRequestedScopes,
+  beaconUnsupportedScopesText,
+  connectScopesText,
   useAddBeaconConnection,
   useAsyncActionHandler,
   useGetImplicitAccount,
@@ -43,6 +46,8 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
   const form = useAppForm({
     defaultValues: { address: "" },
   });
+  const { scopes, unsupported } = beaconRequestedScopes(request.scopes);
+  const unsupportedText = beaconUnsupportedScopesText(unsupported);
 
   const grant = () =>
     handleAsyncAction(async () => {
@@ -115,6 +120,20 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
               </Text>
             </Flex>
           </Flex>
+
+          <Text marginTop="16px" color={colors.gray[400]} data-testid="requested-scopes" size="sm">
+            {connectScopesText(request.appMetadata.name, scopes)}
+          </Text>
+          {unsupportedText && (
+            <Text
+              marginTop="8px"
+              color={colors.gray[400]}
+              data-testid="unsupported-scopes"
+              size="sm"
+            >
+              {unsupportedText}
+            </Text>
+          )}
 
           <Accordion marginTop="16px" allowToggle={true}>
             <AccordionItem background={colors.gray[800]} border="none" borderRadius="8px">

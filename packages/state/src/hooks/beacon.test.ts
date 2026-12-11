@@ -1,4 +1,4 @@
-import { NetworkType } from "@ecadlabs/beacon-wallet";
+import { NetworkType, type PermissionInfo, PermissionScope } from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import { type RawPkh } from "@maroni/tezos";
 
@@ -6,11 +6,13 @@ import {
   useAddBeaconConnection,
   useGetBeaconConnectionInfo,
   useRemoveBeaconConnection,
+  useRemoveBeaconGrant,
   useResetBeaconConnections,
 } from "./beacon";
+import { WalletClient } from "../beacon/WalletClient";
 import { beaconActions } from "../slices";
 import { type MaroniStore, makeStore } from "../store";
-import { renderHook } from "../testUtils";
+import { act, renderHook } from "../testUtils";
 
 // oxlint-disable-next-line typescript/no-deprecated -- Keep coverage for legacy Ghostnet requests.
 const legacyGhostnet = NetworkType.GHOSTNET;
@@ -87,6 +89,50 @@ describe("useAddConnection", () => {
       result: { current: addConnectionHook },
     } = renderHook(() => useAddBeaconConnection(), { store });
     addConnectionHook(dAppId1, pkh2, NetworkType.MAINNET);
+
+    expect(store.getState().beacon).toEqual({
+      [dAppId1]: connectionInfo(pkh2, NetworkType.MAINNET),
+    });
+  });
+});
+
+const permission = (address: RawPkh, accountIdentifier: string, connectedAt: number) =>
+  ({
+    accountIdentifier,
+    senderId: dAppId1,
+    appMetadata: { senderId: dAppId1, name: "dApp" },
+    website: "",
+    address,
+    network: { type: NetworkType.MAINNET },
+    scopes: [PermissionScope.SIGN],
+    connectedAt,
+  }) satisfies PermissionInfo;
+
+describe("useRemoveBeaconGrant", () => {
+  it("removes one grant of a dApp and keeps it connected", async () => {
+    addConnection(dAppId1, pkh1, NetworkType.MAINNET);
+    vi.mocked(WalletClient.getPermissions).mockResolvedValueOnce([permission(pkh1, "current", 2)]);
+
+    const {
+      result: { current: removeGrant },
+    } = renderHook(() => useRemoveBeaconGrant(), { store });
+    await act(async () => removeGrant({ peerId: dAppId1, accountIdentifier: "earlier" }));
+
+    expect(WalletClient.removePermission).toHaveBeenCalledWith("earlier", dAppId1);
+    expect(WalletClient.removePeer).not.toHaveBeenCalled();
+    expect(store.getState().beacon).toEqual({
+      [dAppId1]: connectionInfo(pkh1, NetworkType.MAINNET),
+    });
+  });
+
+  it("moves Maroni's record of the dApp to a grant that remains", async () => {
+    addConnection(dAppId1, pkh1, NetworkType.MAINNET);
+    vi.mocked(WalletClient.getPermissions).mockResolvedValueOnce([permission(pkh2, "earlier", 1)]);
+
+    const {
+      result: { current: removeGrant },
+    } = renderHook(() => useRemoveBeaconGrant(), { store });
+    await act(async () => removeGrant({ peerId: dAppId1, accountIdentifier: "current" }));
 
     expect(store.getState().beacon).toEqual({
       [dAppId1]: connectionInfo(pkh2, NetworkType.MAINNET),

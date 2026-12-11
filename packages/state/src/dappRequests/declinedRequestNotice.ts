@@ -1,10 +1,7 @@
-import { truncate } from "@maroni/tezos";
-
 import type { DappRequestScope } from "./checkDappRequest";
+import { displayDappName } from "./dappName";
 
 export const DECLINED_NOTICE_WINDOW_MS = 60_000;
-
-const DAPP_NAME_MAX_LENGTH = 32;
 
 type NoticeWindow = { noticeId: string; openedAt: number; declined: number };
 
@@ -54,15 +51,6 @@ export type DeclinedRequestDescription = {
   | { reason: "network"; requestedNetwork: string; connectedNetworks: readonly string[] }
   | { reason: "scope"; scope: DappRequestScope }
 );
-
-// The name is whatever the dApp says it is: keep it to one plain line of bounded length.
-const displayDappName = (name: string) => {
-  const plain = name
-    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return truncate(plain || "A dApp", DAPP_NAME_MAX_LENGTH);
-};
 
 const DECLINED = "Maroni declined; nothing was signed.";
 

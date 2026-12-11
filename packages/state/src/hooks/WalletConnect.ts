@@ -1,7 +1,9 @@
+import { type RawPkh } from "@maroni/tezos";
 import { WalletConnectError, WcErrorCode } from "@maroni/utils";
 import { type ErrorResponse } from "@walletconnect/jsonrpc-utils";
 
 import { useAppSelector } from "./useAppSelector";
+import { walletConnectGrants } from "../dappRequests/checkDappRequest";
 import { wcActions } from "../slices";
 import { walletKit } from "../walletConnect";
 import { useAppDispatch } from "./useAppDispatch";
@@ -24,6 +26,39 @@ export const useDisconnectWalletConnectPeer = () => {
   return async (params: { topic: string; reason: ErrorResponse }) => {
     await walletKit.disconnectSession(params).then(() => togglePeerListUpdated());
     console.log("WC session deleted on user request", params);
+  };
+};
+
+/**
+ * Returns a function that ends the WalletConnect sessions approved for any of the given accounts,
+ * telling each dApp that the user disconnected it. Sessions for other accounts stay.
+ */
+export const useDisconnectWalletConnectSessionsByAccounts = () => {
+  const togglePeerListUpdated = useToggleWcPeerListUpdated();
+  return async (pkhs: RawPkh[]) => {
+    // WalletKit starts only when sessions were stored or a pairing begins; without it there are
+    // no sessions to end.
+    if (typeof walletKit === "undefined") {
+      return;
+    }
+    try {
+      const sessions = Object.values(walletKit.getActiveSessions()).filter(session =>
+        walletConnectGrants(session).some(grant => pkhs.includes(grant.accountPkh))
+      );
+      if (sessions.length === 0) {
+        return;
+      }
+      const { getSdkError } = await import("@walletconnect/utils");
+      const reason = getSdkError("USER_DISCONNECTED");
+      // One session that cannot be reached must not keep the others alive.
+      await Promise.allSettled(
+        sessions.map(async ({ topic }) => walletKit.disconnectSession({ topic, reason }))
+      );
+      togglePeerListUpdated();
+      console.log("WC sessions of removed accounts deleted", sessions.length);
+    } catch (error) {
+      console.warn("Could not end the WalletConnect sessions of removed accounts", error);
+    }
   };
 };
 
