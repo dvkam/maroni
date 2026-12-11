@@ -1,7 +1,59 @@
 import { CustomError } from "@maroni/utils";
 
-export const TOO_MANY_ATTEMPTS_ERROR =
-  "Too many unsuccessful attempts. Please wait a few minutes before trying again.";
+const SECOND_MS = 1000;
+const MINUTE_MS = 60_000;
+
+// A wait as the user reads it: whole minutes from a minute up, seconds below that. Both are
+// rounded up, so that trying again after the time said is always accepted.
+const describeWait = (waitMs: number): string => {
+  const seconds = Math.max(1, Math.ceil(waitMs / SECOND_MS));
+  if (seconds < 60) {
+    return seconds === 1 ? "1 second" : `${seconds} seconds`;
+  }
+  const minutes = Math.ceil(seconds / 60);
+  return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+};
+
+// What the user reads for a password that was checked and did not fit.
+const WRONG_PASSWORD_MESSAGE = "Wrong password.";
+
+/**
+ * A submitted password was checked and did not fit. `retryAtMs` is when the wait this wrong
+ * password started ends, or null when it started none; the message says how long that wait is.
+ * `cause` is the error the submission itself ended with.
+ */
+export class WrongPasswordError extends CustomError {
+  readonly retryAtMs: number | null;
+
+  constructor(retryAtMs: number | null, nowMs: number, cause?: unknown) {
+    super(
+      retryAtMs === null
+        ? WRONG_PASSWORD_MESSAGE
+        : `${WRONG_PASSWORD_MESSAGE} Too many attempts. Try again in ${describeWait(retryAtMs - nowMs)}.`
+    );
+    this.name = "WrongPasswordError";
+    this.retryAtMs = retryAtMs;
+    if (cause !== undefined) {
+      this.cause = cause;
+    }
+  }
+}
+
+/**
+ * A submission refused because a wait is running: its password was not checked. `retryAtMs` is
+ * when the wait ends; the message says how much of it is left at `nowMs`.
+ */
+export class PasswordWaitError extends CustomError {
+  readonly retryAtMs: number;
+
+  constructor(retryAtMs: number, nowMs: number) {
+    super(
+      `Too many attempts. Try again in ${describeWait(retryAtMs - nowMs)}. The password was not checked.`
+    );
+    this.name = "PasswordWaitError";
+    this.retryAtMs = retryAtMs;
+  }
+}
 
 export type VaultAttemptState = {
   /** Wrong passwords in a row. A right one sets it back to zero. */
@@ -26,14 +78,15 @@ export type AttemptStorage = {
  */
 export type AttemptLimiter = {
   readonly getState: () => Promise<VaultAttemptState>;
-  /** Throws `TOO_MANY_ATTEMPTS_ERROR` while locked. */
+  /** Throws a `PasswordWaitError` while a wait is running. */
   readonly assertNotLocked: (nowMs?: number) => Promise<void>;
-  /** Call once per password the user submits, not once per item that password decrypts. */
+  /**
+   * Call once per password the user submits, not once per item that password decrypts. The
+   * state it returns has the end of the wait a wrong password starts.
+   */
   readonly recordResult: (success: boolean, nowMs?: number) => Promise<VaultAttemptState>;
   readonly reset: () => Promise<void>;
 };
-
-const MINUTE_MS = 60_000;
 
 // The wait after the n-th wrong password in a row, longest first. It applies again after every
 // further one.
@@ -48,11 +101,15 @@ const LONGEST_WAIT_MS = Math.max(...WAITS.map(({ waitMs }) => waitMs));
 const lockAfter = (failedCount: number): number =>
   WAITS.find(({ afterFailures }) => failedCount >= afterFailures)?.waitMs ?? 0;
 
+// When the running wait ends, or null when none is running.
+//
 // A lock that ends further ahead than the limiter ever waits was not set by it at this time: it
 // comes from a clock that has since been put right, or from damaged data. It does not refuse
 // anyone; the count it came with stays, so the next wrong password sets a proper lock.
-const isLocked = ({ lockedUntilMs }: VaultAttemptState, nowMs: number): boolean =>
-  lockedUntilMs !== null && nowMs < lockedUntilMs && lockedUntilMs - nowMs <= LONGEST_WAIT_MS;
+const runningWaitEnd = ({ lockedUntilMs }: VaultAttemptState, nowMs: number): number | null =>
+  lockedUntilMs !== null && nowMs < lockedUntilMs && lockedUntilMs - nowMs <= LONGEST_WAIT_MS
+    ? lockedUntilMs
+    : null;
 
 const NO_ATTEMPTS: VaultAttemptState = { failedCount: 0, lockedUntilMs: null };
 
@@ -69,8 +126,9 @@ export const createAttemptLimiter = (storage: AttemptStorage): AttemptLimiter =>
     getState: async () => inTurn(storage.read),
     assertNotLocked: async (nowMs = Date.now()) =>
       inTurn(async () => {
-        if (isLocked(await storage.read(), nowMs)) {
-          throw new CustomError(TOO_MANY_ATTEMPTS_ERROR);
+        const waitEnd = runningWaitEnd(await storage.read(), nowMs);
+        if (waitEnd !== null) {
+          throw new PasswordWaitError(waitEnd, nowMs);
         }
       }),
     recordResult: async (success, nowMs = Date.now()) =>
@@ -155,25 +213,30 @@ export const createKeyValueAttemptStorage = (store: AttemptKeyValueStore): Attem
 const ignore = () => undefined;
 
 // Trouble with the storage never decides how a submission ends: a state that cannot be read
-// counts as no attempts, and a result that cannot be recorded leaves the submission's own result
-// or error as it is.
+// counts as no attempts, and a wrong password whose result cannot be recorded is reported as
+// wrong, without a wait.
 const runSubmission = async <T>(
   limiter: AttemptLimiter,
   submission: () => Promise<T>,
   isWrongPassword: (error: unknown) => boolean
 ): Promise<T> => {
   const state = await limiter.getState().catch(() => NO_ATTEMPTS);
-  if (isLocked(state, Date.now())) {
-    throw new CustomError(TOO_MANY_ATTEMPTS_ERROR);
+  const checkedAtMs = Date.now();
+  const waitEnd = runningWaitEnd(state, checkedAtMs);
+  if (waitEnd !== null) {
+    throw new PasswordWaitError(waitEnd, checkedAtMs);
   }
   let result: T;
   try {
     result = await submission();
   } catch (error) {
-    if (isWrongPassword(error)) {
-      await limiter.recordResult(false).catch(ignore);
+    if (!isWrongPassword(error)) {
+      throw error;
     }
-    throw error;
+    // The wait is described from the same moment it is counted from.
+    const failedAtMs = Date.now();
+    const recorded = await limiter.recordResult(false, failedAtMs).catch(() => null);
+    throw new WrongPasswordError(recorded?.lockedUntilMs ?? null, failedAtMs, error);
   }
   await limiter.recordResult(true).catch(ignore);
   return result;
@@ -187,6 +250,10 @@ const lastSubmissions = new WeakMap<AttemptLimiter, Promise<unknown>>();
 /**
  * Runs one password submission under the limiter: refuses it while locked, and counts it as
  * wrong only if `isWrongPassword` says the error it ended with means that.
+ *
+ * A refused submission ends in a `PasswordWaitError` and a wrong password in a
+ * `WrongPasswordError`, whose messages are what the user reads. Any other error passes through
+ * as it is.
  *
  * Submissions through the same limiter run one after another, so a submission must not itself
  * call `withAttemptLimit` with that limiter.

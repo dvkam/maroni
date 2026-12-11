@@ -89,7 +89,7 @@ describe("<ImportBackupTab />", () => {
       expect(mockToast).toHaveBeenCalledWith({
         status: "error",
         isClosable: true,
-        description: "Error decrypting data: Invalid password",
+        description: "Wrong password.",
       })
     );
     expect(localStorage.getItem("persist:accounts")).toBe("existing accounts");

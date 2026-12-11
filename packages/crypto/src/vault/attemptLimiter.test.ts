@@ -2,13 +2,15 @@ import {
   type AttemptKeyValueStore,
   type AttemptStorage,
   PASSWORD_ATTEMPTS_STORAGE_KEY,
-  TOO_MANY_ATTEMPTS_ERROR,
+  PasswordWaitError,
+  WrongPasswordError,
   createAttemptLimiter,
   createKeyValueAttemptStorage,
   createMemoryAttemptStorage,
   withAttemptLimit,
 } from "./attemptLimiter";
 
+const SECOND = 1000;
 const MINUTE = 60_000;
 const START = Date.parse("2026-01-01T10:00:00.000Z");
 
@@ -18,6 +20,21 @@ const isWrongPassword = (error: unknown) => error === wrongPassword;
 const rightPassword = async () => Promise.resolve("secret");
 const enterWrongPassword = async () => Promise.reject(wrongPassword);
 const diskError = async () => Promise.reject(new Error("storage unavailable"));
+
+// What the user reads, for each wait the limiter sets.
+const WRONG = "Wrong password.";
+const startsWait = (wait: string) => `Wrong password. Too many attempts. Try again in ${wait}.`;
+const refused = (left: string) =>
+  `Too many attempts. Try again in ${left}. The password was not checked.`;
+
+// The error a promise is rejected with.
+const failureOf = async (promise: Promise<unknown>): Promise<unknown> =>
+  promise.then(
+    value => {
+      throw new Error(`Expected a failure, got ${String(value)}`);
+    },
+    (error: unknown) => error
+  );
 
 // Settled outcomes, as the user would see them: the secret, or the message of the error.
 const outcomes = (results: PromiseSettledResult<string>[]) =>
@@ -58,10 +75,38 @@ describe("createAttemptLimiter", () => {
       failedCount: 3,
       lockedUntilMs: START + MINUTE,
     });
-    await expect(limiter.assertNotLocked(START + MINUTE - 1)).rejects.toThrow(
-      TOO_MANY_ATTEMPTS_ERROR
-    );
+    const refusal = await failureOf(limiter.assertNotLocked(START + MINUTE - 1));
+    expect(refusal).toBeInstanceOf(PasswordWaitError);
+    expect(refusal).toMatchObject({ retryAtMs: START + MINUTE, message: refused("1 second") });
     await expect(limiter.assertNotLocked(START + MINUTE)).resolves.toBeUndefined();
+  });
+
+  it.each([
+    [15 * MINUTE, "15 minutes"],
+    [14 * MINUTE + 1, "15 minutes"],
+    [14 * MINUTE, "14 minutes"],
+    [5 * MINUTE, "5 minutes"],
+    [2 * MINUTE, "2 minutes"],
+    [MINUTE + 1, "2 minutes"],
+    [MINUTE, "1 minute"],
+    [MINUTE - SECOND + 1, "1 minute"],
+    [MINUTE - SECOND, "59 seconds"],
+    [40 * SECOND, "40 seconds"],
+    [2 * SECOND, "2 seconds"],
+    [SECOND + 1, "2 seconds"],
+    [SECOND, "1 second"],
+    [1, "1 second"],
+  ])("with %i ms of the wait left, says to try again in %s", async (leftMs, left) => {
+    const storage = createMemoryAttemptStorage();
+    const waitEnd = START + 15 * MINUTE;
+    await storage.write({ failedCount: 8, lockedUntilMs: waitEnd });
+
+    const refusal = await failureOf(
+      createAttemptLimiter(storage).assertNotLocked(waitEnd - leftMs)
+    );
+
+    expect(refusal).toBeInstanceOf(PasswordWaitError);
+    expect(refusal).toMatchObject({ retryAtMs: waitEnd, message: refused(left) });
   });
 
   it("waits longer the more wrong passwords follow", async () => {
@@ -115,7 +160,7 @@ describe("createAttemptLimiter", () => {
 
     const afterRestart = createAttemptLimiter(createKeyValueAttemptStorage(disk.store));
 
-    await expect(afterRestart.assertNotLocked(START + 1)).rejects.toThrow(TOO_MANY_ATTEMPTS_ERROR);
+    await expect(afterRestart.assertNotLocked(START + 1)).rejects.toBeInstanceOf(PasswordWaitError);
     await afterRestart.reset();
     expect(disk.entries.size).toBe(0);
   });
@@ -135,7 +180,7 @@ describe("createAttemptLimiter", () => {
     const limiter = createAttemptLimiter(storage);
 
     await storage.write({ failedCount: 8, lockedUntilMs: START + 15 * MINUTE });
-    await expect(limiter.assertNotLocked(START)).rejects.toThrow(TOO_MANY_ATTEMPTS_ERROR);
+    await expect(limiter.assertNotLocked(START)).rejects.toThrow(refused("15 minutes"));
 
     // Set by a clock that was a day ahead, or damaged on disk.
     await storage.write({ failedCount: 3, lockedUntilMs: START + 24 * 60 * MINUTE });
@@ -143,31 +188,88 @@ describe("createAttemptLimiter", () => {
   });
 });
 
+const wrongPasswordOf = async (promise: Promise<unknown>): Promise<WrongPasswordError> => {
+  const failure = await failureOf(promise);
+  if (!(failure instanceof WrongPasswordError)) {
+    throw new Error(`Expected a wrong password, got ${String(failure)}`);
+  }
+  return failure;
+};
+
 describe("withAttemptLimit", () => {
+  // Only the date is fake: the clock stands still unless a test moves it, and timers run as usual.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: START });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("counts one submission as one attempt, however many items it tried to decrypt", async () => {
     const limiter = createAttemptLimiter(createMemoryAttemptStorage());
     // One wrong password, three seed phrases: each of the three decryptions fails.
     const changePassword = async () =>
       Promise.all([1, 2, 3].map(async () => Promise.reject(wrongPassword)));
 
-    await expect(withAttemptLimit(limiter, changePassword, isWrongPassword)).rejects.toBe(
-      wrongPassword
+    const failure = await wrongPasswordOf(
+      withAttemptLimit(limiter, changePassword, isWrongPassword)
     );
 
+    expect(failure).toMatchObject({ message: WRONG, retryAtMs: null, cause: wrongPassword });
     await expect(limiter.getState()).resolves.toEqual({ failedCount: 1, lockedUntilMs: null });
   });
 
-  it("does not run the submission while locked, even with the right password", async () => {
+  it("announces the wait a wrong password starts, with its end and its length", async () => {
+    const limiter = createAttemptLimiter(createMemoryAttemptStorage());
+    const announced: { message: string; waitMs: number | null }[] = [];
+
+    for (let attempt = 1; attempt <= 9; attempt++) {
+      const failure = await wrongPasswordOf(
+        withAttemptLimit(limiter, enterWrongPassword, isWrongPassword)
+      );
+      expect(failure.cause).toBe(wrongPassword);
+      const { message, retryAtMs } = failure;
+      announced.push({ message, waitMs: retryAtMs === null ? null : retryAtMs - Date.now() });
+      // The next password is entered as soon as the wait is over.
+      if (retryAtMs !== null) {
+        vi.setSystemTime(retryAtMs);
+      }
+    }
+
+    expect(announced).toEqual([
+      { message: WRONG, waitMs: null },
+      { message: WRONG, waitMs: null },
+      { message: startsWait("1 minute"), waitMs: MINUTE },
+      { message: startsWait("1 minute"), waitMs: MINUTE },
+      { message: startsWait("5 minutes"), waitMs: 5 * MINUTE },
+      { message: startsWait("5 minutes"), waitMs: 5 * MINUTE },
+      { message: startsWait("5 minutes"), waitMs: 5 * MINUTE },
+      { message: startsWait("15 minutes"), waitMs: 15 * MINUTE },
+      { message: startsWait("15 minutes"), waitMs: 15 * MINUTE },
+    ]);
+  });
+
+  it("refuses a submission during the wait with the time left, without checking its password", async () => {
     const limiter = createAttemptLimiter(createMemoryAttemptStorage());
     for (let attempt = 0; attempt < 3; attempt++) {
-      await limiter.recordResult(false);
+      await wrongPasswordOf(withAttemptLimit(limiter, enterWrongPassword, isWrongPassword));
     }
-    const unlock = vi.fn<() => Promise<string>>().mockResolvedValue("secret");
+    const unlock = vi.fn(rightPassword);
 
-    await expect(withAttemptLimit(limiter, unlock, isWrongPassword)).rejects.toThrow(
-      TOO_MANY_ATTEMPTS_ERROR
-    );
+    vi.setSystemTime(START + 20 * SECOND);
+    const refusal = await failureOf(withAttemptLimit(limiter, unlock, isWrongPassword));
+
+    expect(refusal).toBeInstanceOf(PasswordWaitError);
+    expect(refusal).toMatchObject({ retryAtMs: START + MINUTE, message: refused("40 seconds") });
     expect(unlock).not.toHaveBeenCalled();
+    await expect(limiter.getState()).resolves.toEqual({
+      failedCount: 3,
+      lockedUntilMs: START + MINUTE,
+    });
+
+    vi.setSystemTime(START + MINUTE);
+    await expect(withAttemptLimit(limiter, unlock, isWrongPassword)).resolves.toBe("secret");
   });
 
   it("clears the count on success and leaves it alone for errors that are not a wrong password", async () => {
@@ -192,18 +294,19 @@ describe("withAttemptLimit", () => {
   it("does not refuse for a stored lock that is implausibly far ahead, and the next wrong password locks as usual", async () => {
     const storage = createMemoryAttemptStorage();
     const limiter = createAttemptLimiter(storage);
-    await storage.write({ failedCount: 3, lockedUntilMs: Date.now() + 365 * 24 * 60 * MINUTE });
+    await storage.write({ failedCount: 3, lockedUntilMs: START + 365 * 24 * 60 * MINUTE });
 
-    await expect(withAttemptLimit(limiter, enterWrongPassword, isWrongPassword)).rejects.toBe(
-      wrongPassword
+    const failure = await wrongPasswordOf(
+      withAttemptLimit(limiter, enterWrongPassword, isWrongPassword)
     );
 
-    const { failedCount, lockedUntilMs } = await limiter.getState();
-    expect(failedCount).toBe(4);
-    expect(lockedUntilMs).toBeGreaterThan(Date.now());
-    expect(lockedUntilMs).toBeLessThanOrEqual(Date.now() + MINUTE);
+    expect(failure).toMatchObject({ message: startsWait("1 minute"), retryAtMs: START + MINUTE });
+    await expect(limiter.getState()).resolves.toEqual({
+      failedCount: 4,
+      lockedUntilMs: START + MINUTE,
+    });
     await expect(withAttemptLimit(limiter, rightPassword, isWrongPassword)).rejects.toThrow(
-      TOO_MANY_ATTEMPTS_ERROR
+      refused("1 minute")
     );
   });
 
@@ -225,19 +328,21 @@ describe("withAttemptLimit", () => {
     }
   });
 
-  it("keeps the submission's result or wrong-password error when the result cannot be stored", async () => {
+  it("keeps the submission's result, and reports a wrong password without a wait, when the result cannot be stored", async () => {
+    // Two wrong passwords are stored already, so the next one would start a wait.
     const limiter = createAttemptLimiter(
       createKeyValueAttemptStorage({
-        getItem: () => null,
+        getItem: () => JSON.stringify({ failedCount: 2, lockedUntilMs: null }),
         setItem: diskError,
         removeItem: diskError,
       })
     );
 
     await expect(withAttemptLimit(limiter, rightPassword, isWrongPassword)).resolves.toBe("secret");
-    await expect(withAttemptLimit(limiter, enterWrongPassword, isWrongPassword)).rejects.toBe(
-      wrongPassword
+    const failure = await wrongPasswordOf(
+      withAttemptLimit(limiter, enterWrongPassword, isWrongPassword)
     );
+    expect(failure).toMatchObject({ message: WRONG, retryAtMs: null, cause: wrongPassword });
   });
 
   it("counts submissions started together as if they were entered one after another", async () => {
@@ -255,11 +360,11 @@ describe("withAttemptLimit", () => {
     );
 
     expect(outcomes(results)).toEqual([
-      "wrong password",
-      "wrong password",
-      "wrong password",
-      TOO_MANY_ATTEMPTS_ERROR,
-      TOO_MANY_ATTEMPTS_ERROR,
+      WRONG,
+      WRONG,
+      startsWait("1 minute"),
+      refused("1 minute"),
+      refused("1 minute"),
     ]);
     expect(slowWrongPassword).toHaveBeenCalledTimes(3);
     await expect(limiter.getState()).resolves.toMatchObject({ failedCount: 3 });

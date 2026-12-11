@@ -13,14 +13,15 @@ import { PASSWORD } from "../../src/wallet";
 
 const WRONG_PASSWORD = `${PASSWORD}?`;
 
-// The messages of packages/crypto (decryptionError.ts and vault/attemptLimiter.ts).
-const INVALID_PASSWORD = "Error decrypting data: Invalid password";
-const TOO_MANY_ATTEMPTS =
-  "Too many unsuccessful attempts. Please wait a few minutes before trying again.";
+// The messages of packages/crypto/src/vault/attemptLimiter.ts.
+const SAYS_WRONG = "Wrong password.";
+const SAYS_WRONG_AND_WAIT = "Wrong password. Too many attempts. Try again in 1 minute.";
+const saysRefused = (left: string) =>
+  `Too many attempts. Try again in ${left}. The password was not checked.`;
 
 const submitWrongPassword = async (page: Page) => {
   await submitPassword(page, WRONG_PASSWORD);
-  await expect(unlockError(page)).toHaveText(INVALID_PASSWORD);
+  await expect(unlockError(page)).toHaveText(SAYS_WRONG);
 };
 
 const pageTime = async (page: Page) => page.evaluate(() => Date.now());
@@ -40,35 +41,37 @@ test("a wrong password shows an error and does not unlock", async ({ page }) => 
 test("three wrong passwords make the lock screen wait, also across a reload", async ({ page }) => {
   // The limiter reads the time from Date.now when it records a wrong password and when it checks
   // a submission, and sets no timer (packages/crypto/src/vault/attemptLimiter.ts). The clock is
-  // installed before the page loads and keeps running, so the app's timers run as usual; the
-  // test only moves Date.now forward with setSystemTime, which fires no timers.
+  // installed before the page loads and keeps running, so the app's timers run as usual. The
+  // test only sets what Date.now returns, with setFixedTime and setSystemTime, which fire no
+  // timers; a fixed time lets the test know the exact moment the wait starts and how much of it
+  // is left, and it is kept across a reload.
   await page.clock.install();
   await page.goto("/");
 
   await submitWrongPassword(page);
   await submitWrongPassword(page);
-  // The third wrong password sets a wait of one minute from the moment it is counted.
-  const lockStartsAfter = await pageTime(page);
-  await submitWrongPassword(page);
-  const lockStartsBefore = await pageTime(page);
 
-  // The wait shows only when the next password is submitted, and it says "a few minutes": the
-  // lock screen does not tell that this wait is one minute, nor when it ends.
+  // The third wrong password says so, and that it starts a wait of one minute.
+  const waitStarts = await pageTime(page);
+  await page.clock.setFixedTime(waitStarts);
+  await submitPassword(page, WRONG_PASSWORD);
+  await expect(unlockError(page)).toHaveText(SAYS_WRONG_AND_WAIT);
+
+  // The right password during the wait is refused unchecked, with the time left.
+  await page.clock.setFixedTime(waitStarts + 20_000);
   await submitPassword(page, PASSWORD);
-  await expect(unlockError(page)).toHaveText(TOO_MANY_ATTEMPTS);
+  await expect(unlockError(page)).toHaveText(saysRefused("40 seconds"));
   await expect(lockScreenHeading(page)).toBeVisible();
 
   // The wait is stored with the browser, so a reload does not end it.
   await page.reload();
+  await page.clock.setFixedTime(waitStarts + 59_000);
   await submitPassword(page, PASSWORD);
-  await expect(unlockError(page)).toHaveText(TOO_MANY_ATTEMPTS);
+  await expect(unlockError(page)).toHaveText(saysRefused("1 second"));
+  await expect(lockScreenHeading(page)).toBeVisible();
 
-  // Shortly before the minute is over the right password is still refused.
-  await page.clock.setSystemTime(lockStartsAfter + 50_000);
-  await submitPassword(page, PASSWORD);
-  await expect(unlockError(page)).toHaveText(TOO_MANY_ATTEMPTS);
-
-  await page.clock.setSystemTime(lockStartsBefore + 60_000);
+  // Once the minute is over the right password unlocks, with the clock running again.
+  await page.clock.setSystemTime(waitStarts + 60_000);
   await unlock(page);
 });
 

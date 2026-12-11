@@ -7,7 +7,7 @@ describe("clearStorage", () => {
   it("forgets the count of wrong passwords along with the wallet", async () => {
     await expect(
       withPasswordAttempt(async () => Promise.reject(new Error(DECRYPTION_ERROR)))
-    ).rejects.toThrow(DECRYPTION_ERROR);
+    ).rejects.toThrow("Wrong password.");
     expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).not.toBeNull();
 
     clearStorage();

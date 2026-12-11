@@ -88,7 +88,7 @@ describe("changeMnemonicPassword", () => {
 
     await expect(
       store.dispatch(changeMnemonicPassword({ currentPassword: "wrongPassword", newPassword }))
-    ).rejects.toThrow("Error decrypting data");
+    ).rejects.toThrow("Wrong password.");
 
     expect(store.getState().accounts.seedPhrases).toBe(previousSeedPhrases);
   });
@@ -141,7 +141,7 @@ describe("changeMnemonicPassword", () => {
 
       await expect(
         store.dispatch(changeMnemonicPassword({ currentPassword, newPassword }))
-      ).rejects.toThrow("Error decrypting data");
+      ).rejects.toThrow("Wrong password.");
 
       expect(store.getState().accounts.seedPhrases).toBe(seedPhrases);
       expect(store.getState().accounts.secretKeys).toBe(secretKeys);
