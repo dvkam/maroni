@@ -13,8 +13,10 @@ import { announcementInitialState as announcementsInitialState } from "./slices/
 
 const identity = <T>(value: T): T => value;
 
-export const VERSION = 12;
+export const VERSION = 13;
 const LEGACY_CONTACT_LOOKUP_TIMEOUT_MS = 2_000;
+// One "@" with text on both sides and no spaces: an address, not a name like "Work @ Acme".
+const EMAIL_LIKE = /^[^\s@]+@[^\s@]+$/;
 
 type MigrationNetwork = Network & { buyTezUrl?: string; rpcUrl: string };
 type MigrationContact = { pkh: string; network?: string | undefined; [key: string]: unknown };
@@ -43,10 +45,12 @@ type MainStoreMigrationState = NonNullable<PersistedState> & {
 
 type MigrationAccount = {
   type: string;
+  label?: unknown;
   curve?: string;
   derivationPath?: string;
   derivationPathTemplate?: string | undefined;
   isVerified?: boolean;
+  signInIdentity?: string;
 };
 
 type AccountsMigrationState = NonNullable<PersistedState> & {
@@ -380,6 +384,7 @@ export const mainStoreMigrations: MigrationManifest = {
       multisigs: { labelsMap },
     };
   },
+  13: identity,
 };
 
 export const accountsMigrations: MigrationManifest = {
@@ -427,4 +432,21 @@ export const accountsMigrations: MigrationManifest = {
   },
   9: identity,
   10: identity,
+  // Social accounts now keep their sign-in identity apart from the label. Onboarding set the label
+  // to the email when there was one, so an unrenamed label that looks like an email is it. Renamed
+  // accounts get theirs back on their next sign-in.
+  13: state => {
+    const accountsState = asAccountsState(state);
+    return {
+      ...accountsState,
+      items: accountsState.items.map(account =>
+        account.type === "social" &&
+        account.signInIdentity === undefined &&
+        typeof account.label === "string" &&
+        EMAIL_LIKE.test(account.label)
+          ? { ...account, signInIdentity: account.label }
+          : account
+      ),
+    };
+  },
 };

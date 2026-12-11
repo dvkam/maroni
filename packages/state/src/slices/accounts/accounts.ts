@@ -71,6 +71,10 @@ export const accountsActions = {
   ),
   // Use useSetSocialAccountBackedUp from hooks/setAccountData.
   setBackedUpAt: createPayloadAction<{ pkh: RawPkh; backedUpAt: string }>("accounts/setBackedUpAt"),
+  // Use useRefreshSignInIdentity from hooks/setAccountData.
+  setSignInIdentity: createPayloadAction<{ pkh: RawPkh; signInIdentity: string }>(
+    "accounts/setSignInIdentity"
+  ),
   setPassword: createPayloadAction<string>("accounts/setPassword"),
   setAlerts: createPayloadAction<{ key: keyof AccountsState["alerts"]; value: boolean }>(
     "accounts/setAlerts"
@@ -247,6 +251,20 @@ const accountsReducer = (
     };
   }
 
+  if (accountsActions.setSignInIdentity.match(action)) {
+    const { pkh, signInIdentity } = action.payload;
+    const index = state.items.findIndex(item => item.address.pkh === pkh && item.type === "social");
+    if (index === -1) {
+      return state;
+    }
+    return {
+      ...state,
+      items: state.items.map((item, idx) =>
+        idx === index && item.type === "social" ? { ...item, signInIdentity } : item
+      ),
+    };
+  }
+
   if (accountsActions.setPassword.match(action)) {
     return {
       ...state,
@@ -290,13 +308,18 @@ const concatUnique = (existingAccounts: ImplicitAccount[], newAccounts: Implicit
 };
 
 function hideConfidentialData(acct: ImplicitAccount): ImplicitAccount {
-  const label =
-    acct.type === "social" && acct.label.includes("@")
-      ? acct.label.slice(0, 2) + "..." + acct.label.slice(acct.label.indexOf("@"))
-      : acct.label;
+  if (acct.type !== "social") {
+    return { ...acct, pk: "********" };
+  }
+
+  // The default account is stored unencrypted; it must not carry the sign-in email.
+  const { signInIdentity: _signInIdentity, ...account } = acct;
+  const label = account.label.includes("@")
+    ? account.label.slice(0, 2) + "..." + account.label.slice(account.label.indexOf("@"))
+    : account.label;
 
   return {
-    ...acct,
+    ...account,
     label,
     pk: "********",
   };

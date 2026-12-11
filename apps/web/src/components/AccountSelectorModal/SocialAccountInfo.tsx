@@ -15,7 +15,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { QRCode } from "react-qrcode-logo";
 
 import { light } from "../../styles/colors";
-import { AccountTileWrapper } from "../AccountTile";
+import { AccountTileWrapper, getAccountDescription } from "../AccountTile";
 import { AccountTileIcon } from "../AccountTile/AccountTileIcon";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
@@ -88,7 +88,7 @@ export const SocialAccountInfo = ({ account: openedWith }: { account: SocialAcco
       <ModalBody gap="22px">
         <VStack gap="12px">
           <AccountTileWrapper flexShrink={0} size="md">
-            <AccountTileIcon account={account} />
+            <AccountTileIcon account={account} size={38} />
           </AccountTileWrapper>
           <VStack gap="4px" maxWidth="100%">
             <Heading
@@ -101,8 +101,15 @@ export const SocialAccountInfo = ({ account: openedWith }: { account: SocialAcco
             >
               {account.label}
             </Heading>
-            <Text color={colors.muted} size="sm">
-              {account.idp === "email" ? "Email sign-in" : provider.name}
+            <Text
+              maxWidth="100%"
+              color={colors.muted}
+              textAlign="center"
+              overflowWrap="anywhere"
+              data-testid="account-description"
+              size="sm"
+            >
+              {getAccountDescription(account)}
             </Text>
           </VStack>
           <CopyAddress address={pkh} />

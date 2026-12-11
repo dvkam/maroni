@@ -108,9 +108,13 @@ export const AccountSelectorPopover = ({ account }: AccountSelectorPopoverProps)
   return (
     <ActionsDropdown actions={actions}>
       <IconButton
-        alignSelf="flex-end"
+        flexShrink={0}
+        width="44px"
+        minWidth="44px"
+        height="44px"
         color={color("500")}
         background="transparent"
+        borderRadius="full"
         aria-label="Account actions"
         icon=<ThreeDotsIcon />
         onClick={event => event.stopPropagation()}

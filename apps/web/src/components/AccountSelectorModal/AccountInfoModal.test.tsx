@@ -29,6 +29,7 @@ describe("<AccountInfoModal />", () => {
     ).toBeVisible();
     expect(screen.getByText(mockAccount.label)).toBeVisible();
     expect(screen.getByText(mockAccount.address.pkh)).toBeVisible();
+    expect(screen.getByTestId("account-description")).toHaveTextContent("Seed phrase · Account 1");
   });
 
   it("displays 'Copied!' message in popover when button is clicked", async () => {
@@ -61,6 +62,18 @@ describe("<AccountInfoModal />", () => {
         )
       ).toBeVisible();
       expect(screen.getByText(social.address.pkh)).toBeVisible();
+    });
+
+    it("says which sign-in opens it under the name, with the avatar left to the text", async () => {
+      const renamed = { ...mockSocialAccount(1, "Main"), signInIdentity: "dana.k@example.com" };
+      addTestAccount(store, renamed);
+      await renderInModal(<AccountInfoModal account={renamed} />, store);
+
+      expect(await screen.findByTestId("account-description")).toHaveTextContent(
+        "Google · dana.k@example.com"
+      );
+      expect(screen.getByTestId("account-avatar")).toHaveAttribute("aria-hidden", "true");
+      expect(screen.getByTestId("provider-badge")).toBeInTheDocument();
     });
 
     it("opens the key backup", async () => {

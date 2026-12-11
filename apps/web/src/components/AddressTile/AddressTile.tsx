@@ -1,11 +1,11 @@
 import { Flex, type FlexProps, Heading, Text } from "@maroni/components/ui";
 import { useAddressKind } from "@maroni/components";
-import { useGetAccountBalance } from "@maroni/state";
+import { useGetAccountBalance, useGetOwnedAccountSafe } from "@maroni/state";
 import { type Address, prettyTezAmount } from "@maroni/tezos";
 
 import { AddressTileIcon } from "./AddressTileIcon";
 import { useColor } from "../../styles/useColor";
-import { AccountTileWrapper } from "../AccountTile";
+import { AccountDescription, AccountTileWrapper } from "../AccountTile";
 import { CopyAddressButton } from "../CopyAddressButton";
 
 /**
@@ -25,6 +25,7 @@ export const AddressTile = ({
   ...flexProps
 }: { address: Address; size?: "xs" | "sm"; hideBalance?: boolean | undefined } & FlexProps) => {
   const addressKind = useAddressKind(address);
+  const ownAccount = useGetOwnedAccountSafe()(address.pkh);
   const color = useColor();
 
   const balance = useGetAccountBalance()(address.pkh);
@@ -55,10 +56,18 @@ export const AddressTile = ({
               marginRight="10px"
               whiteSpace="nowrap"
             >
-              <Heading overflow="hidden" textOverflow="ellipsis" size={isSmall ? "sm" : "md"}>
+              <Heading
+                overflow="hidden"
+                textOverflow="ellipsis"
+                size={isSmall ? "sm" : "md"}
+                title={addressKind.label}
+              >
                 {addressKind.label}
               </Heading>
             </Flex>
+          )}
+          {ownAccount && ownAccount.type !== "multisig" && (
+            <AccountDescription maxWidth="100%" account={ownAccount} />
           )}
 
           <Flex alignItems="center" justifyContent="space-between" flexDirection="row" width="100%">

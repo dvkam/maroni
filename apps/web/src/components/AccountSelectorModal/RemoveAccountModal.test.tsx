@@ -1,12 +1,15 @@
-import { mockLedgerAccount, mockSocialAccount } from "@maroni/core";
+import { mockLedgerAccount, mockSocialAccount, rawAccountFixture } from "@maroni/core";
 import {
   type MaroniStore,
   accountsActions,
   addTestAccount,
   addTestAccounts,
+  makeQueryClient,
   makeStore,
+  setAccountStatesData,
   useRemoveAccount,
 } from "@maroni/state";
+import { MAINNET, formatPkh } from "@maroni/tezos";
 
 import { RemoveAccountModal } from "./RemoveAccountModal";
 import {
@@ -118,7 +121,10 @@ describe("<RemoveAccountModal />", () => {
   });
 
   describe("for a social account without a key backup", () => {
-    const social = mockSocialAccount(1, "dana.k@example.com");
+    const social = {
+      ...mockSocialAccount(1, "dana.k@example.com"),
+      signInIdentity: "dana.k@example.com",
+    };
 
     beforeEach(() => {
       addTestAccounts(store, [accounts[0], social]);
@@ -129,7 +135,7 @@ describe("<RemoveAccountModal />", () => {
       await renderInModal(<RemoveAccountModal account={social} />, store);
 
       const dialog = await screen.findByRole("alertdialog", {
-        name: "Remove dana.k@example.com without a backup?",
+        name: "Remove this account without a backup?",
       });
       expect(dialog).toHaveAccessibleDescription(
         "Maroni keeps no copy of this account's secret key. Once it is removed, signing in with Google as dana.k@example.com is the only way back to it."
@@ -137,6 +143,70 @@ describe("<RemoveAccountModal />", () => {
       expect(screen.getByText("If you lose that Google account, the funds are gone")).toBeVisible();
       expect(screen.getByRole("button", { name: "Back up first" })).toHaveFocus();
       expect(screen.getByRole("button", { name: "Remove anyway" })).toBeVisible();
+    });
+
+    it("keeps a long email out of the heading and says it once in the body", async () => {
+      const long = "bartholomew.fitzgerald@northwind-industries-holdings.example.com";
+      const account = { ...mockSocialAccount(2, long), signInIdentity: long };
+      addTestAccount(store, account);
+      await renderInModal(<RemoveAccountModal account={account} />, store);
+
+      const dialog = await screen.findByRole("alertdialog", {
+        name: "Remove this account without a backup?",
+      });
+      expect(dialog).toHaveAccessibleDescription(
+        `Maroni keeps no copy of this account's secret key. Once it is removed, signing in with Google as ${long} is the only way back to it.`
+      );
+      // The tile names the account, cut to one line with the full text on hover.
+      expect(screen.getByTestId("account-name")).toHaveAttribute("title", long);
+      // The name is the email already, so the line under it does not repeat it.
+      expect(screen.getByTestId("account-description")).toHaveAttribute("title", "Google");
+    });
+
+    it("shows address and balance as separate items that wrap whole, balance not in mono", async () => {
+      const queryClient = makeQueryClient();
+      setAccountStatesData(queryClient, MAINNET, [
+        rawAccountFixture({ address: social.address.pkh, balance: 152340000 }),
+      ]);
+      await renderInModal(<RemoveAccountModal account={social} />, store, undefined, queryClient);
+
+      const address = await screen.findByTestId("account-summary-address");
+      const balance = screen.getByTestId("account-summary-balance");
+      expect(address).toHaveTextContent(formatPkh(social.address.pkh));
+      expect(balance).toHaveTextContent("152.340000 XTZ");
+      // No separator to dangle at a line end: the two are siblings in a wrapping row.
+      expect(address.textContent).not.toContain("·");
+      expect(balance.textContent).not.toContain("·");
+      expect(address.parentElement).toBe(balance.parentElement);
+      expect(address.parentElement).toHaveStyle({ flexWrap: "wrap" });
+      expect(address.className).toMatch(/mono/);
+      expect(balance.className).not.toMatch(/mono/);
+      expect(balance.className).toMatch(/tabular/);
+    });
+
+    it("names a renamed account once and its sign-in once", async () => {
+      const renamed = { ...mockSocialAccount(2, "Main"), signInIdentity: "dana.k@example.com" };
+      addTestAccount(store, renamed);
+      await renderInModal(<RemoveAccountModal account={renamed} />, store);
+
+      expect(
+        await screen.findByRole("alertdialog", { name: "Remove this account without a backup?" })
+      ).toHaveAccessibleDescription(
+        "Maroni keeps no copy of this account's secret key. Once Main is removed, signing in with Google as dana.k@example.com is the only way back to it."
+      );
+    });
+
+    it("does not guess a sign-in it has not stored", async () => {
+      const older = mockSocialAccount(2, "Main", "reddit");
+      addTestAccount(store, older);
+      await renderInModal(<RemoveAccountModal account={older} />, store);
+
+      expect(
+        await screen.findByRole("alertdialog", { name: "Remove this account without a backup?" })
+      ).toHaveAccessibleDescription(
+        "Maroni keeps no copy of this account's secret key. Once Main is removed, signing in with the Reddit account that opened it is the only way back to it."
+      );
+      expect(screen.getByTestId("account-description")).toHaveTextContent("Reddit");
     });
 
     it("opens the key backup from 'Back up first'", async () => {

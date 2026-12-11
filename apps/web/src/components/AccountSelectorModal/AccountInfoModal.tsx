@@ -16,6 +16,7 @@ import { SocialAccountInfo } from "./SocialAccountInfo";
 import { CopyIcon } from "../../assets/icons";
 import { light } from "../../styles/colors";
 import { useColor } from "../../styles/useColor";
+import { getAccountDescription } from "../AccountTile";
 import { ModalBackButton } from "../BackButton";
 import { ModalCloseButton } from "../CloseButton";
 import { CopyButton } from "../CopyButton/CopyButton";
@@ -61,6 +62,16 @@ const ReceiveInfo = ({ account }: AccountInfoModalProps) => {
             <Heading color={color("900")} textAlign="center" size="md">
               {account.label}
             </Heading>
+            {account.type !== "multisig" && (
+              <Text
+                color={color("600")}
+                textAlign="center"
+                data-testid="account-description"
+                size="sm"
+              >
+                {getAccountDescription(account)}
+              </Text>
+            )}
             <Text color={color("700")} size="sm">
               {account.address.pkh}
             </Text>

@@ -3,6 +3,8 @@ import { type IDP } from "@maroni/social-auth";
 type ProviderCopy = {
   /** Mid-sentence name: "Continue with …", "doesn't depend on …". */
   name: string;
+  /** The name on its own, as a label: "Google · …", "Email · …". */
+  label: string;
   /** Sentence-start form of the sign-in: "… sign-in was closed." */
   signIn: string;
   /** The user's account at the provider: "Google account". */
@@ -26,6 +28,7 @@ export const getProviderCopy = (idp: IDP): ProviderCopy => {
     case "email":
       return {
         name: "email",
+        label: "Email",
         signIn: "Email sign-in",
         account: "email account",
         window: "An email sign-in window",
@@ -35,13 +38,8 @@ export const getProviderCopy = (idp: IDP): ProviderCopy => {
 
 const copy = (name: string, article: "A" | "An"): ProviderCopy => ({
   name,
+  label: name,
   signIn: `${name} sign-in`,
   account: `${name} account`,
   window: `${article} ${name} window`,
 });
-
-/**
- * The provider identity to show for an account. Maroni stores no email for social accounts; the
- * label starts out as the email, so use it when it still looks like one.
- */
-export const getAccountIdentity = (label: string) => (label.includes("@") ? label : undefined);

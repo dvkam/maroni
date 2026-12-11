@@ -29,6 +29,7 @@ import {
   useAsyncActionHandler,
   useGetProtocolSettings,
   useGetSecretKey,
+  useRefreshSignInIdentity,
   useSelectedNetwork,
 } from "@maroni/state";
 import { type Network, getPublicKeyPairFromSk, isTz5Address, makeToolkit } from "@maroni/tezos";
@@ -90,6 +91,7 @@ export const SignButton = ({
     !isOffChainSign && isTz5Address(signer.address.pkh) && !tz5AccountEnable;
 
   const getSecretKey = useGetSecretKey();
+  const refreshSignInIdentity = useRefreshSignInIdentity();
   const toast = useCustomToast();
   const { isLoading: internalIsLoading, handleAsyncAction } = useAsyncActionHandler();
   const isLoading = internalIsLoading || externalIsLoading;
@@ -131,14 +133,16 @@ export const SignButton = ({
 
   const onSocialSign = async () =>
     handleAsyncAction(async () => {
+      const socialSigner = signer as SocialAccount;
       const { forIDP } = await loadSocialAuth();
-      const { secretKey } = await forIDP((signer as SocialAccount).idp).getCredentials();
+      const { secretKey, email, name } = await forIDP(socialSigner.idp).getCredentials();
       const { pkh } = await getPublicKeyPairFromSk(secretKey);
       if (pkh !== signer.address.pkh) {
         throw new CustomError(
           "You signed in with a different account. Sign in with the one this wallet account belongs to."
         );
       }
+      refreshSignInIdentity(socialSigner, { pkh, email, name });
       return onSubmit(await makeToolkit({ type: "social", secretKey, network }));
     });
 

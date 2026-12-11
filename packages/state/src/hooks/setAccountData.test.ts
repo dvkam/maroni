@@ -2,6 +2,7 @@ import { type Curves } from "@taquito/signer";
 import {
   type ImplicitAccount,
   type MnemonicAccount,
+  type SocialAccount,
   mockImplicitAccount,
   mockLedgerAccount,
   mockMnemonicAccount,
@@ -21,10 +22,12 @@ import {
 import { useRemoveDependenciesAndMultisigs } from "./removeAccountDependencies";
 import {
   useDeriveMnemonicAccount,
+  useRefreshSignInIdentity,
   useRemoveAccount,
   useRemoveMnemonic,
   useRemoveNonMnemonic,
   useRestoreFromMnemonic,
+  useRestoreSocial,
   useSetSocialAccountBackedUp,
 } from "./setAccountData";
 import { accountsActions } from "../slices";
@@ -476,5 +479,107 @@ describe("useSetSocialAccountBackedUp", () => {
     expect(store.getState().accounts.items).toEqual([
       { ...account, backedUpAt: "2026-12-09T10:00:00.000Z" },
     ]);
+  });
+});
+
+describe("useRestoreSocial", () => {
+  const { pk, address } = mockSocialAccount(0);
+
+  it("stores the sign-in identity apart from the label", () => {
+    const {
+      result: { current: restoreSocial },
+    } = renderHook(() => useRestoreSocial(), { store });
+
+    act(() => restoreSocial(pk, address.pkh, "dana.k@example.com", "google", "dana.k@example.com"));
+
+    expect(store.getState().accounts.items).toEqual([
+      {
+        type: "social",
+        pk,
+        address,
+        idp: "google",
+        label: "dana.k@example.com",
+        signInIdentity: "dana.k@example.com",
+      },
+    ]);
+  });
+
+  it("leaves the identity out when the provider gave none", () => {
+    const {
+      result: { current: restoreSocial },
+    } = renderHook(() => useRestoreSocial(), { store });
+
+    act(() => restoreSocial(pk, address.pkh, "1234567890", "twitter"));
+
+    expect(store.getState().accounts.items[0]).not.toHaveProperty("signInIdentity");
+  });
+});
+
+const refresh = (
+  account: SocialAccount,
+  signedIn: Parameters<ReturnType<typeof useRefreshSignInIdentity>>[1]
+) => {
+  const {
+    result: { current: refreshSignInIdentity },
+  } = renderHook(() => useRefreshSignInIdentity(), { store });
+  act(() => refreshSignInIdentity(account, signedIn));
+};
+
+describe("useRefreshSignInIdentity", () => {
+  const renamed = mockSocialAccount(0, "Main");
+  const pkh = renamed.address.pkh;
+
+  beforeEach(() => {
+    addTestAccount(store, renamed);
+  });
+
+  it("fills in the identity of an older account when the sign-in opens it", () => {
+    refresh(renamed, { pkh, email: "dana.k@example.com", name: "Dana K" });
+
+    expect(store.getState().accounts.items).toEqual([
+      { ...renamed, signInIdentity: "dana.k@example.com" },
+    ]);
+  });
+
+  it("uses the name when the provider gives no email", () => {
+    refresh(renamed, { pkh, email: "", name: "dana_makes" });
+
+    expect(store.getState().accounts.items[0]).toHaveProperty("signInIdentity", "dana_makes");
+  });
+
+  it("replaces an identity that has changed and never touches the label", () => {
+    const stored = { ...renamed, signInIdentity: "old@example.com" };
+    store.dispatch(accountsActions.setSignInIdentity({ pkh, signInIdentity: "old@example.com" }));
+
+    refresh(stored, { pkh, email: "new@example.com" });
+
+    expect(store.getState().accounts.items).toEqual([
+      { ...renamed, label: "Main", signInIdentity: "new@example.com" },
+    ]);
+  });
+
+  it("ignores a sign-in that opened a different account", () => {
+    refresh(renamed, { pkh: mockSocialAccount(1).address.pkh, email: "other@example.com" });
+
+    expect(store.getState().accounts.items).toEqual([renamed]);
+  });
+
+  it("keeps the stored identity when the sign-in reports none", () => {
+    const stored = { ...renamed, signInIdentity: "dana.k@example.com" };
+    store.dispatch(
+      accountsActions.setSignInIdentity({ pkh, signInIdentity: "dana.k@example.com" })
+    );
+
+    refresh(stored, { pkh, email: undefined, name: " " });
+
+    expect(store.getState().accounts.items).toEqual([stored]);
+  });
+
+  it("stores nothing but the identity", () => {
+    const signedIn = { pkh, email: "dana.k@example.com", secretKey: "spsk-not-stored" };
+
+    refresh(renamed, signedIn);
+
+    expect(JSON.stringify(store.getState())).not.toContain("spsk-not-stored");
   });
 });

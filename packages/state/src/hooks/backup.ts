@@ -118,6 +118,8 @@ export const parseBackupFile = (text: string) => {
   };
 };
 
+const isOptionalString = (value: unknown) => value === undefined || typeof value === "string";
+
 const isSignerCurve = (value: unknown) =>
   value === "ed25519" || value === "secp256k1" || value === "p256" || value === "bip25519";
 
@@ -125,8 +127,18 @@ const isRestorableAccount = (value: unknown): boolean => {
   if (!isRecord(value)) {
     return false;
   }
-  const { address, type, label, pk, curve, derivationPath, seedFingerPrint, idp, backedUpAt } =
-    value;
+  const {
+    address,
+    type,
+    label,
+    pk,
+    curve,
+    derivationPath,
+    seedFingerPrint,
+    idp,
+    backedUpAt,
+    signInIdentity,
+  } = value;
   if (
     !isRecord(address) ||
     address["type"] !== "implicit" ||
@@ -148,8 +160,8 @@ const isRestorableAccount = (value: unknown): boolean => {
     case "ledger":
       return isSignerCurve(curve) && typeof derivationPath === "string";
     case "social":
-      // backedUpAt is optional: backups made before key backup existed do not have it.
-      return isIdp(idp) && (backedUpAt === undefined || typeof backedUpAt === "string");
+      // Both are optional: older backups have neither.
+      return isIdp(idp) && isOptionalString(backedUpAt) && isOptionalString(signInIdentity);
     case "secret_key":
       return isSignerCurve(curve) || curve === "bls" || curve === "mldsa44";
     default:

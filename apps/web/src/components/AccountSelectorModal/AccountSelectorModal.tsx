@@ -2,13 +2,13 @@ import {
   Box,
   Button,
   Center,
-  Divider,
   Flex,
   Heading,
   IconButton,
   ModalBody,
   ModalContent,
   ModalFooter,
+  ModalHeader,
   Text,
   VStack,
 } from "@maroni/components/ui";
@@ -37,7 +37,9 @@ import { PlusCircleIcon, TrashIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { trackAccountEvent } from "../../utils/analytics";
 import { AccountTile } from "../AccountTile";
+import tileStyles from "../AccountTile/AccountTile.module.css";
 import { ModalCloseButton } from "../CloseButton";
+import { CopyAddressButton } from "../CopyAddressButton";
 import { DeriveMnemonicAccountModal } from "./DeriveMnemonicAccountModal";
 import { ConfirmationModal } from "../ConfirmationModal";
 import {
@@ -46,7 +48,54 @@ import {
 } from "./RemoveAccountModal";
 import { OnboardOptionsModal } from "../Onboarding/OnboardOptions";
 import { useIsAccountVerified } from "../Onboarding/VerificationFlow";
-import { BackUpKeyLine, KeyBackedUpBadge, isKeyBackedUp, needsKeyBackup } from "../SocialKeyBackup";
+import {
+  BackUpKeyLine,
+  KeyBackedUpBadge,
+  isKeyBackedUp,
+  keyBackupStyles,
+  needsKeyBackup,
+} from "../SocialKeyBackup";
+
+const GROUP_HEADINGS: Record<ImplicitAccount["type"], string> = {
+  social: "Social sign-in",
+  mnemonic: "Seed phrase",
+  ledger: "Ledger",
+  secret_key: "Secret key",
+};
+const GROUP_ORDER = Object.keys(GROUP_HEADINGS);
+
+type AccountGroup = {
+  /** The group label from core; removal and its confirmation text are keyed by it. */
+  key: string;
+  type: ImplicitAccount["type"];
+  heading: string;
+  accounts: ImplicitAccount[];
+};
+
+/** Accounts grouped by what opens them, social sign-in first. Several seed phrases are numbered. */
+export const groupAccounts = (accounts: ImplicitAccount[]): AccountGroup[] => {
+  const groups = new Map<string, AccountGroup>();
+  for (const account of accounts) {
+    const key = getAccountGroupLabel(account);
+    const group = groups.get(key) ?? {
+      key,
+      type: account.type,
+      heading: GROUP_HEADINGS[account.type],
+      accounts: [],
+    };
+    group.accounts.push(account);
+    groups.set(key, group);
+  }
+
+  const ordered = [...groups.values()].sort(
+    (a, b) => GROUP_ORDER.indexOf(a.type) - GROUP_ORDER.indexOf(b.type)
+  );
+  const seedPhrases = ordered.filter(group => group.type === "mnemonic");
+  if (seedPhrases.length > 1) {
+    seedPhrases.forEach((group, index) => (group.heading = `Seed phrase ${index + 1}`));
+  }
+  return ordered;
+};
 
 export const AccountSelectorModal = () => {
   const implicitAccounts = useImplicitAccounts();
@@ -85,14 +134,7 @@ export const AccountSelectorModal = () => {
 
   const dispatch = useDispatch();
 
-  const groupedAccounts = implicitAccounts.reduce<Record<string, ImplicitAccount[]>>(
-    (acc, account) => {
-      const key = getAccountGroupLabel(account);
-      (acc[key] ??= []).push(account);
-      return acc;
-    },
-    {}
-  );
+  const groups = groupAccounts(implicitAccounts);
 
   const showDeriveAccountButton = (account?: ImplicitAccount) =>
     account && account.type === "mnemonic";
@@ -153,41 +195,26 @@ export const AccountSelectorModal = () => {
   };
 
   return (
-    <ModalContent>
+    <ModalContent padding={{ base: "24px 8px 20px", md: "28px 24px 24px" }}>
       <ModalCloseButton />
+      <ModalHeader marginBottom="14px" paddingX="16px" textAlign="start">
+        <Heading size="xl">Accounts</Heading>
+      </ModalHeader>
       <ModalBody flexDirection="column">
-        <VStack
-          overflowY="auto"
-          width="100%"
-          maxHeight="430px"
-          divider=<Divider _last={{ display: "none" }} />
-          spacing="18px"
-        >
-          {Object.entries(groupedAccounts).map(([type, accounts]) => (
-            <Flex key={type} flexDirection="column" width="100%">
-              <Center
-                justifyContent="space-between"
-                marginBottom="18px"
-                paddingRight="17px"
-                paddingLeft="12px"
-              >
-                <Heading color={color("900")} size="md">
-                  {type}
+        <VStack overflowY="auto" width="100%" maxHeight="430px" spacing="18px">
+          {groups.map(({ key, heading, accounts }) => (
+            <Flex key={key} flexDirection="column" gap="2px" width="100%">
+              <Center justifyContent="space-between" minHeight="32px" paddingLeft="16px">
+                <Heading as="h3" color={color("600")} fontSize="13px" fontWeight="600">
+                  {heading}
                 </Heading>
                 {isVerified && (
-                  <Flex gap="12px">
-                    <IconButton
-                      color={color("500")}
-                      aria-label={`Remove ${type} accounts`}
-                      icon=<TrashIcon />
-                      onClick={() => onRemove(type, accounts)}
-                      size="sm"
-                      variant="ghost"
-                    />
+                  <Flex gap="4px">
                     {showDeriveAccountButton(accounts[0]) && (
                       <IconButton
+                        className={tileStyles["tallHitArea"]}
                         color={color("500")}
-                        aria-label={`Add ${type} account`}
+                        aria-label={`Add ${heading} account`}
                         icon=<PlusCircleIcon />
                         onClick={() => {
                           trackAccountEvent("derive_account_from_mnemonic");
@@ -200,6 +227,15 @@ export const AccountSelectorModal = () => {
                         variant="ghost"
                       />
                     )}
+                    <IconButton
+                      className={tileStyles["tallHitArea"]}
+                      color={color("500")}
+                      aria-label={`Remove ${heading} accounts`}
+                      icon=<TrashIcon />
+                      onClick={() => onRemove(key, accounts)}
+                      size="sm"
+                      variant="ghost"
+                    />
                   </Flex>
                 )}
               </Center>
@@ -211,19 +247,58 @@ export const AccountSelectorModal = () => {
                   onClose();
                 };
 
+                const balanceText = (
+                  <Text
+                    className={keyBackupStyles["tabular"]}
+                    color={color("900")}
+                    fontWeight="600"
+                    whiteSpace="nowrap"
+                    size="sm"
+                  >
+                    {balance ? prettyTezAmount(balance) : "\u00A0"}
+                  </Text>
+                );
+                // The button's padding is pulled out on the side it lines up with.
+                const addressButton = (align: "start" | "end") => (
+                  <CopyAddressButton
+                    className={`${keyBackupStyles["mono"]} ${tileStyles["tallHitArea"]}`}
+                    left={align === "start" ? "-8px" : "8px"}
+                    fontSize="12px"
+                    address={address}
+                  />
+                );
+
                 return (
                   <Fragment key={address}>
                     <AccountTile
+                      borderRadius="22px"
                       account={account}
+                      // On phones the name needs the width, so balance and address go below it.
+                      details={
+                        <Flex
+                          alignItems="center"
+                          flexWrap="wrap"
+                          columnGap="12px"
+                          display={{ base: "flex", md: "none" }}
+                        >
+                          {addressButton("start")}
+                          {balanceText}
+                        </Flex>
+                      }
                       nameAdornment={isKeyBackedUp(account) && <KeyBackedUpBadge />}
                       onClick={onClick}
                     >
-                      <Flex justifyContent="center" flexDirection="column" gap="2px">
-                        {isVerified && <AccountSelectorPopover account={account} />}
-                        <Text color={color("700")} size="sm">
-                          {balance ? prettyTezAmount(balance) : "\u00A0"}
-                        </Text>
+                      <Flex
+                        alignItems="flex-end"
+                        flexDirection="column"
+                        flexShrink={0}
+                        gap="2px"
+                        display={{ base: "none", md: "flex" }}
+                      >
+                        {balanceText}
+                        {addressButton("end")}
                       </Flex>
+                      {isVerified && <AccountSelectorPopover account={account} />}
                     </AccountTile>
                     {isVerified && needsKeyBackup(account) && <BackUpKeyLine account={account} />}
                   </Fragment>
@@ -258,7 +333,6 @@ export const AccountSelectorModal = () => {
                 )
               : "transparent"
           }
-          transition="box-shadow 0.2s ease-in"
           backdropFilter="blur(40px)"
         >
           <Button width="full" onClick={handleAddAccount} variant="primary">
