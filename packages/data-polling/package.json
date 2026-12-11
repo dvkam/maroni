@@ -41,8 +41,7 @@
     "@taquito/rpc": "25.2.0",
     "date-fns": "^4.1.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-redux": "^9.2.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@maroni/typescript-config": "workspace:^",

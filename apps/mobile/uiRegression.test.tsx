@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import { mockImplicitAccount, mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import {
   type MaroniStore,
+  MaroniStoreProvider,
   accountsActions,
   addTestAccount,
   makeQueryClient,
@@ -15,7 +16,6 @@ import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { type ReactNode } from "react";
 import { Text, TouchableOpacity, View } from "react-native";
-import { Provider } from "react-redux";
 
 import { FormPage as SendTezFormPage } from "./components/SendFlow/Tez/FormPage";
 import { ModalProvider, useModal } from "./providers/ModalProvider";
@@ -61,9 +61,9 @@ const MobileProviders = ({
 }) => (
   <ToastProvider toast={() => undefined}>
     <QueryClientProvider client={queryClient}>
-      <Provider store={store}>
+      <MaroniStoreProvider store={store}>
         <ModalProvider>{children}</ModalProvider>
-      </Provider>
+      </MaroniStoreProvider>
     </QueryClientProvider>
   </ToastProvider>
 );

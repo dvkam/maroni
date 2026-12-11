@@ -5,10 +5,10 @@ import {
   networkSelectionId,
 } from "@maroni/tezos";
 import { useMemo } from "react";
-import { useDispatch } from "react-redux";
 
 import { useAppSelector } from "./useAppSelector";
 import { networksActions } from "../slices";
+import { useAppDispatch } from "./useAppDispatch";
 
 export const useSelectedNetwork = () =>
   useAppSelector(state => {
@@ -56,7 +56,7 @@ export const useFindNetwork = () => {
  */
 export const useSelectNetwork = () => {
   const availableNetworks = useSelectableNetworks();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   return (name: string) => {
     const selected =

@@ -1,9 +1,8 @@
-import { type Action, type ThunkAction } from "@reduxjs/toolkit";
 import { type EncryptedData, decrypt, encrypt } from "@maroni/crypto";
 import { CustomError } from "@maroni/utils";
 
 import { accountsActions } from "../slices/accounts/accounts";
-import { type RootState } from "../store";
+import { type MaroniThunk } from "../store";
 
 type EncryptedRecord = Record<string, EncryptedData | undefined>;
 
@@ -45,11 +44,8 @@ export const changeMnemonicPassword =
   }: {
     currentPassword: string;
     newPassword: string;
-  }): ThunkAction<
-    Promise<{ newEncryptedMnemonics: EncryptedRecord; newEncryptedSecretKeys: EncryptedRecord }>,
-    RootState,
-    unknown,
-    Action
+  }): MaroniThunk<
+    Promise<{ newEncryptedMnemonics: EncryptedRecord; newEncryptedSecretKeys: EncryptedRecord }>
   > =>
   async (dispatch, getState) => {
     if (currentPassword === newPassword) {

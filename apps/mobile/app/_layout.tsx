@@ -1,8 +1,7 @@
-import { StoreHydrationGate } from "@maroni/state";
+import { MaroniStoreProvider, StoreHydrationGate } from "@maroni/state";
 import { type Toast, ToastProvider } from "@maroni/utils";
 import { SplashScreen, Stack } from "expo-router";
 import { useEffect } from "react";
-import { Provider } from "react-redux";
 
 import { PersistorLoader } from "../components/PersistorLoader";
 import { AuthProvider, ReactQueryProvider } from "../providers";
@@ -15,7 +14,7 @@ export default function RootLayout() {
   }, []);
 
   return (
-    <Provider store={store}>
+    <MaroniStoreProvider store={store}>
       <StoreHydrationGate loading=<PersistorLoader /> persistor={persistor}>
         <ToastProvider toast={{} as Toast}>
           <ReactQueryProvider>
@@ -30,6 +29,6 @@ export default function RootLayout() {
           </ReactQueryProvider>
         </ToastProvider>
       </StoreHydrationGate>
-    </Provider>
+    </MaroniStoreProvider>
   );
 }

@@ -1,8 +1,13 @@
 import { Box } from "@maroni/components/ui";
 import { type ArgTypes, type Meta, type StoryObj } from "@storybook/react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { accountsActions, makeQueryClient, makeStore, setConversionRateData } from "@maroni/state";
-import { Provider } from "react-redux";
+import {
+  MaroniStoreProvider,
+  accountsActions,
+  makeQueryClient,
+  makeStore,
+  setConversionRateData,
+} from "@maroni/state";
 
 import { AccountCard } from "./AccountCard";
 import { type MockAccountType, mockAccount, mockAccountTypes } from "../../utils/storybook";
@@ -46,11 +51,11 @@ const meta: Meta<StoryProps> = {
 
     return (
       <QueryClientProvider client={queryClient}>
-        <Provider store={store}>
+        <MaroniStoreProvider store={store}>
           <Box width="100%" maxWidth={{ md: "600px" }}>
             <AccountCard />
           </Box>
-        </Provider>
+        </MaroniStoreProvider>
       </QueryClientProvider>
     );
   },

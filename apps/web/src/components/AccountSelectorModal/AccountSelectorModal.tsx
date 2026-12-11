@@ -21,6 +21,7 @@ import {
 } from "@maroni/core";
 import {
   accountsActions,
+  useAppDispatch,
   useDefaultAccount,
   useGetAccountBalance,
   useImplicitAccounts,
@@ -30,7 +31,6 @@ import {
 import { prettyTezAmount } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
 
 import { AccountSelectorPopover } from "./AccountSelectorPopover";
 import { PlusCircleIcon, TrashIcon } from "../../assets/icons";
@@ -132,7 +132,7 @@ export const AccountSelectorModal = () => {
     return () => observer.disconnect();
   }, []);
 
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const groups = groupAccounts(implicitAccounts);
 

@@ -3,12 +3,11 @@ import "@maroni/components/styles.css";
 import "./index.css";
 
 import { installMaroniUi } from "@maroni/components";
-import { StoreHydrationGate, errorsActions } from "@maroni/state";
+import { MaroniStoreProvider, StoreHydrationGate, errorsActions } from "@maroni/state";
 import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ErrorBoundary } from "react-error-boundary";
-import { Provider } from "react-redux";
 
 import { ErrorPage } from "./components/ErrorPage";
 import { Loader } from "./components/Loader/Loader";
@@ -37,7 +36,7 @@ installMaroniUi(window);
 root.render(
   <StrictMode>
     <MaroniTheme>
-      <Provider store={store}>
+      <MaroniStoreProvider store={store}>
         <StoreHydrationGate loading=<Loader /> persistor={persistor}>
           <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
             <ReactQueryProvider>
@@ -47,7 +46,7 @@ root.render(
             </ReactQueryProvider>
           </ErrorBoundary>
         </StoreHydrationGate>
-      </Provider>
+      </MaroniStoreProvider>
     </MaroniTheme>
   </StrictMode>
 );

@@ -11,9 +11,8 @@ import {
   Text,
   useDisclosure,
 } from "@maroni/components/ui";
-import { errorsActions, useAppSelector } from "@maroni/state";
+import { errorsActions, useAppDispatch, useAppSelector } from "@maroni/state";
 import { type ErrorContext } from "@maroni/utils";
-import { useDispatch } from "react-redux";
 
 import { OutlineExclamationCircleIcon } from "../../assets/icons";
 import { SettingsCardWithDrawerIcon } from "../../components/ClickableCard";
@@ -41,7 +40,7 @@ export const ErrorLogsDrawerCard = () => {
 
 const ErrorLogsDrawerBody = () => {
   const errors = [...useAppSelector(s => s.errors)].reverse();
-  const dispatch = useDispatch();
+  const dispatch = useAppDispatch();
 
   const clearErrors = () => dispatch(errorsActions.reset());
 

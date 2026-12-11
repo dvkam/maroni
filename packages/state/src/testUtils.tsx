@@ -2,10 +2,10 @@ import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as testLib from "@testing-library/react";
 import { type RawPkh } from "@maroni/tezos";
 import { type PropsWithChildren, act } from "react";
-import { Provider } from "react-redux";
 
 import { makeQueryClient } from "./queries";
 import { type MaroniStore, makeStore } from "./store";
+import { MaroniStoreProvider } from "./storeContext";
 
 export { addTestAccount, addTestAccounts, mockToast } from "./testFixtures";
 
@@ -27,7 +27,7 @@ const customRenderHook = <
 
   const Wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={queryClient}>
-      <Provider store={store}>{children}</Provider>
+      <MaroniStoreProvider store={store}>{children}</MaroniStoreProvider>
     </QueryClientProvider>
   );
 
