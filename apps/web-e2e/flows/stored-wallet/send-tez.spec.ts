@@ -55,8 +55,9 @@ const AMOUNT_MUTEZ = "12500000";
 // 89 bytes forged and 64 bytes of signature, so 120 + 10 + 153 = 283 mutez.
 const FEE_MUTEZ = "283";
 
-// The message of a wrong password (DECRYPTION_ERROR in packages/crypto/src/decryptionError.ts).
-const WRONG_PASSWORD_MESSAGE = "Error decrypting data: Invalid password";
+// The message of a wrong password that starts no wait (WrongPasswordError in
+// packages/crypto/src/vault/attemptLimiter.ts).
+const WRONG_PASSWORD_MESSAGE = "Wrong password.";
 
 // A labelled part of the sign page, such as "From" or "To".
 const signPageField = (page: Page, label: string) =>
@@ -98,15 +99,27 @@ test("a transfer reaches the sign page with the recipient, amount and fee of the
   await expect(addressIn(page, "From")).toHaveText(formatPkh(FIRST_ACCOUNT));
   // An address the wallet does not know is shown in full.
   await expect(addressIn(page, "To")).toHaveText(RECIPIENT);
-  // The sign page does not name the network the operation was prepared on and will be sent on:
-  // nothing on it says mainnet, although the app can switch between networks.
+  // A person cannot see here which network the operation was prepared on and will be sent on.
+  // Neither the sign page nor anything behind it names one: the header behind the dialog holds
+  // the logo and the menu button, and the network is shown only in the network menu, which the
+  // dialog covers. The sign page of a dApp request does show it ("Network:" in
+  // apps/web/src/components/SendFlow/common/Header.tsx); this one has no such line.
 
   // The limits the operation is sent with: the gas of the simulation, and no storage for a
-  // transfer to an account that exists.
-  await sign.getByRole("button", { name: "Advanced" }).click();
-  await expect(sign.getByRole("spinbutton", { name: "Fee" })).toHaveValue("0.000283");
-  await expect(sign.getByRole("spinbutton", { name: "Gas limit" })).toHaveValue("100");
-  await expect(sign.getByRole("spinbutton", { name: "Storage limit" })).toHaveValue("0");
+  // transfer to an account that exists. A person sees these fields without opening "Advanced",
+  // but the section is in fact closed: its button says collapsed (aria-expanded="false") and its
+  // panel carries the `hidden` attribute, which the panel's inline `display: flex`
+  // (AdvancedSettingsAccordion) overrides. A click on "Advanced" changes nothing on screen, and
+  // `expectFullyCataloged` skips the three fields because of `hidden`.
+  for (const [limit, value] of [
+    ["Fee", "0.000283"],
+    ["Gas limit", "100"],
+    ["Storage limit", "0"],
+  ] as const) {
+    const field = sign.getByRole("spinbutton", { name: limit, exact: true });
+    await expect(field).toBeVisible();
+    await expect(field).toHaveValue(value);
+  }
   await expectFullyCataloged(page, "sign page");
 
   expect(simulations(network)).toHaveLength(1);
@@ -183,7 +196,10 @@ test("a wrong password on the sign page signs nothing and sends nothing", async 
 
   await confirmWithPassword(page, `${PASSWORD}?`);
 
+  // The first wrong password starts no wait. The sign page says it only in a notification: the
+  // password field shows no error of its own and keeps what was typed.
   await expect(notifications(page)).toContainText(WRONG_PASSWORD_MESSAGE);
+  await expect(notifications(page)).not.toContainText("Too many attempts");
   await expect(signPage(page)).toBeVisible();
   // The password is checked before a toolkit is made, so the node hears nothing more: no second
   // simulation and no injection, which this test does not answer either.
