@@ -12,12 +12,11 @@ const fs = require("fs");
 const APP_PROTOCOL = "app";
 const APP_HOST = "assets";
 
+// Written out rather than built with url.format, which yields app:///assets/index.html: Chromium
+// reads that as host "assets", but Node's URL parser, which the origin checks below use, reads an
+// empty host, so no page of the app would match the app's origin.
 const appURL = app.isPackaged
-  ? url.format({
-      pathname: `${APP_HOST}/index.html`,
-      protocol: `${APP_PROTOCOL}:`,
-      slashes: true,
-    })
+  ? `${APP_PROTOCOL}://${APP_HOST}/index.html`
   : "http://localhost:3000";
 
 protocol.registerSchemesAsPrivileged([
@@ -34,7 +33,8 @@ protocol.registerSchemesAsPrivileged([
 // Configure electron-log
 log.transports.file.resolvePathFn = () => path.join(app.getPath("userData"), "maroni-desktop.log");
 
-ipcMain.handle("getBackupData", () => {
+// Answers getBackupData (registered in start()).
+function readBackupData() {
   const backupPath = path.normalize(
     path.join(app.getPath("userData"), "Local Storage", "backup_leveldb.json")
   );
@@ -46,7 +46,7 @@ ipcMain.handle("getBackupData", () => {
   const backupData = JSON.parse(fs.readFileSync(backupPath, "utf-8"));
 
   return backupData;
-});
+}
 
 async function createBackupFromPrevDB() {
   const dbPath = path.normalize(path.join(app.getPath("userData"), "Local Storage", "leveldb"));
@@ -217,11 +217,7 @@ function createWindow() {
   // Auto grant device permission if served in electron container as electron is missing the chrome dialog
   // https://www.electronjs.org/docs/latest/api/session#sessetdevicepermissionhandlerhandler
   mainWindow.webContents.session.setDevicePermissionHandler(details => {
-    return (
-      details.deviceType === "usb" &&
-      (details.origin === `${APP_PROTOCOL}://${APP_HOST}` ||
-        details.origin === "http://localhost:3000")
-    );
+    return details.deviceType === "usb" && hasAppOrigin(details.origin, appOrigin);
   });
 
   mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
@@ -233,7 +229,11 @@ function createWindow() {
     });
   });
 
-  mainWindow.webContents.session.setPermissionCheckHandler((_, permission) => {
+  // Only the app's own origin gets any permission; every other origin is denied everything.
+  mainWindow.webContents.session.setPermissionCheckHandler((_, permission, requestingOrigin) => {
+    if (!hasAppOrigin(requestingOrigin, appOrigin)) {
+      return false;
+    }
     switch (permission) {
       case "usb":
       case "clipboard-sanitized-write":
@@ -245,7 +245,11 @@ function createWindow() {
     }
   });
 
-  mainWindow.webContents.session.setPermissionRequestHandler((_, permission, callback) => {
+  mainWindow.webContents.session.setPermissionRequestHandler((_, permission, callback, details) => {
+    if (!hasAppOrigin(details?.requestingUrl, appOrigin)) {
+      callback(false);
+      return;
+    }
     switch (permission) {
       case "clipboard-sanitized-write":
       case "clipboard-read":
@@ -317,13 +321,23 @@ function createWindow() {
 const {
   appOriginOf,
   decideWindowOpen,
+  hasAppOrigin,
   isNavigationAllowed,
   schemeForLog,
 } = require("./navigationPolicy");
 const { APP_ID } = require("./appIdentity");
 const { IDENTITY } = require("./appIdentity");
+const { createIpcGuard, isTrustedSender, refusedError } = require("./ipcGuard");
 
 const appOrigin = appOriginOf(appURL);
+
+// Every IPC channel is registered through this guard (scripts/check-repository.mjs checks it): a
+// handler only sees messages from the app's own page in the main frame of the main window.
+const ipc = createIpcGuard({
+  ipcMain,
+  isTrustedSender: event =>
+    isTrustedSender(event, { mainWebContents: mainWindow?.webContents ?? null, appOrigin }),
+});
 
 // A link in the command line that the app was registered to open (see the scheme loop in start()).
 const isAppLink = arg => IDENTITY.linkSchemes.some(scheme => arg.startsWith(`${scheme}://`));
@@ -513,7 +527,7 @@ function start() {
   autoUpdater.on("update-downloaded", event => {
     applyUpdateEvent({ type: "downloaded", version: event.version });
   });
-  ipcMain.on("app-update-listener-ready", ipcEvent => {
+  ipc.on("app-update-listener-ready", ipcEvent => {
     const action = applyUpdateEvent({ type: "renderer-listening" });
     if (action === "notify-renderer") {
       ipcEvent.sender.send("app-update-downloaded");
@@ -562,20 +576,49 @@ function start() {
     );
   });
 
-  // Listen to install-app-update event from UI (the user clicked "Update Maroni"), start update on getting the event.
-  ipcMain.on("install-app-update", () => {
-    if (applyUpdateEvent({ type: "install-requested" }) === "quit-and-install") {
-      autoUpdater.quitAndInstall();
+  // The user clicked "Update Maroni". The renderer tells the user when this rejects: no update was
+  // downloaded, or electron-updater reports an error before the app quits to install it.
+  ipc.handle("install-app-update", () => {
+    if (applyUpdateEvent({ type: "install-requested" }) !== "quit-and-install") {
+      throw refusedError();
     }
+    return new Promise((resolve, reject) => {
+      // electron-updater reports a failed install (also one from Squirrel.Mac, later) only as an
+      // "error" event, and its logger has already written it to the log.
+      const onError = () => {
+        app.off("before-quit", onQuit);
+        reject(new Error("The update could not be installed"));
+      };
+      const onQuit = () => {
+        autoUpdater.off("error", onError);
+        resolve();
+      };
+      autoUpdater.once("error", onError);
+      app.once("before-quit", onQuit);
+      try {
+        autoUpdater.quitAndInstall();
+      } catch (error) {
+        log.error("Failed to install the update", error);
+        autoUpdater.off("error", onError);
+        onError();
+      }
+    });
   });
 
-  ipcMain.on("clipboard-write", (_, text) => {
+  // Accepts one string, the text the user copies; anything else is refused before it reaches the
+  // clipboard.
+  ipc.handle("clipboard-write", (_, text) => {
+    if (typeof text !== "string") {
+      throw refusedError();
+    }
     clipboard.writeText(text);
   });
 
-  ipcMain.on("clipboard-clear", () => {
+  ipc.on("clipboard-clear", () => {
     clipboard.clear();
   });
+
+  ipc.handle("getBackupData", () => readBackupData());
 }
 
 start();

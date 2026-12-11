@@ -4,9 +4,10 @@ import type * as NavigationPolicyModule from "../../public/navigationPolicy.js";
 
 // navigationPolicy.js is a CommonJS file shipped next to electron.js, so it is loaded through
 // Node's own require (and therefore Node's URL parser), exactly as the Electron main process does.
-const { appOriginOf, decideWindowOpen, isNavigationAllowed, schemeForLog } = createRequire(
-  import.meta.url
-)("../../public/navigationPolicy.js") as typeof NavigationPolicyModule;
+const { appOriginOf, decideWindowOpen, hasAppOrigin, isNavigationAllowed, schemeForLog } =
+  createRequire(import.meta.url)(
+    "../../public/navigationPolicy.js"
+  ) as typeof NavigationPolicyModule;
 
 describe("decideWindowOpen", () => {
   it.each([
@@ -113,6 +114,21 @@ describe("isNavigationAllowed", () => {
   it("rejects an app URL that does not parse", () => {
     expect(() => appOriginOf("not a url")).toThrow("App URL is not a valid URL");
   });
+});
+
+describe("hasAppOrigin", () => {
+  const appOrigin = appOriginOf("app://assets/index.html");
+
+  it("accepts the app's serialised origin, as frames and permission checks report it", () => {
+    expect(hasAppOrigin("app://assets", appOrigin)).toBe(true);
+  });
+
+  it.each(["null", "", "app://other-host", "https://assets", undefined, 42])(
+    "refuses %j",
+    origin => {
+      expect(hasAppOrigin(origin, appOrigin)).toBe(false);
+    }
+  );
 });
 
 describe("schemeForLog", () => {

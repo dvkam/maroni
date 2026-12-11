@@ -11,6 +11,7 @@ import {
   Text,
   VStack,
   useDisclosure,
+  useToast,
 } from "@maroni/components/ui";
 import { useState } from "react";
 
@@ -29,6 +30,7 @@ export const ShowSeedphrase = ({
   goToStep: (step: OnboardingStep) => void;
   account: ShowSeedphraseStep["account"];
 }) => {
+  const toast = useToast();
   const [isHidden, setIsHidden] = useState(true);
   const {
     isOpen: isPopoverOpen,
@@ -37,12 +39,20 @@ export const ShowSeedphrase = ({
   } = useDisclosure();
 
   const handleCopy = () => {
-    window.electronAPI.clipboardWriteText(account.mnemonic);
-    setIsPopoverOpen();
+    window.electronAPI.clipboardWriteText(account.mnemonic).then(
+      () => {
+        setIsPopoverOpen();
 
-    setTimeout(() => {
-      setIsPopoverClose();
-    }, COPIED_POPUP_DURATION);
+        setTimeout(() => {
+          setIsPopoverClose();
+        }, COPIED_POPUP_DURATION);
+      },
+      () =>
+        toast({
+          description: "Maroni couldn't copy the seed phrase. Write the words down instead.",
+          status: "error",
+        })
+    );
 
     setTimeout(() => {
       window.electronAPI.clipboardClear();

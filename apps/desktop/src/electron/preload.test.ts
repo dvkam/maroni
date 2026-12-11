@@ -1,0 +1,125 @@
+import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runInNewContext } from "node:vm";
+
+// preload.js itself, run against a mocked electron module: what the page gets through the
+// context bridge.
+const source = readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), "../../public/preload.js"),
+  "utf8"
+);
+
+type Exposed = (...args: unknown[]) => unknown;
+type ElectronAPI = {
+  onDeeplink: Exposed;
+  onAppUpdateDownloaded: Exposed;
+  onAppUpdateAnnounced: Exposed;
+  installAppUpdateAndQuit: Exposed;
+  clipboardWriteText: Exposed;
+  clipboardClear: Exposed;
+  getBackupData: Exposed;
+};
+
+const loadPreload = () => {
+  const exposed = new Map<string, unknown>();
+  const ipcRenderer = Object.assign(new EventEmitter(), {
+    send: vi.fn(),
+    invoke: vi.fn((..._args: unknown[]): Promise<unknown> => Promise.resolve(undefined)),
+  });
+  runInNewContext(source, {
+    process: { once: vi.fn(), versions: {} },
+    require: (name: string) => {
+      if (name !== "electron") {
+        throw new Error(`Unexpected module ${name}`);
+      }
+      return {
+        contextBridge: {
+          exposeInMainWorld: (key: string, api: unknown) => exposed.set(key, api),
+        },
+        ipcRenderer,
+      };
+    },
+  });
+  return { api: exposed.get("electronAPI") as ElectronAPI, ipcRenderer };
+};
+
+// What Electron hands an ipcRenderer listener first; its `sender` is ipcRenderer itself.
+const ipcEvent = (ipcRenderer: unknown) => ({ sender: ipcRenderer, ports: [] });
+
+describe("preload electronAPI", () => {
+  it("gives the deep-link callback exactly the URL and returns nothing", () => {
+    const { api, ipcRenderer } = loadPreload();
+    const callback = vi.fn();
+
+    expect(api.onDeeplink(callback)).toBeUndefined();
+    ipcRenderer.emit("deeplinkURL", ipcEvent(ipcRenderer), "maroni://?type=tzip10&data=abc");
+
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback.mock.calls[0]).toEqual(["maroni://?type=tzip10&data=abc"]);
+  });
+
+  it("calls the downloaded-update callback without arguments and asks for a repeat", () => {
+    const { api, ipcRenderer } = loadPreload();
+    const callback = vi.fn();
+
+    expect(api.onAppUpdateDownloaded(callback)).toBeUndefined();
+    expect(ipcRenderer.send).toHaveBeenCalledWith("app-update-listener-ready");
+    ipcRenderer.emit("app-update-downloaded", ipcEvent(ipcRenderer));
+
+    expect(callback.mock.calls).toEqual([[]]);
+  });
+
+  it("gives the announced-update callback only the update", () => {
+    const { api, ipcRenderer } = loadPreload();
+    const callback = vi.fn();
+    const update = { version: "2.0.0", releasePage: "https://github.com/o/r/releases/tag/v2.0.0" };
+
+    expect(api.onAppUpdateAnnounced(callback)).toBeUndefined();
+    ipcRenderer.emit("app-update-announced", ipcEvent(ipcRenderer), update);
+
+    expect(callback.mock.calls).toEqual([[update]]);
+  });
+
+  it("returns nothing from clipboardClear", () => {
+    const { api, ipcRenderer } = loadPreload();
+
+    expect(api.clipboardClear()).toBeUndefined();
+    expect(ipcRenderer.send).toHaveBeenCalledWith("clipboard-clear");
+  });
+
+  it.each<[keyof ElectronAPI, string, string[]]>([
+    ["clipboardWriteText", "clipboard-write", ["text"]],
+    ["installAppUpdateAndQuit", "install-app-update", []],
+  ])("%s invokes %s and resolves to nothing", async (name, channel, args) => {
+    const { api, ipcRenderer } = loadPreload();
+    ipcRenderer.invoke.mockResolvedValue(ipcRenderer);
+
+    await expect(api[name](...args)).resolves.toBeUndefined();
+    expect(ipcRenderer.invoke).toHaveBeenCalledWith(channel, ...args);
+  });
+
+  it.each<keyof ElectronAPI>(["clipboardWriteText", "installAppUpdateAndQuit"])(
+    "%s rejects when the main process refuses or fails",
+    async name => {
+      const { api, ipcRenderer } = loadPreload();
+      ipcRenderer.invoke.mockRejectedValue(new Error("Request refused"));
+
+      await expect(api[name]("text")).rejects.toThrow("Request refused");
+    }
+  );
+
+  it("never hands ipcRenderer to the page", () => {
+    const { api, ipcRenderer } = loadPreload();
+    const results = [
+      api.onDeeplink(vi.fn()),
+      api.onAppUpdateDownloaded(vi.fn()),
+      api.onAppUpdateAnnounced(vi.fn()),
+      api.clipboardClear(),
+    ];
+
+    expect(results).toEqual([undefined, undefined, undefined, undefined]);
+    expect(Object.values(api)).not.toContain(ipcRenderer);
+  });
+});
