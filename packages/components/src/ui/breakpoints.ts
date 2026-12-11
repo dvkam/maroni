@@ -40,16 +40,22 @@ const update = () => {
   }
 };
 
+// Older browsers have media queries that cannot be listened to with addEventListener.
+const canListen = (query: MediaQueryList): boolean =>
+  typeof Reflect.get(query, "addEventListener") === "function";
+
 // One media query per breakpoint reports only the moments the window crosses it, where a resize
-// listener would run for every pixel of a drag. Without matchMedia, resize events stand in.
+// listener would run for every pixel of a drag. Where media queries are missing or cannot be
+// listened to, resize events stand in.
 const watchWindow = (): (() => void) => {
-  if (typeof window.matchMedia !== "function") {
+  const queries =
+    typeof window.matchMedia === "function"
+      ? BREAKPOINTS.slice(1).map(([, minWidth]) => window.matchMedia(`(min-width: ${minWidth}px)`))
+      : [];
+  if (queries.length === 0 || !queries.every(canListen)) {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }
-  const queries = BREAKPOINTS.slice(1).map(([, minWidth]) =>
-    window.matchMedia(`(min-width: ${minWidth}px)`)
-  );
   for (const query of queries) {
     query.addEventListener("change", update);
   }
