@@ -9,8 +9,18 @@ export type Answer = {
   headers?: Record<string, string>;
 };
 
-/** Answers the requests to one host that the suite knows, and nothing else. */
-export type Responder = (url: URL, request: Request) => Answer | undefined;
+/**
+ * Answers the requests to one host that the suite knows, and nothing else. `body` is what the
+ * request sent, such as the operation in a simulation or the signed bytes of an injection.
+ */
+export type Responder = (
+  url: URL,
+  request: Request,
+  body: string | undefined
+) => Answer | undefined;
+
+/** A request the suite answered, with the fixture that answered it and the body it sent. */
+export type AnsweredRequest = { request: string; fixture: string; body?: string };
 
 export const json = (fixture: string, body: unknown, headers?: Record<string, string>): Answer => ({
   fixture,
@@ -40,14 +50,40 @@ const describe = (request: Request) => `${request.method()} ${request.url()}`;
  */
 export class NetworkGuard {
   readonly #appOrigin: string;
-  readonly #responders: ReadonlyMap<string, Responder>;
-  readonly #answered: { request: string; fixture: string }[] = [];
+  readonly #defaults: ReadonlyMap<string, Responder>;
+  // Answers a test added, newest first, per host.
+  readonly #added = new Map<string, Responder[]>();
+  readonly #answered: AnsweredRequest[] = [];
   readonly #refused: string[] = [];
   readonly #pageErrors: string[] = [];
 
   constructor(appOrigin: string, responders: ReadonlyMap<string, Responder>) {
     this.#appOrigin = appOrigin;
-    this.#responders = responders;
+    this.#defaults = responders;
+  }
+
+  /**
+   * Adds answers for one host for the rest of the test: they are asked before the answers added
+   * earlier and before the suite's defaults, which still answer what they leave out. A request
+   * that none of them answers is refused as before.
+   */
+  answer(host: string, responder: Responder) {
+    this.#added.set(host, [responder, ...(this.#added.get(host) ?? [])]);
+  }
+
+  #answerFor(url: URL, request: Request, body: string | undefined): Answer | undefined {
+    const responders = [...(this.#added.get(url.host) ?? []), this.#defaults.get(url.host)];
+    for (const responder of responders) {
+      const answer = responder?.(url, request, body);
+      if (answer !== undefined) {
+        return answer;
+      }
+    }
+    return undefined;
+  }
+
+  #knows(host: string) {
+    return this.#defaults.has(host) || this.#added.has(host);
   }
 
   async install(context: BrowserContext) {
@@ -65,11 +101,14 @@ export class NetworkGuard {
   readonly #handle = async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
-    const responder = url.protocol === "https:" ? this.#responders.get(url.host) : undefined;
-    if (responder !== undefined && request.method() === "OPTIONS") {
-      // Chromium sends a CORS preflight before a request with headers that are not
-      // CORS-safelisted. Playwright answers preflights itself while routes are installed, so
-      // this is only reached if that changes.
+    const isKnownHost = url.protocol === "https:" && this.#knows(url.host);
+    if (isKnownHost && request.method() === "OPTIONS") {
+      // Chromium sends a CORS preflight before a request with a header that is not
+      // CORS-safelisted, such as the JSON content type of every Taquito RPC request. While
+      // routes are installed, Playwright's Chromium network manager answers preflights itself
+      // (204, allowing the method and headers asked for), so they never reach this handler; the
+      // network-guard spec checks that. Should that change, the preflight shows up here.
+      this.#answered.push({ request: describe(request), fixture: "CORS preflight" });
       await route.fulfill({
         status: 204,
         headers: {
@@ -81,13 +120,18 @@ export class NetworkGuard {
       });
       return;
     }
-    const answer = responder?.(url, request);
+    const body = request.postData() ?? undefined;
+    const answer = isKnownHost ? this.#answerFor(url, request, body) : undefined;
     if (answer === undefined) {
       this.#refused.push(describe(request));
       await route.abort("blockedbyclient");
       return;
     }
-    this.#answered.push({ request: describe(request), fixture: answer.fixture });
+    this.#answered.push({
+      request: describe(request),
+      fixture: answer.fixture,
+      ...(body !== undefined ? { body } : {}),
+    });
     await route.fulfill({
       status: answer.status ?? 200,
       body: answer.body,
@@ -97,7 +141,7 @@ export class NetworkGuard {
   };
 
   /** Every request the suite answered, in order, with the fixture that answered it. */
-  answered() {
+  answered(): AnsweredRequest[] {
     return [...this.#answered];
   }
 

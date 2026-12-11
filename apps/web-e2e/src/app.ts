@@ -44,6 +44,64 @@ export const unlock = async (page: Page) => {
 export const hasFocusWithin = async (locator: Locator) =>
   locator.evaluate(element => element.contains(document.activeElement));
 
+/** Where the app shows its toasts, which close by themselves after a few seconds. */
+export const notifications = (page: Page) =>
+  page.getByRole("region", { name: "Notifications", exact: true });
+
+const dialogWithHeading = (page: Page, heading: string) =>
+  page.getByRole("dialog").filter({
+    has: page.getByRole("heading", { name: heading, exact: true }),
+  });
+
+/** The form that sends tez from the current account. */
+export const sendForm = (page: Page) => dialogWithHeading(page, "Send");
+
+/** The page that shows a prepared operation and signs it with the password. */
+export const signPage = (page: Page) => dialogWithHeading(page, "Confirm Transaction");
+
+/** Opens the send form with the Send button of the account card. */
+export const openSendForm = async (page: Page) => {
+  await signedInLayout(page)
+    .getByTestId("account-buttons")
+    .getByRole("button", { name: "Send", exact: true })
+    .click();
+  await expect(sendForm(page)).toBeVisible();
+};
+
+// The recipient field names itself by its form field, not by its visible label "To".
+export const recipientField = (page: Page) =>
+  sendForm(page).getByRole("textbox", { name: "recipient", exact: true });
+
+export const amountField = (page: Page) =>
+  sendForm(page).getByRole("spinbutton", { name: "Amount", exact: true });
+
+/** The button that prepares the operation and opens the sign page. */
+export const previewButton = (page: Page) =>
+  sendForm(page).getByRole("button", { name: "Preview", exact: true });
+
+/** Fills in the send form; the recipient field turns into a tile once it holds an address. */
+export const fillSendForm = async (
+  page: Page,
+  { amount, recipient }: { amount: string; recipient: string }
+) => {
+  await amountField(page).fill(amount);
+  await recipientField(page).fill(recipient);
+};
+
+/** Fills in the send form and continues to the sign page. */
+export const prepareSend = async (page: Page, transfer: { amount: string; recipient: string }) => {
+  await fillSendForm(page, transfer);
+  await previewButton(page).click();
+  await expect(signPage(page)).toBeVisible();
+};
+
+/** Enters a password on the sign page and confirms the operation with it. */
+export const confirmWithPassword = async (page: Page, password: string) => {
+  const sign = signPage(page);
+  await sign.getByLabel("Password", { exact: true }).fill(password);
+  await sign.getByRole("button", { name: "Confirm transaction", exact: true }).click();
+};
+
 /**
  * Imports the fixture seed phrase on the welcome screen of a fresh browser and sets the test
  * password, up to the signed-in app with the browser security tips accepted.
