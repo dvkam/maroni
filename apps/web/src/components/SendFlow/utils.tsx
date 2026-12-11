@@ -1,4 +1,4 @@
-import { type ButtonProps } from "@maroni/components/ui";
+import { Button, type ButtonProps } from "@maroni/components/ui";
 import { type SigningType } from "@ecadlabs/beacon-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
@@ -6,6 +6,7 @@ import {
   FormSubmitButton as BaseFormSubmitButton,
   useAppForm,
   useDynamicModalContext,
+  useFormContext,
   useFormSelector,
 } from "@maroni/components";
 import {
@@ -107,6 +108,40 @@ export const FormSubmitButton = ({ title = "Preview", children, ...props }: Butt
     {children ?? title}
   </BaseFormSubmitButton>
 );
+
+/** How a send form was submitted: to sign the operation now, or to queue it in the batch. */
+export type SendSubmitMeta = "preview" | "batch";
+
+/**
+ * Queues the form's operation in its account's batch instead of signing it now. It can be used
+ * when the form could be previewed.
+ */
+export const AddToBatchButton = ({
+  isLoading,
+  onAddToBatch,
+}: {
+  isLoading: boolean;
+  onAddToBatch: () => void;
+}) => {
+  const form = useFormContext();
+  const canAdd = useFormSelector(
+    form.store,
+    state => state.canSubmit && state.isValid && !state.isSubmitting
+  );
+
+  return (
+    <Button
+      width="full"
+      isDisabled={!canAdd}
+      isLoading={isLoading}
+      onClick={onAddToBatch}
+      size="lg"
+      variant="tertiary"
+    >
+      Add to batch
+    </Button>
+  );
+};
 
 export const formDefaultValues = <T,>({ sender, form }: FormPageProps<T>) => {
   if (form) {
