@@ -88,6 +88,10 @@ export const webLockingFacts = ({
     title: "Closing the tab ends its session",
     text: `A browser that reopens closed tabs can bring a session back until its ${SESSION} are over.`,
   },
+  {
+    title: "A password change locks your other tabs",
+    text: "So does adding or removing a seed phrase or a secret key. A locked tab opens again with your current password.",
+  },
   ...(canLock
     ? [
         {

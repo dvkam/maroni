@@ -38,6 +38,8 @@ export type AssetSearchPaletteProps = {
   renderTokenIcon: (contract: RawPkh) => ReactNode;
   /** Does what the app's lists do with the asset. The palette has closed by then. */
   onChoose: (choice: AssetSearchChoice) => void;
+  /** What the field holds when the palette opens, as if the person had typed it. */
+  initialQuery?: string | undefined;
 };
 
 const formatCount = (count: number) => count.toLocaleString("en-US");
@@ -173,10 +175,11 @@ export const AssetSearchPalette = ({
   accountPkh,
   renderTokenIcon,
   onChoose,
+  initialQuery = "",
 }: AssetSearchPaletteProps) => {
   const id = useId();
   const listRef = useRef<HTMLUListElement>(null);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [activeIndex, setActiveIndex] = useState(0);
   const { onClose } = useDynamicModalContext();
   const getToken = useGetToken();

@@ -9,7 +9,6 @@ import {
 import { useDownloadBackupFile } from "@maroni/state";
 import { useRef, useState } from "react";
 
-import { useColor } from "../../../styles/useColor";
 import { lockWallet } from "../../../utils/lockWallet";
 import {
   WEB_PASSWORD_FACTS,
@@ -25,13 +24,15 @@ import { ChangePasswordMenu } from "../ChangePasswordMenu/ChangePasswordMenu";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 import { usePasskeyUnlockGroup } from "./PasskeyUnlockSettings";
 
+/** What `window.maroniApi.state().activeModal` reports while the Security page is open. */
+export const SECURITY_DRAWER_ID = "security";
+
 /**
  * How the wallet is protected in this browser. Its buttons open what the menu already offers:
  * the password change, locking and the backup download, under the same conditions as the menu.
  * Passkey unlock is turned on and off here, and only here.
  */
 export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
-  const color = useColor();
   const { openWith: openDrawer } = useDynamicDrawerContext();
   const hasVerified = useHasVerifiedAccounts();
   const saveBackup = useDownloadBackupFile();
@@ -80,7 +81,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
       status: (
         <PasswordAttemptsStatus
           {...(clock === undefined ? {} : { clock })}
-          attentionColor={color("red")}
+          attentionColor="error"
         />
       ),
     },

@@ -75,7 +75,13 @@ const hold = (balances: RawTzktTokenBalance[]) => {
   );
 };
 
-const Opener = ({ accountPkh }: { accountPkh: RawPkh | undefined }) => {
+const Opener = ({
+  accountPkh,
+  initialQuery,
+}: {
+  accountPkh: RawPkh | undefined;
+  initialQuery: string | undefined;
+}) => {
   const { openWith } = useDynamicModalContext();
   return (
     <Button
@@ -83,6 +89,7 @@ const Opener = ({ accountPkh }: { accountPkh: RawPkh | undefined }) => {
         void openWith(
           <AssetSearchPalette
             accountPkh={accountPkh}
+            initialQuery={initialQuery}
             onChoose={choice => {
               chosen.push(choice);
             }}
@@ -108,13 +115,13 @@ const ModalHost = ({ children }: PropsWithChildren) => {
   );
 };
 
-const openPalette = async (accountPkh?: RawPkh) => {
+const openPalette = async (accountPkh?: RawPkh, initialQuery?: string) => {
   const user = userEvent.setup();
   render(
     <QueryClientProvider client={queryClient}>
       <MaroniStoreProvider store={store}>
         <ModalHost>
-          <Opener accountPkh={accountPkh} />
+          <Opener accountPkh={accountPkh} initialQuery={initialQuery} />
         </ModalHost>
       </MaroniStoreProvider>
     </QueryClientProvider>
@@ -183,6 +190,20 @@ describe("<AssetSearchPalette />", () => {
     await typeQuery(user, "tezzardz");
     expect(titles()).toEqual(["Tezzard #42"]);
     expect(status()).toHaveTextContent("1 result");
+  });
+
+  it("opens with a query typed in, its results under it, and chooses none", async () => {
+    const user = await openPalette(undefined, "tether");
+
+    expect(field()).toHaveValue("tether");
+    expect(field()).toHaveFocus();
+    expect(titles()).toEqual(["uUSDT"]);
+    expect(status()).toHaveTextContent("1 result");
+    expect(chosen).toEqual([]);
+
+    // The person goes on from there.
+    await typeQuery(user, "tezz");
+    expect(titles()).toEqual(["Tezzard #42"]);
   });
 
   it("shows what identifies each asset and the account that holds it", async () => {

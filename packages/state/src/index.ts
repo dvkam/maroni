@@ -16,6 +16,11 @@ export {
 export { MaroniStoreProvider, useMaroniStore } from "./storeContext";
 export { type KeyValueStorage, type StorePersistor } from "./persistence/persistor";
 export { StoreHydrationGate } from "./persistence/StoreHydrationGate";
+export {
+  PASSWORD_CHANGE_KEY,
+  describeSecretsChange,
+  watchStoredSecrets,
+} from "./persistence/sharedSecrets";
 
 export * from "./beacon";
 export * from "./dappRequests";

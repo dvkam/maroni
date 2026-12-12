@@ -25,6 +25,7 @@ import {
   useMemo,
 } from "react";
 
+import { useButtonDefaults } from "./appTheme";
 import { Icon, type IconProps } from "./Icons";
 import styles from "./styles/ui.module.css";
 import {
@@ -561,8 +562,8 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "color">
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
     as: Component = "button",
-    variant,
-    size = "lg",
+    variant: variantProp,
+    size: sizeProp,
     isDisabled,
     disabled,
     isLoading,
@@ -579,6 +580,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   },
   ref
 ) {
+  const defaults = useButtonDefaults();
+  const variant = variantProp ?? defaults.variant;
+  const size = sizeProp ?? defaults.size;
   const { style, dataAttrs, hasStyledClass, rest, breakpoint } = useStyleProps(props, {
     responsive: [size],
   });

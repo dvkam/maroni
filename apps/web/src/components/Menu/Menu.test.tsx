@@ -188,7 +188,17 @@ describe("<Menu />", () => {
       await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
       await user.click(screen.getByText(label));
-      expect(openWith).toHaveBeenCalledWith(renderMenu());
+      expect(openWith.mock.lastCall?.[0]).toEqual(renderMenu());
+    });
+
+    it("opens Security with the id that window.maroniApi reports for it", async () => {
+      const user = userEvent.setup();
+      const { openWith } = dynamicDrawerContextMock;
+
+      await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
+
+      await user.click(screen.getByText(SECURITY));
+      expect(openWith).toHaveBeenLastCalledWith(<SecurityMenu />, { modalId: "security" });
     });
 
     it("opens Logout menu correctly", async () => {
@@ -362,7 +372,7 @@ describe("<Menu />", () => {
         await renderInDrawer(<Menu onWalletConnect={onWalletConnect} />, store);
 
         await user.click(screen.getByText(label));
-        expect(openWith).toHaveBeenCalledWith(renderMenu());
+        expect(openWith.mock.lastCall?.[0]).toEqual(renderMenu());
       });
 
       it("opens LogoutModal modal when Sign Out button is clicked", async () => {

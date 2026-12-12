@@ -37,7 +37,10 @@ export const requireVerified = (account: ImplicitAccount) => {
   }
 };
 
-/** A command opens no modal on top of another, which may be a request waiting for the person. */
+/**
+ * A command opens no modal or drawer on top of another, which may be a request waiting for the
+ * person.
+ */
 export const requireNoModal = (host: WebCommandHost) => {
   if (host.isModalOpen()) {
     throw new CommandError("Another dialog is open.");

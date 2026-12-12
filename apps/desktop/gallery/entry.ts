@@ -12,7 +12,7 @@ export type GalleryFixture = {
 
 /**
  * One state of a screen. The gallery mounts `render()` the way the app shows the screen: in its
- * modal, or as a page next to the app's side menu.
+ * modal, as a page next to the app's side menu, or on its own in the window.
  */
 export type GalleryState = {
   /**
@@ -26,8 +26,11 @@ export type GalleryState = {
 };
 
 export type GalleryEntry = {
-  /** How the app shows the screen. */
-  readonly opens: "modal" | "page";
+  /**
+   * How the app shows the screen: in its modal, as a page next to the side menu, or as a screen
+   * that fills the window with no side menu, such as the welcome screen before any account.
+   */
+  readonly opens: "modal" | "page" | "screen";
   /** For a page, the route it is at, which the side menu marks. */
   readonly path?: string;
   /**

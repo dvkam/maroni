@@ -6,10 +6,10 @@ import {
 } from "@maroni/state";
 import { type PropsWithChildren } from "react";
 
-import { clearPersistor, persistor, setupPersistor } from "../utils/persistor";
+import { clearPersistor, persistor } from "../utils/persistor";
 import { clearQueryCacheOfLockedWallet } from "../utils/queryCache";
 import { restoreSessionExpiry } from "../utils/sessionExpiry";
-import { reportRestoreError, store } from "../utils/store";
+import { connectPersistor, reportRestoreError, store } from "../utils/store";
 
 export const ReduxStore = ({ children }: PropsWithChildren) => (
   <MaroniStoreProvider store={store}>
@@ -32,7 +32,7 @@ const ReduxStoreContent = ({ children }: PropsWithChildren) => {
       return <>{children}</>;
     }
     const { persistor } = initializePersistence(store, nonce, undefined, reportRestoreError);
-    setupPersistor(persistor);
+    connectPersistor(persistor);
 
     return (
       <StoreHydrationGate loading={null} persistor={persistor}>

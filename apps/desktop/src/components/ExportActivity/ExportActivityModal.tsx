@@ -277,7 +277,7 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
 
             <ModalFooter flexDirection="column" gap="12px">
               {isUnavailable && (
-                <Text color={colors.orange} size="sm">
+                <Text color="warning" size="sm">
                   Activity export is not available on this network.
                 </Text>
               )}

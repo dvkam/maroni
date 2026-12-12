@@ -34,6 +34,12 @@ export default defineEntry({
   path: "/nfts",
   cataloged: true,
   states: {
+    // The empty state, with its call to buy a first NFT.
+    none: {
+      texts: ["No NFTs to show", "Buy your first NFT"],
+      setup: nfts(0),
+      render: () => <NFTsView />,
+    },
     "eight-nfts": { texts: ["NFTs", "Gallery NFT #7"], setup: nfts(8), render: () => <NFTsView /> },
     "four-thousand-nfts": {
       texts: ["NFTs", "Gallery NFT #0"],

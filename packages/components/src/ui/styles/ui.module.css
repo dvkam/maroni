@@ -41,6 +41,16 @@
    * things in each theme. Both web themes use their gray-600.
    */
   --maroni-color-text-secondary: var(--maroni-color-gray-600);
+  /*
+   * Status roles, each readable as text on the theme's cards, dialogs and alerts: a warning
+   * (amber, told apart from errors by hue), an error, and a gain such as an amount received.
+   * A panel of the other lightness, such as the desktop alert, sets its own.
+   */
+  --maroni-color-warning: #f5b83d;
+  --maroni-color-error: #f56565;
+  --maroni-color-success: #48bb78;
+  /* The text and border of an outlined (tertiary) button under the pointer. */
+  --maroni-color-tertiary-hover: #a0a0ff;
   --maroni-font-body: Inter, "Inter Fallback", system-ui, -apple-system, sans-serif;
   --maroni-font-weight-bold: 600;
 }
@@ -74,6 +84,10 @@
     #f8f8ff 100%
   );
   --maroni-color-bg-mask: #f8f8ff;
+  --maroni-color-warning: #a16207;
+  --maroni-color-error: var(--maroni-color-red-dark);
+  --maroni-color-success: #15803d;
+  --maroni-color-tertiary-hover: var(--maroni-color-blue-dark);
 }
 
 :global(:root[data-app-theme="desktop"]) {
@@ -99,6 +113,8 @@
   --maroni-color-green-l: #00e7b6;
   /* This scale runs from light to dark on a dark app, so its light grey does the role. */
   --maroni-color-text-secondary: var(--maroni-color-gray-400);
+  --maroni-color-error: var(--maroni-color-orange-l);
+  --maroni-color-success: var(--maroni-color-green);
 }
 
 /*
@@ -394,11 +410,15 @@
   font-size: 16px;
 }
 
-:global(:root[data-app-theme="desktop"]) .button {
+/*
+ * The desktop's corners and medium height weigh no more than a variant, so a variant that sets
+ * its own (a round button, a popover row, an unstyled button) keeps it, as on the web.
+ */
+:global(:where(:root[data-app-theme="desktop"])) .button {
   border-radius: 6px;
 }
 
-:global(:root[data-app-theme="desktop"]) .buttonSize_md {
+:global(:where(:root[data-app-theme="desktop"])) .buttonSize_md {
   height: 38px;
   min-width: 38px;
   font-size: 14px;
@@ -417,10 +437,6 @@
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_primary:hover:not(:disabled) {
   background: var(--maroni-color-blue-l);
-}
-:global(:root[data-app-theme="desktop"]) .buttonVariant_primary:disabled {
-  background: var(--maroni-color-gray-500);
-  color: var(--maroni-color-gray-450);
 }
 
 .buttonVariant_secondary {
@@ -448,8 +464,8 @@
   color: #ffffff;
 }
 .buttonVariant_tertiary:hover:not(:disabled) {
-  border-color: var(--maroni-color-blue-dark);
-  color: var(--maroni-color-blue-dark);
+  border-color: var(--maroni-color-tertiary-hover);
+  color: var(--maroni-color-tertiary-hover);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_tertiary {
   border: 1px solid var(--maroni-color-gray-500);
@@ -594,6 +610,12 @@
 .buttonVariant_socialLogin:hover:not(:disabled) {
   background: var(--maroni-color-gray-300);
 }
+/* On the desktop a sign-in provider is a round 48px button at any size. */
+:global(:root[data-app-theme="desktop"]) .buttonVariant_socialLogin {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+}
 
 .buttonVariant_circle,
 .buttonVariant_circle_without_color,
@@ -642,6 +664,44 @@
 .buttonVariant_popover:hover:not(:disabled) {
   color: var(--maroni-color-green);
   stroke: var(--maroni-color-green);
+}
+
+/*
+ * Disabled buttons on the desktop. The app is dark, so a disabled button is never lighter than
+ * its enabled self: a filled one keeps its shape in the theme's dark grey, and one that is only
+ * outlined or text loses its fill, with its border and text in the muted greys. These weigh what
+ * the web's disabled rule weighs, so a screen that styles its own disabled buttons keeps them.
+ */
+:global(:where(:root[data-app-theme="desktop"])) .button:disabled {
+  background: transparent;
+  border-color: var(--maroni-color-gray-500);
+  color: var(--maroni-color-gray-450);
+}
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_alert:disabled,
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_solid:disabled,
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_socialLogin:disabled,
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_iconButtonSolid:disabled,
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_tag:disabled,
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_inputElement:disabled {
+  background: var(--maroni-color-gray-500);
+}
+/* A round button already sits in the dark grey, so disabled it goes a step darker. */
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_circle:disabled,
+:global(:where(:root[data-app-theme="desktop"])) .buttonVariant_circle_without_color:disabled,
+:global(:where(:root[data-app-theme="desktop"]))
+  .buttonVariant_circle_without_hover_color:disabled {
+  background: var(--maroni-color-gray-700);
+}
+/* The desktop's own looks of these variants weigh more, and so do their disabled looks. */
+:global(:root[data-app-theme="desktop"]) .buttonVariant_primary:disabled,
+:global(:root[data-app-theme="desktop"]) .buttonVariant_warning:disabled {
+  background: var(--maroni-color-gray-500);
+  color: var(--maroni-color-gray-450);
+}
+:global(:root[data-app-theme="desktop"]) .buttonVariant_secondary:disabled,
+:global(:root[data-app-theme="desktop"]) .buttonVariant_tertiary:disabled {
+  border-color: var(--maroni-color-gray-500);
+  color: var(--maroni-color-gray-450);
 }
 
 .closeButton {
@@ -912,13 +972,20 @@
 }
 :global(:root[data-app-theme="desktop"]) .alert {
   --maroni-color-text-secondary: var(--maroni-color-gray-500);
+  --maroni-color-warning: #a16207;
+  --maroni-color-error: var(--maroni-color-red-dark);
+  --maroni-color-success: #15803d;
 }
 .alertStatus_success {
-  border-left-color: var(--maroni-color-green);
+  border-left-color: var(--maroni-color-success);
 }
-.alertStatus_warning,
+/* A warning is amber and faintly tinted, so that it is not taken for an error at a glance. */
+.alertStatus_warning {
+  border-left-color: var(--maroni-color-warning);
+  background: color-mix(in srgb, var(--maroni-color-warning) 6%, var(--maroni-color-white));
+}
 .alertStatus_error {
-  border-left-color: var(--maroni-color-red-dark);
+  border-left-color: var(--maroni-color-error);
 }
 .alertTitle {
   font-weight: 600;
@@ -1569,7 +1636,7 @@
   border-left-color: var(--maroni-color-red);
 }
 .toastStatus_warning {
-  border-left-color: var(--maroni-color-orange);
+  border-left-color: var(--maroni-color-warning);
 }
 
 /* Visually hidden native input for accessible form integration */

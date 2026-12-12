@@ -9,7 +9,7 @@ import { ChangePasswordMenu } from "./ChangePasswordMenu/ChangePasswordMenu";
 import { GenericMenu } from "./GenericMenu";
 import { LogoutModal } from "./LogoutModal";
 import { NetworkMenu } from "./NetworkMenu/NetworkMenu";
-import { SecurityMenu } from "./SecurityMenu/SecurityMenu";
+import { SECURITY_DRAWER_ID, SecurityMenu } from "./SecurityMenu/SecurityMenu";
 import { type TMenuSwitch } from "./types";
 import {
   AlertCircleIcon,
@@ -89,7 +89,7 @@ export const Menu = ({ onWalletConnect }: { onWalletConnect: (uri: string) => Pr
   const security = {
     label: "Security",
     icon: <ShieldCheckIcon />,
-    onClick: () => openDrawer(<SecurityMenu />),
+    onClick: () => openDrawer(<SecurityMenu />, { modalId: SECURITY_DRAWER_ID }),
     hasArrow: true,
   };
   const errorLogs = {

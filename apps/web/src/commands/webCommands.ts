@@ -14,7 +14,8 @@ const navigation = (id: string, description: string, to: WebTabRoute) =>
 /**
  * The commands of the web app. None of them signs, sends, reveals a secret or changes a
  * setting, so none needs the person's confirmation: they show what the person could open with
- * one click, and locking only takes access away until the password is entered again.
+ * one click, and locking only takes access away until the password is entered again. Each that
+ * opens a dialog or drawer refuses while another is open.
  */
 export const webCommands: readonly AppCommand<WebCommandHost>[] = [
   navigation("nav.tokens", "Shows the Tokens screen of the unlocked wallet.", "/tokens"),
@@ -63,5 +64,39 @@ export const webCommands: readonly AppCommand<WebCommandHost>[] = [
       sensitivity: "public",
     },
     async (host: WebCommandHost, meta) => (await import("./lock")).lockCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "search.open",
+      description:
+        "Opens the search of the current account's tokens and NFTs, with an optional query typed in; chooses nothing.",
+      sensitivity: "public",
+    },
+    async (host: WebCommandHost, meta) => (await import("./search")).searchCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "batch.open",
+      description: "Opens the batch cart of the selected network; changes nothing in it.",
+      sensitivity: "public",
+    },
+    async (host: WebCommandHost, meta) => (await import("./batch")).batchCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "activity.openExport",
+      description: "Opens the dialog to export the current account's activity; exports nothing.",
+      sensitivity: "public",
+    },
+    async (host: WebCommandHost, meta) =>
+      (await import("./exportActivity")).exportActivityCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "security.open",
+      description: "Opens the Security page of the menu; changes no setting.",
+      sensitivity: "public",
+    },
+    async (host: WebCommandHost, meta) => (await import("./security")).securityCommand(meta, host)
   ),
 ];
