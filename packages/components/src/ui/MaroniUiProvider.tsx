@@ -1,12 +1,13 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { type PropsWithChildren } from "react";
 
+import { type AppTheme } from "./appTheme";
 import { type ColorMode, ColorModeProvider } from "./ColorModeContext";
 import { MaroniToastProvider } from "./Toast";
 
 export type MaroniUiProviderProps = PropsWithChildren<{
   initialColorMode?: ColorMode | undefined;
-  appTheme?: "web" | "desktop" | "embed" | undefined;
+  appTheme?: AppTheme | undefined;
 }>;
 
 export const MaroniUiProvider = ({
