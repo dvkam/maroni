@@ -273,7 +273,7 @@ export const SessionLogin = () => {
                   button nor goes unannounced. */}
               <Box id={loginErrorId} minHeight="22px" role="alert">
                 {shownError !== null && (
-                  <Text color={color("red")} data-testid="session-login-error" size="sm">
+                  <Text color="error" data-testid="session-login-error" size="sm">
                     {shownError}
                   </Text>
                 )}

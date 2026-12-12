@@ -232,7 +232,7 @@ const rejected = (operationsWithResults: OperationContentsAndResult[]) =>
 // What `estimate` throws for an account that is not revealed yet: its own message, with the
 // node's answer as the cause.
 const notRevealed = (cause: unknown) => {
-  const error = new CustomError("Signer address is not revealed on the ghostnet.");
+  const error = new CustomError("Signer address is not revealed on ghostnet.");
   error.cause = cause;
   return error;
 };
@@ -280,6 +280,13 @@ describe("dryRunBatchWithLocator", () => {
 
     expect(result).toMatchObject({ ok: false, failingIndex: 3 });
     expect(JSON.stringify(result)).toContain("Rejected by chain");
+    // The reason to show: a plain sentence, and the node's words kept apart from it.
+    expect(result).toMatchObject({
+      reason: {
+        message: "This account doesn't have enough tez for this amount and the fees.",
+        detail: "proto.alpha.contract.balance_too_low",
+      },
+    });
     expect(estimateFn).toHaveBeenCalledTimes(1);
   });
 
@@ -404,7 +411,8 @@ describe("dryRunBatchWithLocator", () => {
     await expect(dryRunBatchWithLocator(batch, GHOSTNET, { estimateFn })).resolves.toEqual({
       ok: false,
       failingIndex: null,
-      errorMessage: "Signer address is not revealed on the ghostnet.",
+      errorMessage: "Signer address is not revealed on ghostnet.",
+      reason: { message: "Signer address is not revealed on ghostnet." },
     });
   });
 
@@ -428,7 +436,7 @@ describe("dryRunBatchWithLocator", () => {
 
     // Other callers of `estimate` still get its own message.
     await expect(estimate(batch, GHOSTNET)).rejects.toThrow(
-      "Signer address is not revealed on the ghostnet."
+      "Signer address is not revealed on ghostnet."
     );
     const result = await dryRunBatchWithLocator(batch, GHOSTNET);
 
@@ -447,6 +455,7 @@ describe("dryRunBatchWithLocator", () => {
       ok: false,
       failingIndex: 1,
       errorMessage: "contract_call is not supported yet",
+      reason: { message: "contract_call is not supported yet" },
     });
     expect(estimateFn).not.toHaveBeenCalled();
   });
@@ -454,7 +463,7 @@ describe("dryRunBatchWithLocator", () => {
   it("blames no item when the network fails or the signer is not revealed", async () => {
     const causes = [
       new Error("Failed to fetch"),
-      new CustomError("Signer address is not revealed on the ghostnet."),
+      new CustomError("Signer address is not revealed on ghostnet."),
     ];
 
     for (const cause of causes) {
@@ -470,7 +479,8 @@ describe("dryRunBatchWithLocator", () => {
     ).resolves.toEqual({
       ok: false,
       failingIndex: null,
-      errorMessage: "Signer address is not revealed on the ghostnet.",
+      errorMessage: "Signer address is not revealed on ghostnet.",
+      reason: { message: "Signer address is not revealed on ghostnet." },
     });
   });
 });

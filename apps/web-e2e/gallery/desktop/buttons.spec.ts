@@ -103,7 +103,7 @@ const CASES: readonly {
   },
   { entry: "onboarding/steps", state: "ledger", buttons: [["Export Public Key", "primary"]] },
   { entry: "nfts/gallery", state: "none", buttons: [["Buy your first NFT", "primary"]] },
-  { entry: "send/success", state: "submitted", buttons: [["See all Operations", "primary"]] },
+  { entry: "send/success", state: "submitted", buttons: [["See All Operations", "primary"]] },
   {
     entry: "send/tez-form",
     state: "empty",

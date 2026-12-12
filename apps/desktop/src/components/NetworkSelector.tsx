@@ -9,6 +9,7 @@ import {
   useDisclosure,
 } from "@maroni/components/ui";
 import { useAvailableNetworks, useSelectNetwork, useSelectedNetwork } from "@maroni/state";
+import { networkDisplayName } from "@maroni/tezos";
 import { Fragment } from "react";
 
 import { ChevronDownIcon, ChevronUpIcon } from "../assets/icons";
@@ -29,10 +30,7 @@ export const NetworkSelector = () => {
           data-testid="network-selector"
           variant="unstyled"
         >
-          {currentNetwork.name
-            ? currentNetwork.name.charAt(0).toUpperCase() +
-              currentNetwork.name.slice(1).toLowerCase()
-            : ""}
+          {networkDisplayName(currentNetwork)}
 
           {isOpen ? (
             <ChevronUpIcon marginTop="-2px" stroke="currentcolor" />
@@ -65,9 +63,7 @@ export const NetworkSelector = () => {
                   }}
                   variant="unstyled"
                 >
-                  {network.name
-                    ? network.name.charAt(0).toUpperCase() + network.name.slice(1).toLowerCase()
-                    : ""}
+                  {networkDisplayName(network)}
                 </Button>
                 {index < availableNetworks.length - 1 && <Divider />}
               </Fragment>

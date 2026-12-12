@@ -33,10 +33,15 @@ describe("<NetworkMenu />", () => {
     store.dispatch(networksActions.upsertNetwork(customNetwork));
   });
 
-  it.each([MAINNET, SHADOWNET, customNetwork])("renders $name network", async network => {
+  it.each([
+    { network: MAINNET, shownAs: "Mainnet" },
+    { network: SHADOWNET, shownAs: "Shadownet" },
+    { network: customNetwork, shownAs: "custom" },
+  ])("renders the $network.name network as $shownAs", async ({ network, shownAs }) => {
     await renderInDrawer(<NetworkMenu />, store);
 
-    expect(screen.getByTestId(`network-${network.name}`)).toHaveTextContent(network.name);
+    const item = within(screen.getByTestId(`network-${network.name}`));
+    expect(item.getByText(shownAs, { exact: true })).toBeVisible();
     expect(screen.getByTestId(`network-${network.name}`)).toHaveTextContent(network.rpcUrl);
   });
 

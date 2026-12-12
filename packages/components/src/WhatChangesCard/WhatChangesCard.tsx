@@ -40,7 +40,7 @@ const BalanceChanges = ({ rows }: { rows: PreflightDisplay["rows"] }) => (
   <List aria-label="Balance changes" spacing="4px">
     {rows.map(row => (
       <ListItem key={row.key} display="flex" gap="8px" justifyContent="space-between">
-        <Text size="sm">{row.direction === "out" ? "You send" : "You receive"}</Text>
+        <Text size="sm">{row.label}</Text>
         <Text
           color={row.direction === "out" ? "inherit" : "success"}
           fontWeight="600"

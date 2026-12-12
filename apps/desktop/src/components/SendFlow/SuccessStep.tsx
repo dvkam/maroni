@@ -44,7 +44,7 @@ export const SuccessStep = ({ hash }: { hash: string }) => {
           }}
           size="lg"
         >
-          See all Operations
+          See All Operations
         </Button>
         <a href={tzktUrl} rel="noopener noreferrer" target="_blank">
           <Flex alignItems="center" marginTop="24px">

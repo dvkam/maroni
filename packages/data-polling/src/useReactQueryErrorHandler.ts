@@ -28,10 +28,11 @@ export const useReactQueryErrorHandler = () => {
       const context = getErrorContext(error);
       dispatch(errorsActions.add(context));
 
+      // The plain sentence; the address and status of the request stay in the error log.
       if (!toast.isActive(toastId)) {
         toast({
           id: toastId,
-          description: `Data fetching error: ${context.description}`,
+          description: `Data fetching error: ${context.message}`,
           status: "error",
           isClosable: true,
           duration: 10000,

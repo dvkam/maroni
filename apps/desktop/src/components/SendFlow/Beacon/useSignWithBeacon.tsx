@@ -13,6 +13,7 @@ import {
 } from "@maroni/core";
 import { WalletClient, useAsyncActionHandler } from "@maroni/state";
 import { ChainMismatchError } from "@maroni/tezos";
+import { getErrorContext } from "@maroni/utils";
 
 import { SuccessStep } from "../SuccessStep";
 
@@ -51,7 +52,7 @@ export const useSignWithBeacon = (
             ? error.forDApp(message.appMetadata.name).message
             : error instanceof ChainMismatchError
               ? error.message
-              : `Failed to confirm Beacon operation: ${error.message}`,
+              : `Failed to confirm Beacon operation: ${getErrorContext(error, true).message}`,
       })
     );
 

@@ -31,8 +31,12 @@ describe("estimate", () => {
         makeMockToolkit(vi.fn().mockRejectedValue(new Error("Batch estimation failed")))
       );
 
+      // A network the user added is named as they gave it, one of the app's by its display name.
       await expect(async () => estimate(accountOperations, GHOSTNET)).rejects.toThrow(
-        "Signer address is not revealed on the ghostnet."
+        "Signer address is not revealed on ghostnet."
+      );
+      await expect(async () => estimate(accountOperations, MAINNET)).rejects.toThrow(
+        "Signer address is not revealed on Mainnet."
       );
     });
   });

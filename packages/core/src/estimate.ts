@@ -1,5 +1,11 @@
 import { type Estimate } from "@taquito/taquito";
-import { type Estimation, type Network, isAccountRevealed, makeToolkit } from "@maroni/tezos";
+import {
+  type Estimation,
+  type Network,
+  isAccountRevealed,
+  makeToolkit,
+  networkDisplayName,
+} from "@maroni/tezos";
 
 import { type AccountOperations, type EstimatedAccountOperations } from "./AccountOperations";
 import { CustomError } from "@maroni/utils";
@@ -50,7 +56,9 @@ export const estimate = async (
     const isRevealed = await isAccountRevealed(operations.signer.address.pkh, network);
 
     if (!isRevealed) {
-      const notRevealed = new CustomError(`Signer address is not revealed on the ${network.name}.`);
+      const notRevealed = new CustomError(
+        `Signer address is not revealed on ${networkDisplayName(network)}.`
+      );
       // The node's answer stays reachable for callers that need to know which operation failed.
       // Not enumerable, like a cause given to the Error constructor.
       Object.defineProperty(notRevealed, "cause", {

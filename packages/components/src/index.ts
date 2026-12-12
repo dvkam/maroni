@@ -82,6 +82,7 @@ export {
   exportFormatDescription,
   exportFormatLabel,
   formatRowCount,
+  formatRows,
   resolveTimeframe,
   timeframeError,
   toExportFormat,

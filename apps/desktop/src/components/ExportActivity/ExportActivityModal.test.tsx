@@ -107,7 +107,7 @@ describe("<ExportActivityModal />", () => {
 
     expect(screen.getByRole("heading", { name: "Export activity" })).toBeVisible();
     expect(
-      screen.getByText("Save the activity of your accounts on mainnet as a file.")
+      screen.getByText("Save the activity of your accounts on Mainnet as a file.")
     ).toBeVisible();
     expect(accountCheckbox(first)).toBeChecked();
     expect(accountCheckbox(second)).toBeChecked();
@@ -134,7 +134,10 @@ describe("<ExportActivityModal />", () => {
       toTimestamp: "2023-03-27T21:59:59Z",
     });
     expect(savedFiles).toEqual([filename]);
-    expect(screen.getByTestId("export-summary")).toHaveTextContent("1 rows");
+    // One row is said in the singular. The summary names the network as the app does; the file
+    // name above keeps its stored name.
+    expect(listed("export-summary").slice(0, 1)).toEqual(["1 row"]);
+    expect(screen.getByTestId("export-summary")).toHaveTextContent("Network: Mainnet");
     const stated = statedByCore([record]);
     expect(listed("export-caveats")).toEqual(stated.caveats.map(({ text }) => text));
     expect(stated.notIncluded.length).toBeGreaterThan(0);
@@ -209,7 +212,7 @@ describe("<ExportActivityModal />", () => {
 
       expect(await screen.findByTestId("export-filename")).toHaveTextContent("statement.pdf");
       expect(saveReportAsPdf.mock.calls).toEqual([[SUGGESTED]]);
-      expect(printedReport).toEqual([`Activity of ${first.label} on mainnet`]);
+      expect(printedReport).toEqual([`Activity of ${first.label} on Mainnet`]);
       // The report leaves the page once the PDF is saved; nothing went to a download.
       expect(document.getElementById("maroni-print-root")).toBeNull();
       expect(document.documentElement).not.toHaveClass("maroni-printing");

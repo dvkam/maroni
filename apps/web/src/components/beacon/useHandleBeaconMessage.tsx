@@ -201,7 +201,7 @@ export const useHandleBeaconMessage = () => {
             : undefined) || BeaconErrorType.UNKNOWN_ERROR;
 
         void respondWithError(message.id, errorType);
-        return { description: `Error while processing Beacon request: ${context.description}` };
+        return { description: `Error while processing Beacon request: ${context.message}` };
       }
     );
 

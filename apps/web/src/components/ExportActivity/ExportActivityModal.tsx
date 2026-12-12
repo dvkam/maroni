@@ -33,7 +33,7 @@ import {
   describeUtcWindow,
   exportFormatDescription,
   exportFormatLabel,
-  formatRowCount,
+  formatRows,
   resolveTimeframe,
   timeframeError,
   toExportFormat,
@@ -46,7 +46,7 @@ import {
 } from "@maroni/components";
 import { type Account, EXPORT_ROW_WARNING_THRESHOLD } from "@maroni/core";
 import { useAllAccounts, useSelectedNetwork } from "@maroni/state";
-import { formatPkh, isEtherlinkMichelson } from "@maroni/tezos";
+import { formatPkh, isEtherlinkMichelson, networkDisplayName } from "@maroni/tezos";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useColor } from "../../styles/useColor";
@@ -131,7 +131,11 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
       </ModalHeader>
 
       {state.status === "running" && (
-        <RunningView fetched={state.fetched} networkName={network.name} onCancel={cancel} />
+        <RunningView
+          fetched={state.fetched}
+          networkName={networkDisplayName(network)}
+          onCancel={cancel}
+        />
       )}
 
       {state.status === "printing" && (
@@ -165,7 +169,7 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
           >
             <ModalBody gap="24px">
               <Text color={color("700")} size="md">
-                Network: {network.name}
+                Network: {networkDisplayName(network)}
               </Text>
 
               <FormFieldControl
@@ -340,7 +344,7 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
 
             <ModalFooter flexDirection="column" gap="12px">
               {isUnavailable && (
-                <Text color={color("red")} size="sm">
+                <Text color="error" size="sm">
                   Activity export is not available on this network.
                 </Text>
               )}
@@ -390,7 +394,7 @@ const RunningView = ({
           <Text size="md">Fetching activity from {networkName}</Text>
         </Flex>
         <Heading data-testid="export-progress" size="lg" style={TABULAR}>
-          {formatRowCount(fetched)} rows fetched
+          {formatRows(fetched)} fetched
         </Heading>
         <Text color={color("600")} size="sm">
           Accounts with a long history can take a few minutes. Closing this dialog cancels the
@@ -449,9 +453,7 @@ const ResultView = ({
           </Box>
         )}
         <UnorderedList data-testid="export-summary" spacing="4px">
-          <ListItem>
-            <span style={TABULAR}>{formatRowCount(result.rowCount)}</span> rows
-          </ListItem>
+          <ListItem style={TABULAR}>{formatRows(result.rowCount)}</ListItem>
           <ListItem>{describeTimeframe(result.timeframe)}, in your time zone</ListItem>
           <ListItem>Network: {result.networkName}</ListItem>
           <ListItem>Format: {exportFormatLabel(result.format)}</ListItem>

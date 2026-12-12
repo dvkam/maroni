@@ -14,6 +14,7 @@ export type SecurityFindingCode =
   | "ADDRESS_POISONING_MATCH"
   | "PACKED_MICHELINE_PAYLOAD"
   | "OPAQUE_HEX_PAYLOAD"
+  | "HIDDEN_FORMATTING_PAYLOAD"
   | "RAW_OPERATION_SIGN_PAYLOAD"
   | "SIGN_IN_SITE_MISMATCH"
   | "SIMULATION_UNAVAILABLE"
@@ -106,7 +107,9 @@ export type PreflightDisplayRow = {
   /** Stable per asset, for list rendering. */
   readonly key: string;
   readonly direction: "in" | "out";
-  /** Signed and scaled by the asset's decimals, for example "+1.5" or "−0.25". */
+  /** The words the row starts with; they say the direction, so the amount has no sign. */
+  readonly label: "You send" | "You receive";
+  /** Unsigned and scaled by the asset's decimals, for example "1.5" or "0.25". */
   readonly amount: string;
   readonly symbol: string;
   readonly contract?: string;

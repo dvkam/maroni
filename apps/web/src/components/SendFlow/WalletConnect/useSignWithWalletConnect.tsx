@@ -55,7 +55,7 @@ export const useSignWithWalletConnect = ({
         } catch (error: unknown) {
           const errorContext = getErrorContext(error);
           await openWith(
-            <SuccessStep dAppNotificationError={errorContext.description} hash={opHash} />,
+            <SuccessStep dAppNotificationError={errorContext.message} hash={opHash} />,
             { canBeOverridden: true }
           );
           if (typeof error === "object" && error !== null) {

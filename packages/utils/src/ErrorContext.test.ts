@@ -199,6 +199,76 @@ describe("getTezErrorMessage", () => {
     ]);
   });
 
+  it("gives the plain sentence of a chain rejection and keeps the node's words as its detail", () => {
+    const mockError: TezosOperationErrorWithMessage = {
+      kind: "temporary",
+      id: "proto.020-PsParisC.michelson_v1.script_rejected",
+      with: { string: "Fail entrypoint" },
+    };
+    const context = getErrorContext(new TezosOperationError([mockError], "", []), true);
+
+    expect(context.message).toBe("The contract code failed to run. Please check the contract.");
+    expect(context.detail).toBe("proto.020-PsParisC.michelson_v1.script_rejected: Fail entrypoint");
+  });
+
+  it.each([
+    // What the node says when an implicit account sends more tez than it has.
+    "proto.024-PtTALLiN.contract.balance_too_low",
+    "proto.024-PtTALLiN.tez.subtraction_underflow",
+  ])("says that the account lacks tez for %s, not tokens", id => {
+    const context = getErrorContext(
+      new TezosOperationError([{ kind: "temporary", id }], "", []),
+      true
+    );
+
+    expect(context.message).toBe(
+      "This account doesn't have enough tez for this amount and the fees."
+    );
+    expect(context.message).not.toMatch(/token|proto\./);
+    expect(context.detail).toContain(id);
+  });
+
+  it("finds the node's reason in the body of an HTTP error, and keeps the address out of the sentence", () => {
+    const url = "https://rpc.tzbeta.net/chains/main/blocks/head/helpers/scripts/simulate_operation";
+    const error = {
+      status: 500,
+      url,
+      message: `Http error response: (500) [{"kind":"temporary","id":"proto.024-PtTALLiN.tez.subtraction_underflow","amounts":["1","2"]}]`,
+    };
+
+    const context = getErrorContext(error, true);
+
+    expect(context.message).toBe(
+      "This account doesn't have enough tez for this amount and the fees."
+    );
+    expect(context.message).not.toContain(url);
+    expect(context.detail).toContain(`HTTP 500 from ${url}`);
+    expect(context.detail).toContain("proto.024-PtTALLiN.tez.subtraction_underflow");
+  });
+
+  it.each([
+    [503, "The network couldn't handle the request. Try again in a moment."],
+    [429, "The network couldn't handle the request. Try again in a moment."],
+    [404, "The network refused the request. Try again later."],
+  ])("says in plain words that a request failed with %i", (status, message) => {
+    const context = getErrorContext(
+      { status, url: "https://api.tzkt.io/v1/operations", message: "Service Unavailable" },
+      true
+    );
+
+    expect(context.message).toBe(message);
+    expect(context.detail).toBe(
+      `HTTP ${status} from https://api.tzkt.io/v1/operations: Service Unavailable`
+    );
+  });
+
+  it("keeps a message the app wrote as it is, with no detail", () => {
+    const context = getErrorContext(new CustomError("Custom error message"), true);
+
+    expect(context.message).toBe("Custom error message");
+    expect(context.detail).toBeUndefined();
+  });
+
   it("should return error response for getWcErrorResponse", () => {
     const error = new Error("Unknown error");
     const response = getWcErrorResponse(error);

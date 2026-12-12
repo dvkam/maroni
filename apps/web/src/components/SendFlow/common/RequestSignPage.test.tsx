@@ -142,6 +142,12 @@ describe("<SingleSignPage />", () => {
     // Ghostnet is not one of the app's networks any more: it is named as it was added.
     expect(screen.getByTestId("sign-network")).toHaveTextContent(/^Network:\s*ghostnet$/);
     expect(screen.getByTestId(key)).toBeInTheDocument(); // e.g. tez
+    // Only a contract call has an entrypoint and parameters to show.
+    if (key === "contract_call") {
+      expect(screen.getByRole("button", { name: "Entrypoint" })).toBeVisible();
+    } else {
+      expect(screen.queryByRole("button", { name: "Entrypoint" })).not.toBeInTheDocument();
+    }
     // Every dApp operation is checked before it is signed.
     expect(screen.getByTestId("what-changes")).toBeInTheDocument();
 
@@ -670,7 +676,7 @@ describe("the checks before a dApp's operation is signed", () => {
 
     expect(await screen.findByRole("region", { name: "No problems found" })).toBeVisible();
     expect(screen.getByRole("list", { name: "Balance changes" })).toHaveTextContent(
-      `You send${String.fromCodePoint(0x2212)}1 ${TEZ}`
+      `You send1 ${TEZ}`
     );
     // Beacon vouches for no site.
     expect(screen.getByText(/can't confirm which site sent this request/)).toBeVisible();

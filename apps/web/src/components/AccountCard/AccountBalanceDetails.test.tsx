@@ -99,6 +99,10 @@ describe("<AccountBalanceDetails />", () => {
       render(<AccountBalanceDetails />, { store, queryClient });
 
       expect(screen.getByText("Delegation ended")).toBeInTheDocument();
+      // The error role is readable as text in every theme; the brighter red is not on white.
+      expect(screen.getByText("Delegation ended")).toHaveStyle({
+        color: "var(--maroni-color-error)",
+      });
       expect(screen.queryByTestId("current-baker")).not.toBeInTheDocument();
     });
 

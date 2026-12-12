@@ -267,6 +267,9 @@ describe("Passkey unlock in the Security menu", () => {
         "This browser or this passkey can't do passkey unlock, so it stays off."
       )
     );
+    expect(screen.getByTestId("passkey-unlock-error")).toHaveStyle({
+      color: "var(--maroni-color-error)",
+    });
     expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
     expect(localStorage.getItem(WRAPPED_NONCE_KEY)).toBe(wrappedKey);
     expect(status()).toHaveTextContent("Off");

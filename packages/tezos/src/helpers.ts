@@ -4,7 +4,12 @@ import { type Curves } from "@taquito/signer";
 import { PrefixV2, ValidationResult, validateChain } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 
-import { DefaultNetworks, EtherlinkMichelsonNetworks, isEtherlinkMichelson } from "./Network";
+import {
+  DefaultNetworks,
+  EtherlinkMichelsonNetworks,
+  isEtherlinkMichelson,
+  networkDisplayName,
+} from "./Network";
 import { FakeSigner } from "./fakeSigner";
 import { type AccountCurve, type Network, type PublicKeyPair, type SignerConfig } from "./types";
 
@@ -115,6 +120,7 @@ export class SignerMismatchError extends CustomError {
  * the user what to do, so callers show it as it is, without generic advice of their own.
  */
 export class ChainMismatchError extends CustomError {
+  /** The display name of the network (see networkDisplayName), as the message says it. */
   readonly networkName: string;
 
   constructor(networkName: string) {
@@ -148,7 +154,7 @@ const makeChainCheckedRpcClient = async (network: Network): Promise<RpcClient> =
     override async getChainId(): Promise<string> {
       this.#chainId ??= super.getChainId().then(reported => {
         if (expected !== undefined && reported !== expected) {
-          throw new ChainMismatchError(network.name);
+          throw new ChainMismatchError(networkDisplayName(network));
         }
         return reported;
       });

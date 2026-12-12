@@ -69,6 +69,7 @@ export type ActivityReport = {
 export type ActivityReportInput = {
   readonly records: readonly ExportRecord[];
   readonly accounts: readonly { readonly address: string; readonly label?: string | undefined }[];
+  /** The network as a person reads its name (networkDisplayName), for the title and details. */
   readonly networkName: string;
   /** The first day of the period in `timeZone`, `YYYY-MM-DD`; undefined for all time. */
   readonly fromDate: string | undefined;

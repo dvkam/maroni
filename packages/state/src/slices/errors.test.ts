@@ -27,6 +27,7 @@ describe("Errors reducer", () => {
         add({
           timestamp: "timestamp",
           description: `error ${i}`,
+          message: `error ${i}`,
           stacktrace: "stacktrace",
           technicalDetails: "technicalDetails",
           code: i,

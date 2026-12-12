@@ -41,6 +41,7 @@ import {
   SignerMismatchError,
   isTz5Address,
   makeToolkit,
+  networkDisplayName,
 } from "@maroni/tezos";
 import { useCustomToast } from "@maroni/utils";
 import { useEffect, useId } from "react";
@@ -230,8 +231,8 @@ export const SignButton = ({
                   status="warning"
                 >
                   <AlertDescription fontSize="sm">
-                    Post-quantum (tz5) accounts are not enabled on {network.name} yet. Switch to a
-                    testnet with tz5 enabled to broadcast operations.
+                    Post-quantum (tz5) accounts are not enabled on {networkDisplayName(network)}{" "}
+                    yet. Switch to a testnet with tz5 enabled to broadcast operations.
                   </AlertDescription>
                 </Alert>
               )}

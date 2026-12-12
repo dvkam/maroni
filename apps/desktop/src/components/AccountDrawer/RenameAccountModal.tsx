@@ -64,7 +64,7 @@ export const RenameAccountModal: FC<{
               {() => (
                 <FormFieldControl marginY="20px">
                   <FormLabel>Account name</FormLabel>
-                  <FormTextInput placeholder="Enter contact's name" type="text" />
+                  <FormTextInput placeholder="Enter account name" type="text" />
                   <FormFieldError data-testid="name-error" />
                 </FormFieldControl>
               )}

@@ -11,7 +11,6 @@ import {
 } from "@maroni/state";
 import { useEffect, useRef, useState } from "react";
 
-import { useColor } from "../../../styles/useColor";
 import { hasFinePointer } from "../../../utils/finePointer";
 import { loadPasskeyUnlock } from "../../../utils/loadPasskeyUnlock";
 import { canUsePasskeys } from "../../../utils/passkeySupport";
@@ -36,7 +35,6 @@ const UNAVAILABLE = "Passkey unlock isn't available right now. Try again later."
  * no passkey without the password, also in a tab left unlocked.
  */
 const TurnOnForm = ({ onTurnedOn, onCancel }: { onTurnedOn: () => void; onCancel: () => void }) => {
-  const color = useColor();
   const passwordCheck = usePasswordCheck();
   const [failure, setFailure] = useState<string | null>(null);
   const [focusField] = useState(hasFinePointer);
@@ -93,7 +91,7 @@ const TurnOnForm = ({ onTurnedOn, onCancel }: { onTurnedOn: () => void; onCancel
           {/* Room for one line, so a message moves nothing and is announced. */}
           <Box minHeight="22px" role="alert">
             {failure !== null && (
-              <Text color={color("red")} data-testid="passkey-unlock-error" size="sm">
+              <Text color="error" data-testid="passkey-unlock-error" size="sm">
                 {failure}
               </Text>
             )}

@@ -180,7 +180,8 @@ export const fixtureReport = (
   buildActivityReport({
     records: RECORDS[kind](),
     accounts: [account],
-    networkName: "mainnet",
+    // The display name, as the export dialog passes it.
+    networkName: "Mainnet",
     fromDate: "2026-01-01",
     toDate: "2026-12-11",
     // A zone with summer time, so that the offsets change within the year.

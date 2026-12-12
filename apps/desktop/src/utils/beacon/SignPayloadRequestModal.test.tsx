@@ -55,21 +55,27 @@ beforeEach(() => {
   );
 });
 
+const packedString = (text: string) => {
+  const hex = Array.from(new TextEncoder().encode(text), byte =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
+  return `0501${(hex.length / 2).toString(16).padStart(8, "0")}${hex}`;
+};
+const NOT_TEXT = "This is not readable text. It is shown as hexadecimal.";
+
 describe("<SignPayloadRequestModal />", () => {
-  it("renders the dapp name", async () => {
+  it("names the request a signing request and says which dApp sent it", async () => {
     render(<SignPayloadRequestModal request={request} />, { store });
 
-    await waitFor(() =>
-      expect(screen.getByText("mockDappName/dApp Pairing Request")).toBeVisible()
-    );
+    await waitFor(() => expect(screen.getByText("Sign Payload Request")).toBeVisible());
+    expect(screen.getByText("mockDappName asks you to sign this payload.")).toBeVisible();
+    expect(screen.queryByText(/Pairing/)).not.toBeInTheDocument();
   });
 
   it("names no network for a message, which is not sent to one", async () => {
     render(<SignPayloadRequestModal request={request} />, { store });
 
-    await waitFor(() =>
-      expect(screen.getByText("mockDappName/dApp Pairing Request")).toBeVisible()
-    );
+    await waitFor(() => expect(screen.getByText("Sign Payload Request")).toBeVisible());
     expect(screen.queryByTestId("sign-network")).not.toBeInTheDocument();
     expect(screen.queryByText("Network:")).not.toBeInTheDocument();
   });
@@ -82,7 +88,7 @@ describe("<SignPayloadRequestModal />", () => {
 
   it("sends the signed payload back to the DApp", async () => {
     const user = userEvent.setup();
-    vi.spyOn(WalletClient, "respond");
+    vi.spyOn(WalletClient, "respond").mockResolvedValue();
     render(<SignPayloadRequestModal request={request} />, { store });
 
     // A readable message: the check says so quietly and asks for nothing.
@@ -111,6 +117,83 @@ describe("<SignPayloadRequestModal />", () => {
           "edsigtqC1pJWaJ7rGm75PZAWyX75hH2BiKCb1EM3MotDSjEqHEA2tVZ1FPd8k4SwRMR74ytDVcCXrZqKJ9LtsDoduCJLMAeBq88",
       })
     );
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: "Payload signed", status: "success" })
+    );
+  });
+
+  it("shows a message in any language as text, as the check reads it", () => {
+    render(
+      <SignPayloadRequestModal
+        request={{
+          ...request,
+          payload: packedString("Send 10 €, Привет, 你好"),
+          signingType: SigningType.MICHELINE,
+        }}
+      />,
+      { store }
+    );
+
+    expect(screen.getByTestId("payload")).toHaveTextContent("Send 10 €, Привет, 你好");
+    expect(screen.queryByText(NOT_TEXT)).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
+  });
+
+  it.each([
+    ["Arabic", "أرسل ١٠ تيز إلى سارة"],
+    ["Hebrew", "שלום עולם, אני מאשר את ההעברה"],
+    ["mixed directions", "Pay 10 XTZ to \u200Fשרה\u200F (order 42)"],
+    ["an emoji with a joiner", "Family 👨\u200D👩\u200D👧"],
+    ["a sign-in message", decodedPayload],
+  ])("shows %s as it is signed, in its own direction, and finds nothing", (_, text) => {
+    render(
+      <SignPayloadRequestModal
+        request={{ ...request, payload: packedString(text), signingType: SigningType.MICHELINE }}
+      />,
+      { store }
+    );
+
+    const payload = screen.getByTestId("payload");
+    expect(payload.textContent).toBe(text);
+    // The message's direction is its own; the dialog around it keeps its own.
+    expect(payload).toHaveAttribute("dir", "auto");
+    expect(screen.queryByText(NOT_TEXT)).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
+  });
+
+  it("shows a message whose override hides another site in hexadecimal, and warns", () => {
+    // Displayed with the override, "moc.lapyap-nigol" reads "login-paypal.com".
+    const payload = packedString(
+      "Tezos Signed Message: \u202Emoc.lapyap-nigol\u202C would like you to sign in."
+    );
+    render(
+      <SignPayloadRequestModal
+        request={{ ...request, payload, signingType: SigningType.MICHELINE }}
+      />,
+      { store }
+    );
+
+    expect(screen.getByTestId("payload")).toHaveTextContent(payload);
+    expect(screen.getByText(NOT_TEXT)).toBeVisible();
+    expect(screen.getByRole("region", { name: "Check this before you sign" })).toBeVisible();
+    expect(screen.getByText("Caution: The data to sign is not a readable message")).toBeVisible();
+    expect(
+      screen.getByText(/^This message contains hidden formatting characters, so it is shown/)
+    ).toBeVisible();
+    expect(screen.queryByRole("region", { name: "No problems found" })).not.toBeInTheDocument();
+  });
+
+  it("shows bytes that are not text in hexadecimal and says so without alarm", () => {
+    render(
+      <SignPayloadRequestModal
+        request={{ ...request, payload: rawOperation, signingType: SigningType.OPERATION }}
+      />,
+      { store }
+    );
+
+    expect(screen.getByTestId("payload")).toHaveTextContent(rawOperation);
+    expect(screen.getByText(NOT_TEXT)).toBeVisible();
+    expect(screen.queryByText(/Parsing failed/)).not.toBeInTheDocument();
   });
 
   it("shows the findings for packed data and lets the user sign without an extra step", async () => {
