@@ -159,19 +159,26 @@ export const ImportBackupTab = () => {
                     {parsedBackup && <Icon as={CheckmarkIcon} color={color("green")} />}
                   </Center>
                 )}
+                {/* A long file name wraps inside the button, so all of it can be checked. */}
                 <Button
                   width="full"
+                  height="auto"
+                  minHeight="42px"
+                  paddingY="8px"
                   fontSize="14px"
                   fontWeight="400"
+                  whiteSpace="normal"
                   border="none"
                   borderRadius="0"
                   onClick={() => {
                     setBackupRead(null);
                     form.setFieldValue("file", null);
                   }}
-                  rightIcon=<Icon as={CloseIcon} color={color("400")} />
+                  rightIcon=<Icon as={CloseIcon} flexShrink={0} color={color("400")} />
                 >
-                  {file.name}
+                  <Text as="span" minWidth={0} fontSize="inherit" overflowWrap="anywhere">
+                    {file.name}
+                  </Text>
                 </Button>
               </>
             ) : (

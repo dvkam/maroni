@@ -101,7 +101,7 @@ describe("NFTsView", () => {
 
       render(<NFTsView />, { store, queryClient });
 
-      await act(() => user.click(screen.getByTestId("nft-card")));
+      await act(() => user.click(screen.getByTestId("nft-card-button")));
 
       await screen.findByTestId("nft-drawer-body");
     });

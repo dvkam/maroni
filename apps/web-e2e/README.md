@@ -28,7 +28,11 @@ them all.
   desktop: the Electron window's 1440×1024), wait for the texts the state declares, check that
   every control is in `window.maroniApi` when the entry asks for it, and save a screenshot once
   fonts have loaded and movement has stopped. When a screen does not fit the window, a second
-  screenshot with the window made tall enough (`<size>-full`) follows.
+  screenshot with the window made tall enough (`<size>-full`) follows. Each state is also checked
+  not to scroll sideways, on the phone at 320 pixels wide as well, and on the phone to have no
+  field under 16px, which a phone's browser would zoom into.
+- `gallery/web/tiles.spec.ts` and `gallery/desktop/tiles.spec.ts` check every entry for tiles and
+  cards that react to the pointer but cannot be reached with Tab.
 - The other specs in `gallery/web` and `gallery/desktop` drive interactions, check what matters
   on the screen (a gate that keeps Sign disabled, a windowed list, a countdown) and record them.
 

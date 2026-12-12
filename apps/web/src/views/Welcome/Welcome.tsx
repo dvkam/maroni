@@ -69,7 +69,8 @@ export const Welcome = () => {
           flexDirection="column"
           width="full"
           height="full"
-          padding={{ base: "36px", md: "36px 42px" }}
+          // A phone's side margin, as in the drawers, leaves room for the row of sign-in buttons.
+          padding={{ base: "36px 24px", md: "36px 42px" }}
           color={color("700")}
           fontSize="14px"
           border="1px solid"

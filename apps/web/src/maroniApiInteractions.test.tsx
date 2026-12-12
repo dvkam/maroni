@@ -101,7 +101,7 @@ describe("web interactions that maroniApi could not drive before", () => {
 
   it("picks a suggested contact, which listens for mouse down only", () => {
     render(<Destination />, { store });
-    drive(api => api.invoke(idOf("destination")));
+    drive(api => api.invoke(idOf("To")));
     drive(api => api.invoke(idOf(contact.name)));
     expect(screen.getByTestId("real-address-input-destination")).toHaveValue("");
 
@@ -116,13 +116,13 @@ describe("web interactions that maroniApi could not drive before", () => {
       store
     );
     const header = screen.getByRole("heading", { name: "Address book" }).parentElement!;
-    const shown = header.style.transform;
+    const shown = header.className;
 
     expect(drive(api => api.scroll(idOf("Drawer content"), 120))).toBe(true);
-    expect(header.style.transform).not.toBe(shown);
+    expect(header.className).not.toBe(shown);
 
     drive(api => api.scroll(idOf("Drawer content"), 0));
-    expect(header.style.transform).toBe(shown);
+    expect(header.className).toBe(shown);
   });
 
   it("scrolls the page, which reveals the account in the header", async () => {

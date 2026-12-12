@@ -2,6 +2,7 @@ import {
   Button,
   type ButtonProps,
   Center,
+  Flex,
   Heading,
   type LinkProps,
   ModalBody,
@@ -11,7 +12,7 @@ import {
   Text,
 } from "@maroni/components/ui";
 import { useDynamicModalContext } from "@maroni/components";
-import { type ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { useColor } from "../../styles/useColor";
 import { ModalBackButton } from "../BackButton";
@@ -46,9 +47,12 @@ export const ConfirmationModal = ({
   };
 
   const color = useColor();
+  // The dialog opens with the focus on Cancel: an Enter or Space pressed as it appears keeps
+  // things as they are rather than doing what the dialog asks about.
+  const cancelRef = useRef<HTMLButtonElement>(null);
 
   return (
-    <ModalContent>
+    <ModalContent initialFocus={cancelRef}>
       <ModalHeader>
         <Heading size="xl">{title}</Heading>
         <ModalBackButton />
@@ -71,10 +75,17 @@ export const ConfirmationModal = ({
           </Center>
         </ModalBody>
       )}
+      {/* Cancel stands next to the action, where the thumb and the eye already are, as on the
+          app's other questions: Cancel first, the action after it. */}
       <ModalFooter>
-        <Button width="full" onClick={onClick} variant={type} {...props}>
-          {buttonLabel}
-        </Button>
+        <Flex gap="12px" width="full">
+          <Button ref={cancelRef} flex="1" onClick={onClose} variant="secondary">
+            Cancel
+          </Button>
+          <Button flex="1" onClick={onClick} variant={type} {...props}>
+            {buttonLabel}
+          </Button>
+        </Flex>
       </ModalFooter>
     </ModalContent>
   );

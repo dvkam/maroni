@@ -853,6 +853,12 @@
   font-size: 14px;
   color: var(--maroni-color-black);
 }
+/* A touch screen's browser zooms into a field under 16px when it takes the focus. */
+@media (pointer: coarse) {
+  .inputVariant_mnemonic {
+    font-size: 16px;
+  }
+}
 
 .inputVariant_unstyled {
   border: none;
@@ -1598,8 +1604,10 @@
   background: #ffffff;
 }
 
+/* A switch keeps its size next to a label of any length. */
 .switchRoot {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   width: 36px;
   height: 20px;

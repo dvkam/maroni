@@ -23,21 +23,28 @@ export const ErrorPage = () => {
   const isVerified = useHasVerifiedAccounts();
 
   return (
-    <Center height="100vh" padding="60px" backgroundSize="cover">
+    // The card keeps its width where there is room and narrows with a phone's screen; the page is
+    // as tall as the part of the window the browser shows, and grows past it rather than cut.
+    <Center
+      minHeight="var(--maroni-viewport-height)"
+      padding={{ base: "24px 12px", md: "60px" }}
+      backgroundSize="cover"
+    >
       <Box
-        width="480px"
-        padding="40px"
+        width="full"
+        maxWidth="480px"
+        padding={{ base: "32px 24px", md: "40px" }}
         border="1px"
         borderColor={color("100")}
         borderTopRadius="30px"
         borderBottomRadius="30px"
         backgroundColor={color("white")}
       >
-        <VStack maxHeight="83vh" spacing={0}>
+        <VStack spacing={0}>
           <Box marginBottom="16px" color={color("700")}>
             <AlertCircleIcon />
           </Box>
-          <Center flexDirection="column" width="340px" marginBottom="32px">
+          <Center flexDirection="column" width="full" maxWidth="340px" marginBottom="32px">
             <Heading color={color("700")} lineHeight="26px" size="xl">
               Oops! Something went wrong!
             </Heading>

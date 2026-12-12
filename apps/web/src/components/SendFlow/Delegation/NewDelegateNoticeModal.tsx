@@ -31,7 +31,14 @@ export const NewDelegateNoticeModal = ({ account }: { account: Account }) => {
       </ModalHeader>
       <ModalBody>
         <Center flexDirection="column" gap="32px">
-          <Text width="340px" marginTop="10px" color={color("400")} textAlign="center" size="sm">
+          <Text
+            width="full"
+            maxWidth="340px"
+            marginTop="10px"
+            color={color("400")}
+            textAlign="center"
+            size="sm"
+          >
             Earn risk-free rewards by delegating to a Tezos baker. Delegated funds remain in your
             account, and you can always spend them at will.
           </Text>

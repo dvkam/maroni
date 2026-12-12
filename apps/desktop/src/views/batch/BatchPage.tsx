@@ -36,16 +36,27 @@ export const BatchPage = () => {
   return (
     <Flex flexDirection="column" height="100%">
       <TopBar title="Batch" />
-      <Flex ref={contentRef} alignItems="center" gap="16px" marginY="24px">
-        <Text flex={1} color={colors.gray[400]} size="sm">
-          {batches.length > 0 &&
-            `Queued on ${networkDisplayName(network)}. Each account signs its operations together, in this order.`}
-        </Text>
-        <CSVFileUploader describedBy={helpId} />
-        <Text id={helpId} maxWidth="400px" color="text.secondary" size="sm">
+      {/* The import's format sits under the row of the page's text and the import button, from
+          the page's left edge, at a line length that reads easily. */}
+      <Box ref={contentRef} marginY="24px">
+        <Flex alignItems="center" gap="16px">
+          <Text flex={1} color={colors.gray[400]} size="sm">
+            {batches.length > 0 &&
+              `Queued on ${networkDisplayName(network)}. Each account signs its operations together, in this order.`}
+          </Text>
+          <CSVFileUploader describedBy={helpId} />
+        </Flex>
+        <Text
+          id={helpId}
+          maxWidth="80ch"
+          marginTop="8px"
+          color="text.secondary"
+          data-testid="csv-format-help"
+          size="sm"
+        >
           {batchCartTexts.CSV_FORMAT_HELP}
         </Text>
-      </Flex>
+      </Box>
       <Box overflowY="auto" minHeight="80%">
         {batches.length > 0 ? (
           batches.map(batch => {

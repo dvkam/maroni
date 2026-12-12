@@ -1,0 +1,44 @@
+/* The tile is the frame the button stretches over. */
+.body {
+  position: relative;
+}
+
+/*
+ * The button that opens the NFT: the picture and the name, and, through its pseudo-element, the
+ * rest of the tile, so a press anywhere on the tile but the pill opens it. Its focus ring goes
+ * round the whole tile, white on the dark app.
+ */
+.open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.open:focus-visible {
+  outline: none;
+}
+
+.open:focus-visible::after {
+  outline: 2px solid var(--maroni-color-white);
+  outline-offset: -2px;
+}
+
+/* The owner's pill is a button of its own, above the stretched one and only as wide as it is. */
+.pill {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+}

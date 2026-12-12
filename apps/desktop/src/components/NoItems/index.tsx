@@ -29,9 +29,16 @@ export const NoItems = ({
   description: string;
   size: AvailableSizes;
 }>) => (
+  // The lines of the title and of the description are balanced, so neither ends on a word or two
+  // alone, whatever the width of the page or the drawer.
   <Flex alignItems="center" justifyContent="center" width="100%" height="100%">
     <Box padding="30px" data-testid="empty-state-message">
-      <Heading marginBottom="10px" textAlign="center" size={SIZES[size].heading}>
+      <Heading
+        marginBottom="10px"
+        textAlign="center"
+        size={SIZES[size].heading}
+        style={{ textWrap: "balance" }}
+      >
         {title}
       </Heading>
       <Text
@@ -39,6 +46,7 @@ export const NoItems = ({
         color={colors.gray[400]}
         textAlign="center"
         size={SIZES[size].description}
+        style={{ textWrap: "balance" }}
       >
         {description}
       </Text>

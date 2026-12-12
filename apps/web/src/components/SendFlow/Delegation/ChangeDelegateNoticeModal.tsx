@@ -37,7 +37,14 @@ export const ChangeDelegateNoticeModal = ({
       </ModalHeader>
       <ModalBody>
         <Center flexDirection="column" gap="32px">
-          <Text width="340px" marginTop="10px" color={color("400")} textAlign="center" size="sm">
+          <Text
+            width="full"
+            maxWidth="340px"
+            marginTop="10px"
+            color={color("400")}
+            textAlign="center"
+            size="sm"
+          >
             Changing the baker will automatically unstake all the existing staked balance. This
             balance will be finalizable after 4 cycles.
           </Text>

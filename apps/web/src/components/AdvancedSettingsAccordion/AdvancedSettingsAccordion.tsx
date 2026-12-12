@@ -44,9 +44,9 @@ const FeeInput = ({ field }: { field: AnyFieldApi }) => {
     <FormControl>
       <FormLabel fontSize="14px">Fee</FormLabel>
       <InputGroup>
+        {/* 16px, as the limits beside it: a phone's browser zooms into a smaller field. */}
         <Input
           paddingRight="28px"
-          fontSize="14px"
           onBlur={() => {
             const current = field.store.state.value;
             setTezFee(mutezToTez(typeof current === "number" ? current : 0).toFixed());

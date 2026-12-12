@@ -4,7 +4,7 @@ import { type MaroniStore, contactsActions, makeStore } from "@maroni/state";
 import { mockImplicitAddress } from "@maroni/tezos";
 
 import { AddressAutocomplete } from "./AddressAutocomplete";
-import { fireEvent, render, screen, within } from "../../testUtils";
+import { act, fireEvent, render, screen, userEvent, within } from "../../testUtils";
 
 let store: MaroniStore;
 
@@ -66,12 +66,52 @@ describe("<AddressAutocomplete />", () => {
     expect(screen.queryByTestId("clear-input-button")).not.toBeInTheDocument();
     expect(screen.getByTestId("chevron-icon")).toBeVisible();
 
-    fireEvent.click(screen.getByTestId(/selected-address-tile-/));
+    fireEvent.click(screen.getByRole("button", { name: "Show address suggestions" }));
     expect(realInput).toHaveValue(mockImplicitContact(0).pkh);
     expect(screen.queryByLabelText("destination")).not.toBeInTheDocument();
     expect(within(screen.getByTestId("suggestions-list")).queryAllByRole("listitem")).toHaveLength(
       3
     );
+  });
+
+  describe("keyboard and names", () => {
+    it("names the input by the field's visible label", () => {
+      render(<TestComponent label="To" />, { store });
+
+      expect(screen.getByRole("textbox", { name: "To" })).toBeInTheDocument();
+      expect(screen.queryByLabelText("destination")).not.toBeInTheDocument();
+    });
+
+    it("reaches the selected address with Tab and clears it with Enter, keeping the focus in the field", async () => {
+      const user = userEvent.setup();
+      render(<TestComponent defaultDestination={mockImplicitContact(1).pkh} label="To" />, {
+        store,
+      });
+
+      expect(screen.getByRole("group", { name: "To" })).toBeInTheDocument();
+      const clear = screen.getByRole("button", { name: "Clear address" });
+      for (let stop = 0; stop < 5 && document.activeElement !== clear; stop++) {
+        await act(() => user.tab());
+      }
+      expect(clear).toHaveFocus();
+
+      await act(() => user.keyboard("{Enter}"));
+
+      expect(screen.getByTestId("real-address-input-destination")).toHaveValue("");
+      expect(screen.getByRole("textbox", { name: "To" })).toHaveFocus();
+    });
+
+    it("clears the selected address with Space, as with a press anywhere on it", async () => {
+      const user = userEvent.setup();
+      render(<TestComponent defaultDestination={mockImplicitContact(1).pkh} label="To" />, {
+        store,
+      });
+
+      screen.getByRole("button", { name: "Clear address" }).focus();
+      await act(() => user.keyboard(" "));
+
+      expect(screen.getByTestId("real-address-input-destination")).toHaveValue("");
+    });
   });
 
   it("hides suggestions by default", () => {

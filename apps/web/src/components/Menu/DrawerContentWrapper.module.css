@@ -1,8 +1,23 @@
+/* The bar with the back and close buttons. Its shadow fades in while the page scrolls under it. */
+.bar {
+  transition: box-shadow 200ms ease-in;
+}
+
 /*
- * The sticky drawer header slides partly out of view while the content scrolls down. With
- * reduced motion it moves at once; its shadow still fades.
+ * The sticky title of a drawer page comes back into view while the content scrolls up, and slides
+ * all the way under the bar while it scrolls down, so it is never left half out of view. It stays
+ * in the page, so the drawer keeps its title for a screen reader, and it comes back whenever the
+ * focus moves into it, so the keyboard never lands on something out of view. With reduced motion
+ * it moves at once; its shadow still fades.
  */
 .header {
+  transition:
+    transform calc(200ms * var(--motion-move)) var(--ease-out),
+    box-shadow 200ms ease-in;
+}
+
+.headerHidden:not(:focus-within) {
+  transform: translateY(-100%);
   transition:
     transform calc(200ms * var(--motion-move)) ease-in,
     box-shadow 200ms ease-in;

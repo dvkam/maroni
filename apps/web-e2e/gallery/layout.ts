@@ -134,6 +134,178 @@ export const expectDialogCentred = async (page: Page, dialog: Locator) => {
 };
 
 /**
+ * What scrolls sideways on the screen as a whole: the page, or a layer fixed over it that
+ * scrolls, such as the viewport of a modal or a drawer. Each is named with how far it runs past
+ * the window. A list or a payload box that scrolls inside a screen is not the screen scrolling.
+ */
+export const sidewaysScrollers = async (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const root = document.scrollingElement ?? document.documentElement;
+    if (root.scrollWidth > root.clientWidth + 1) {
+      found.push(`the page is ${root.scrollWidth}px wide in a ${root.clientWidth}px window`);
+    }
+    for (const element of document.querySelectorAll("body *")) {
+      const style = getComputedStyle(element);
+      if (style.position !== "fixed" || !["auto", "scroll"].includes(style.overflowX)) {
+        continue;
+      }
+      if (element.scrollWidth > element.clientWidth + 1) {
+        const name = element.className.slice(0, 40);
+        found.push(`${name} is ${element.scrollWidth}px wide in ${element.clientWidth}px`);
+      }
+    }
+    return found;
+  });
+
+/**
+ * The fields on the screen that a phone's browser zooms into when they take the focus: those
+ * whose text is smaller than 16px. Each is named by its label, its placeholder or its name.
+ */
+export const fieldsBelow16px = async (page: Page) =>
+  page.evaluate(() =>
+    [
+      ...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+        'input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea, select'
+      ),
+    ]
+      .filter(field => Number.parseFloat(getComputedStyle(field).fontSize) < 16)
+      .map(
+        field =>
+          `${field.labels?.[0]?.textContent ?? field.getAttribute("placeholder") ?? field.name} is ${getComputedStyle(field).fontSize}`
+      )
+  );
+
+/**
+ * The texts inside `scope` that a person cannot read in full: a line that runs past the box that
+ * clips it (the nearest element that hides or scrolls its overflow, or the scope itself) or past
+ * the window. Text cut short on purpose with an ellipsis is left out; so is text hidden from view.
+ */
+export const unreadableText = async (scope: Locator) =>
+  scope.evaluate(root => {
+    const found: string[] = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const text = (node.textContent ?? "").trim();
+      const parent = node.parentElement;
+      if (text === "" || parent === null) {
+        continue;
+      }
+      const style = getComputedStyle(parent);
+      if (style.visibility === "hidden" || style.textOverflow === "ellipsis") {
+        continue;
+      }
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const box = range.getBoundingClientRect();
+      if (box.width === 0 || box.height === 0) {
+        continue;
+      }
+      let frame: Element = root;
+      for (let element: Element | null = parent; element !== null && element !== root;) {
+        const overflow = getComputedStyle(element).overflowX;
+        if (overflow !== "visible") {
+          frame = element;
+          break;
+        }
+        element = element.parentElement;
+      }
+      const limit = frame.getBoundingClientRect();
+      // A box of a pixel or two holds text kept for screen readers only.
+      if (limit.width <= 2 || limit.height <= 2) {
+        continue;
+      }
+      const right = Math.min(limit.right, window.innerWidth);
+      const left = Math.max(limit.left, 0);
+      if (box.right > right + 1 || box.left < left - 1) {
+        found.push(`"${text.slice(0, 48)}" runs ${Math.round(box.right - right)}px past its box`);
+      }
+    }
+    return found;
+  });
+
+/**
+ * The tiles and cards on the screen that react to the pointer but not to the keyboard: an element
+ * at least 120×40 pixels that shows the pointer cursor (and whose parent does not), where the
+ * element under its middle is not a control that Tab reaches. A tile whose own button stretches
+ * over it passes; a card with a click handler that only contains another control does not. An
+ * option of a list driven by the arrow keys from its field is left out.
+ */
+export const unreachableTiles = async (page: Page) =>
+  page.evaluate(() => {
+    const reachable =
+      'a[href],button:not(:disabled),input:not([type="hidden"]):not(:disabled),select,textarea,summary,label,[tabindex]:not([tabindex="-1"])';
+    const found: { testId: string; text: string }[] = [];
+    for (const element of document.querySelectorAll("body *")) {
+      const box = element.getBoundingClientRect();
+      if (box.width < 120 || box.height < 40 || getComputedStyle(element).cursor !== "pointer") {
+        continue;
+      }
+      const parent = element.parentElement;
+      if (
+        (parent !== null && getComputedStyle(parent).cursor === "pointer") ||
+        element.closest(reachable) !== null ||
+        element.closest('[role="option"]') !== null
+      ) {
+        continue;
+      }
+      const middle = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      if (middle?.closest(reachable)) {
+        continue;
+      }
+      found.push({
+        testId: element.getAttribute("data-testid") ?? "",
+        text: element.textContent.trim().slice(0, 40),
+      });
+    }
+    return found;
+  });
+
+/**
+ * The texts in `locator` whose last line is left stranded (a widow): a single word, or a line
+ * shorter than a third of the line before it. Each text node is measured word by word, the words
+ * grouped into lines by where they sit.
+ */
+export const widows = async (locator: Locator) =>
+  locator.evaluateAll(elements =>
+    elements.flatMap(element => {
+      const found: string[] = [];
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+        const text = node.textContent ?? "";
+        // The top, left and right of each line.
+        const lines = new Map<number, { left: number; right: number; words: number }>();
+        let index = 0;
+        for (const word of text.split(" ")) {
+          if (word !== "") {
+            const range = document.createRange();
+            range.setStart(node, index);
+            range.setEnd(node, index + word.length);
+            const box = range.getBoundingClientRect();
+            const top = Math.round(box.top);
+            const line = lines.get(top) ?? { left: box.left, right: box.right, words: 0 };
+            lines.set(top, {
+              left: Math.min(line.left, box.left),
+              right: Math.max(line.right, box.right),
+              words: line.words + 1,
+            });
+          }
+          index += word.length + 1;
+        }
+        const [before, last] = [...lines.values()].slice(-2);
+        if (
+          before !== undefined &&
+          last !== undefined &&
+          (last.words === 1 || last.right - last.left < (before.right - before.left) / 3)
+        ) {
+          found.push(text.trim());
+        }
+      }
+      return found;
+    })
+  );
+
+/**
  * Checks that the payload box of a signing dialog shows all of what is signed: nothing runs past
  * its sides, and a payload taller than the box scrolls inside it and the dialog says so.
  */

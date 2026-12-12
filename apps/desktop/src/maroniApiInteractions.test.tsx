@@ -152,7 +152,7 @@ describe("desktop interactions that maroniApi could not drive before", () => {
 
   it("picks a suggested contact, which listens for mouse down only", () => {
     render(<Destination />, { store });
-    drive(api => api.invoke(idOf("destination")));
+    drive(api => api.invoke(idOf("To")));
     drive(api => api.invoke(idOf(contact.name)));
     expect(screen.getByTestId("real-address-input-destination")).toHaveValue("");
 

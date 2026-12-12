@@ -11,6 +11,12 @@ type DrawerContentWrapperProps = {
   actions?: React.ReactNode;
 };
 
+/**
+ * A drawer page: a bar with the back and close buttons, and below it the page, which scrolls. The
+ * page's title (and its actions) sticks to the top of the scrolling part; scrolling down hides it
+ * under the bar, scrolling up brings it back. The bar does not scroll, so the buttons stay where
+ * they are and nothing slides over them.
+ */
 export const DrawerContentWrapper = ({
   title,
   actions,
@@ -48,10 +54,24 @@ export const DrawerContentWrapper = ({
     return { base: "36px 0 0", md: "40px 0 0" };
   };
 
+  // With the title hidden, the page scrolls right under the bar, which then casts the shadow.
+  const shadow = "0px 4px 10px 0px rgba(0, 0, 0, 0.15)";
+
   return (
     <>
-      <DrawerBackButton />
-      <DrawerCloseButton />
+      <Flex
+        className={styles["bar"]}
+        position="relative"
+        zIndex={2}
+        flexShrink={0}
+        height={{ base: "58px", md: "70px" }}
+        background={color("white")}
+        boxShadow={scrollDirection !== null && !showHeader ? shadow : "none"}
+        data-testid="drawer-bar"
+      >
+        <DrawerBackButton />
+        <DrawerCloseButton />
+      </Flex>
       <DrawerBody
         as={Flex}
         position="relative"
@@ -62,7 +82,7 @@ export const DrawerContentWrapper = ({
         paddingX={{ base: "24px", md: "40px" }}
       >
         <Flex
-          className={styles["header"]}
+          className={`${styles["header"]} ${showHeader ? "" : styles["headerHidden"]}`}
           position="sticky"
           zIndex={1}
           top={0}
@@ -70,10 +90,10 @@ export const DrawerContentWrapper = ({
           flexDirection="column"
           margin="0 -40px"
           padding="0 40px"
-          paddingTop={{ base: "78px", md: "90px" }}
+          paddingTop="20px"
           background={color("white")}
-          boxShadow={scrollDirection ? "0px 4px 10px 0px rgba(0, 0, 0, 0.15)" : "none"}
-          transform={showHeader ? "translateY(0)" : "translateY(-75%)"}
+          boxShadow={scrollDirection ? shadow : "none"}
+          data-testid="drawer-header"
         >
           {title && (
             <Heading color={color("900")} size="2xl">

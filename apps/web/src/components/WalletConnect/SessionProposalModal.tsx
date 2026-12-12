@@ -124,10 +124,10 @@ export const SessionProposalModal = ({
                 margin="auto"
                 padding="8px"
                 border="1px solid"
-                borderColor="yellow.500"
+                borderColor="warning"
                 borderRadius="md"
               >
-                <Icon as={AlertTriangleIcon} verticalAlign="bottom" />
+                <Icon as={AlertTriangleIcon} color="warning" verticalAlign="bottom" />
                 <Card marginLeft="8px">Beta version. Use with caution.</Card>
               </HStack>
             </VStack>
