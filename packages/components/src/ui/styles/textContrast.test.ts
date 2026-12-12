@@ -37,19 +37,61 @@ const declared = (declarations: Declarations, property: string): string => {
   return value;
 };
 
-/** A colour as #rrggbb, with the variables it refers to looked up in the given tokens. */
+const channels = (hex: string) =>
+  [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16) / 255);
+
+const toHex = (values: number[]) =>
+  `#${values
+    .map(value =>
+      Math.round(value * 255)
+        .toString(16)
+        .padStart(2, "0")
+    )
+    .join("")}`;
+
+/**
+ * A colour as #rrggbb, with the variables it refers to looked up in the given tokens. A
+ * `color-mix(in srgb, A n%, B)` is mixed as the browser mixes it, channel by channel.
+ */
 const resolveColor = (value: string, tokens: Declarations): string => {
   const variable = /^var\((--[\w-]+)\)$/.exec(value)?.[1];
-  return variable === undefined ? value : resolveColor(declared(tokens, variable), tokens);
+  if (variable !== undefined) {
+    return resolveColor(declared(tokens, variable), tokens);
+  }
+  const mix = /^color-mix\(in srgb, (.+) ([\d.]+)%, (.+)\)$/.exec(value);
+  if (mix !== null) {
+    const [, first = "", share = "0", second = ""] = mix;
+    const weight = Number(share) / 100;
+    const a = channels(resolveColor(first, tokens));
+    const b = channels(resolveColor(second, tokens));
+    return toHex(a.map((channel, index) => channel * weight + (b[index] ?? 0) * (1 - weight)));
+  }
+  return value;
 };
+
+const linear = (channel: number) =>
+  channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 
 /** WCAG 2 relative luminance of a #rrggbb colour. */
 const luminance = (hex: string) => {
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map(at => {
-    const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-    return channel <= 0.040_45 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
+  const [r = 0, g = 0, b = 0] = channels(hex).map(linear);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** The hue of a #rrggbb colour in OKLCH, in degrees. */
+const oklchHue = (hex: string) => {
+  const [r = 0, g = 0, b = 0] = channels(hex).map(linear);
+  const l = Math.cbrt(0.412_221_470_8 * r + 0.536_332_536_3 * g + 0.051_445_992_9 * b);
+  const m = Math.cbrt(0.211_903_498_2 * r + 0.680_699_545_1 * g + 0.107_396_956_6 * b);
+  const s = Math.cbrt(0.088_302_461_9 * r + 0.281_718_837_6 * g + 0.629_978_700_5 * b);
+  const a = 1.977_998_495_1 * l - 2.428_592_205 * m + 0.450_593_709_9 * s;
+  const bAxis = 0.025_904_037_1 * l + 0.782_771_766_2 * m - 0.808_675_766 * s;
+  return ((Math.atan2(bAxis, a) * 180) / Math.PI + 360) % 360;
+};
+
+const hueDistance = (first: number, second: number) => {
+  const distance = Math.abs(first - second) % 360;
+  return Math.min(distance, 360 - distance);
 };
 
 /** WCAG 2 contrast ratio. */
@@ -72,6 +114,13 @@ const WEB_SURFACES = {
   "page under its gradient": "var(--maroni-color-bg-mask)",
 };
 
+const DESKTOP_SURFACES = {
+  "dialogs and pages": declared(desktopDialog, "background"),
+  drawers: declared(rule(`${DESKTOP} .drawerPopup`), "background"),
+  "raised panels and toasts": "var(--maroni-color-gray-800)",
+  "raised dialogs such as the password change": "var(--maroni-color-gray-700)",
+};
+
 const themes = [
   {
     name: "web light",
@@ -89,12 +138,7 @@ const themes = [
     name: "desktop",
     tokens: desktop,
     body: declared(desktopDialog, "color"),
-    surfaces: {
-      "dialogs and pages": declared(desktopDialog, "background"),
-      drawers: declared(rule(`${DESKTOP} .drawerPopup`), "background"),
-      "raised panels": "var(--maroni-color-gray-800)",
-      "raised dialogs such as the password change": "var(--maroni-color-gray-700)",
-    },
+    surfaces: DESKTOP_SURFACES,
   },
   {
     // A light panel in the dark app, which sets its own text colours.
@@ -127,5 +171,117 @@ describe("text colours against the surfaces they sit on", () => {
     it("keep secondary text visibly quieter than body text", () => {
       expect(contrast(secondaryColor, bodyColor)).toBeGreaterThanOrEqual(QUIETER_BY);
     });
+  });
+});
+
+const WARNING = "var(--maroni-color-warning)";
+const ERROR = "var(--maroni-color-error)";
+const SUCCESS = "var(--maroni-color-success)";
+const warningAlert = declared(rule(".alertStatus_warning"), "background");
+// Icons and borders need 3:1 against what they sit on (WCAG 1.4.11).
+const AA_NON_TEXT = 3;
+// Amber and red sit about 45° apart in OKLCH; less and a warning reads as an error.
+const HUE_APART = 30;
+
+/**
+ * Where each theme shows the status roles: as text and icons on cards, dialogs and alerts (and in
+ * a warning alert, on its tint), as icons and borders anywhere else.
+ */
+const statusThemes = [
+  {
+    name: "web light",
+    tokens: webLight,
+    text: {
+      "dialogs, drawers, alerts and cards": "var(--maroni-color-white)",
+      "a warning alert": warningAlert,
+    },
+    nonText: {
+      page: "var(--maroni-color-bg)",
+      "page under its gradient": "var(--maroni-color-bg-mask)",
+    },
+  },
+  {
+    name: "web dark",
+    tokens: webDark,
+    text: {
+      "dialogs, drawers, alerts and cards": "var(--maroni-color-white)",
+      "a warning alert": warningAlert,
+    },
+    nonText: {
+      page: "var(--maroni-color-bg)",
+      "page under its gradient": "var(--maroni-color-bg-mask)",
+    },
+  },
+  {
+    name: "desktop",
+    tokens: desktop,
+    text: DESKTOP_SURFACES,
+    nonText: {},
+  },
+  {
+    name: "desktop alert",
+    tokens: { ...desktop, ...rule(`${DESKTOP} .alert`) },
+    text: { alerts: declared(alert, "background"), "a warning alert": warningAlert },
+    nonText: {},
+  },
+];
+
+/** The colours of `roles` that miss `minimum` on the surface, with their ratio. */
+const below = (
+  roles: Record<string, string>,
+  surface: string,
+  tokens: Declarations,
+  minimum: number
+) => {
+  const surfaceColor = resolveColor(surface, tokens);
+  return Object.entries(roles).flatMap(([role, value]) => {
+    const color = resolveColor(value, tokens);
+    const ratio = contrast(color, surfaceColor);
+    return ratio < minimum ? [`${role} ${color} on ${surfaceColor}: ${ratio.toFixed(2)}`] : [];
+  });
+};
+
+describe("status colours", () => {
+  describe.each(statusThemes)("$name", ({ tokens, text, nonText }) => {
+    const roles = { warning: WARNING, error: ERROR, success: SUCCESS, secondary: SECONDARY };
+
+    it.each(Object.entries(text))("read as text on %s", (_, surface) => {
+      expect(below(roles, surface, tokens, AA_TEXT)).toEqual([]);
+    });
+
+    it.each(Object.entries(nonText))("show as icons and borders on %s", (_, surface) => {
+      expect(below(roles, surface, tokens, AA_NON_TEXT)).toEqual([]);
+    });
+
+    it("tell a warning from an error by hue", () => {
+      expect(
+        hueDistance(oklchHue(resolveColor(WARNING, tokens)), oklchHue(resolveColor(ERROR, tokens)))
+      ).toBeGreaterThanOrEqual(HUE_APART);
+    });
+  });
+
+  // The web app's offline banner is the warning colour with the theme's "white" on it.
+  it.each([
+    ["web light", webLight],
+    ["web dark", webDark],
+  ])("keep the text of a warning banner readable, %s", (_, tokens) => {
+    expect(
+      contrast(resolveColor("var(--maroni-color-white)", tokens), resolveColor(WARNING, tokens))
+    ).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+});
+
+describe("the text of a hovered outlined button", () => {
+  it.each([
+    ["web light", webLight],
+    ["web dark", webDark],
+  ])("reads on every surface, %s", (_, tokens) => {
+    const hover = resolveColor(
+      declared(rule(".buttonVariant_tertiary:hover:not(:disabled)"), "color"),
+      tokens
+    );
+    for (const surface of Object.values(WEB_SURFACES)) {
+      expect(below({ hover }, surface, tokens, AA_TEXT)).toEqual([]);
+    }
   });
 });

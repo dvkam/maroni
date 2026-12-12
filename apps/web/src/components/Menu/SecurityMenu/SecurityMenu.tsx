@@ -9,7 +9,6 @@ import {
 import { useDownloadBackupFile } from "@maroni/state";
 import { useRef, useState } from "react";
 
-import { useColor } from "../../../styles/useColor";
 import { lockWallet } from "../../../utils/lockWallet";
 import {
   WEB_PASSWORD_FACTS,
@@ -34,7 +33,6 @@ export const SECURITY_DRAWER_ID = "security";
  * Passkey unlock is turned on and off here, and only here.
  */
 export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
-  const color = useColor();
   const { openWith: openDrawer } = useDynamicDrawerContext();
   const hasVerified = useHasVerifiedAccounts();
   const saveBackup = useDownloadBackupFile();
@@ -83,7 +81,7 @@ export const SecurityMenu = ({ clock }: { clock?: SecurityClock }) => {
       status: (
         <PasswordAttemptsStatus
           {...(clock === undefined ? {} : { clock })}
-          attentionColor={color("red")}
+          attentionColor="error"
         />
       ),
     },
