@@ -29,12 +29,12 @@ export const derivePasswordBasedKeyV1 = async (
 export const derivePasswordBasedKeyV2 = async (
   password: string,
   salt: RandomTypedArrays,
-  iterations: number = NUM_ITERATIONS_V2
+  iterations?: number
 ): Promise<CryptoKey> =>
   derivePasswordBasedKey(
     Buffer.from(password, "utf-8"),
     salt,
-    checkKeyDerivationIterations(iterations, NUM_ITERATIONS_V2)
+    iterations === undefined ? NUM_ITERATIONS_V2 : checkKeyDerivationIterations(iterations)
   );
 
 const derivePasswordBasedKey = async (

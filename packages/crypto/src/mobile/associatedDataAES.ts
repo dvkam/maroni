@@ -47,10 +47,7 @@ export const decryptWithAssociatedData = async (
     salt: SALT_SIZE,
     tag: TAG_SIZE,
   });
-  const iterations = checkKeyDerivationIterations(
-    data.iterations,
-    PASSWORD_KEY_DERIVATION.iterations
-  );
+  const iterations = checkKeyDerivationIterations(data.iterations);
   try {
     const derivedKey = await derivePasswordBasedKeyV2(password, salt, iterations);
     const decrypted = await crypto.subtle.decrypt(

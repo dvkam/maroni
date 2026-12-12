@@ -12,6 +12,7 @@ import { persistor } from "../../../utils/persistor";
 import { FormFieldControl } from "../../FormFields";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type OnboardingStep } from "../OnboardingStep";
+import { useIsShown } from "./useIsShown";
 
 // A desktop backup file is a copy of the wallet's storage. One saved by this version is encrypted
 // as a whole with a password, which the next step asks for (RestoreBackupPassword); one saved
@@ -26,6 +27,7 @@ const validateFile = ({ value }: { value: FileList | null }): string | undefined
 
 export const RestoreBackupFile = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
+  const isShown = useIsShown();
 
   const onSubmit = ({ file }: FormFields) =>
     handleAsyncAction(async () => {
@@ -34,11 +36,18 @@ export const RestoreBackupFile = ({ goToStep }: { goToStep: (step: OnboardingSte
         return;
       }
       const content = readBackupFile(await backupFile.text());
+      // A step left while the file was read or checked goes on no further (useIsShown).
+      if (!isShown()) {
+        return;
+      }
       if (content.encrypted) {
         goToStep({ type: "restoreBackupPassword", file: content.file });
         return;
       }
       const backup = await prepareDesktopBackup(content.text);
+      if (!isShown()) {
+        return;
+      }
       await reloadWithBackup(backup, persistor);
     });
 

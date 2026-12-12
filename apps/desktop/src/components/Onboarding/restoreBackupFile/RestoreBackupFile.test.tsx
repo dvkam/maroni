@@ -1,5 +1,12 @@
 import { mockLedgerAccount } from "@maroni/core";
-import { VERSION, makePersistedStore, mockToast, persistStore } from "@maroni/state";
+import {
+  VERSION,
+  makePersistedStore,
+  mockToast,
+  persistStore,
+  prepareDesktopBackup,
+} from "@maroni/state";
+import type * as MaroniState from "@maroni/state";
 import { fileUploadMock } from "@maroni/test-utils";
 import encryptedFixture from "@maroni/test-utils/backups/EncryptedBackupV1.json";
 
@@ -10,6 +17,29 @@ import { persistor } from "../../../utils/persistor";
 vi.mock("../../../utils/persistor", () => ({
   persistor: { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() },
 }));
+
+// The real function, watched, so that a test can see whether a restore went on.
+vi.mock("@maroni/state", async importOriginal => {
+  const actual = await importOriginal<typeof MaroniState>();
+  return { ...actual, prepareDesktopBackup: vi.fn(actual.prepareDesktopBackup) };
+});
+
+// A chosen file whose reading ends only when `release` is called.
+const heldFile = (content: unknown) => {
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const text = JSON.stringify(content);
+  const file = new File([text], "backup.json", { type: "application/json" });
+  Object.defineProperty(file, "text", {
+    value: async () => {
+      await gate;
+      return text;
+    },
+  });
+  return { file, release: () => release?.() };
+};
 
 const originalLocation = window.location;
 const reload = vi.fn();
@@ -40,6 +70,40 @@ const uploadAndImport = async (items: unknown[]) =>
   });
 
 describe("<RestoreBackupFile />", () => {
+  it.each([
+    [
+      "a plain file",
+      {
+        "persist:accounts": JSON.stringify({
+          items: JSON.stringify([mockLedgerAccount(0)]),
+          _persist: JSON.stringify({ version: VERSION, rehydrated: true }),
+        }),
+      },
+    ],
+    ["an encrypted file", encryptedFixture],
+  ])(
+    "stops when the step is left while %s is being read: nothing is written and no step follows",
+    async (_, content) => {
+      localStorage.setItem("persist:accounts", "original accounts");
+      const user = userEvent.setup();
+      const { file, release } = heldFile(content);
+      const { unmount } = render(<RestoreBackupFile goToStep={goToStep} />);
+
+      await act(() => user.upload(screen.getByLabelText("Upload File"), file));
+      await act(() => user.click(screen.getByRole("button", { name: "Import Wallet" })));
+      // Back or Close takes the step away.
+      unmount();
+      release();
+      await act(async () => new Promise(resolve => setTimeout(resolve, 100)));
+
+      expect(prepareDesktopBackup).not.toHaveBeenCalled();
+      expect(goToStep).not.toHaveBeenCalled();
+      expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
+      expect(persistor.pause).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+    }
+  );
+
   it("asks for the file, and says that an encrypted one needs its password next", () => {
     render(<RestoreBackupFile goToStep={goToStep} />);
 

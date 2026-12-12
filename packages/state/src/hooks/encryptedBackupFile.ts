@@ -1,7 +1,8 @@
 import {
   MAX_KEY_DERIVATION_ITERATIONS,
-  PASSWORD_KEY_DERIVATION,
+  MIN_KEY_DERIVATION_ITERATIONS,
   UnreadableEncryptedDataError,
+  WrongPasswordError,
   decryptWithAssociatedData,
   encryptWithAssociatedData,
 } from "@maroni/crypto";
@@ -84,7 +85,8 @@ const readEnvelope = (value: Record<string, unknown>): EncryptedBackupFile => {
     kdf["name"] !== BACKUP_FILE_KDF ||
     typeof kdf["iterations"] !== "number" ||
     !Number.isSafeInteger(kdf["iterations"]) ||
-    kdf["iterations"] < PASSWORD_KEY_DERIVATION.iterations ||
+    // A fixed floor, not the current count: files saved before the count is raised stay readable.
+    kdf["iterations"] < MIN_KEY_DERIVATION_ITERATIONS ||
     kdf["iterations"] > MAX_KEY_DERIVATION_ITERATIONS ||
     !isHex(salt) ||
     !isHex(iv) ||
@@ -117,26 +119,43 @@ export const readBackupFile = (text: string): BackupFileContent => {
 };
 
 /**
- * The text of the plain backup file inside an encrypted one. A wrong password ends in a
- * `WrongPasswordError`; like the web app's backup import, it is not counted towards the waits of
- * the wallet stored here (see `withBackupFilePassword`). A file this code cannot decrypt for any
- * other reason is an invalid backup file. Nothing is stored.
+ * A password the file did not decrypt with. AES-GCM fails alike for a wrong password and for a
+ * file whose bytes were changed or cut short, so the message says both. It is a
+ * `WrongPasswordError`, which the password field shows as it shows any wrong password.
+ */
+class WrongBackupFilePasswordError extends WrongPasswordError {
+  constructor(cause: unknown) {
+    super(null, Date.now(), cause);
+    this.name = "WrongBackupFilePasswordError";
+    this.message = "Wrong password, or the file is damaged.";
+  }
+}
+
+/**
+ * The text of the plain backup file inside an encrypted one. A wrong password, or a damaged file,
+ * ends in a `WrongPasswordError` that says both; like the web app's backup import, it is not
+ * counted towards the waits of the wallet stored here (see `withBackupFilePassword`). A file this
+ * code cannot decrypt for any other reason is an invalid backup file. Nothing is stored.
  */
 export const decryptBackupFile = async (
   file: EncryptedBackupFile,
   password: string
-): Promise<string> =>
-  withBackupFilePassword(async () => {
-    try {
-      return await decryptWithAssociatedData(
+): Promise<string> => {
+  try {
+    return await withBackupFilePassword(async () =>
+      decryptWithAssociatedData(
         { iterations: file.kdf.iterations, salt: file.salt, iv: file.iv, data: file.data },
         password,
         associatedData(file)
-      );
-    } catch (error) {
-      if (error instanceof UnreadableEncryptedDataError) {
-        throw invalidBackupFile();
-      }
-      throw error;
+      )
+    );
+  } catch (error) {
+    if (error instanceof UnreadableEncryptedDataError) {
+      throw invalidBackupFile();
     }
-  });
+    if (error instanceof WrongPasswordError) {
+      throw new WrongBackupFilePasswordError(error.cause);
+    }
+    throw error;
+  }
+};

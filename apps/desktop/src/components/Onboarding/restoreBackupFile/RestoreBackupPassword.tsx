@@ -12,6 +12,7 @@ import { LockIcon } from "../../../assets/icons";
 import { persistor } from "../../../utils/persistor";
 import { PasswordField, validatePassword } from "../../PasswordInput";
 import { ModalContentWrapper } from "../ModalContentWrapper";
+import { useIsShown } from "./useIsShown";
 
 const validateRequiredPassword = ({ value }: { value: string }): string | undefined =>
   validatePassword(value);
@@ -21,18 +22,26 @@ const validateRequiredPassword = ({ value }: { value: string }): string | undefi
  * here and then restored as a plain one is (RestoreBackupFile). A wrong password is said at the
  * field and changes nothing; it does not count towards the waits of a wallet stored here, as on
  * the web app's backup import (`withBackupFilePassword` in packages/state). The back button of
- * the onboarding dialog goes back to choosing a file.
+ * the onboarding dialog goes back to choosing a file; a restore submitted before that stops
+ * without writing anything (`useIsShown`).
  */
 export const RestoreBackupPassword = ({ file }: { file: EncryptedBackupFile }) => {
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
   const passwordCheck = usePasswordCheck();
+  const isShown = useIsShown();
 
   const form = useAppForm({
     defaultValues: { password: "" },
     onSubmit: async ({ value }) => {
       await handleAsyncAction(async () => {
         const text = await passwordCheck.run(async () => decryptBackupFile(file, value.password));
+        if (!isShown()) {
+          return;
+        }
         const backup = await prepareDesktopBackup(text);
+        if (!isShown()) {
+          return;
+        }
         await reloadWithBackup(backup, persistor);
       });
     },

@@ -8,7 +8,12 @@ import * as multisig from "@maroni/multisig";
 import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 import MockDate from "mockdate";
 
-import { WrongPasswordError, createMemoryAttemptStorage, isDecryptionError } from "@maroni/crypto";
+import {
+  WrongPasswordError,
+  createMemoryAttemptStorage,
+  derivePasswordBasedKeyV2,
+  isDecryptionError,
+} from "@maroni/crypto";
 import encryptedFixture from "@maroni/test-utils/backups/EncryptedBackupV1.json";
 import webLayoutFixture from "@maroni/test-utils/backups/backup.json";
 import v21Fixture from "@maroni/test-utils/backups/V21Backup.json";
@@ -526,6 +531,34 @@ const encryptedFile = async (text: string, password: string) =>
 
 const fixtureFile = () => encryptedFileOf(JSON.stringify(encryptedFixture));
 
+const hex = (bytes: ArrayBuffer | Uint8Array) => Buffer.from(new Uint8Array(bytes)).toString("hex");
+
+// An encrypted backup file as encryptBackupFile writes it, with the key derived in another number
+// of iterations, as a version with a higher count would write it.
+const encryptedFileAtIterations = async (iterations: number, text: string, password: string) => {
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await derivePasswordBasedKeyV2(password, salt, iterations);
+  const data = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: new TextEncoder().encode("maroni-backup/1") },
+    key,
+    new TextEncoder().encode(text)
+  );
+  return encryptedFileOf(
+    JSON.stringify({
+      format: "maroni-backup",
+      version: 1,
+      kdf: { name: "PBKDF2-SHA256", iterations },
+      salt: hex(salt),
+      iv: hex(iv),
+      data: hex(data),
+    })
+  );
+};
+
+// What the password field says when the file did not decrypt.
+const WRONG_OR_DAMAGED = "Wrong password, or the file is damaged.";
+
 // The error a call ends in.
 const failureOf = async (promise: Promise<unknown>) =>
   promise.then(
@@ -703,7 +736,7 @@ describe("encrypted backup files", () => {
       ["a version as text", { version: "1" }],
       ["another key derivation", { kdf: { name: "scrypt", iterations: 600_000 } }],
       [
-        "fewer iterations than the current derivation",
+        "fewer iterations than the floor of 600,000",
         { kdf: { name: "PBKDF2-SHA256", iterations: 599_999 } },
       ],
       ["more iterations than allowed", { kdf: { name: "PBKDF2-SHA256", iterations: 10_000_001 } }],
@@ -771,7 +804,7 @@ describe("encrypted backup files", () => {
       for (let attempt = 0; attempt < 4; attempt++) {
         const failure = await failureOf(decryptBackupFile(file, "not the file password"));
         expect(failure).toBeInstanceOf(WrongPasswordError);
-        expect(failure).toMatchObject({ message: "Wrong password.", retryAtMs: null });
+        expect(failure).toMatchObject({ message: WRONG_OR_DAMAGED, retryAtMs: null });
         expect(failure instanceof Error && isDecryptionError(failure.cause)).toBe(true);
       }
 
@@ -790,14 +823,38 @@ describe("encrypted backup files", () => {
       await expect(attempts.read()).resolves.toEqual(locked);
     });
 
-    it("does not decrypt a file whose ciphertext was changed", async () => {
-      const file = fixtureFile();
-      const changed = {
-        ...file,
-        data: `${file.data.slice(0, -2)}${file.data.endsWith("00") ? "01" : "00"}`,
-      };
+    it.each([
+      [
+        "a changed byte",
+        (data: string) => `${data.slice(0, -2)}${data.endsWith("00") ? "01" : "00"}`,
+      ],
+      ["the end cut off", (data: string) => data.slice(0, -32)],
+    ])(
+      "says that a file with %s in its ciphertext may be damaged, as it cannot tell that from a wrong password",
+      async (_, damage) => {
+        const file = fixtureFile();
 
-      await expect(decryptBackupFile(changed, FIXTURE_PASSWORD)).rejects.toThrow("Wrong password.");
+        const failure = await failureOf(
+          decryptBackupFile({ ...file, data: damage(file.data) }, FIXTURE_PASSWORD)
+        );
+
+        expect(failure).toBeInstanceOf(WrongPasswordError);
+        expect(failure).toMatchObject({ message: WRONG_OR_DAMAGED });
+      }
+    );
+
+    it("restores a file saved with another iteration count within the bounds, as a later version may save it", async () => {
+      const file = await encryptedFileAtIterations(700_000, plainText(), "file password");
+      expect(file.kdf.iterations).toBe(700_000);
+
+      await expect(decryptBackupFile(file, "file password")).resolves.toBe(plainText());
+    });
+
+    it("refuses a file saved with fewer iterations than the floor, before trying the password", async () => {
+      const file = await encryptedFileAtIterations(700_000, plainText(), "file password");
+      const text = JSON.stringify({ ...file, kdf: { ...file.kdf, iterations: 599_999 } });
+
+      expect(() => readBackupFile(text)).toThrow("Invalid backup file.");
     });
 
     it("says a file of the right form but the wrong sizes is invalid, not that the password is wrong", async () => {

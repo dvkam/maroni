@@ -26,19 +26,21 @@ export const derivePasswordBasedKeyV1 = async (
   derivePasswordBasedKey(Buffer.alloc(32, password, "utf-8"), salt, NUM_ITERATIONS_V1);
 
 /**
- * The key of the current derivation. Data that names its own iteration count passes it here;
- * fewer than PASSWORD_KEY_DERIVATION.iterations, or more than MAX_KEY_DERIVATION_ITERATIONS, are
- * refused with an UnreadableEncryptedDataError.
+ * The key of the current derivation, in PASSWORD_KEY_DERIVATION.iterations iterations. Data that
+ * names its own iteration count passes it here; a count outside MIN_KEY_DERIVATION_ITERATIONS to
+ * MAX_KEY_DERIVATION_ITERATIONS is refused with an UnreadableEncryptedDataError.
  */
 export const derivePasswordBasedKeyV2 = async (
   password: string,
   salt: Uint8Array,
-  iterations: number = PASSWORD_KEY_DERIVATION.iterations
+  iterations?: number
 ): Promise<CryptoKey> =>
   derivePasswordBasedKey(
     Buffer.from(password, "utf-8"),
     salt,
-    checkKeyDerivationIterations(iterations, PASSWORD_KEY_DERIVATION.iterations)
+    iterations === undefined
+      ? PASSWORD_KEY_DERIVATION.iterations
+      : checkKeyDerivationIterations(iterations)
   );
 
 const derivePasswordBasedKey = async (

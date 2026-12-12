@@ -5,10 +5,11 @@ import { openState, screenshot } from "../capture";
 import { expectDialogCentred, sidewaysScrollers } from "../layout";
 import { expect, test } from "../test";
 
-// apps/desktop/src/components/Onboarding/restoreBackupFile/RestoreBackupPassword.tsx
+// apps/desktop/src/components/Onboarding/restoreBackupFile/RestoreBackupPassword.tsx, and
+// packages/state/src/hooks/encryptedBackupFile.ts for the message of a wrong password.
 const TITLE = "Backup File Password";
 const TEXT = "This backup file is encrypted. Enter the password it was saved with.";
-const WRONG = "Wrong password.";
+const WRONG = "Wrong password, or the file is damaged.";
 
 const step = {
   entry: "onboarding/steps",

@@ -1,6 +1,14 @@
 import { CustomError } from "@maroni/utils";
 
 /**
+ * The fewest key derivation iterations that encrypted data naming its own count may ask for:
+ * the lowest count any such data was ever written with. It must never be raised, or data saved
+ * with it, such as backup files, could no longer be read. New data is encrypted with the current
+ * count, PASSWORD_KEY_DERIVATION.iterations, which may grow past it.
+ */
+export const MIN_KEY_DERIVATION_ITERATIONS = 600_000;
+
+/**
  * The most key derivation iterations that encrypted data may ask for. It leaves room to raise
  * the count later, and keeps a file from making the app derive a key for minutes.
  */
@@ -19,14 +27,14 @@ export class UnreadableEncryptedDataError extends CustomError {
 }
 
 /**
- * The iterations, when they are a whole number from `minimum`, the count new data is encrypted
- * with, up to MAX_KEY_DERIVATION_ITERATIONS.
+ * The iterations encrypted data names, when they are a whole number from
+ * MIN_KEY_DERIVATION_ITERATIONS up to MAX_KEY_DERIVATION_ITERATIONS.
  */
-export const checkKeyDerivationIterations = (iterations: unknown, minimum: number): number => {
+export const checkKeyDerivationIterations = (iterations: unknown): number => {
   if (
     typeof iterations !== "number" ||
     !Number.isSafeInteger(iterations) ||
-    iterations < minimum ||
+    iterations < MIN_KEY_DERIVATION_ITERATIONS ||
     iterations > MAX_KEY_DERIVATION_ITERATIONS
   ) {
     throw new UnreadableEncryptedDataError("key derivation iterations out of bounds");

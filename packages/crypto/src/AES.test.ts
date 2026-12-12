@@ -2,8 +2,12 @@ import { mnemonic1, recoveredPhrases, umamiBackup } from "@maroni/test-utils";
 
 import { decrypt, encrypt } from "./AES";
 import { decryptWithAssociatedData, encryptWithAssociatedData } from "./associatedDataAES";
-import { MAX_KEY_DERIVATION_ITERATIONS, UnreadableEncryptedDataError } from "./encryptedDataChecks";
-import { PASSWORD_KEY_DERIVATION } from "./KDF";
+import {
+  MAX_KEY_DERIVATION_ITERATIONS,
+  MIN_KEY_DERIVATION_ITERATIONS,
+  UnreadableEncryptedDataError,
+} from "./encryptedDataChecks";
+import { PASSWORD_KEY_DERIVATION, derivePasswordBasedKeyV2 } from "./KDF";
 import { type IteratedEncryptedData } from "./types";
 
 const password = "password";
@@ -21,6 +25,49 @@ const failureOf = async (promise: Promise<unknown>) =>
     },
     (error: unknown) => error
   );
+
+// What encryptWithAssociatedData makes, with the key derived in another number of iterations.
+const encryptAtIterations = async (
+  iterations: number,
+  data: string,
+  secret: string,
+  associatedData: string
+): Promise<IteratedEncryptedData> => {
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await derivePasswordBasedKeyV2(secret, salt, iterations);
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: new TextEncoder().encode(associatedData) },
+    key,
+    new TextEncoder().encode(data)
+  );
+  return {
+    iterations,
+    iv: Buffer.from(iv).toString("hex"),
+    salt: Buffer.from(salt).toString("hex"),
+    data: Buffer.from(encrypted).toString("hex"),
+  };
+};
+
+describe("key derivation bounds", () => {
+  it("keep the floor at the lowest count ever written, whatever the current count is", () => {
+    // Backup files were first written with 600,000 iterations. Raising this floor would make
+    // them unreadable.
+    expect(MIN_KEY_DERIVATION_ITERATIONS).toBe(600_000);
+    expect(MAX_KEY_DERIVATION_ITERATIONS).toBe(10_000_000);
+    // New data is encrypted with the current count, which must stay within the bounds.
+    expect(PASSWORD_KEY_DERIVATION.iterations).toBeGreaterThanOrEqual(
+      MIN_KEY_DERIVATION_ITERATIONS
+    );
+    expect(PASSWORD_KEY_DERIVATION.iterations).toBeLessThanOrEqual(MAX_KEY_DERIVATION_ITERATIONS);
+  });
+
+  it("leave the current derivation, which callers use without passing a count, as it was", async () => {
+    const key = await derivePasswordBasedKeyV2(password, new Uint8Array(32));
+
+    expect(key.algorithm).toMatchObject({ name: "AES-GCM", length: 256 });
+  });
+});
 
 describe("AES with associated data", () => {
   const associatedData = "maroni-backup/1";
@@ -79,8 +126,19 @@ describe("AES with associated data", () => {
     ).rejects.toThrow(DECRYPTION_ERROR_MESSAGE);
   });
 
+  it("reads data encrypted at another count within the bounds, as a later version may write", async () => {
+    const at700k = await encryptAtIterations(700_000, mnemonic1, password, associatedData);
+
+    await expect(decryptWithAssociatedData(at700k, password, associatedData)).resolves.toBe(
+      mnemonic1
+    );
+    await expect(
+      decryptWithAssociatedData({ ...at700k, iterations: 600_000 }, password, associatedData)
+    ).rejects.toThrow(DECRYPTION_ERROR_MESSAGE);
+  });
+
   it.each([
-    ["fewer than the current derivation", PASSWORD_KEY_DERIVATION.iterations - 1],
+    ["fewer than the floor", MIN_KEY_DERIVATION_ITERATIONS - 1],
     ["the old derivation's", 10_000],
     ["no", 0],
     ["negative", -600_000],

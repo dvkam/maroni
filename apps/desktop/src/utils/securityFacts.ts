@@ -93,7 +93,7 @@ export const DESKTOP_BACKUP_FACTS: readonly SecurityFact[] = [
   },
   {
     title: "The whole file is encrypted with that password",
-    text: "The account names, addresses, contacts, networks and everything else in it are encrypted, and its seed phrases and secret keys stay encrypted inside it as well. Without the password, the file only shows that it is a Maroni backup and how large it is.",
+    text: "The account names, addresses, contacts, networks and everything else in it are encrypted, and its seed phrases and secret keys stay encrypted inside it as well. Without the password, the file shows that it is a Maroni backup, how it is encrypted and how large it is. Nothing of your wallet can be read from it.",
   },
   {
     title: "Restoring it asks for that password",

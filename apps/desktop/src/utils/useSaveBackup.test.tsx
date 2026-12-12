@@ -5,6 +5,7 @@ import {
   addTestAccount,
   decryptBackupFile,
   makeStore,
+  mockToast,
   readBackupFile,
 } from "@maroni/state";
 import { encryptedMnemonic1 } from "@maroni/test-utils";
@@ -125,6 +126,29 @@ describe("useSaveBackup", () => {
       await waitFor(() => expect(field).toHaveAccessibleDescription("Wrong password."));
       expect(saved).toEqual([]);
     });
+
+    it("saves nothing, keeps the dialog open and says so when the file cannot be encrypted", async () => {
+      const user = userEvent.setup();
+      // Only the file's encryption fails: checking the password decrypts, it does not encrypt.
+      const encrypt = vi
+        .spyOn(crypto.subtle, "encrypt")
+        .mockRejectedValueOnce(new Error("The file could not be encrypted."));
+      render(<SaveBackup />, { store });
+
+      await act(() => user.click(screen.getByRole("button", { name: "Download backup file" })));
+      await act(() => user.type(screen.getByLabelText("Password"), WALLET_PASSWORD));
+      await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
+
+      // The app's error notice, with its own plain sentence for an unexpected failure.
+      await waitFor(() =>
+        expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ status: "error" }))
+      );
+      expect(encrypt).toHaveBeenCalledTimes(1);
+      expect(saved).toEqual([]);
+      expect(screen.getByLabelText("Password")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+      encrypt.mockRestore();
+    });
   });
 
   describe("in a wallet with no seed phrase or secret key", () => {
@@ -155,7 +179,9 @@ describe("useSaveBackup", () => {
 
       await waitFor(() => expect(saved).toHaveLength(1));
       await expect(decryptSaved(CHOSEN)).resolves.toContain('"persist:accounts"');
-      await expect(decryptSaved("another password")).rejects.toThrow("Wrong password.");
+      await expect(decryptSaved("another password")).rejects.toThrow(
+        "Wrong password, or the file is damaged."
+      );
       await waitFor(() => expect(screen.queryByLabelText("Password")).not.toBeInTheDocument());
       expect(kept()).not.toContain(CHOSEN);
     });

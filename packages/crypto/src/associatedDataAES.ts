@@ -42,7 +42,8 @@ export const encryptWithAssociatedData = async (
 
 /**
  * Decrypts what `encryptWithAssociatedData` made. Data in a form it does not read (fields that
- * are not hex of the right size, iterations out of bounds) ends in an
+ * are not hex of the right size, iterations outside MIN_KEY_DERIVATION_ITERATIONS to
+ * MAX_KEY_DERIVATION_ITERATIONS) ends in an
  * `UnreadableEncryptedDataError` before the password is tried. A wrong password, other associated
  * data or changed bytes end in `DECRYPTION_ERROR`, as in `decrypt`; AES-GCM cannot tell them
  * apart. Like `decrypt`, it keeps no count of wrong passwords.
@@ -57,10 +58,7 @@ export const decryptWithAssociatedData = async (
     salt: SALT_SIZE,
     tag: TAG_SIZE,
   });
-  const iterations = checkKeyDerivationIterations(
-    data.iterations,
-    PASSWORD_KEY_DERIVATION.iterations
-  );
+  const iterations = checkKeyDerivationIterations(data.iterations);
   try {
     const derivedKey = await derivePasswordBasedKeyV2(password, salt, iterations);
     const decrypted = await crypto.subtle.decrypt(
