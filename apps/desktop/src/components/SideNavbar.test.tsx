@@ -100,7 +100,7 @@ describe("<SideNavbar />", () => {
     it("renders the logo", () => {
       render(<SideNavbar />);
 
-      expect(screen.getByTestId("maki-logo")).toBeInTheDocument();
+      expect(screen.getByTestId("maroni-logo")).toBeInTheDocument();
     });
 
     it("renders the network selector", () => {
@@ -131,7 +131,7 @@ describe("<SideNavbar />", () => {
 
       await act(() => user.click(screen.getByTestId("collapse-menu-button")));
 
-      expect(screen.queryByTestId("maki-logo")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("maroni-logo")).not.toBeInTheDocument();
     });
 
     it("hides the network selector", async () => {

@@ -42,6 +42,8 @@ win:
     - sha256
 appx:
   identityName: wtf.maroni.desktop
+  # The tile colour behind the AppX logos in public/appx: the app icon's own background.
+  backgroundColor: "#FFFAF1"
   electronUpdaterAware: true
 linux:
   artifactName: maroni-${version}.${arch}.${ext}

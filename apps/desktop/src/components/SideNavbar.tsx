@@ -12,7 +12,7 @@ import { type ReactElement, useCallback, useId } from "react";
 
 import { AppVersion } from "./AppVersion";
 import { CollapseMenuButton, useCollapseMenu } from "./CollapseMenuButton";
-import { MakiLogo } from "./MakiLogo";
+import { MaroniLogo } from "./MaroniLogo";
 import { NetworkSelector } from "./NetworkSelector";
 import { TezRecapDisplay } from "./TezRecapDisplay";
 import { UpdateAppButton } from "./UpdateAppButton";
@@ -46,7 +46,7 @@ export const SideNavbar = () => {
         {/* The collapse button keeps its place in the tree, so it keeps the focus as it
             collapses or expands the menu. */}
         <Flex alignItems="center" justifyContent="space-between" height="30px">
-          {!isCollapsed && <MakiLogo width="38px" height="38px" />}
+          {!isCollapsed && <MaroniLogo width="38px" height="38px" />}
           <Flex>
             {!isCollapsed && <NetworkSelector />}
             <CollapseMenuButton
