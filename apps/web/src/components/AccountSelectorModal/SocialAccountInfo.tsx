@@ -212,6 +212,7 @@ const CopyAddress = ({ address }: { address: string }) => {
         background={colors.chip}
         onClick={copy}
         size="md"
+        variant="ghost"
       >
         <span className={styles["visuallyHidden"]}>Copy address </span>
         <Box as="span" minWidth={0} textAlign="start" overflowWrap="anywhere">

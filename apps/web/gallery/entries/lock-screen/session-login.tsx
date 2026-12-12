@@ -1,3 +1,4 @@
+import { mockSocialAccount } from "@maroni/core";
 import { PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY, accountsActions } from "@maroni/state";
 
 import { LOCK_REASON_KEY } from "../../../src/utils/lockWallet";
@@ -43,10 +44,28 @@ const withPasskeyUnlock = async (fixture: GalleryFixture) => {
   );
 };
 
+// A wallet of one Google account stored in this browser: the lock screen offers its sign-in.
+const storedSocialAccount = ({ store }: GalleryFixture): Promise<void> => {
+  const account = mockSocialAccount(0, "Google account", "google");
+  store.dispatch(accountsActions.addAccount(account));
+  store.dispatch(accountsActions.setDefaultAccount());
+  localStorage.setItem(
+    "maroni:persist:v1:accounts",
+    JSON.stringify({ defaultAccount: JSON.stringify(account) })
+  );
+  localStorage.setItem(WRAPPED_NONCE_KEY, "the wrapped key of the gallery wallet");
+  return Promise.resolve();
+};
+
 export default defineEntry({
   opens: "page",
   cataloged: true,
   states: {
+    social: {
+      texts: ["Welcome back!", "Sign in with Google"],
+      setup: storedSocialAccount,
+      render: () => <SessionLogin />,
+    },
     password: {
       texts: ["Welcome back!", "Forgot password? Reset wallet"],
       setup: storedWallet,
