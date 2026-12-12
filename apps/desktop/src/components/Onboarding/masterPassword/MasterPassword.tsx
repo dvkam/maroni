@@ -10,7 +10,7 @@ import {
 import { CustomError } from "@maroni/utils";
 
 import { type MasterPasswordStep } from "../OnboardingStep";
-import { EnterAndConfirmPassword } from "./password/EnterAndConfirmPassword";
+import { EnterAndConfirmPassword, type NewPasswordCopy } from "./password/EnterAndConfirmPassword";
 import { EnterPassword } from "./password/EnterPassword";
 
 // A new password is not checked against anything.
@@ -20,10 +20,14 @@ export const MasterPassword = ({
   account,
   onClose,
   onVerify,
+  newPasswordCopy,
 }: {
   account?: MasterPasswordStep["account"];
   onClose?: () => void;
-  onVerify?: (password: string) => void;
+  /** Runs with the password once it is verified, or chosen where the wallet has none. */
+  onVerify?: (password: string) => Promise<void> | void;
+  /** What the form says when the wallet has no password and one is chosen. */
+  newPasswordCopy?: NewPasswordCopy;
 }) => {
   const restoreFromMnemonic = useRestoreFromMnemonic();
   const restoreFromSecretKey = useRestoreFromSecretKey();
@@ -63,5 +67,11 @@ export const MasterPassword = ({
   if (passwordHasBeenSet) {
     return <EnterPassword isLoading={isLoading} onSubmit={handleSubmit} />;
   }
-  return <EnterAndConfirmPassword isLoading={isLoading} onSubmit={handleSubmit} />;
+  return (
+    <EnterAndConfirmPassword
+      isLoading={isLoading}
+      onSubmit={handleSubmit}
+      {...(newPasswordCopy === undefined ? {} : { copy: newPasswordCopy })}
+    />
+  );
 };

@@ -1,5 +1,6 @@
 import { type IDP } from "@maroni/social-auth";
-import { CustomError } from "@maroni/utils";
+
+import { invalidBackupFile } from "./invalidBackupFile";
 import { createMemoryQueryStorage } from "../queries/storage";
 import { type AccountsState } from "../slices";
 import {
@@ -40,7 +41,7 @@ export type BackupLoginAccount =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const invalidBackup = () => new CustomError("Invalid backup file.");
+const invalidBackup = invalidBackupFile;
 
 const parseBackupJson = (text: string): unknown => {
   try {
@@ -366,7 +367,8 @@ export const reloadWithBackup = async (
   }
 };
 
-export const useDownloadBackupFile = () => () => {
+// The text of a plain backup file: the storage entries a wallet lives in, as they are.
+const readBackupStorage = () => {
   const storage: Backup = {
     [LEGACY_ACCOUNTS_KEY]: localStorage.getItem(LEGACY_ACCOUNTS_KEY),
     [LEGACY_ROOT_KEY]: localStorage.getItem(LEGACY_ROOT_KEY),
@@ -380,13 +382,36 @@ export const useDownloadBackupFile = () => () => {
     }
   }
 
-  const rawBackup = JSON.stringify(storage);
+  return JSON.stringify(storage);
+};
 
+const saveBackupFile = (text: string) => {
   const link = document.createElement("a");
 
   const currentDate = new Date().toISOString().slice(0, 10);
-  link.href = `data:text/json;charset=utf-8,${encodeURIComponent(rawBackup)}`;
+  link.href = `data:text/json;charset=utf-8,${encodeURIComponent(text)}`;
   link.download = `MaroniBackup_${currentDate}.json`;
 
   link.click();
 };
+
+/**
+ * Saves a backup file. With `{ encrypted: true }` the file is the plain one encrypted as a whole
+ * with the password passed to the function it returns (./encryptedBackupFile.ts); the password is
+ * used for that and kept nowhere. The encryption is loaded only then, so that an app that never
+ * asks for it does not load it.
+ */
+export function useDownloadBackupFile(options: {
+  readonly encrypted: true;
+}): (password: string) => Promise<void>;
+export function useDownloadBackupFile(): () => void;
+export function useDownloadBackupFile(options?: { readonly encrypted: true }) {
+  if (options?.encrypted === true) {
+    return async (password: string) => {
+      const plainText = readBackupStorage();
+      const { encryptBackupFile } = await import("./encryptedBackupFile");
+      saveBackupFile(await encryptBackupFile(plainText, password));
+    };
+  }
+  return () => saveBackupFile(readBackupStorage());
+}

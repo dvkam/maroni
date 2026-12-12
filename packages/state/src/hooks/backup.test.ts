@@ -8,6 +8,12 @@ import * as multisig from "@maroni/multisig";
 import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 import MockDate from "mockdate";
 
+import { WrongPasswordError, createMemoryAttemptStorage, isDecryptionError } from "@maroni/crypto";
+import encryptedFixture from "@maroni/test-utils/backups/EncryptedBackupV1.json";
+import webLayoutFixture from "@maroni/test-utils/backups/backup.json";
+import v21Fixture from "@maroni/test-utils/backups/V21Backup.json";
+import v2Fixture from "@maroni/test-utils/backups/V2Backup.json";
+
 import {
   parseBackupFile,
   prepareDesktopBackup,
@@ -15,6 +21,12 @@ import {
   reloadWithBackup,
   useDownloadBackupFile,
 } from "./backup";
+import {
+  type EncryptedBackupFile,
+  decryptBackupFile,
+  encryptBackupFile,
+  readBackupFile,
+} from "./encryptedBackupFile";
 import { VERSION } from "../migrations";
 import { accountsActions } from "../slices";
 import {
@@ -27,6 +39,10 @@ import {
 import { addTestAccounts, renderHook } from "../testUtils";
 import { NONCE_NAME, unlockOrCreateUserNonce } from "../utils/localEncryptionKey";
 import { PASSKEY_UNLOCK_KEY } from "../utils/passkeyUnlockStorage";
+import { configurePasswordAttemptStorage } from "../utils/passwordAttempts";
+
+// Each key derivation is 600k PBKDF2 iterations; several of them exceed the default on CI runners.
+vi.setConfig({ hookTimeout: 30_000, testTimeout: 30_000 });
 
 // A first login in a browser without a wallet: creates the nonce and stores it wrapped.
 const startWebSession = async (key: string) => {
@@ -468,6 +484,57 @@ describe("<RestoreBackupFile />", () => {
   });
 });
 
+// The text of the file a download saves, and its name.
+const downloaded = async (download: () => unknown) => {
+  const link = document.createElement("a");
+  vi.spyOn(link, "click").mockImplementation(() => {});
+  vi.spyOn(document, "createElement").mockReturnValueOnce(link);
+  await download();
+  expect(link.click).toHaveBeenCalledTimes(1);
+  expect(link.href.startsWith("data:text/json;charset=utf-8,")).toBe(true);
+  return {
+    name: link.download,
+    text: decodeURIComponent(link.href.replace("data:text/json;charset=utf-8,", "")),
+  };
+};
+
+const storeDesktopWallet = () => {
+  localStorage.setItem("persist:accounts", backup["persist:accounts"]);
+  localStorage.setItem("persist:root", backup["persist:root"]);
+  localStorage.setItem("user_requirements_nonce", backup.user_requirements_nonce);
+};
+
+// The plain file as it has always been written: the three storage entries, in this order.
+const plainText = () =>
+  JSON.stringify({
+    "persist:accounts": backup["persist:accounts"],
+    "persist:root": backup["persist:root"],
+    user_requirements_nonce: backup.user_requirements_nonce,
+  });
+
+// The envelope of the text of an encrypted backup file.
+const encryptedFileOf = (text: string): EncryptedBackupFile => {
+  const content = readBackupFile(text);
+  if (!content.encrypted) {
+    throw new Error("Expected an encrypted file");
+  }
+  return content.file;
+};
+
+const encryptedFile = async (text: string, password: string) =>
+  encryptedFileOf(await encryptBackupFile(text, password));
+
+const fixtureFile = () => encryptedFileOf(JSON.stringify(encryptedFixture));
+
+// The error a call ends in.
+const failureOf = async (promise: Promise<unknown>) =>
+  promise.then(
+    () => {
+      throw new Error("Expected a failure");
+    },
+    (error: unknown) => error
+  );
+
 describe("useDownloadBackupFile", () => {
   MockDate.set("2025-02-28T02:05:01.000Z");
   const mockAccounts = [
@@ -530,5 +597,216 @@ describe("useDownloadBackupFile", () => {
     expect(file).toContain("maroni:nonce:v1");
     expect(file).not.toContain(PASSKEY_UNLOCK_KEY);
     expect(file).not.toContain("sealed key");
+  });
+
+  it("without a password, saves the plain file byte for byte as before (web)", async () => {
+    storeDesktopWallet();
+    const { result } = renderHook(() => useDownloadBackupFile(), { store });
+
+    const file = await downloaded(() => result.current());
+
+    expect(file).toEqual({ name: "MaroniBackup_2025-02-28.json", text: plainText() });
+  });
+
+  it("with a password, saves the plain file encrypted as a whole, under the same name", async () => {
+    storeDesktopWallet();
+    const { result } = renderHook(() => useDownloadBackupFile({ encrypted: true }), { store });
+
+    const file = await downloaded(async () => result.current("file password"));
+
+    expect(file.name).toBe("MaroniBackup_2025-02-28.json");
+    const envelope = encryptedFileOf(file.text);
+    // The envelope's fields and nothing else.
+    expect(file.text).toBe(JSON.stringify(envelope));
+    expect(envelope).toMatchObject({
+      format: "maroni-backup",
+      version: 1,
+      kdf: { name: "PBKDF2-SHA256", iterations: 600_000 },
+    });
+    expect(envelope.salt).toMatch(/^[0-9a-f]{64}$/);
+    expect(envelope.iv).toMatch(/^[0-9a-f]{24}$/);
+    expect(envelope.data).toMatch(/^[0-9a-f]+$/);
+    // Nothing of the wallet can be read from the file: no storage key, account name or address.
+    for (const plain of [
+      "persist:accounts",
+      "Restored account 0",
+      "htrthrh",
+      "tz1UNer1ijeE9ndjzSszRduR3CzX49hoBUB3",
+      "edpkuwYWCugiYG7nMnVUdopFmyc3sbMSiLqsJHTQgGtVhtSdLSw6HG",
+      "5fd091e1",
+      "seedPhrases",
+      "file password",
+    ]) {
+      expect(file.text).not.toContain(plain);
+    }
+
+    await expect(decryptBackupFile(envelope, "file password")).resolves.toBe(plainText());
+  });
+
+  it("keeps the password nowhere once the file is saved", async () => {
+    storeDesktopWallet();
+    const log = vi.spyOn(console, "log");
+    const { result } = renderHook(() => useDownloadBackupFile({ encrypted: true }), { store });
+
+    await downloaded(async () => result.current("a password kept nowhere"));
+
+    const stored = [localStorage, sessionStorage].flatMap(storage =>
+      Array.from({ length: storage.length }, (_, index) => {
+        const key = storage.key(index) ?? "";
+        return `${key}=${storage.getItem(key) ?? ""}`;
+      })
+    );
+    expect(stored.join("\n")).not.toContain("a password kept nowhere");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("a password kept nowhere");
+  });
+});
+
+describe("encrypted backup files", () => {
+  // The password the fixture file, made by this code at the time, was saved with.
+  const FIXTURE_PASSWORD = "fixture backup password";
+
+  describe("telling them from plain files", () => {
+    it.each([
+      ["a file saved before encryption", JSON.stringify(backup)],
+      ["a file without root settings or nonce", JSON.stringify({ "persist:accounts": "{}" })],
+      ["a file of the old desktop app, with its version field", JSON.stringify(v2Fixture)],
+      ["an older web file", JSON.stringify(webLayoutFixture)],
+      ["a file of encrypted data without a format", JSON.stringify(v21Fixture)],
+      ["a JSON array", "[]"],
+      ["JSON that is not an object", "null"],
+      ["text that is not JSON", "not json"],
+    ])("reads %s as a plain file, as it was read before", (_, text) => {
+      expect(readBackupFile(text)).toEqual({ encrypted: false, text });
+    });
+
+    it("reads a file this code encrypted, and the fixture an earlier version encrypted, as encrypted", async () => {
+      const file = await encryptedFile(JSON.stringify(backup), "file password");
+
+      expect(file).toMatchObject({ format: "maroni-backup", version: 1 });
+      expect(fixtureFile()).toMatchObject({
+        format: "maroni-backup",
+        version: 1,
+        kdf: { name: "PBKDF2-SHA256", iterations: 600_000 },
+      });
+    });
+
+    it("never restores an encrypted file as a plain one", async () => {
+      const text = await encryptBackupFile(JSON.stringify(backup), "file password");
+
+      await expect(prepareDesktopBackup(text)).rejects.toThrow("Invalid backup file.");
+      expect(() => parseBackupFile(text)).toThrow("Invalid backup file.");
+    });
+
+    it.each([
+      ["another format", { format: "another-backup" }],
+      ["a later version", { version: 2 }],
+      ["a version as text", { version: "1" }],
+      ["another key derivation", { kdf: { name: "scrypt", iterations: 600_000 } }],
+      [
+        "fewer iterations than the current derivation",
+        { kdf: { name: "PBKDF2-SHA256", iterations: 599_999 } },
+      ],
+      ["more iterations than allowed", { kdf: { name: "PBKDF2-SHA256", iterations: 10_000_001 } }],
+      ["iterations as text", { kdf: { name: "PBKDF2-SHA256", iterations: "600000" } }],
+      ["no key derivation", { kdf: null }],
+      ["a salt that is not hex", { salt: "not hex" }],
+      ["no IV", { iv: undefined }],
+      ["data that is not text", { data: 42 }],
+    ])("refuses a file with %s as an invalid backup file", (_, fields) => {
+      const text = JSON.stringify({ ...encryptedFixture, ...fields });
+
+      expect(() => readBackupFile(text)).toThrow("Invalid backup file.");
+    });
+
+    it("refuses a plain file that names a format", () => {
+      expect(() => readBackupFile(JSON.stringify({ ...backup, format: "maroni-backup" }))).toThrow(
+        "Invalid backup file."
+      );
+    });
+  });
+
+  describe("restoring", () => {
+    let attempts: ReturnType<typeof createMemoryAttemptStorage>;
+
+    beforeEach(() => {
+      attempts = createMemoryAttemptStorage();
+      configurePasswordAttemptStorage(attempts);
+    });
+
+    it("restores the wallet from the fixture an earlier version saved, with its password", async () => {
+      const text = await decryptBackupFile(fixtureFile(), FIXTURE_PASSWORD);
+      const staged = await prepareDesktopBackup(text);
+      await reloadWithBackup(staged, null);
+
+      const nextStore = makePersistedStore();
+      const nextPersistor = persistStore(nextStore);
+      try {
+        await vi.waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
+        expect(nextStore.getState().accounts.items.map(account => account.address.pkh)).toEqual([
+          "tz1UNer1ijeE9ndjzSszRduR3CzX49hoBUB3",
+          "tz2FMghcbuooCeh2yL6MnK33ywCDksD8x5Q1",
+        ]);
+        expect(nextStore.getState().accounts.items[0]?.label).toBe("Restored account 0");
+        expect(localStorage.getItem("user_requirements_nonce")).toBe("123123123");
+      } finally {
+        nextPersistor.pause();
+      }
+      expect(window.location.reload).toHaveBeenCalledTimes(1);
+    });
+
+    it("restores what it encrypted, like the plain file it holds", async () => {
+      const file = await encryptedFile(JSON.stringify(backup), "file password");
+
+      const staged = await prepareDesktopBackup(await decryptBackupFile(file, "file password"));
+
+      expect(staged).toEqual(await prepareDesktopBackup(JSON.stringify(backup)));
+    });
+
+    it("says a wrong password is wrong, without counting it or touching storage", async () => {
+      const counted = { failedCount: 2, lockedUntilMs: null };
+      await attempts.write(counted);
+      localStorage.setItem("persist:accounts", "original accounts");
+      const file = fixtureFile();
+
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const failure = await failureOf(decryptBackupFile(file, "not the file password"));
+        expect(failure).toBeInstanceOf(WrongPasswordError);
+        expect(failure).toMatchObject({ message: "Wrong password.", retryAtMs: null });
+        expect(failure instanceof Error && isDecryptionError(failure.cause)).toBe(true);
+      }
+
+      await expect(attempts.read()).resolves.toEqual(counted);
+      expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
+      expect(window.location.reload).not.toHaveBeenCalled();
+    });
+
+    it("is checked while the wallet stored here waits, and leaves its wait alone", async () => {
+      const locked = { failedCount: 5, lockedUntilMs: Date.now() + 5 * 60_000 };
+      await attempts.write(locked);
+
+      await expect(decryptBackupFile(fixtureFile(), FIXTURE_PASSWORD)).resolves.toContain(
+        "persist:accounts"
+      );
+      await expect(attempts.read()).resolves.toEqual(locked);
+    });
+
+    it("does not decrypt a file whose ciphertext was changed", async () => {
+      const file = fixtureFile();
+      const changed = {
+        ...file,
+        data: `${file.data.slice(0, -2)}${file.data.endsWith("00") ? "01" : "00"}`,
+      };
+
+      await expect(decryptBackupFile(changed, FIXTURE_PASSWORD)).rejects.toThrow("Wrong password.");
+    });
+
+    it("says a file of the right form but the wrong sizes is invalid, not that the password is wrong", async () => {
+      const failure = await failureOf(
+        decryptBackupFile({ ...fixtureFile(), salt: "00".repeat(16) }, FIXTURE_PASSWORD)
+      );
+
+      expect(failure).not.toBeInstanceOf(WrongPasswordError);
+      expect(failure).toMatchObject({ message: "Invalid backup file." });
+    });
   });
 });

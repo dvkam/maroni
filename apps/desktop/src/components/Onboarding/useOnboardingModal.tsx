@@ -19,6 +19,7 @@ import { NameAccount } from "./nameAccount/NameAccount";
 import { Notice } from "./notice/Notice";
 import { type OnboardingStep } from "./OnboardingStep";
 import { RestoreBackupFile } from "./restoreBackupFile/RestoreBackupFile";
+import { RestoreBackupPassword } from "./restoreBackupFile/RestoreBackupPassword";
 import { RestoreLedger } from "./restoreLedger/RestoreLedger";
 import { RestoreMnemonic } from "./restoreMnemonic/RestoreMnemonic";
 import { RestoreSecretKey } from "./restoreSecretKey/RestoreSecretKey";
@@ -54,7 +55,9 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
       case "restoreMnemonic":
         return <RestoreMnemonic goToStep={goToStep} />;
       case "restoreBackup":
-        return <RestoreBackupFile />;
+        return <RestoreBackupFile goToStep={goToStep} />;
+      case "restoreBackupPassword":
+        return <RestoreBackupPassword file={currentStep.file} />;
       case "showSeedphrase":
         return <ShowSeedphrase goToStep={goToStep} {...currentStep} />;
       case "verifySeedphrase":

@@ -1,6 +1,7 @@
 import { mnemonic1, recoveredPhrases, umamiBackup } from "@maroni/test-utils";
 
 import { decrypt, encrypt } from "./AES";
+import { decryptWithAssociatedData, encryptWithAssociatedData } from "./associatedDataAES";
 import * as mobile from "./index";
 import * as web from "../index";
 
@@ -52,6 +53,21 @@ describe("mobile AES", () => {
 
     // Limiting attempts happens where the user is asked for the password, not in here.
     await expect(decrypt(encrypted, password)).resolves.toEqual(mnemonic1);
+  });
+
+  it("binds associated data as the web entry point does, and reads what it encrypted", async () => {
+    const encrypted = await encryptWithAssociatedData(mnemonic1, password, "maroni-backup/1");
+
+    await expect(
+      decryptWithAssociatedData(encrypted, password, "maroni-backup/1")
+    ).resolves.toEqual(mnemonic1);
+    await expect(decryptWithAssociatedData(encrypted, password, "maroni-backup/2")).rejects.toThrow(
+      DECRYPTION_ERROR_MESSAGE
+    );
+    // What one entry point encrypts, the other decrypts.
+    await expect(
+      web.decryptWithAssociatedData(encrypted, password, "maroni-backup/1")
+    ).resolves.toEqual(mnemonic1);
   });
 
   it("exports the same names as the web entry point, which the mobile bundler swaps it for", () => {

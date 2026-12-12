@@ -6,6 +6,12 @@ export { useResetState } from "./useResetState";
 
 export * from "./assets";
 export * from "./backup";
+export {
+  type BackupFileContent,
+  type EncryptedBackupFile,
+  decryptBackupFile,
+  readBackupFile,
+} from "./encryptedBackupFile";
 export * from "./batches";
 export * from "./beacon";
 export * from "./contacts";

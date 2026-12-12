@@ -93,11 +93,21 @@ describe("<SecuritySettings />", () => {
     expect(statement("The wait covers every password prompt")).toHaveTextContent(
       "kept in Maroni's data folder"
     );
-    expect(statement("Only the secrets in it are encrypted")).toHaveTextContent(
-      "can be read by anyone who has the file"
+    // The file is encrypted as a whole; files saved before that are not.
+    expect(statement("The whole file is encrypted with that password")).toHaveTextContent(
+      "The account names, addresses, contacts, networks and everything else in it are encrypted"
     );
-    expect(screen.getByText("Restoring it needs no password")).toBeVisible();
-    expect(screen.queryByText("Backup file passwords are not counted")).not.toBeInTheDocument();
+    expect(statement("Restoring it asks for that password")).toHaveTextContent(
+      "Restore from Backup asks for the password the file was saved with."
+    );
+    expect(
+      statement("Backup files from earlier versions are not encrypted as a whole")
+    ).toHaveTextContent("They restore without a password.");
+    expect(statement("Backup file passwords are not counted")).toHaveTextContent(
+      "A wrong password for a backup file you restore starts no wait."
+    );
+    expect(screen.queryByText("Only the secrets in it are encrypted")).not.toBeInTheDocument();
+    expect(screen.queryByText("Restoring it needs no password")).not.toBeInTheDocument();
   });
 
   describe("wrong passwords", () => {

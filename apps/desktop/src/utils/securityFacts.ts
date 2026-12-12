@@ -28,7 +28,8 @@ import {
  * public/localData.js), the password prompts (SignButton,
  * MasterPassword, ChangePasswordForm), the wrong-password count in localStorage
  * (packages/state/src/utils/passwordAttempts.ts) and backup files (./useSaveBackup.tsx,
- * packages/state/src/hooks/backup.ts, RestoreBackupFile). Change them together.
+ * packages/state/src/hooks/backup.ts and encryptedBackupFile.ts, RestoreBackupFile and
+ * RestoreBackupPassword). Change them together.
  */
 
 export const DESKTOP_STORAGE_TITLE = "How your wallet is stored on this computer";
@@ -79,20 +80,28 @@ export const DESKTOP_WRONG_PASSWORD_FACTS: readonly SecurityFact[] = [
     "The count is kept in Maroni's data folder, so it lasts through a restart of the app."
   ),
   LIMIT_IS_ONLY_IN_THE_APP,
+  {
+    title: "Backup file passwords are not counted",
+    text: "A wrong password for a backup file you restore starts no wait. Whoever has the file can try passwords on it elsewhere, so a wait here would only hold you up.",
+  },
 ];
 
 export const DESKTOP_BACKUP_FACTS: readonly SecurityFact[] = [
   {
     title: "A backup file is a copy of the wallet on this computer",
-    text: "Download backup file asks for your password, then saves what Maroni stores for your wallet in its data folder.",
+    text: "Download backup file asks for your password, then saves what Maroni stores for your wallet in its data folder. A wallet with no seed phrase or secret key has no password, so you choose one for the file.",
   },
   {
-    title: "Only the secrets in it are encrypted",
-    text: "Its seed phrases and secret keys stay encrypted with your password. The account names, addresses, contacts and networks in it can be read by anyone who has the file.",
+    title: "The whole file is encrypted with that password",
+    text: "The account names, addresses, contacts, networks and everything else in it are encrypted, and its seed phrases and secret keys stay encrypted inside it as well. Without the password, the file only shows that it is a Maroni backup and how large it is.",
   },
   {
-    title: "Restoring it needs no password",
-    text: "Maroni on another computer restores it without asking for one. Signing afterwards needs the password the wallet had when you saved the file.",
+    title: "Restoring it asks for that password",
+    text: "Restore from Backup asks for the password the file was saved with. Signing afterwards needs the password the wallet had when you saved the file.",
+  },
+  {
+    title: "Backup files from earlier versions are not encrypted as a whole",
+    text: "They restore without a password. Anyone who has one can read the account names, addresses, contacts, networks and the rest in it. Only its seed phrases and secret keys are encrypted.",
   },
   OLDER_BACKUPS,
 ];

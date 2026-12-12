@@ -1,14 +1,22 @@
 import { FormFieldError, FormSubmitButton, useAppForm } from "@maroni/components";
 import { Flex, FormLabel, Input, ModalBody } from "@maroni/components/ui";
-import { prepareDesktopBackup, reloadWithBackup, useAsyncActionHandler } from "@maroni/state";
+import {
+  prepareDesktopBackup,
+  readBackupFile,
+  reloadWithBackup,
+  useAsyncActionHandler,
+} from "@maroni/state";
 
 import { RotateIcon } from "../../../assets/icons";
 import { persistor } from "../../../utils/persistor";
 import { FormFieldControl } from "../../FormFields";
 import { ModalContentWrapper } from "../ModalContentWrapper";
+import { type OnboardingStep } from "../OnboardingStep";
 
-// A desktop backup file is a copy of the wallet's storage and needs no password to restore. The
-// secrets in it stay encrypted with the wallet's password, which is asked for when they are used.
+// A desktop backup file is a copy of the wallet's storage. One saved by this version is encrypted
+// as a whole with a password, which the next step asks for (RestoreBackupPassword); one saved
+// before is plain and restores without a password. The secrets in either stay encrypted with the
+// wallet's password, which is asked for when they are used.
 type FormFields = {
   file: FileList | null;
 };
@@ -16,7 +24,7 @@ type FormFields = {
 const validateFile = ({ value }: { value: FileList | null }): string | undefined =>
   !value || value.length === 0 ? "File is required" : undefined;
 
-export const RestoreBackupFile = () => {
+export const RestoreBackupFile = ({ goToStep }: { goToStep: (step: OnboardingStep) => void }) => {
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
 
   const onSubmit = ({ file }: FormFields) =>
@@ -25,7 +33,12 @@ export const RestoreBackupFile = () => {
       if (!backupFile) {
         return;
       }
-      const backup = await prepareDesktopBackup(await backupFile.text());
+      const content = readBackupFile(await backupFile.text());
+      if (content.encrypted) {
+        goToStep({ type: "restoreBackupPassword", file: content.file });
+        return;
+      }
+      const backup = await prepareDesktopBackup(content.text);
       await reloadWithBackup(backup, persistor);
     });
 
@@ -41,7 +54,7 @@ export const RestoreBackupFile = () => {
   return (
     <ModalContentWrapper
       icon=<RotateIcon />
-      subtitle="Select a JSON backup file. Your accounts keep the password they had when it was saved."
+      subtitle="Select a JSON backup file. If the file is encrypted, Maroni asks for its password next."
       title="Restore from Backup"
     >
       <form.AppForm>

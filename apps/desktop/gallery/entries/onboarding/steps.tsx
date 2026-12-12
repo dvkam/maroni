@@ -1,4 +1,6 @@
 import { ModalCloseButton, ModalContent } from "@maroni/components/ui";
+import { type EncryptedBackupFile } from "@maroni/state";
+import encryptedBackup from "@maroni/test-utils/backups/EncryptedBackupV1.json";
 import { mnemonic1 } from "@maroni/test-utils/mnemonic";
 import { DEFAULT_DERIVATION_PATH_TEMPLATE } from "@maroni/tezos";
 import { type ReactElement } from "react";
@@ -12,6 +14,7 @@ import { MasterPassword } from "../../../src/components/Onboarding/masterPasswor
 import { NameAccount } from "../../../src/components/Onboarding/nameAccount/NameAccount";
 import { Notice } from "../../../src/components/Onboarding/notice/Notice";
 import { RestoreBackupFile } from "../../../src/components/Onboarding/restoreBackupFile/RestoreBackupFile";
+import { RestoreBackupPassword } from "../../../src/components/Onboarding/restoreBackupFile/RestoreBackupPassword";
 import { RestoreLedger } from "../../../src/components/Onboarding/restoreLedger/RestoreLedger";
 import { RestoreMnemonic } from "../../../src/components/Onboarding/restoreMnemonic/RestoreMnemonic";
 import { RestoreSecretKey } from "../../../src/components/Onboarding/restoreSecretKey/RestoreSecretKey";
@@ -34,6 +37,10 @@ const Step = ({ first = false, children }: { first?: boolean; children: ReactEle
 
 // The fixture seed phrase of the unit tests, which holds nothing on any network.
 const mnemonic = { type: "mnemonic" as const, mnemonic: mnemonic1 };
+
+// The unit tests' encrypted backup file (password "fixture backup password"), of their fixture
+// accounts.
+const encryptedBackupFile = encryptedBackup as EncryptedBackupFile;
 
 // Every step of the onboarding dialog of a wallet with no account yet, in the order a new user
 // meets them, then the ways to import an existing wallet.
@@ -137,10 +144,28 @@ export default defineEntry({
       ),
     },
     "backup-file": {
-      texts: ["Restore from Backup", "Import Wallet"],
+      texts: [
+        "Restore from Backup",
+        "If the file is encrypted, Maroni asks for its password next.",
+        "Import Wallet",
+      ],
       render: () => (
         <Step>
-          <RestoreBackupFile />
+          <RestoreBackupFile goToStep={stay} />
+        </Step>
+      ),
+    },
+    // The step after choosing an encrypted file; apps/web-e2e/gallery/desktop/backup-password.spec.ts
+    // types a wrong password into it.
+    "backup-file-password": {
+      texts: [
+        "Backup File Password",
+        "This backup file is encrypted. Enter the password it was saved with.",
+        "Import Wallet",
+      ],
+      render: () => (
+        <Step>
+          <RestoreBackupPassword file={encryptedBackupFile} />
         </Step>
       ),
     },
