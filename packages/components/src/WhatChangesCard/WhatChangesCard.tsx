@@ -42,7 +42,7 @@ const BalanceChanges = ({ rows }: { rows: PreflightDisplay["rows"] }) => (
       <ListItem key={row.key} display="flex" gap="8px" justifyContent="space-between">
         <Text size="sm">{row.direction === "out" ? "You send" : "You receive"}</Text>
         <Text
-          color={row.direction === "out" ? "inherit" : "green"}
+          color={row.direction === "out" ? "inherit" : "success"}
           fontWeight="600"
           size="sm"
           style={{ fontVariantNumeric: "tabular-nums" }}

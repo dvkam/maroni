@@ -231,6 +231,9 @@ describe("Base UI + CSS Modules UI primitives", () => {
 
     expect(resolveColor("white", JSDOM_BREAKPOINT)).toBe("var(--maroni-color-white)");
     expect(resolveColor("gray.500", JSDOM_BREAKPOINT)).toBe("var(--maroni-color-gray-500)");
+    expect(resolveColor("warning", JSDOM_BREAKPOINT)).toBe("var(--maroni-color-warning)");
+    expect(resolveColor("error", JSDOM_BREAKPOINT)).toBe("var(--maroni-color-error)");
+    expect(resolveColor("success", JSDOM_BREAKPOINT)).toBe("var(--maroni-color-success)");
     expect(resolveColor("#123456", JSDOM_BREAKPOINT)).toBe("#123456");
     expect(resolveColor(undefined, JSDOM_BREAKPOINT)).toBeUndefined();
 
