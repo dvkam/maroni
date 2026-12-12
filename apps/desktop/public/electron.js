@@ -1,5 +1,14 @@
 // Module to control the application lifecycle and the native browser window.
-const { app, BrowserWindow, shell, net, ipcMain, protocol, clipboard } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  shell,
+  net,
+  ipcMain,
+  protocol,
+  clipboard,
+  dialog,
+} = require("electron");
 const { execFile } = require("child_process");
 const path = require("path");
 const url = require("url");
@@ -334,6 +343,7 @@ const {
 const { APP_ID } = require("./appIdentity");
 const { IDENTITY } = require("./appIdentity");
 const { createIpcGuard, isTrustedSender, refusedError } = require("./ipcGuard");
+const { reportPdfFileName, reportPdfOptions } = require("./reportPdf");
 
 const appOrigin = appOriginOf(appURL);
 
@@ -627,6 +637,30 @@ function start() {
   });
 
   ipc.handle("getBackupData", () => readBackupData());
+
+  // Saves the page of the window as it prints (the export dialog shows only its report then) as a
+  // PDF, in the file the person picks in the save dialog. The renderer sends at most a name to
+  // suggest; it never names a folder or a path and sends no content. Answers how it ended:
+  // { status: "saved", filename } with the name of the file only, or "cancelled" or "failed".
+  ipc.handle("save-report-pdf", async (event, suggestedName) => {
+    try {
+      const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
+        title: "Save report as PDF",
+        defaultPath: path.join(app.getPath("downloads"), reportPdfFileName(suggestedName)),
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+        properties: ["createDirectory", "showOverwriteConfirmation"],
+      });
+      if (canceled || !filePath) {
+        return { status: "cancelled" };
+      }
+      const pdf = await event.sender.printToPDF(reportPdfOptions(app.getLocaleCountryCode()));
+      await fs.promises.writeFile(filePath, pdf);
+      return { status: "saved", filename: path.basename(filePath) };
+    } catch (error) {
+      log.error("Failed to save the report as a PDF", error);
+      return { status: "failed" };
+    }
+  });
 }
 
 start();

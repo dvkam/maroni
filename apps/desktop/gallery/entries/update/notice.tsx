@@ -31,6 +31,7 @@ const electronSays =
       },
       installAppUpdateAndQuit: async () => {},
       getBackupData: () => Promise.resolve(undefined),
+      saveReportAsPdf: () => Promise.resolve({ status: "cancelled" }),
     };
   };
 

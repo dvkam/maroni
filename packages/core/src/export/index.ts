@@ -11,11 +11,22 @@ import {
   type ExportRequest,
 } from "./types";
 
-export { printableLedger, serializeExportRecords } from "./formatters";
+export { serializeExportRecords } from "./formatters";
+export {
+  type ActivityReport,
+  type ActivityReportAccount,
+  type ActivityReportDetail,
+  type ActivityReportInput,
+  type ActivityReportRow,
+  type ActivityReportTotal,
+  PRINTABLE_REPORT_MAX_ROWS,
+  buildActivityReport,
+} from "./report";
 export type {
   ExportArtifact,
   ExportCaveat,
   ExportDeps,
+  ExportFileFormat,
   ExportFormat,
   ExportMeta,
   ExportProgress,

@@ -6,7 +6,7 @@ import { NOT_INCLUDED } from "./notIncluded";
 import {
   type ExportArtifact,
   type ExportCaveat,
-  type ExportFormat,
+  type ExportFileFormat,
   type ExportMeta,
   type ExportRecord,
 } from "./types";
@@ -30,18 +30,6 @@ export const csvCell = (value: string | number | null): string => {
 
 const csv = (header: readonly string[], rows: readonly (readonly (string | number | null)[])[]) =>
   [header, ...rows].map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
-
-const HTML_ENTITIES: Readonly<Record<string, string>> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-/** Escapes text for use in HTML content and in quoted attribute values. */
-export const escapeHtml = (text: string): string =>
-  text.replaceAll(/[&<>"']/g, character => HTML_ENTITIES[character] ?? character);
 
 // Zero moves nothing. An amount that is not a number is kept so that it shows up, not dropped.
 const movesSomething = (amount: string) => !new BigNumber(amount).isZero();
@@ -322,7 +310,7 @@ const cointrackerCsv = (records: readonly ExportRecord[]) =>
     })
   );
 
-const isTaxLayout = (format: ExportFormat) =>
+const isTaxLayout = (format: ExportFileFormat) =>
   format === "csv_koinly" || format === "csv_cointracker";
 
 const BASE_UNITS_REASON =
@@ -331,14 +319,11 @@ const BASE_UNITS_REASON =
 const TAX_CURRENCY_MARK = "Their currency is UNSCALED: followed by the token's contract and ID.";
 
 // Each sentence says how the format marks such an amount, so that the reader can find them.
-const BASE_UNITS_CAVEAT: Readonly<Record<ExportFormat, string>> = {
+const BASE_UNITS_CAVEAT: Readonly<Record<ExportFileFormat, string>> = {
   csv_standard: `${BASE_UNITS_REASON} Their amountUnit column says base_units.`,
   csv_koinly: `${BASE_UNITS_REASON} ${TAX_CURRENCY_MARK}`,
   csv_cointracker: `${BASE_UNITS_REASON} ${TAX_CURRENCY_MARK}`,
   json: `${BASE_UNITS_REASON} Their amountUnit is base_units.`,
-  pdf_print:
-    "Amounts marked (base units) are in the token's smallest unit, because its decimals are " +
-    "unknown. They are not whole tokens.",
 };
 
 const TAX_LAYOUT_CAVEAT =
@@ -398,7 +383,7 @@ export const koinlyLimitCaveat = (
 // Measures the file the way its tax tool counts it: CoinTracker by rows, Koinly by bytes.
 const fileLimitCaveat = (
   records: readonly ExportRecord[],
-  format: ExportFormat,
+  format: ExportFileFormat,
   content: string,
   limits: FileLimits
 ): ExportCaveat | null => {
@@ -414,7 +399,7 @@ const fileLimitCaveat = (
 
 // Whether the file shows an amount in base units. A tax layout leaves out rows that move nothing
 // it tracks, so only the rows it writes count.
-const showsBaseUnits = (records: readonly ExportRecord[], format: ExportFormat) =>
+const showsBaseUnits = (records: readonly ExportRecord[], format: ExportFileFormat) =>
   isTaxLayout(format)
     ? taxRows(records).some(row => row.baseUnits)
     : records.some(record => record.amountUnit === "base_units");
@@ -422,7 +407,7 @@ const showsBaseUnits = (records: readonly ExportRecord[], format: ExportFormat) 
 /** What a reader of this file must know, given what it holds and how it is laid out. */
 const caveatsOf = (
   records: readonly ExportRecord[],
-  format: ExportFormat,
+  format: ExportFileFormat,
   content: string,
   limits: FileLimits
 ): ExportCaveat[] => [
@@ -449,69 +434,10 @@ const json = (records: readonly ExportRecord[], meta: ExportMeta) =>
     2
   )}\n`;
 
-const PRINT_COLUMNS = [
-  ["Time (UTC)", (record: ExportRecord) => record.timestamp],
-  ["Kind", (record: ExportRecord) => record.kind],
-  ["Direction", (record: ExportRecord) => record.direction],
-  [
-    "Amount",
-    (record: ExportRecord) =>
-      record.amountUnit === "base_units" ? `${record.amount} (base units)` : record.amount,
-  ],
-  ["Asset", (record: ExportRecord) => record.assetSymbol],
-  ["Fee (XTZ)", (record: ExportRecord) => record.feeXtz],
-  ["Counterparty", (record: ExportRecord) => record.counterparty ?? ""],
-  ["Status", (record: ExportRecord) => record.status],
-  ["Operation", (record: ExportRecord) => record.hash],
-] as const;
-
-const NUMERIC_PRINT_COLUMNS = new Set(["Amount", "Fee (XTZ)"]);
-
-/**
- * The ledger as markup for printing: a heading, a line of context, what the export leaves out
- * and one table. It has no scripts and no external assets, and every value is escaped.
- */
-export const printableLedger = (records: readonly ExportRecord[], meta: ExportMeta): string => {
-  const baseUnits = showsBaseUnits(records, "pdf_print");
-  const head = PRINT_COLUMNS.map(([label]) => `<th>${escapeHtml(label)}</th>`).join("");
-  const body = records
-    .map(
-      record =>
-        `<tr>${PRINT_COLUMNS.map(([label, read]) => {
-          const numeric = NUMERIC_PRINT_COLUMNS.has(label) ? ' class="num"' : "";
-          return `<td${numeric}>${escapeHtml(read(record))}</td>`;
-        }).join("")}</tr>`
-    )
-    .join("\n");
-  return [
-    `<h1>Maroni activity</h1>`,
-    `<p>Network: ${escapeHtml(meta.networkName)}. Generated: ${escapeHtml(meta.generatedAt)}. ` +
-      `Accounts: ${meta.addresses.map(escapeHtml).join(", ")}. Rows: ${records.length}.</p>`,
-    `<h2>Not included</h2>`,
-    `<ul>${NOT_INCLUDED.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`,
-    ...(baseUnits ? [`<p>${escapeHtml(BASE_UNITS_CAVEAT.pdf_print)}</p>`] : []),
-    `<table><thead><tr>${head}</tr></thead><tbody>`,
-    body,
-    `</tbody></table>`,
-  ].join("\n");
-};
-
-const PRINT_STYLE =
-  "body{font:12px/1.4 system-ui,sans-serif;margin:24px;color:#111}" +
-  "h1{font-size:18px;margin:0 0 4px}" +
-  "h2{font-size:14px;margin:12px 0 4px}" +
-  "table{border-collapse:collapse;width:100%}" +
-  "th,td{border-bottom:1px solid #ccc;padding:4px 6px;text-align:left;vertical-align:top;word-break:break-all}" +
-  ".num{text-align:right;font-variant-numeric:tabular-nums;word-break:normal;white-space:nowrap}";
-
-const html = (records: readonly ExportRecord[], meta: ExportMeta) =>
-  `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">` +
-  `<title>Maroni activity</title><style>${PRINT_STYLE}</style></head>` +
-  `<body>\n${printableLedger(records, meta)}\n</body></html>\n`;
-
+// The printable report is not a file format: report.ts builds it and the app prints it.
 const FORMATS: Readonly<
   Record<
-    ExportFormat,
+    ExportFileFormat,
     {
       extension: string;
       mimeType: string;
@@ -529,7 +455,6 @@ const FORMATS: Readonly<
     render: cointrackerCsv,
   },
   json: { extension: "json", mimeType: "application/json", suffix: "", render: json },
-  pdf_print: { extension: "html", mimeType: "text/html", suffix: "", render: html },
 };
 
 const fileSafe = (text: string) => text.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-");
@@ -540,7 +465,7 @@ const fileSafe = (text: string) => text.toLowerCase().replaceAll(/[^a-z0-9]+/g, 
  */
 export const serializeWithLimits = (
   records: readonly ExportRecord[],
-  format: ExportFormat,
+  format: ExportFileFormat,
   meta: ExportMeta,
   limits: FileLimits
 ): ExportArtifact => {
@@ -560,6 +485,6 @@ export const serializeWithLimits = (
 /** Renders ledger rows in one of the export formats. */
 export const serializeExportRecords = (
   records: readonly ExportRecord[],
-  format: ExportFormat,
+  format: ExportFileFormat,
   meta: ExportMeta
 ): ExportArtifact => serializeWithLimits(records, format, meta, FILE_LIMITS);

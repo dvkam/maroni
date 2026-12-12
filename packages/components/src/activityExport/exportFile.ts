@@ -1,31 +1,52 @@
-import { type ExportFormat } from "@maroni/core";
+import { type ExportFormat, PRINTABLE_REPORT_MAX_ROWS } from "@maroni/core";
 import { type RawPkh } from "@maroni/tezos";
 
 import { type ResolvedTimeframe, timeframeFilePart } from "./timeframe";
 
-/** The formats the core writes as a file. Its printable layout is left to a later change. */
-export type ExportFileFormat = Exclude<ExportFormat, "pdf_print">;
-
 const FORMATS = {
-  csv_standard: { label: "CSV with every column", filePart: "-standard" },
-  csv_koinly: { label: "CSV for Koinly", filePart: "-koinly" },
-  csv_cointracker: { label: "CSV for CoinTracker", filePart: "-cointracker" },
+  csv_standard: {
+    label: "CSV with every column",
+    description: "Every field of every row, for a spreadsheet.",
+    filePart: "-standard",
+  },
+  csv_koinly: {
+    label: "CSV for Koinly",
+    description: "Laid out for import into Koinly.",
+    filePart: "-koinly",
+  },
+  csv_cointracker: {
+    label: "CSV for CoinTracker",
+    description: "Laid out for import into CoinTracker.",
+    filePart: "-cointracker",
+  },
   // The extension already says it is JSON.
-  json: { label: "JSON", filePart: "" },
-} as const satisfies Record<ExportFileFormat, { label: string; filePart: string }>;
+  json: { label: "JSON", description: "Every field of every row, for a program.", filePart: "" },
+  pdf_print: {
+    label: "Printable report",
+    description:
+      "A statement to read, print or save as a PDF, with totals. Up to " +
+      `${PRINTABLE_REPORT_MAX_ROWS.toLocaleString("en-US")} rows.`,
+    filePart: "-report",
+  },
+} as const satisfies Record<ExportFormat, { label: string; description: string; filePart: string }>;
 
-export const EXPORT_FILE_FORMATS: readonly {
-  readonly value: ExportFileFormat;
+/** The formats the export dialog offers, in the order it lists them. */
+export const EXPORT_FORMATS: readonly {
+  readonly value: ExportFormat;
   readonly label: string;
-}[] = [
-  { value: "csv_standard", label: FORMATS.csv_standard.label },
-  { value: "csv_koinly", label: FORMATS.csv_koinly.label },
-  { value: "csv_cointracker", label: FORMATS.csv_cointracker.label },
-  { value: "json", label: FORMATS.json.label },
-];
+  /** One line under the choice: what the format is for, and its limit if it has one. */
+  readonly description: string;
+}[] = (["csv_standard", "csv_koinly", "csv_cointracker", "json", "pdf_print"] as const).map(
+  value => ({ value, label: FORMATS[value].label, description: FORMATS[value].description })
+);
 
-export const toExportFileFormat = (value: string): ExportFileFormat | undefined =>
-  EXPORT_FILE_FORMATS.find(format => format.value === value)?.value;
+export const toExportFormat = (value: string): ExportFormat | undefined =>
+  EXPORT_FORMATS.find(format => format.value === value)?.value;
+
+export const exportFormatLabel = (format: ExportFormat): string => FORMATS[format].label;
+
+export const exportFormatDescription = (format: ExportFormat): string =>
+  FORMATS[format].description;
 
 const fileSafe = (text: string) =>
   text
@@ -48,7 +69,7 @@ export const exportFileName = ({
   addresses: readonly RawPkh[];
   networkName: string;
   timeframe: ResolvedTimeframe;
-  format: ExportFileFormat;
+  format: ExportFormat;
   extension: string;
 }): string => {
   const [onlyAddress] = addresses;

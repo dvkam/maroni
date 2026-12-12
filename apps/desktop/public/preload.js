@@ -44,4 +44,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
   },
 
   getBackupData: () => ipcRenderer.invoke("getBackupData"),
+
+  // Ask the main process to save this page, as it prints, as a PDF where the user chooses. Only
+  // the suggested file name goes along; the answer says whether it was saved, cancelled or failed.
+  saveReportAsPdf: suggestedName => ipcRenderer.invoke("save-report-pdf", String(suggestedName)),
 });
