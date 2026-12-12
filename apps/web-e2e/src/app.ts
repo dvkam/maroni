@@ -184,16 +184,17 @@ const acceptSecurityTips = async (page: Page, { checkCatalog = false }: Options)
 // of an unlocked tab and its expiry in sessionStorage (apps/web/src/utils/sessionExpiry.ts).
 const WALLET_LOCAL_KEY = /^(?:maroni:|persist:|user_requirements_nonce$)/;
 const WALLET_SESSION_KEYS = new Set(["user_requirements_nonce", "sessionExpiresAt"]);
-// The unencrypted query cache: balances and history (apps/web/src/providers/ReactQueryProvider.tsx).
+// The query cache: balances and history, encrypted with the nonce of the unlocked tab
+// (apps/web/src/providers/ReactQueryProvider.tsx,
+// packages/state/src/persistence/queryCacheCodec.ts).
 const QUERY_CACHE = { database: "maroni-web-query-cache", store: "cache" };
 
-/** What the browser holds of a wallet: storage keys, and the number of cached query records. */
-export const readWalletStorage = async (page: Page) => {
-  const stored = await page.evaluate(async ({ database, store }) => {
+const readStorage = async (page: Page) =>
+  page.evaluate(async ({ database, store }) => {
     // Opening a database that does not exist would create it, so look it up first.
     const exists = (await indexedDB.databases()).some(info => info.name === database);
     const cachedRecords = exists
-      ? await new Promise<number>((resolve, reject) => {
+      ? await new Promise<unknown[]>((resolve, reject) => {
           const open = indexedDB.open(database);
           open.addEventListener("error", () => {
             reject(open.error ?? new Error(`Cannot open ${database}`));
@@ -202,32 +203,40 @@ export const readWalletStorage = async (page: Page) => {
             const db = open.result;
             if (!db.objectStoreNames.contains(store)) {
               db.close();
-              resolve(0);
+              resolve([]);
               return;
             }
-            const count = db.transaction(store).objectStore(store).count();
-            count.addEventListener("error", () => {
-              reject(count.error ?? new Error(`Cannot count ${store}`));
+            const all = db.transaction(store).objectStore(store).getAll();
+            all.addEventListener("error", () => {
+              reject(all.error ?? new Error(`Cannot read ${store}`));
             });
-            count.addEventListener("success", () => {
+            all.addEventListener("success", () => {
               db.close();
-              resolve(count.result);
+              resolve(all.result);
             });
           });
         })
-      : 0;
+      : [];
     return {
       local: Object.keys(localStorage),
       session: Object.keys(sessionStorage),
-      cachedRecords,
+      cachedRecords: cachedRecords.map(record => (typeof record === "string" ? record : "")),
     };
   }, QUERY_CACHE);
+
+/** What the browser holds of a wallet: storage keys, and the number of cached query records. */
+export const readWalletStorage = async (page: Page) => {
+  const stored = await readStorage(page);
   return {
     local: stored.local.filter(key => WALLET_LOCAL_KEY.test(key)).toSorted(),
     session: stored.session.filter(key => WALLET_SESSION_KEYS.has(key)).toSorted(),
-    cachedRecords: stored.cachedRecords,
+    cachedRecords: stored.cachedRecords.length,
   };
 };
+
+/** The records of the query cache, as stored. */
+export const readCachedQueryRecords = async (page: Page): Promise<string[]> =>
+  (await readStorage(page)).cachedRecords;
 
 /**
  * Waits until the browser holds the wallet, so that a later check that it is gone means

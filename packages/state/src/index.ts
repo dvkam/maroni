@@ -16,6 +16,7 @@ export {
 export { MaroniStoreProvider, useMaroniStore } from "./storeContext";
 export { type KeyValueStorage, type StorePersistor } from "./persistence/persistor";
 export { StoreHydrationGate } from "./persistence/StoreHydrationGate";
+export { webQueryCacheCodec } from "./persistence/queryCacheCodec";
 export {
   PASSWORD_CHANGE_KEY,
   describeSecretsChange,

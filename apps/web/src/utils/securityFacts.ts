@@ -26,9 +26,11 @@ import { SESSION_DURATION } from "./sessionExpiry";
  *
  * Each statement rests on code: the encrypted layout and what it leaves readable
  * (packages/state/src/persistence/webLayout.ts, cryptoEnvelope.ts, utils/localEncryptionKey.ts),
- * the query cache (./queryCache.ts), the session (./sessionExpiry.ts), locking (./lockWallet.ts),
- * the wrong-password count in localStorage (packages/state/src/utils/passwordAttempts.ts),
- * backup files (packages/state/src/hooks/backup.ts, hooks/session.ts) and passkey unlock
+ * the query cache and its encryption (./queryCache.ts, ../providers/ReactQueryProvider.tsx,
+ * packages/state/src/persistence/queryCacheCodec.ts), the session (./sessionExpiry.ts), locking
+ * (./lockWallet.ts), the wrong-password count in localStorage
+ * (packages/state/src/utils/passwordAttempts.ts), backup files
+ * (packages/state/src/hooks/backup.ts, hooks/session.ts) and passkey unlock
  * (packages/state/src/utils/passkeyUnlock.ts, packages/crypto/src/vault/passkeyUnlock.ts).
  * Change them together.
  *
@@ -55,7 +57,19 @@ export const webStorageFacts = ({ passkeyUnlock }: PasskeyUnlockState): readonly
   },
   {
     title: "Balances and history are cached while a tab is unlocked",
-    text: "Maroni caches balances, tokens and history in this browser without encryption. Locking deletes the cache. If you close the tab instead, the cache stays until Maroni next opens in a locked tab.",
+    text: "Maroni caches balances, tokens and history in this browser, encrypted with the same key as the rest of your wallet. An unlocked tab keeps that key in its session storage, so anyone with access to this browser while a tab is unlocked can read the cache.",
+  },
+  {
+    title: "Locking deletes the cache",
+    text: "When a tab locks, Maroni deletes the cache and the tab's copy of the key.",
+  },
+  {
+    title: "Closing the tab leaves the cache behind",
+    text: "It stays in this browser, encrypted, until Maroni next opens in a locked tab, which deletes it.",
+  },
+  {
+    title: "A cache left behind opens with your wallet's key",
+    text: "A browser that brings the closed tab back before its session is over can read it. So can anyone with a copy of this browser's data who can unlock your wallet.",
   },
   LEDGER_KEYS,
   SOCIAL_KEYS,

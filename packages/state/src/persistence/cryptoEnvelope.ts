@@ -40,12 +40,28 @@ const utf8 = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode
 const sliceContext = (sliceName: string) => utf8(`maroni-slice:${sliceName}:${FORMAT}`);
 const nonceContext = () => utf8(`maroni-nonce:${FORMAT}`);
 
-const toBase64 = (bytes: Uint8Array): string => {
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCharCode(byte);
+// Bytes turned into characters per call: well below the number of arguments engines accept.
+export const BASE64_CHUNK = 0x2000;
+
+/**
+ * The same text as `btoa` of one character per byte, built a chunk at a time: adding the
+ * characters one by one, or spreading the bytes, took a large part of a second for a cache of a
+ * few megabytes. Exported for tests only.
+ */
+export const toBase64 = (bytes: Uint8Array): string => {
+  const parts: string[] = [];
+  for (let start = 0; start < bytes.length; start += BASE64_CHUNK) {
+    const characters: unknown = Reflect.apply(
+      String.fromCharCode,
+      null,
+      bytes.subarray(start, start + BASE64_CHUNK)
+    );
+    if (typeof characters !== "string") {
+      throw new TypeError("String.fromCharCode returned no string.");
+    }
+    parts.push(characters);
   }
-  return btoa(binary);
+  return btoa(parts.join(""));
 };
 
 const fromBase64 = (text: string, expectedLength?: number): Uint8Array<ArrayBuffer> => {

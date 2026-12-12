@@ -3,8 +3,9 @@ import { clearAllPersistedQueryCaches, clearPersistedQueryCache } from "@maroni/
 
 import { queryClient } from "../providers/ReactQueryProvider";
 
-// The cached addresses, balances and history are stored unencrypted, so they must not outlive
-// an unlocked session.
+// The cached addresses, balances and history are encrypted with the nonce of the unlocked tab
+// (../providers/ReactQueryProvider.tsx). They are still deleted when the session ends, so that
+// they do not outlive it.
 
 const CLEAR_TIMEOUT = 3000;
 

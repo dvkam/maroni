@@ -1,5 +1,13 @@
 import { mockImplicitAccount } from "@maroni/core";
-import { NONCE_NAME, queryKeys } from "@maroni/state";
+import {
+  NONCE_NAME,
+  QUERY_CACHE_STORAGE_KEY,
+  attachQueryPersistence,
+  createMemoryQueryStorage,
+  makeQueryClient,
+  queryKeys,
+  webQueryCacheCodec,
+} from "@maroni/state";
 import { MAINNET } from "@maroni/tezos";
 import { render } from "@testing-library/react";
 
@@ -26,12 +34,17 @@ vi.mock("@maroni/state", async () => ({
 }));
 
 const pkh = mockImplicitAccount(0).address.pkh;
+const BALANCE = 1_234_567_891;
+const TOKEN_NAME = "Plainly Named Token";
 
 // The provider attaches persistence when its module loads and clearing before leaving detaches
 // it for good, so each "page" gets freshly loaded modules.
-const loadPage = async ({ unlocked = true }: { unlocked?: boolean } = {}) => {
+const loadPage = async ({
+  unlocked = true,
+  nonce = "test-nonce",
+}: { unlocked?: boolean; nonce?: string } = {}) => {
   if (unlocked) {
-    sessionStorage.setItem(NONCE_NAME, "test-nonce");
+    sessionStorage.setItem(NONCE_NAME, nonce);
   } else {
     sessionStorage.removeItem(NONCE_NAME);
   }
@@ -46,18 +59,57 @@ const loadPage = async ({ unlocked = true }: { unlocked?: boolean } = {}) => {
     unmount,
     cacheBalance: () =>
       queryClient.setQueryData(queryKeys.accountStates(MAINNET), {
-        [pkh]: { balance: 1_000_000 },
+        [pkh]: { balance: BALANCE },
+      }),
+    cacheToken: () =>
+      queryClient.setQueryData(queryKeys.tokens(MAINNET), {
+        [`KT1:${pkh}`]: { metadata: { name: TOKEN_NAME } },
       }),
   };
 };
 
-// The app persists the cache on pagehide, which also fires when the page reloads.
+// The app persists the cache on pagehide, which also fires when the page reloads. The write is
+// encrypted first, so it lands a little later.
 const hidePage = async () => {
   window.dispatchEvent(new Event("pagehide"));
   await new Promise(resolve => setTimeout(resolve, 0));
 };
 
-const storedCache = () => [...storage.items.values()].join();
+const storedCache = () => storage.items.get(QUERY_CACHE_STORAGE_KEY);
+
+/** The stored cache as the tab with this nonce reads it, or null when it cannot. */
+const readStoredCache = async (nonce = "test-nonce") => {
+  const stored = storedCache();
+  if (stored === undefined) {
+    return null;
+  }
+  const current = sessionStorage.getItem(NONCE_NAME);
+  sessionStorage.setItem(NONCE_NAME, nonce);
+  try {
+    return await webQueryCacheCodec.decode(stored);
+  } finally {
+    if (current === null) {
+      sessionStorage.removeItem(NONCE_NAME);
+    } else {
+      sessionStorage.setItem(NONCE_NAME, current);
+    }
+  }
+};
+
+const expectCacheStored = async (nonce = "test-nonce") => {
+  await vi.waitFor(async () => expect(await readStoredCache(nonce)).toContain(pkh));
+};
+
+// What the version before encryption stored: the cache as plain JSON.
+const plainCacheOf = async () => {
+  const plain = createMemoryQueryStorage();
+  const client = makeQueryClient();
+  const persistence = attachQueryPersistence(client, { storage: plain });
+  client.setQueryData(queryKeys.accountStates(MAINNET), { [pkh]: { balance: BALANCE } });
+  await persistence.persistNow();
+  persistence.unsubscribe();
+  return (await plain.getItem(QUERY_CACHE_STORAGE_KEY)) ?? "";
+};
 
 describe("query cache of a locked wallet", () => {
   afterEach(() => {
@@ -71,7 +123,7 @@ describe("query cache of a locked wallet", () => {
       const { clearQueryCacheBeforeLeaving, queryClient, cacheBalance } = await loadPage();
       cacheBalance();
       await hidePage();
-      expect(storedCache()).toContain(pkh);
+      await expectCacheStored();
 
       await clearQueryCacheBeforeLeaving();
 
@@ -112,7 +164,7 @@ describe("query cache of a locked wallet", () => {
       previousPage.cacheBalance();
       await hidePage();
       previousPage.unmount();
-      expect(storedCache()).toContain(pkh);
+      await expectCacheStored();
 
       const { clearQueryCacheOfLockedWallet, queryClient, cacheBalance } = await loadPage();
       await vi.waitFor(() => expect(queryClient.getQueryCache().getAll()).toHaveLength(1));
@@ -124,7 +176,74 @@ describe("query cache of a locked wallet", () => {
 
       cacheBalance();
       await hidePage();
-      expect(storedCache()).toContain(pkh);
+      await expectCacheStored();
+    });
+  });
+
+  describe("encryption", () => {
+    it("stores an envelope that shows no address, token name or balance", async () => {
+      const { cacheBalance, cacheToken, unmount } = await loadPage();
+      cacheBalance();
+      cacheToken();
+      await hidePage();
+      await vi.waitFor(async () => expect(await readStoredCache()).toContain(TOKEN_NAME));
+
+      const stored = storedCache() ?? "";
+      const envelope: unknown = JSON.parse(stored);
+      expect(envelope).toStrictEqual({
+        v: 1,
+        alg: "hkdf-aes-gcm",
+        salt: expect.any(String),
+        iv: expect.any(String),
+        ct: expect.any(String),
+      });
+      expect(stored).not.toContain(pkh);
+      expect(stored).not.toContain(TOKEN_NAME);
+      expect(stored).not.toContain(String(BALANCE));
+      unmount();
+    });
+
+    it("removes a plain cache left by an older version instead of reading it", async () => {
+      const plain = await plainCacheOf();
+      expect(plain).toContain(pkh);
+      storage.items.set(QUERY_CACHE_STORAGE_KEY, plain);
+
+      const { queryClient, unmount } = await loadPage();
+
+      await vi.waitFor(() => expect(storage.items.size).toBe(0));
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+      unmount();
+    });
+
+    it("removes a cache encrypted with another nonce instead of reading it", async () => {
+      const otherWallet = await loadPage({ nonce: "other-nonce" });
+      otherWallet.cacheBalance();
+      await hidePage();
+      otherWallet.unmount();
+      await expectCacheStored("other-nonce");
+
+      const { queryClient, unmount } = await loadPage({ nonce: "test-nonce" });
+
+      await vi.waitFor(() => expect(storage.items.size).toBe(0));
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+      unmount();
+    });
+
+    it("neither writes nor reads the cache without a nonce", async () => {
+      const lockedTab = await loadPage({ unlocked: false });
+      await vi.waitFor(() => expect(storage.removeItem).toHaveBeenCalled());
+      vi.useFakeTimers();
+
+      // Data that changes is written a second later, whatever the tab's state.
+      lockedTab.cacheBalance();
+      await vi.advanceTimersByTimeAsync(1000);
+      window.dispatchEvent(new Event("pagehide"));
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(storage.setItem).not.toHaveBeenCalled();
+      expect(storage.getItem).not.toHaveBeenCalled();
+      expect(lockedTab.queryClient.getQueryCache().getAll()).toHaveLength(1);
+      lockedTab.unmount();
     });
   });
 
@@ -134,7 +253,7 @@ describe("query cache of a locked wallet", () => {
       previousTab.cacheBalance();
       await hidePage();
       previousTab.unmount();
-      expect(storedCache()).toContain(pkh);
+      await expectCacheStored();
 
       // Tab was closed: sessionStorage is empty when the wallet reopens on the lock screen.
       const lockedTab = await loadPage({ unlocked: false });
@@ -145,11 +264,13 @@ describe("query cache of a locked wallet", () => {
       await hidePage();
       expect(storage.items.size).toBe(0);
 
-      // Once the user unlocks in this tab, live data caches and persists again.
+      // Once the user unlocks in this tab, live data caches and persists again, encrypted with
+      // the nonce of that unlock.
       sessionStorage.setItem(NONCE_NAME, "unlocked-nonce");
       lockedTab.cacheBalance();
       await hidePage();
-      expect(storedCache()).toContain(pkh);
+      await expectCacheStored("unlocked-nonce");
+      expect(await readStoredCache("test-nonce")).toBeNull();
       lockedTab.unmount();
     });
   });

@@ -5,11 +5,12 @@ import {
   expectWalletStored,
   hasFocusWithin,
   lockScreenHeading,
+  readCachedQueryRecords,
   signedInLayout,
   unlock,
 } from "../../src/app";
 import { expect, test } from "../../src/test";
-import { FIRST_ACCOUNT } from "../../src/wallet";
+import { FIRST_ACCOUNT, FIRST_ACCOUNT_BALANCE } from "../../src/wallet";
 
 // The imported account and its balance from the answered TzKT account row.
 const expectFirstAccount = async (page: Page) => {
@@ -31,6 +32,18 @@ test("the right password opens the stored wallet in a new tab", async ({ page })
   await unlock(page);
 
   await expectFirstAccount(page);
+
+  // The balance just shown is cached in IndexedDB, encrypted: its record shows neither the
+  // address nor the balance.
+  await expect
+    .poll(async () => readCachedQueryRecords(page), { message: "the query cache is written" })
+    .toHaveLength(1);
+  const [record = ""] = await readCachedQueryRecords(page);
+  expect(record).toMatch(
+    /^\{"v":1,"alg":"hkdf-aes-gcm","salt":"[^"]+","iv":"[^"]+","ct":"[^"]+"\}$/
+  );
+  expect(record).not.toContain(FIRST_ACCOUNT);
+  expect(record).not.toContain(String(FIRST_ACCOUNT_BALANCE));
 });
 
 test("a reload stays unlocked and a new tab asks for the password", async ({ context, page }) => {
