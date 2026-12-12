@@ -1,8 +1,17 @@
-import { FormSubmitButton, useAppForm, useDynamicModalContext } from "@maroni/components";
+import {
+  type CsvImportProblem,
+  FormSubmitButton,
+  batchCartTexts,
+  csvFileProblem,
+  importBatchCsvRows,
+  useAppForm,
+  useDynamicModalContext,
+} from "@maroni/components";
 import {
   Box,
   Flex,
   FormLabel,
+  Heading,
   Input,
   ModalBody,
   ModalCloseButton,
@@ -12,9 +21,9 @@ import {
   Text,
   useToast,
 } from "@maroni/components/ui";
-import { makeAccountOperations, parseBatchCsvRows } from "@maroni/core";
+import { makeAccountOperations } from "@maroni/core";
 import {
-  estimateAndUpdateBatch,
+  batchesActions,
   useAppDispatch,
   useAsyncActionHandler,
   useGetBestSignerForAccount,
@@ -23,10 +32,10 @@ import {
   useSelectedNetwork,
 } from "@maroni/state";
 import { type RawPkh } from "@maroni/tezos";
-import { CustomError } from "@maroni/utils";
-import Papa, { type ParseResult } from "papaparse";
+import { useId, useState } from "react";
 
-import colors from "../../style/colors";
+import { ImportProblem } from "./ImportProblem";
+import { readCsvFile } from "./readCsvFile";
 import { OwnedAccountsAutocomplete } from "../AddressAutocomplete";
 import { FieldErrorMessage, FormFieldControl, validateAddress } from "../FormFields";
 
@@ -38,6 +47,11 @@ type FormFields = {
 const validateFile = ({ value }: { value: FileList | null }): string | undefined =>
   !value || value.length === 0 ? "File is required" : undefined;
 
+/**
+ * Adds the transfers of a CSV file to the batch of the account chosen here, all of them or, if
+ * any row cannot be used, none; the dialog then says which rows and why, and keeps the file
+ * chosen for when it is fixed.
+ */
 export const CSVFileUploadForm = () => {
   const network = useSelectedNetwork();
   const toast = useToast();
@@ -47,45 +61,48 @@ export const CSVFileUploadForm = () => {
   const getSigner = useGetBestSignerForAccount();
   const { onClose } = useDynamicModalContext();
   const { isLoading, handleAsyncAction } = useAsyncActionHandler();
+  const helpId = useId();
+  const [problem, setProblem] = useState<CsvImportProblem | null>(null);
 
   const onSubmit = async ({ file, sender }: FormFields) =>
     handleAsyncAction(async () => {
       const senderAccount = getAccount(sender);
       const csvFile = file?.[0];
-      if (!csvFile) {
-        throw new CustomError("No csv file selected");
+      if (csvFile === undefined) {
+        return;
       }
-      const rows = await new Promise<ParseResult<string[]>>(resolve => {
-        Papa.parse(csvFile, { skipEmptyLines: true, complete: resolve });
-      });
-      if (rows.errors.length > 0) {
-        throw new CustomError(
-          "Error loading csv file: " + rows.errors.map(e => e.message).join(", ")
-        );
+      const refused = csvFileProblem(csvFile);
+      if (refused !== undefined) {
+        setProblem(refused);
+        return;
       }
-
-      const { operations, errors } = parseBatchCsvRows(rows.data, {
+      const { rows, errors } = await readCsvFile(csvFile);
+      const outcome = importBatchCsvRows(rows, errors, {
         sender: senderAccount.address,
         getToken,
       });
-      const [firstError] = errors;
-      if (firstError !== undefined) {
-        // Nothing is added unless every row is usable.
-        const others = errors.length - 1;
-        throw new CustomError(
-          `Error at row #${firstError.rowNumber}: ${firstError.error}` +
-            (others > 0 ? ` (and in ${others} more ${others === 1 ? "row" : "rows"})` : "")
-        );
+      if (!outcome.ok) {
+        setProblem(outcome);
+        return;
       }
-
-      await dispatch(
-        estimateAndUpdateBatch(
-          makeAccountOperations(senderAccount, getSigner(senderAccount), [...operations]),
-          network
-        )
+      // Added as they are: the batch's Check and Submit ask the node about the whole batch, and
+      // point at the row it refuses, where it can be edited.
+      dispatch(
+        batchesActions.add({
+          operations: makeAccountOperations(senderAccount, getSigner(senderAccount), [
+            ...outcome.operations,
+          ]),
+          network,
+        })
       );
-
-      toast({ description: "CSV added to batch!", status: "success" });
+      toast({
+        description: batchCartTexts.csvImported(
+          outcome.operations.length,
+          csvFile.name,
+          senderAccount.label
+        ),
+        status: "success",
+      });
       onClose();
     });
 
@@ -110,10 +127,10 @@ export const CSVFileUploadForm = () => {
         >
           <ModalCloseButton />
           <ModalHeader marginBottom="10px" textAlign="center">
-            Load CSV file
+            <Heading>{batchCartTexts.IMPORT_CSV_LABEL}</Heading>
           </ModalHeader>
-          <Text color={colors.gray[400]} textAlign="center" size="sm">
-            Select an account and then upload the CSV file.
+          <Text color="text.secondary" textAlign="center" size="sm">
+            Choose the account that sends the transfers, then the file.
           </Text>
           <ModalBody>
             <form.AppField
@@ -140,14 +157,21 @@ export const CSVFileUploadForm = () => {
             >
               {field => (
                 <FormFieldControl paddingTop={5}>
-                  <FormLabel>Select CSV</FormLabel>
+                  <FormLabel>CSV file</FormLabel>
+                  <Text id={helpId} marginBottom="8px" color="text.secondary" size="sm">
+                    {batchCartTexts.CSV_FORMAT_HELP}
+                  </Text>
                   <Flex>
                     <Input
                       padding={2}
-                      accept=".csv"
+                      accept=".csv,text/csv"
+                      aria-describedby={helpId}
                       name={field.name}
                       onBlur={() => field.handleBlur()}
-                      onChange={event => field.handleChange(event.target.files)}
+                      onChange={event => {
+                        setProblem(null);
+                        field.handleChange(event.target.files);
+                      }}
                       type="file"
                       variant="unstyled"
                     />
@@ -156,12 +180,19 @@ export const CSVFileUploadForm = () => {
                 </FormFieldControl>
               )}
             </form.AppField>
+            <ImportProblem problem={problem} />
           </ModalBody>
 
           <ModalFooter>
             <Box width="100%">
-              <FormSubmitButton width="100%" marginBottom={2} isLoading={isLoading} size="lg">
-                Upload
+              <FormSubmitButton
+                width="100%"
+                marginBottom={2}
+                isLoading={isLoading}
+                size="lg"
+                variant="primary"
+              >
+                Import
               </FormSubmitButton>
             </Box>
           </ModalFooter>

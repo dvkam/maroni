@@ -10,7 +10,14 @@ import {
   IconButton,
   Text,
 } from "@maroni/components/ui";
-import { useDynamicDrawerContext, useDynamicModalContext, useRowKeys } from "@maroni/components";
+import {
+  type EditableTransfer,
+  batchCartTexts,
+  isEditableTransfer,
+  useDynamicDrawerContext,
+  useDynamicModalContext,
+  useRowKeys,
+} from "@maroni/components";
 import {
   type AccountOperations,
   type BatchDryRunResult,
@@ -23,24 +30,36 @@ import {
   useAsyncActionHandler,
   useBatches,
   useClearBatch,
+  useCurrentAccount,
   useDescribeOperation,
   useDuplicateBatchItem,
   useRemoveBatchItem,
   useReorderBatchItem,
   useSelectedNetwork,
+  useUpdateBatchItem,
 } from "@maroni/state";
-import { type Network, formatPkh, networkDisplayName, prettyTezAmount } from "@maroni/tezos";
+import {
+  type Network,
+  type RawPkh,
+  formatPkh,
+  networkDisplayName,
+  prettyTezAmount,
+} from "@maroni/tezos";
 import { type ReactElement, useEffect, useId, useRef, useState } from "react";
 
 import styles from "./BatchCart.module.css";
-import { ChevronDownIcon, CopyIcon, TrashIcon } from "../../assets/icons";
+import { BatchTemplates } from "./BatchTemplates";
+import { CsvImport } from "./CsvImport";
+import { SaveTemplateModal } from "./SaveTemplateModal";
+import { TransferEditor } from "./TransferEditor";
+import { ChevronDownIcon, CopyIcon, PencilIcon, TrashIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { ConfirmationModal } from "../ConfirmationModal";
 import { EmptyMessage } from "../EmptyMessage";
 import { DrawerContentWrapper } from "../Menu/DrawerContentWrapper";
 import { SignPage } from "../SendFlow/Batch/SignPage";
 
-type RowAction = "up" | "down" | "duplicate" | "remove";
+type RowAction = "edit" | "up" | "down" | "duplicate" | "remove";
 
 // Where focus goes after a row action, which re-renders the rows: the same button of the row at
 // `index`, or, if that button cannot take focus there (moving up from the top), another of the
@@ -48,11 +67,15 @@ type RowAction = "up" | "down" | "duplicate" | "remove";
 type FocusTarget = { index: number; action: RowAction };
 
 const FALLBACK_ACTIONS: Record<RowAction, readonly RowAction[]> = {
+  edit: ["edit", "up", "down", "duplicate"],
   up: ["up", "down", "duplicate"],
   down: ["down", "up", "duplicate"],
   duplicate: ["duplicate"],
   remove: ["remove"],
 };
+
+/** The row being edited: one in the whole cart, named by its account and its row key. */
+type EditedRow = { pkh: RawPkh; key: string };
 
 const focusRowButton = (list: HTMLOListElement, { index, action }: FocusTarget) => {
   const row = list.children.item(index);
@@ -105,18 +128,21 @@ const RowButton = ({
   icon,
   isDisabled,
   onPress,
+  describedBy,
 }: {
   action: RowAction;
   label: string;
   icon: ReactElement;
   isDisabled: boolean;
   onPress: () => void;
+  describedBy?: string;
 }) => (
   <IconButton
     width="44px"
     minWidth="44px"
     height="44px"
     padding="0"
+    aria-describedby={describedBy}
     aria-label={label}
     data-row-action={action}
     icon={icon}
@@ -127,13 +153,25 @@ const RowButton = ({
   />
 );
 
-const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: Network }) => {
+const AccountBatch = ({
+  batch,
+  network,
+  editedKey,
+  onEditing,
+}: {
+  batch: AccountOperations;
+  network: Network;
+  /** The key of this batch's row being edited, if one is. */
+  editedKey: string | null;
+  onEditing: (key: string | null) => void;
+}) => {
   const color = useColor();
   const headingId = useId();
   const describe = useDescribeOperation();
   const { openWith: openModal } = useDynamicModalContext();
   const { onClose: closeDrawer } = useDynamicDrawerContext();
   const reorder = useReorderBatchItem();
+  const update = useUpdateBatchItem();
   const duplicate = useDuplicateBatchItem();
   const remove = useRemoveBatchItem();
   const clear = useClearBatch();
@@ -145,6 +183,9 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
   const [check, setCheck] = useState<Check | null>(null);
   const result = check?.operations === operations ? check.result : null;
   const failingIndex = result?.ok === false ? result.failingIndex : null;
+  // An open row form has not changed the batch yet, so checking, signing or saving a template
+  // would not include what is being typed. They wait for Save or Cancel.
+  const isEditing = editedKey !== null && keys.includes(editedKey);
 
   const listRef = useRef<HTMLOListElement>(null);
   const focusTarget = useRef<FocusTarget | null>(null);
@@ -159,6 +200,10 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
 
   const onRowAction = (action: RowAction, index: number) => {
     switch (action) {
+      case "edit":
+        // The form takes focus itself.
+        onEditing(keys[index] ?? null);
+        break;
       case "up":
         focusTarget.current = { index: index - 1, action };
         reorder(sender, index, index - 1);
@@ -177,6 +222,16 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
         remove(sender, index);
         break;
     }
+  };
+
+  // Saving replaces the row's operation, so the row is drawn anew; focus finds its Edit button
+  // by its place in the list.
+  const closeEditor = (index: number, edited?: EditableTransfer) => {
+    focusTarget.current = { index, action: "edit" };
+    if (edited !== undefined) {
+      update(sender, index, edited);
+    }
+    onEditing(null);
   };
 
   // The node is asked only here, and once, when a person asks for it.
@@ -257,6 +312,8 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
         {operations.map((operation, index) => {
           const position = index + 1;
           const isFailing = failingIndex === index;
+          const descriptionId = `${headingId}-${keys[index]}`;
+          const editable = isEditableTransfer(operation) ? operation : undefined;
           return (
             <li
               key={keys[index]}
@@ -270,6 +327,7 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
                 </Text>
                 <Box flex="1" minWidth="0">
                   <Text
+                    id={descriptionId}
                     className={styles["description"]}
                     color={color("900")}
                     data-testid="batch-row-description"
@@ -284,47 +342,78 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
                   )}
                 </Box>
               </Flex>
-              <Flex justifyContent="flex-end" gap="4px" color={color("700")}>
-                <RowButton
-                  action="up"
-                  icon=<Icon as={ChevronDownIcon} boxSize="20px" transform="rotate(180deg)" />
-                  isDisabled={isBusy || index === 0}
-                  label={`Move operation ${position} up`}
-                  onPress={() => onRowAction("up", index)}
+              {editable !== undefined && keys[index] === editedKey ? (
+                <TransferEditor
+                  onCancel={() => closeEditor(index)}
+                  onSave={edited => closeEditor(index, edited)}
+                  position={position}
+                  transfer={editable}
                 />
-                <RowButton
-                  action="down"
-                  icon=<Icon as={ChevronDownIcon} boxSize="20px" />
-                  isDisabled={isBusy || index === operations.length - 1}
-                  label={`Move operation ${position} down`}
-                  onPress={() => onRowAction("down", index)}
-                />
-                <RowButton
-                  action="duplicate"
-                  icon=<Icon as={CopyIcon} boxSize="18px" />
-                  isDisabled={isBusy}
-                  label={`Duplicate operation ${position}`}
-                  onPress={() => onRowAction("duplicate", index)}
-                />
-                <RowButton
-                  action="remove"
-                  icon=<Icon as={TrashIcon} boxSize="20px" />
-                  isDisabled={isBusy}
-                  label={`Remove operation ${position}`}
-                  onPress={() => onRowAction("remove", index)}
-                />
-              </Flex>
+              ) : (
+                <Flex justifyContent="flex-end" gap="4px" color={color("700")}>
+                  {editable !== undefined && (
+                    <RowButton
+                      action="edit"
+                      describedBy={descriptionId}
+                      icon=<Icon as={PencilIcon} boxSize="18px" />
+                      isDisabled={isBusy}
+                      label={batchCartTexts.editOperationLabel(position)}
+                      onPress={() => onRowAction("edit", index)}
+                    />
+                  )}
+                  <RowButton
+                    action="up"
+                    icon=<Icon as={ChevronDownIcon} boxSize="20px" transform="rotate(180deg)" />
+                    isDisabled={isBusy || index === 0}
+                    label={`Move operation ${position} up`}
+                    onPress={() => onRowAction("up", index)}
+                  />
+                  <RowButton
+                    action="down"
+                    icon=<Icon as={ChevronDownIcon} boxSize="20px" />
+                    isDisabled={isBusy || index === operations.length - 1}
+                    label={`Move operation ${position} down`}
+                    onPress={() => onRowAction("down", index)}
+                  />
+                  <RowButton
+                    action="duplicate"
+                    icon=<Icon as={CopyIcon} boxSize="18px" />
+                    isDisabled={isBusy}
+                    label={`Duplicate operation ${position}`}
+                    onPress={() => onRowAction("duplicate", index)}
+                  />
+                  <RowButton
+                    action="remove"
+                    icon=<Icon as={TrashIcon} boxSize="20px" />
+                    isDisabled={isBusy}
+                    label={`Remove operation ${position}`}
+                    onPress={() => onRowAction("remove", index)}
+                  />
+                </Flex>
+              )}
             </li>
           );
         })}
       </ol>
+      <Button
+        height="44px"
+        marginTop="8px"
+        paddingX="12px"
+        color={color("700")}
+        isDisabled={isBusy || isEditing}
+        onClick={() => openModal(<SaveTemplateModal operations={operations} />)}
+        size="md"
+        variant="ghost"
+      >
+        {batchCartTexts.SAVE_AS_TEMPLATE}
+      </Button>
       <Box marginTop={result === null ? "0" : "16px"} aria-live="polite" role="status">
         {result !== null && <CheckResult count={operations.length} result={result} />}
       </Box>
       <Flex gap="12px" marginTop="16px">
         <Button
           flex="1"
-          isDisabled={signing.isLoading}
+          isDisabled={signing.isLoading || isEditing}
           isLoading={checking.isLoading}
           onClick={runCheck}
           size="lg"
@@ -334,7 +423,7 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
         </Button>
         <Button
           flex="1"
-          isDisabled={checking.isLoading}
+          isDisabled={checking.isLoading || isEditing}
           isLoading={signing.isLoading}
           onClick={openSignPage}
           size="lg"
@@ -351,8 +440,10 @@ const AccountBatch = ({ batch, network }: { batch: AccountOperations; network: N
 export const BatchCart = () => {
   const batches = useBatches();
   const network = useSelectedNetwork();
+  const account = useCurrentAccount();
   const color = useColor();
   const contentRef = useRef<HTMLElement>(null);
+  const [edited, setEdited] = useState<EditedRow | null>(null);
 
   // When the last row of an account goes, so does the button that had focus; focus then moves to
   // the drawer's first button instead of leaving the drawer.
@@ -383,13 +474,28 @@ export const BatchCart = () => {
           <EmptyMessage
             alignItems="flex-start"
             marginTop="40px"
-            subtitle="In a send form, choose Add to batch. What you add here is signed in one go."
+            subtitle="In a send form, choose Add to batch, or import a file or a template below. What you add here is signed in one go."
             title="Your batch is empty"
           />
         ) : (
-          batches.map(batch => (
-            <AccountBatch key={batch.sender.address.pkh} batch={batch} network={network} />
-          ))
+          batches.map(batch => {
+            const pkh = batch.sender.address.pkh;
+            return (
+              <AccountBatch
+                key={pkh}
+                batch={batch}
+                editedKey={edited?.pkh === pkh ? edited.key : null}
+                network={network}
+                onEditing={key => setEdited(key === null ? null : { pkh, key })}
+              />
+            );
+          })
+        )}
+        {account !== undefined && (
+          <>
+            <CsvImport account={account} />
+            <BatchTemplates account={account} />
+          </>
         )}
       </Box>
     </DrawerContentWrapper>

@@ -1,3 +1,4 @@
+import { batchCartTexts } from "@maroni/components";
 import {
   makeAccountOperations,
   mockImplicitAccount,
@@ -42,20 +43,16 @@ describe("<BatchPage />", () => {
     expect(screen.getByText("Your batch is empty")).toBeVisible();
     expect(
       screen.getByText(
-        "In a send form, choose Insert Into Batch, or load a CSV file. What you queue here is signed in one go."
+        "In a send form, choose Insert Into Batch, or import a CSV file or a template. What you queue here is signed in one go."
       )
     ).toBeVisible();
     expect(screen.queryByText(/^Queued on/)).not.toBeInTheDocument();
   });
 
-  it("describes the batch file columns without an external link", () => {
+  it("describes the batch file columns, in the web cart's words, without an external link", () => {
     render(<BatchPage />, { store });
 
-    expect(
-      screen.getByText(
-        "Each CSV row is recipient, amount for tez, or recipient, amount, token contract, optional token ID for a token, with amounts in whole units."
-      )
-    ).toBeVisible();
+    expect(screen.getByText(batchCartTexts.CSV_FORMAT_HELP)).toBeVisible();
     expect(screen.queryByText("See file specs")).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
@@ -93,6 +90,6 @@ describe("<BatchPage />", () => {
     await user.click(screen.getByRole("button", { name: "Remove operation 1" }));
 
     expect(screen.getByText("Your batch is empty")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Load CSV file" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Import CSV file" })).toHaveFocus();
   });
 });

@@ -1,17 +1,22 @@
 import { Button, Text } from "@maroni/components/ui";
-import { useDynamicModalContext } from "@maroni/components";
+import { batchCartTexts, useDynamicModalContext } from "@maroni/components";
 
 import { CSVFileUploadForm } from "./CSVFileUploadForm";
 import { FileArrowDownIcon } from "../../assets/icons";
 
-export const CSVFileUploader = () => {
+/** Opens the import of a CSV file. `describedBy` names the text that states the format. */
+export const CSVFileUploader = ({ describedBy }: { describedBy?: string }) => {
   const { openWith } = useDynamicModalContext();
   return (
-    <Button onClick={() => openWith(<CSVFileUploadForm />)} variant="CTAWithIcon">
+    <Button
+      aria-describedby={describedBy}
+      onClick={() => openWith(<CSVFileUploadForm />)}
+      variant="CTAWithIcon"
+    >
       <Text marginRight="4px" size="sm">
-        Load CSV file
+        {batchCartTexts.IMPORT_CSV_LABEL}
       </Text>
-      <FileArrowDownIcon stroke="currentcolor" />
+      <FileArrowDownIcon stroke="currentcolor" aria-hidden="true" />
     </Button>
   );
 };
