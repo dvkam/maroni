@@ -97,6 +97,7 @@ const localStorageAdapter: KeyValueStorage = {
   getItem: key => localStorage.getItem(key),
   setItem: (key, value) => localStorage.setItem(key, value),
   removeItem: key => localStorage.removeItem(key),
+  synchronous: true,
 };
 
 // Store for the web client. It starts in memory; `initializePersistence` connects it to
@@ -157,8 +158,9 @@ export const initializePersistence = (
       rootSlices: WEB_PERSISTED_ROOT_SLICES,
       accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
       migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
-      // Every tab of the browser writes the same records.
-      accountsSecretFields: ACCOUNTS_SECRET_FIELDS,
+      // Every tab of the browser writes the same records. A storage that is not synchronous is
+      // never shared between tabs: it is the in-memory one a backup is checked in.
+      accountsSecretFields: storage.synchronous === true ? ACCOUNTS_SECRET_FIELDS : undefined,
       layout: webLayout(nonce),
       onRestoreError,
     }),

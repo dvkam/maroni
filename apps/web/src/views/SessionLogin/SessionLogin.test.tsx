@@ -61,7 +61,7 @@ describe("<SessionLogin /> on a locked wallet", () => {
     );
     mockWindowLocation();
     try {
-      await lockChangedTab("passwordChanged");
+      await lockChangedTab({ change: "passwordChanged", lostChanges: false });
     } finally {
       restoreOriginalWindowLocation();
     }

@@ -1,4 +1,5 @@
 import {
+  PASSWORD_CHANGE_KEY,
   type StorePersistor,
   accountsActions,
   describeSecretsChange,
@@ -28,11 +29,16 @@ export const reportRestoreError = (error: unknown) => {
  */
 export const connectPersistor = (opened: StorePersistor): void => {
   setupPersistor(opened);
-  watchStoredSecrets(opened, () => {
+  watchStoredSecrets(opened, lostChanges => {
     const stored = readStoredAccountsRecord();
     // A wallet removed in another tab needs no reason: this tab opens at the welcome screen.
     void lockChangedTab(
-      stored === null ? null : describeSecretsChange(store.getState().accounts, stored)
+      stored === null
+        ? null
+        : {
+            change: describeSecretsChange(stored, localStorage.getItem(PASSWORD_CHANGE_KEY)),
+            lostChanges,
+          }
     );
   });
 };

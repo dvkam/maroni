@@ -8,6 +8,7 @@ import { useState } from "react";
 import { type BackupCredentials, type BackupLoginAccount } from "./backup";
 import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
+import { PASSWORD_CHANGE_KEY } from "../persistence/sharedSecrets";
 import {
   LEGACY_ACCOUNTS_KEY,
   LEGACY_ROOT_KEY,
@@ -234,6 +235,7 @@ const WALLET_STORAGE_KEYS = [
   LEGACY_ROOT_KEY,
   NONCE_NAME,
   PASSKEY_UNLOCK_GENERATION_KEY,
+  PASSWORD_CHANGE_KEY,
 ];
 
 export const clearStorage = () => {

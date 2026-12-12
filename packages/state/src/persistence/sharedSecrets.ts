@@ -7,8 +7,9 @@ import { WEB_ACCOUNTS_KEY } from "./webLayout";
 /**
  * The tabs of the web client share one stored wallet, and each unlocked tab holds the encrypted
  * seed phrases and secret keys in memory. Once one tab changes them (a new password, a seed phrase
- * or secret key added or removed), every other tab's copy is out of date: its persistor writes nothing more (see
- * `accountsSecretFields` in ./persistor.ts), and the tab locks and reads the wallet again.
+ * or secret key added or removed), every other tab's copy is out of date: its persistor writes
+ * nothing more (see `accountsSecretFields` and `SECRETS_RESTORE_WINDOW_MS` in ./persistor.ts for
+ * exactly what that rules out), and the tab locks and reads the wallet again.
  *
  * The desktop and mobile apps have one window and never call `watchStoredSecrets`; for them the
  * functions here do nothing.
@@ -16,6 +17,25 @@ import { WEB_ACCOUNTS_KEY } from "./webLayout";
 
 const OUT_OF_DATE = "The wallet was changed in another tab. Unlock again to continue.";
 const NOT_SAVED = "The new password could not be saved. Your password has not changed.";
+
+/**
+ * The secrets a password change in this browser stored last, as the accounts record holds them.
+ * A tab that finds exactly these in storage knows that the password changed; anything else it
+ * cannot tell from a restored backup or an added account.
+ */
+export const PASSWORD_CHANGE_KEY = "maroni:password-change:v1";
+
+type Secrets = {
+  readonly seedPhrases: Readonly<Record<string, EncryptedData | undefined>>;
+  readonly secretKeys: Readonly<Record<string, EncryptedData | undefined>>;
+};
+
+// The two fields as the accounts record stores them (as plain JSON; see ./webLayout.ts).
+const storedForm = ({ seedPhrases, secretKeys }: Secrets) =>
+  JSON.stringify({
+    seedPhrases: JSON.stringify(seedPhrases),
+    secretKeys: JSON.stringify(secretKeys),
+  });
 
 let watched: StorePersistor | null = null;
 
@@ -31,15 +51,33 @@ export const assertSecretsCurrent = async (): Promise<void> => {
 };
 
 /**
- * Writes the secrets of this tab now and resolves once storage holds them. Throws when it does
- * not, for example because the write failed or another tab changed them first.
+ * Writes `secrets`, which this tab now holds, and resolves once storage holds them. Throws when
+ * it does not, because the write failed or another tab changed them first. Once they are stored
+ * after a password change, the other tabs can tell that it was one.
  */
-export const saveSecretsNow = async (): Promise<void> => {
+export const saveSecretsNow = async (secrets: Secrets): Promise<void> => {
   if (watched === null) {
     return;
   }
+  // Recorded before the write, so that a tab that locks on hearing of the write already finds it.
+  // It names exact secrets, so it tells nothing while storage does not hold them.
+  const previous = localStorage.getItem(PASSWORD_CHANGE_KEY);
+  try {
+    localStorage.setItem(PASSWORD_CHANGE_KEY, storedForm(secrets));
+  } catch {
+    // Other tabs then say only that the wallet was changed.
+  }
   await watched.flush();
   if ((await watched.checkStoredSecrets()) !== "saved") {
+    try {
+      if (previous === null) {
+        localStorage.removeItem(PASSWORD_CHANGE_KEY);
+      } else {
+        localStorage.setItem(PASSWORD_CHANGE_KEY, previous);
+      }
+    } catch {
+      // It names secrets that are not stored, so it is never taken for them.
+    }
     throw new CustomError(NOT_SAVED);
   }
 };
@@ -47,12 +85,13 @@ export const saveSecretsNow = async (): Promise<void> => {
 /**
  * Ties this tab to its persistor: checks the stored secrets whenever another tab writes the
  * accounts record, and when the tab comes back into view, and calls `onSuperseded` once when
- * another tab has replaced them. The check before every password use and before every write
- * does not depend on these events. Returns a function that stops all of it.
+ * another tab has replaced them, with whether changes of this tab were not written. The check
+ * before every password use and before every write does not depend on these events. Returns a
+ * function that stops all of it.
  */
 export const watchStoredSecrets = (
   persistor: StorePersistor,
-  onSuperseded: () => void
+  onSuperseded: (lostChanges: boolean) => void
 ): (() => void) => {
   watched = persistor;
   const check = () => {
@@ -67,9 +106,10 @@ export const watchStoredSecrets = (
   };
   let notified = false;
   const follow = () => {
-    if (persistor.getState().superseded && !notified) {
+    const { superseded, lostChanges } = persistor.getState();
+    if (superseded && !notified) {
       notified = true;
-      onSuperseded();
+      onSuperseded(lostChanges);
     }
   };
   window.addEventListener("storage", onStorage);
@@ -89,46 +129,34 @@ export const watchStoredSecrets = (
   };
 };
 
-type Secrets = {
-  readonly seedPhrases: Readonly<Record<string, EncryptedData | undefined>>;
-  readonly secretKeys: Readonly<Record<string, EncryptedData | undefined>>;
-};
-
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const keysOfField = (record: Record<string, unknown>, field: string): string[] | null => {
-  const text = record[field];
-  if (typeof text !== "string") {
-    return null;
-  }
-  const parsed: unknown = JSON.parse(text);
-  return isRecord(parsed) ? Object.keys(parsed).toSorted() : null;
-};
-
-const sameKeys = (held: Readonly<Record<string, unknown>>, stored: string[] | null) =>
-  stored !== null && JSON.stringify(Object.keys(held).toSorted()) === JSON.stringify(stored);
-
 /**
- * What another tab changed, judged from the secrets this tab holds and the stored accounts
- * record: the same seed phrases and keys under new encryption are a password change; anything
- * else (one added or removed, or the wallet gone) is a change of the wallet.
+ * What another tab changed, for a tab that has to lock. It is a password change only when the
+ * stored seed phrases and keys are exactly the ones a password change stored
+ * (`PASSWORD_CHANGE_KEY`); anything else may be an account added or removed, or a backup
+ * restored, and is called a change of the wallet.
  */
 export const describeSecretsChange = (
-  held: Secrets,
-  storedAccountsRecord: string | null
+  storedAccountsRecord: string | null,
+  passwordChange: string | null
 ): "passwordChanged" | "walletChanged" => {
   try {
     const stored: unknown = JSON.parse(storedAccountsRecord ?? "null");
+    const changed: unknown = JSON.parse(passwordChange ?? "null");
     if (
       isRecord(stored) &&
-      sameKeys(held.seedPhrases, keysOfField(stored, "seedPhrases")) &&
-      sameKeys(held.secretKeys, keysOfField(stored, "secretKeys"))
+      isRecord(changed) &&
+      typeof stored["seedPhrases"] === "string" &&
+      typeof stored["secretKeys"] === "string" &&
+      stored["seedPhrases"] === changed["seedPhrases"] &&
+      stored["secretKeys"] === changed["secretKeys"]
     ) {
       return "passwordChanged";
     }
   } catch {
-    // Not a record this tab can compare with.
+    // Not records this tab can compare.
   }
   return "walletChanged";
 };

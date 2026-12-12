@@ -62,7 +62,22 @@ export default defineEntry({
       texts: ["Welcome back!", "Your password was changed in another tab."],
       setup: async fixture => {
         await storedWallet(fixture);
-        sessionStorage.setItem(LOCK_REASON_KEY, "passwordChanged");
+        sessionStorage.setItem(
+          LOCK_REASON_KEY,
+          JSON.stringify({ change: "passwordChanged", lostChanges: false })
+        );
+      },
+      render: () => <SessionLogin />,
+    },
+    // The longest reason: the wallet changed in another tab while this one had unsaved changes.
+    "wallet-changed-elsewhere": {
+      texts: ["Welcome back!", "Changes you made in this tab just before may not have been saved."],
+      setup: async fixture => {
+        await storedWallet(fixture);
+        sessionStorage.setItem(
+          LOCK_REASON_KEY,
+          JSON.stringify({ change: "walletChanged", lostChanges: true })
+        );
       },
       render: () => <SessionLogin />,
     },

@@ -79,7 +79,10 @@ export const changeMnemonicPassword =
     // In a web tab the change is made once storage holds it, because the lock screen and the other
     // tabs read it from there. When storage does not take it, this tab keeps the copy it still has.
     try {
-      await saveSecretsNow();
+      await saveSecretsNow({
+        seedPhrases: newEncryptedMnemonics,
+        secretKeys: newEncryptedSecretKeys,
+      });
     } catch (error) {
       dispatch(accountsActions.setEncryptedSecrets({ seedPhrases, secretKeys }));
       throw error;

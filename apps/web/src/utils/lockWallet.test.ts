@@ -1,7 +1,13 @@
 import { NONCE_NAME, PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY } from "@maroni/state";
 import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-utils";
 
-import { clearLockReason, lockChangedTab, lockWallet, readLockReason } from "./lockWallet";
+import {
+  LOCK_REASON_KEY,
+  clearLockReason,
+  lockChangedTab,
+  lockWallet,
+  readLockReason,
+} from "./lockWallet";
 import { clearQueryCacheBeforeLeaving } from "./queryCache";
 
 vi.mock("./queryCache", () => ({
@@ -53,7 +59,7 @@ describe("lockChangedTab", () => {
     localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
     sessionStorage.setItem(NONCE_NAME, "session key");
 
-    await lockChangedTab("passwordChanged");
+    await lockChangedTab({ change: "passwordChanged", lostChanges: false });
 
     expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
     expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
@@ -62,6 +68,30 @@ describe("lockChangedTab", () => {
       "Your password was changed in another tab. Unlock with your new password."
     );
     clearLockReason();
+    expect(readLockReason()).toBeNull();
+  });
+
+  it.each([
+    [
+      { change: "walletChanged", lostChanges: false },
+      "Your wallet was changed in another tab. Unlock to continue.",
+    ],
+    [
+      { change: "walletChanged", lostChanges: true },
+      "Your wallet was changed in another tab. Unlock to continue. Changes you made in this tab just before may not have been saved.",
+    ],
+    [
+      { change: "passwordChanged", lostChanges: true },
+      "Your password was changed in another tab. Unlock with your new password. Changes you made in this tab just before may not have been saved.",
+    ],
+  ] as const)("says %o as %s", async (reason, said) => {
+    await lockChangedTab(reason);
+
+    expect(readLockReason()).toBe(said);
+  });
+
+  it("says nothing for a reason it does not know", () => {
+    sessionStorage.setItem(LOCK_REASON_KEY, "passwordChanged");
     expect(readLockReason()).toBeNull();
   });
 
