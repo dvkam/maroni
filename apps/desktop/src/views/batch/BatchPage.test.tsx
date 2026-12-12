@@ -43,7 +43,7 @@ describe("<BatchPage />", () => {
     expect(screen.getByText("Your batch is empty")).toBeVisible();
     expect(
       screen.getByText(
-        "In a send form, choose Insert Into Batch, or import a CSV file or a template. What you queue here is signed in one go."
+        "In a send form, choose Add to batch, or import a CSV file or a template. What you queue here is signed in one go."
       )
     ).toBeVisible();
     expect(screen.queryByText(/^Queued on/)).not.toBeInTheDocument();

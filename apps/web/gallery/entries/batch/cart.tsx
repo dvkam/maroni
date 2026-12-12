@@ -1,6 +1,13 @@
-import { type NFT, type Operation, type Token } from "@maroni/core";
-import { batchTemplatesActions, queryKeys } from "@maroni/state";
+import {
+  type NFT,
+  type Operation,
+  type Token,
+  makeAccountOperations,
+  mockMultisigAccount,
+} from "@maroni/core";
+import { addTestAccount, batchTemplatesActions, batchesActions, queryKeys } from "@maroni/state";
 import { MAINNET, mockContractAddress } from "@maroni/tezos";
+import { useEffect, useRef } from "react";
 
 import { BatchCart } from "../../../src/components/BatchCart/BatchCart";
 import { type GalleryFixture, defineEntry } from "../../entry";
@@ -93,6 +100,54 @@ const queueTransfersAndTokens = async (fixture: GalleryFixture) => {
   ]);
 };
 
+/**
+ * A proposal of the main account's multisig whose second item is a contract call, which a
+ * proposal cannot hold: the check finds that before it asks the node, so it fails without any
+ * network, and its reason is one sentence with no technical detail.
+ */
+const queueProposalWithContractCall = async (fixture: GalleryFixture) => {
+  const { main } = await addFixtureWallet(fixture);
+  const multisig = mockMultisigAccount(0, [main.address]);
+  addTestAccount(fixture.store, multisig, fixture.queryClient);
+  fixture.store.dispatch(
+    batchesActions.add({
+      operations: makeAccountOperations(multisig, main, [
+        sendTez(5, await strangerAddress()),
+        {
+          type: "contract_call",
+          contract: mockContractAddress(1),
+          amount: "0",
+          entrypoint: "mint",
+          args: { prim: "Unit" },
+        },
+      ]),
+      network: MAINNET,
+    })
+  );
+};
+
+/** Presses the cart's Check once it is on the screen, as a person does, and only once. */
+const PressCheck = () => {
+  const isPressed = useRef(false);
+  useEffect(() => {
+    let frame = 0;
+    const press = (triesLeft: number) => {
+      const check = [...document.querySelectorAll("button")].find(
+        button => button.textContent === "Check"
+      );
+      if (check === undefined) {
+        frame = triesLeft > 0 ? requestAnimationFrame(() => press(triesLeft - 1)) : 0;
+      } else if (!isPressed.current) {
+        isPressed.current = true;
+        check.click();
+      }
+    };
+    press(120);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return null;
+};
+
 export default defineEntry({
   opens: "drawer",
   cataloged: true,
@@ -139,6 +194,18 @@ export default defineEntry({
         await saveTemplates(fixture);
       },
       render: () => <BatchCart />,
+    },
+    // A failed check whose reason has no technical detail: the sentence alone. The failed check
+    // with the node's detail under it needs the node's answer, so batch-cart.spec.ts captures it.
+    "check-failed-without-detail": {
+      texts: ["Operation 2 would fail", "contract_call is not supported yet"],
+      setup: queueProposalWithContractCall,
+      render: () => (
+        <>
+          <BatchCart />
+          <PressCheck />
+        </>
+      ),
     },
   },
 });

@@ -106,6 +106,9 @@ const CheckResult = ({ result, count }: { result: BatchDryRunResult; count: numb
       </div>
     );
   }
+  // The sentence a single send's notice gives for the same failure, then the node's own words,
+  // quieter and last, for whoever looks into it; they are left out when they say the same.
+  const { message, detail } = result.reason;
   return (
     <div className={styles["result"]} data-failed="" data-testid="check-result">
       <WarningIcon width="18px" height="18px" flexShrink={0} marginTop="2px" aria-hidden="true" />
@@ -115,12 +118,24 @@ const CheckResult = ({ result, count }: { result: BatchDryRunResult; count: numb
             ? "The check failed"
             : `Operation ${result.failingIndex + 1} would fail`}
         </Text>
-        <Text className={styles["resultText"]} marginTop="4px" color={colors.gray[400]} size="sm">
-          {result.errorMessage}
+        <Text className={styles["resultText"]} marginTop="4px" size="sm">
+          {message}
         </Text>
         {result.failingIndex === null && (
           <Text marginTop="4px" color={colors.gray[400]} size="sm">
             This is not caused by one operation.
+          </Text>
+        )}
+        {detail !== undefined && detail !== message && (
+          <Text
+            className={styles["resultText"]}
+            marginTop="4px"
+            color="text.secondary"
+            fontSize="13px"
+            lineHeight="1.5"
+            data-testid="check-detail"
+          >
+            {detail}
           </Text>
         )}
       </Box>

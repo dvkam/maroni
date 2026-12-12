@@ -109,7 +109,7 @@ const CASES: readonly {
     state: "empty",
     buttons: [
       ["Preview", "disabled filled"],
-      ["Insert Into Batch", "disabled outlined"],
+      ["Add to batch", "disabled outlined"],
     ],
   },
   { entry: "earn/notices", state: "delegate", buttons: [["Continue", "primary"]] },

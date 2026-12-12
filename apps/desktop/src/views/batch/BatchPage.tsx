@@ -73,7 +73,7 @@ export const BatchPage = () => {
         ) : (
           <Box height="320px">
             <NoItems
-              description="In a send form, choose Insert Into Batch, or import a CSV file or a template. What you queue here is signed in one go."
+              description={`In a send form, choose ${batchCartTexts.ADD_TO_BATCH}, or import a CSV file or a template. What you queue here is signed in one go.`}
               size="lg"
               title="Your batch is empty"
             />

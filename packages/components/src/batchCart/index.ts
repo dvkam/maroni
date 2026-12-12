@@ -13,6 +13,7 @@ export {
   canBeSavedAsTemplate,
   templateNameProblem,
 } from "./templates";
+export { ADD_TO_BATCH } from "./addToBatch";
 export * as batchCartTexts from "./texts";
 export {
   type AmountRule,

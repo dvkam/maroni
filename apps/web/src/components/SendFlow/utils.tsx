@@ -3,6 +3,7 @@ import { type SigningType } from "@ecadlabs/beacon-wallet";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
 import {
+  ADD_TO_BATCH,
   FormSubmitButton as BaseFormSubmitButton,
   useAppForm,
   useDynamicModalContext,
@@ -142,7 +143,7 @@ export const AddToBatchButton = ({
       size="lg"
       variant="tertiary"
     >
-      Add to batch
+      {ADD_TO_BATCH}
     </Button>
   );
 };

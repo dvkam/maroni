@@ -19,14 +19,14 @@ const ToSavings = () => {
   );
 };
 
-// The tez form as the top bar's Send opens it, before anything is typed: Preview and Insert Into
-// Batch wait for a recipient and an amount.
+// The tez form as the top bar's Send opens it, before anything is typed: Preview and Add to batch
+// wait for a recipient and an amount.
 export default defineEntry({
   opens: "modal",
   cataloged: false,
   states: {
     empty: {
-      texts: ["Preview", "Insert Into Batch"],
+      texts: ["Preview", "Add to batch"],
       setup: addFixtureWallet,
       render: () => <FormPage />,
     },

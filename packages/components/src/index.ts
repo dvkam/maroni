@@ -100,6 +100,7 @@ export {
   type CsvReadError,
   type EditableTransfer,
   type KnownAddress,
+  ADD_TO_BATCH,
   LISTED_ROW_ERRORS,
   RECIPIENT_PROBLEM,
   TEMPLATE_NAME_MAX_LENGTH,

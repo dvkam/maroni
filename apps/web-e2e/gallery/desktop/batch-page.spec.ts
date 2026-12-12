@@ -1,6 +1,7 @@
 import { type Page } from "@playwright/test";
 
-import { openState, record, screenshot } from "../capture";
+import { openState, record, screenshot, settle } from "../capture";
+import { resolvedColor, sidewaysScrollers, unreadableText } from "../layout";
 import { expect, test } from "../test";
 import { catalogControl, expectFullyCataloged } from "../../src/maroniApi";
 import { MAINNET_RPC_HOST, MAINNET_TZKT_HOST, tzktFirstAccountRevealed } from "../../src/mainnet";
@@ -255,6 +256,102 @@ test("Check says what the node says about the batch, and Submit Batch opens the 
   await expect(page.getByText("This is not caused by one operation.")).toBeVisible();
   await screenshot(page, { ...shot, state: "node-unreachable" });
   await page.unrouteAll({ behavior: "wait" });
+});
+
+// What a failed check showed before it gave the plain sentence: the error log's text.
+const OLD_WORDING = [/Rejected by chain/, /Details:/, /HTTP request failed for/];
+// A narrower window than the default, which the desktop app can be resized to.
+const NARROWER_WINDOW_WIDTH = 1200;
+
+/**
+ * Checks the failed check's result: the sentence, the detail in the secondary text colour, and
+ * nothing of it running past its box or making the page scroll sideways, at the window's default
+ * width and at a narrower one.
+ */
+const expectFailedCheck = async (
+  page: Page,
+  { sentence, detail }: { sentence: string; detail: string | RegExp }
+) => {
+  const result = page.getByTestId("check-result");
+  await expect(result.getByText(sentence, { exact: true })).toBeVisible();
+  const detailText = result.getByTestId("check-detail");
+  await expect(detailText).toHaveText(detail);
+  await expect(detailText).toHaveCSS(
+    "color",
+    await resolvedColor(page, "var(--maroni-color-text-secondary)")
+  );
+  for (const old of OLD_WORDING) {
+    await expect(result).not.toContainText(old);
+  }
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  for (const width of [viewport.width, NARROWER_WINDOW_WIDTH]) {
+    await page.setViewportSize({ width, height: viewport.height });
+    await settle(page);
+    expect(await unreadableText(result), `the check's result at ${width}px`).toEqual([]);
+    expect(await sidewaysScrollers(page), `the page at ${width}px`).toEqual([]);
+    const { scrollWidth, clientWidth } = await detailText.evaluate(element => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+    }));
+    expect(scrollWidth, `the detail's width at ${width}px`).toBeLessThanOrEqual(clientWidth);
+  }
+  await page.setViewportSize(viewport);
+};
+
+test("a failed check says why in a plain sentence, with the node's words quieter under it", async ({
+  page,
+  network,
+  galleryApp,
+  gallerySize,
+}) => {
+  const shot = {
+    entry: ENTRY,
+    state: "three-transfers",
+    theme: "desktop",
+    size: gallerySize,
+  } as const;
+  network.answer(MAINNET_TZKT_HOST, tzktFirstAccountRevealed);
+
+  // The node refuses the third transfer: it names the row, and the error is the node's.
+  network.answer(MAINNET_RPC_HOST, nodeRefusingTheThird);
+  await openState(page, galleryApp, shot, ["3 operations"]);
+  await button(page, "Check").click();
+  await expect(page.getByText("Operation 3 would fail")).toBeVisible();
+  await expect(page.getByTestId("operation").nth(2)).toHaveAttribute("data-failing", "");
+  await expectFailedCheck(page, {
+    sentence: "This account doesn't have enough tez for this amount and the fees.",
+    detail: "proto.alpha.contract.balance_too_low",
+  });
+  await screenshot(page, { ...shot, state: "check-failed-with-detail" });
+
+  // The node cannot be reached: the detail is the request's address, one long word.
+  await page.route(`**${SIMULATION}`, async route =>
+    route.fulfill({
+      status: 503,
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: "Service Unavailable",
+    })
+  );
+  await openState(page, galleryApp, shot, ["3 operations"]);
+  await button(page, "Check").click();
+  await expect(page.getByText("This is not caused by one operation.")).toBeVisible();
+  await expectFailedCheck(page, {
+    sentence: "The network couldn't handle the request. Try again in a moment.",
+    detail:
+      /^HTTP 503 from https:\/\/rpc\.tzbeta\.net\/\S+\/simulate_operation: .*\bService Unavailable$/,
+  });
+  await page.unrouteAll({ behavior: "wait" });
+
+  // A reason with no detail: the sentence alone.
+  await openState(page, galleryApp, { ...shot, state: "check-failed-without-detail" }, [
+    "Operation 2 would fail",
+  ]);
+  const result = page.getByTestId("check-result");
+  await expect(
+    result.getByText("contract_call is not supported yet", { exact: true })
+  ).toBeVisible();
+  await expect(result.getByTestId("check-detail")).toHaveCount(0);
+  await expect(page.getByTestId("operation").nth(1)).toHaveAttribute("data-failing", "");
 });
 
 test("after a batch is cleared, focus goes to the next account's batch, then to the import", async ({

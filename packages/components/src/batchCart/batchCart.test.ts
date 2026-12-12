@@ -56,6 +56,7 @@ describe("the words both apps use", () => {
       texts.CSV_FORMAT_HELP,
       "One transfer per row: recipient, amount for tez, or recipient, amount, token contract, token ID for a token (leave out the ID for 0). Write amounts as in the send form, like 1.5. A first row of column names is skipped.",
     ],
+    [texts.ADD_TO_BATCH, "Add to batch"],
     [texts.IMPORT_CSV_LABEL, "Import CSV file"],
     [texts.CSV_NOT_CSV, "This is not a CSV file. Choose a file whose name ends in .csv."],
     [texts.CSV_EMPTY, "This file is empty. Add a row for each transfer."],
