@@ -1,11 +1,17 @@
 import {
+  PASSWORD_CHANGE_KEY,
+  type StorePersistor,
   accountsActions,
+  describeSecretsChange,
   initializePersistence,
   makeStore,
+  readStoredAccountsRecord,
   unlockOrCreateUserNonce,
+  watchStoredSecrets,
 } from "@maroni/state";
 import { getLogger } from "@maroni/utils";
 
+import { lockChangedTab } from "./lockWallet";
 import { persistor, setupPersistor } from "./persistor";
 import { startSessionExpiry } from "./sessionExpiry";
 
@@ -15,6 +21,26 @@ export const store = makeStore();
 /** Records a stored record that could not be read in the error log. */
 export const reportRestoreError = (error: unknown) => {
   getLogger().error("Stored wallet data could not be read.", { error });
+};
+
+/**
+ * Makes `opened` this tab's persistor. When another tab changes the seed phrases and keys this tab
+ * holds, the persistor stops writing and the tab locks, saying why.
+ */
+export const connectPersistor = (opened: StorePersistor): void => {
+  setupPersistor(opened);
+  watchStoredSecrets(opened, lostChanges => {
+    const stored = readStoredAccountsRecord();
+    // A wallet removed in another tab needs no reason: this tab opens at the welcome screen.
+    void lockChangedTab(
+      stored === null
+        ? null
+        : {
+            change: describeSecretsChange(stored, localStorage.getItem(PASSWORD_CHANGE_KEY)),
+            lostChanges,
+          }
+    );
+  });
 };
 
 /**
@@ -28,7 +54,7 @@ export const openUnlockedWallet = (nonce: string): void => {
   }
   const { persistor: opened } = initializePersistence(store, nonce, undefined, reportRestoreError);
   startSessionExpiry();
-  setupPersistor(opened);
+  connectPersistor(opened);
   store.dispatch(accountsActions.setDefaultAccount());
 };
 

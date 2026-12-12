@@ -11,6 +11,22 @@ type ShortcutEvent = Pick<
 /** What the search is called, on its button and its field. */
 export const ASSET_SEARCH_LABEL = "Search tokens and NFTs";
 
+/** What `window.maroniApi.state().activeModal` reports while the search is open. */
+export const ASSET_SEARCH_MODAL_ID = "asset-search";
+
+/** How the search opens in the app's modal, from its button, its shortcut or a command. */
+export const ASSET_SEARCH_MODAL_OPTIONS = {
+  modalId: ASSET_SEARCH_MODAL_ID,
+  motionPreset: "none",
+  size: "palette",
+} as const;
+
+/** The props of an app's search dialog, which passes them to the palette. */
+export type AssetSearchDialogProps = {
+  /** What the field holds when the search opens. */
+  initialQuery?: string | undefined;
+};
+
 // iPadOS reports itself as a Mac.
 const isApple = (userAgent: string) => /Mac|iPhone|iPad|iPod/.test(userAgent);
 
@@ -61,11 +77,7 @@ export const useAssetSearchOpener = (loadDialog: () => Promise<ComponentType>) =
       if (isModalDialogOpen(document)) {
         return;
       }
-      await openWith(<Dialog />, {
-        modalId: "asset-search",
-        motionPreset: "none",
-        size: "palette",
-      });
+      await openWith(<Dialog />, ASSET_SEARCH_MODAL_OPTIONS);
     });
 };
 

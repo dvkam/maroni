@@ -15,7 +15,9 @@ const navigation = (id: string, description: string, to: DesktopNavRoute) =>
 /**
  * The commands of the desktop app. None of them signs, sends, reveals a secret or changes a
  * setting, so none needs the person's confirmation: they show what the person could open with
- * one click.
+ * one click. The batch and Security screens are opened by the same names as on the web, where
+ * they are a drawer, rather than as further `nav.*` commands, so that a name means the same in
+ * both apps.
  *
  * The desktop app has no lock, so it has no `wallet.lock`; and no `onboarding.openImport`,
  * because its import starts only after the person has accepted the terms of use in the
@@ -51,5 +53,41 @@ export const desktopCommands: readonly AppCommand<DesktopCommandHost>[] = [
       sensitivity: "public",
     },
     async (host: DesktopCommandHost, meta) => (await import("./send")).sendCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "search.open",
+      description:
+        "Opens the search of every account's tokens and NFTs, with an optional query typed in; chooses nothing.",
+      sensitivity: "public",
+    },
+    async (host: DesktopCommandHost, meta) => (await import("./search")).searchCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "batch.open",
+      description: "Shows the Batch screen of the selected network; changes nothing in it.",
+      sensitivity: "public",
+    },
+    async (host: DesktopCommandHost, meta) => (await import("./batch")).batchCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "activity.openExport",
+      description:
+        "Opens the dialog to export the activity of the accounts the Operations screen shows; exports nothing.",
+      sensitivity: "public",
+    },
+    async (host: DesktopCommandHost, meta) =>
+      (await import("./exportActivity")).exportActivityCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "security.open",
+      description: "Shows the Security section of the Settings screen; changes no setting.",
+      sensitivity: "public",
+    },
+    async (host: DesktopCommandHost, meta) =>
+      (await import("./security")).securityCommand(meta, host)
   ),
 ];

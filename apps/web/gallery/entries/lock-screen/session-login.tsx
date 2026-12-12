@@ -1,6 +1,7 @@
 import { mockSocialAccount } from "@maroni/core";
 import { PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY, accountsActions } from "@maroni/state";
 
+import { LOCK_REASON_KEY } from "../../../src/utils/lockWallet";
 import { SessionLogin } from "../../../src/views/SessionLogin/SessionLogin";
 import { type GalleryFixture, defineEntry } from "../../entry";
 import { addFixtureWallet } from "../../fixtures";
@@ -73,6 +74,30 @@ export default defineEntry({
     "passkey-unlock": {
       texts: ["Welcome back!", "Unlock with passkey"],
       setup: withPasskeyUnlock,
+      render: () => <SessionLogin />,
+    },
+    // A tab that locked itself because the password was changed in another tab.
+    "password-changed-elsewhere": {
+      texts: ["Welcome back!", "Your password was changed in another tab."],
+      setup: async fixture => {
+        await storedWallet(fixture);
+        sessionStorage.setItem(
+          LOCK_REASON_KEY,
+          JSON.stringify({ change: "passwordChanged", lostChanges: false })
+        );
+      },
+      render: () => <SessionLogin />,
+    },
+    // The longest reason: the wallet changed in another tab while this one had unsaved changes.
+    "wallet-changed-elsewhere": {
+      texts: ["Welcome back!", "Changes you made in this tab just before may not have been saved."],
+      setup: async fixture => {
+        await storedWallet(fixture);
+        sessionStorage.setItem(
+          LOCK_REASON_KEY,
+          JSON.stringify({ change: "walletChanged", lostChanges: true })
+        );
+      },
       render: () => <SessionLogin />,
     },
   },

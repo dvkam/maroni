@@ -19,6 +19,9 @@ export const LEGACY_ACCOUNTS_KEY = "persist:accounts";
 // tells the user what stays readable (apps/web/src/utils/securityFacts.ts).
 const PLAIN_ACCOUNTS_FIELDS = new Set(["defaultAccount", "seedPhrases", "secretKeys"]);
 
+/** The fields of the accounts record that hold what the password encrypts. */
+export const ACCOUNTS_SECRET_FIELDS = ["seedPhrases", "secretKeys"] as const;
+
 // The root slices the older layout encrypted. It left the others as plain JSON.
 const LEGACY_ENCRYPTED_ROOT_FIELDS = new Set(["contacts", "batches", "multisigs", "networks"]);
 

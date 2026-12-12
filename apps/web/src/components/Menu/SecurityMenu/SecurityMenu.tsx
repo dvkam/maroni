@@ -24,6 +24,9 @@ import { ChangePasswordMenu } from "../ChangePasswordMenu/ChangePasswordMenu";
 import { DrawerContentWrapper } from "../DrawerContentWrapper";
 import { usePasskeyUnlockGroup } from "./PasskeyUnlockSettings";
 
+/** What `window.maroniApi.state().activeModal` reports while the Security page is open. */
+export const SECURITY_DRAWER_ID = "security";
+
 /**
  * How the wallet is protected in this browser. Its buttons open what the menu already offers:
  * the password change, locking and the backup download, under the same conditions as the menu.

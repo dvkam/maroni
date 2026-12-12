@@ -28,6 +28,7 @@ import { PasswordInput } from "../../components/PasswordInput";
 import { useColor } from "../../styles/useColor";
 import { hasFinePointer } from "../../utils/finePointer";
 import { loadPasskeyUnlock } from "../../utils/loadPasskeyUnlock";
+import { clearLockReason, readLockReason } from "../../utils/lockWallet";
 import { canUsePasskeys } from "../../utils/passkeySupport";
 import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { setupPersistence } from "../../utils/store";
@@ -70,6 +71,12 @@ export const SessionLogin = () => {
       return null;
     }
   });
+
+  // Why this tab locked itself, when it did. It is said on this screen only.
+  const [lockReason] = useState(readLockReason);
+  useEffect(() => {
+    clearLockReason();
+  }, []);
 
   const [loginError, setLoginError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -229,8 +236,14 @@ export const SessionLogin = () => {
             <Heading marginTop="18px" color={color("900")} size={{ base: "2xl", md: "3xl" }}>
               Welcome back!
             </Heading>
-            <Text marginTop="6px" color={color("600")} size={{ base: "md", md: "lg" }}>
-              You need to sign back in to use your wallet.
+            <Text
+              marginTop="6px"
+              color={color("600")}
+              textAlign="center"
+              data-testid="lock-screen-reason"
+              size={{ base: "md", md: "lg" }}
+            >
+              {lockReason ?? "You need to sign back in to use your wallet."}
             </Text>
           </Flex>
           {defaultAccount?.type === "social" ? (

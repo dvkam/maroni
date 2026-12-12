@@ -1,10 +1,17 @@
 import { mockMnemonicAccount } from "@maroni/core";
 
-import { type KeyValueStorage } from "./persistor";
-import { VERSION } from "../migrations";
+import {
+  type KeyValueStorage,
+  type RecordLayout,
+  SECRETS_RESTORE_WINDOW_MS,
+  createPersistor,
+  plainLayout,
+} from "./persistor";
+import { VERSION, accountsMigrations, mainStoreMigrations } from "../migrations";
+import { ACCOUNTS_FIELDS_KEPT_IN_MEMORY, PERSISTED_ROOT_SLICES } from "../reducer";
 import { accountsActions } from "../slices/accounts/accounts";
 import { contactsActions } from "../slices/contacts";
-import { makePersistedStore, persistStore } from "../store";
+import { makePersistedStore, makeStore, persistStore } from "../store";
 
 const makeStorage = (entries: Map<string, string>) => {
   const storage = {
@@ -98,7 +105,12 @@ describe("createPersistor", () => {
     const next = await start(makeStorage(entries));
     next.persistor.pause();
 
-    expect(next.persistor.getState()).toEqual({ bootstrapped: true, failed: false });
+    expect(next.persistor.getState()).toEqual({
+      bootstrapped: true,
+      failed: false,
+      superseded: false,
+      lostChanges: false,
+    });
     expect(next.store.getState().accounts.items).toEqual([account]);
     expect(next.store.getState().accounts.password).toBe("");
     expect(next.store.getState().contacts).toEqual(first.store.getState().contacts);
@@ -142,7 +154,12 @@ describe("createPersistor", () => {
     await persistor.flush();
     persistor.pause();
 
-    expect(persistor.getState()).toEqual({ bootstrapped: true, failed: true });
+    expect(persistor.getState()).toEqual({
+      bootstrapped: true,
+      failed: true,
+      superseded: false,
+      lostChanges: false,
+    });
     expect(onRestoreError).toHaveBeenCalledTimes(1);
     expect(entries.get("persist:accounts:unreadable")).toBe(stored);
     expect(parseFields(entries.get("persist:accounts"))["items"]).toBe(JSON.stringify([account]));
@@ -211,7 +228,12 @@ describe("createPersistor", () => {
     const { persistor } = await start(makeStorage(entries));
     persistor.pause();
 
-    expect(persistor.getState()).toEqual({ bootstrapped: true, failed: false });
+    expect(persistor.getState()).toEqual({
+      bootstrapped: true,
+      failed: false,
+      superseded: false,
+      lostChanges: false,
+    });
   });
 
   it("removes kept copies on purge and saves again afterwards", async () => {
@@ -358,5 +380,254 @@ describe("createPersistor", () => {
 
     unsubscribe();
     persistor.pause();
+  });
+});
+
+// Several tabs over one storage, each with the secrets of the accounts record protected.
+
+const SECRET_FIELDS = ["seedPhrases", "secretKeys"];
+const fakeSecret = (data: string) => ({ iv: "iv", salt: "salt", data });
+
+// A synchronous storage, as localStorage is. `staleAccounts` stands for a process whose copy of
+// the accounts record has not caught up with another process's write yet.
+const syncStorage = (entries: Map<string, string>) => {
+  const storage = {
+    synchronous: true,
+    staleAccounts: null as string | null,
+    failWrites: false,
+    getItem: (key: string) =>
+      key === "persist:accounts" && storage.staleAccounts !== null
+        ? storage.staleAccounts
+        : (entries.get(key) ?? null),
+    setItem: (key: string, value: string) => {
+      if (storage.failWrites) {
+        throw new Error("The quota has been exceeded.");
+      }
+      entries.set(key, value);
+    },
+    removeItem: (key: string) => {
+      entries.delete(key);
+    },
+  };
+  return storage;
+};
+
+const openedTabs: { pause: () => void }[] = [];
+
+const startTab = async (
+  entries: Map<string, string>,
+  options: { now?: () => number; layout?: { root: RecordLayout; accounts: RecordLayout } } = {}
+) => {
+  const store = makeStore();
+  const storage = syncStorage(entries);
+  const persistor = createPersistor(
+    {
+      getState: store.getState,
+      dispatch: store.dispatch,
+      subscribe: listener => {
+        const subscription = store.subscribe(listener);
+        return () => subscription.unsubscribe();
+      },
+    },
+    {
+      storage,
+      version: VERSION,
+      rootSlices: PERSISTED_ROOT_SLICES,
+      accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+      migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+      accountsSecretFields: SECRET_FIELDS,
+      now: options.now,
+      layout: options.layout,
+    }
+  );
+  openedTabs.push(persistor);
+  await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+  await persistor.flush();
+  return { store, persistor, storage };
+};
+
+const setSecrets = (store: ReturnType<typeof makeStore>, data: string) =>
+  store.dispatch(
+    accountsActions.setEncryptedSecrets({
+      seedPhrases: { seed: fakeSecret(data) },
+      secretKeys: {},
+    })
+  );
+
+const storedSeedPhrases = (entries: Map<string, string>) =>
+  parseFields(entries.get("persist:accounts"))["seedPhrases"];
+
+// Tab B changes the secrets; tab A, whose copy lags behind, then writes the older ones back.
+const changeThenStaleWrite = async (clock: { now: number }) => {
+  const entries = new Map<string, string>();
+  const b = await startTab(entries, { now: () => clock.now });
+  setSecrets(b.store, "old");
+  await b.persistor.flush();
+  const a = await startTab(entries);
+  const beforeChange = entries.get("persist:accounts") ?? null;
+
+  setSecrets(b.store, "new");
+  await b.persistor.flush();
+  // Tab A's process has not received the change yet: it compares against the old copy.
+  a.storage.staleAccounts = beforeChange;
+  a.store.dispatch(accountsActions.setCurrent("tz1other"));
+  await a.persistor.flush();
+  a.storage.staleAccounts = null;
+  expect(storedSeedPhrases(entries)).toBe(JSON.stringify({ seed: fakeSecret("old") }));
+  return { entries, a, b };
+};
+
+describe("createPersistor with secrets that several tabs share", () => {
+  afterEach(() => {
+    openedTabs.splice(0).forEach(persistor => persistor.pause());
+    vi.restoreAllMocks();
+  });
+
+  it("refuses a storage that is not synchronous", () => {
+    const store = makeStore();
+    expect(() =>
+      createPersistor(
+        { getState: store.getState, dispatch: store.dispatch, subscribe: () => () => {} },
+        {
+          storage: makeStorage(new Map()),
+          version: VERSION,
+          rootSlices: PERSISTED_ROOT_SLICES,
+          accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+          migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+          accountsSecretFields: SECRET_FIELDS,
+        }
+      )
+    ).toThrow("needs a synchronous storage");
+  });
+
+  it("compares nothing while paused, and again once it resumes", async () => {
+    const entries = new Map<string, string>();
+    const a = await startTab(entries);
+    const b = await startTab(entries);
+
+    a.persistor.pause();
+    setSecrets(b.store, "replaced");
+    await b.persistor.flush();
+    expect(await a.persistor.checkStoredSecrets()).toBe("unsaved");
+    expect(a.persistor.getState().superseded).toBe(false);
+
+    a.persistor.persist();
+    expect(await a.persistor.checkStoredSecrets()).toBe("superseded");
+  });
+
+  it("writes again after a purge, which leaves nothing to compare with", async () => {
+    const entries = new Map<string, string>();
+    const { store, persistor } = await startTab(entries);
+    setSecrets(store, "first");
+    await persistor.flush();
+
+    await persistor.purge();
+    setSecrets(store, "second");
+    await persistor.flush();
+
+    expect(persistor.getState().superseded).toBe(false);
+    expect(storedSeedPhrases(entries)).toBe(JSON.stringify({ seed: fakeSecret("second") }));
+    expect(await persistor.checkStoredSecrets()).toBe("saved");
+  });
+
+  it("says unsaved, not superseded, when its own write fails, and saved once it succeeds", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const entries = new Map<string, string>();
+    const { store, persistor, storage } = await startTab(entries);
+    storage.failWrites = true;
+
+    setSecrets(store, "new");
+    await persistor.flush();
+    expect(await persistor.checkStoredSecrets()).toBe("unsaved");
+    expect(persistor.getState().superseded).toBe(false);
+
+    storage.failWrites = false;
+    await persistor.flush();
+    expect(await persistor.checkStoredSecrets()).toBe("saved");
+  });
+
+  it("writes nothing over secrets another tab replaced while it was frozen in a write", async () => {
+    const entries = new Map<string, string>();
+    const frozen = Promise.withResolvers<undefined>();
+    let freeze = false;
+    const holdingLayout = {
+      root: plainLayout.root,
+      accounts: {
+        ...plainLayout.accounts,
+        encodeField: async (_field: string, value: unknown) => {
+          if (freeze) {
+            await frozen.promise;
+          }
+          return JSON.stringify(value);
+        },
+      },
+    };
+    const a = await startTab(entries, { layout: holdingLayout });
+    const b = await startTab(entries);
+
+    a.store.dispatch(accountsActions.setCurrent("tz1other"));
+    freeze = true;
+    const writing = a.persistor.flush();
+    setSecrets(b.store, "changed elsewhere");
+    await b.persistor.flush();
+    const afterChange = entries.get("persist:accounts");
+    frozen.resolve(undefined);
+    await writing;
+
+    expect(entries.get("persist:accounts")).toBe(afterChange);
+    expect(a.persistor.getState()).toMatchObject({ superseded: true, lostChanges: true });
+  });
+
+  it("takes identical secrets written by another tab for its own", async () => {
+    const entries = new Map<string, string>();
+    const a = await startTab(entries);
+    const b = await startTab(entries);
+
+    setSecrets(a.store, "same");
+    setSecrets(b.store, "same");
+    await b.persistor.flush();
+    await a.persistor.flush();
+    a.store.dispatch(contactsActions.upsert(contact));
+    await a.persistor.flush();
+
+    expect(a.persistor.getState().superseded).toBe(false);
+    expect(await a.persistor.checkStoredSecrets()).toBe("saved");
+  });
+
+  it("writes nothing at all, the root record included, once the wallet was removed elsewhere", async () => {
+    const entries = new Map<string, string>();
+    const { store, persistor } = await startTab(entries);
+    entries.clear();
+
+    store.dispatch(contactsActions.upsert(contact));
+    await persistor.flush();
+
+    expect(Array.from(entries.keys())).toEqual([]);
+    expect(persistor.getState()).toMatchObject({ superseded: true, lostChanges: true });
+  });
+
+  describe("when a tab whose copy lags behind writes back the secrets this tab replaced", () => {
+    it("puts its own back within the window, and the other tab then stops", async () => {
+      const clock = { now: 1_000 };
+      const { entries, a, b } = await changeThenStaleWrite(clock);
+      clock.now += SECRETS_RESTORE_WINDOW_MS;
+
+      expect(await b.persistor.checkStoredSecrets()).toBe("unsaved");
+      await b.persistor.flush();
+
+      expect(storedSeedPhrases(entries)).toBe(JSON.stringify({ seed: fakeSecret("new") }));
+      expect(await b.persistor.checkStoredSecrets()).toBe("saved");
+      expect(b.persistor.getState().superseded).toBe(false);
+      expect(await a.persistor.checkStoredSecrets()).toBe("superseded");
+    });
+
+    it("takes it for another tab's change after the window", async () => {
+      const clock = { now: 1_000 };
+      const { entries, b } = await changeThenStaleWrite(clock);
+      clock.now += SECRETS_RESTORE_WINDOW_MS + 1;
+
+      expect(await b.persistor.checkStoredSecrets()).toBe("superseded");
+      expect(storedSeedPhrases(entries)).toBe(JSON.stringify({ seed: fakeSecret("old") }));
+    });
   });
 });
