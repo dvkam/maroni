@@ -48,14 +48,44 @@ describe("Button defaults", () => {
     expect(button).not.toHaveClass(classOf("buttonVariant_primary"));
   });
 
-  it.each<AppTheme | undefined>(["web", "embed", undefined])(
-    "is a plain button at the large size in the %s theme",
+  it.each<AppTheme | undefined>(["web", undefined])(
+    "is a solid button at the large size in the %s theme when it names neither",
     appTheme => {
-      renderIn(appTheme, <Button>Continue</Button>);
+      renderIn(
+        appTheme,
+        <>
+          <Button>Continue</Button>
+          <IconButton aria-label="Network actions" icon={<span>…</span>} />
+        </>
+      );
 
-      const button = screen.getByRole("button", { name: "Continue" });
-      expect(button).toHaveClass(classOf("buttonSize_lg"));
-      expect(button.className).not.toMatch(/buttonVariant_/);
+      for (const name of ["Continue", "Network actions"]) {
+        const button = screen.getByRole("button", { name });
+        expect(button).toHaveClass(classOf("buttonVariant_solid"));
+        expect(button).toHaveClass(classOf("buttonSize_lg"));
+      }
     }
   );
+
+  it("is the embedded app's primary button at the medium size when it names neither", () => {
+    renderIn("embed", <Button>Sign in</Button>);
+
+    const button = screen.getByRole("button", { name: "Sign in" });
+    expect(button).toHaveClass(classOf("buttonVariant_primary"));
+    expect(button).toHaveClass(classOf("buttonSize_md"));
+  });
+
+  it.each<AppTheme>(["web", "embed"])("keeps the variant and the size a %s button names", theme => {
+    renderIn(
+      theme,
+      <Button size="md" variant="ghost">
+        Copy
+      </Button>
+    );
+
+    const button = screen.getByRole("button", { name: "Copy" });
+    expect(button).toHaveClass(classOf("buttonVariant_ghost"));
+    expect(button).toHaveClass(classOf("buttonSize_md"));
+    expect(button.className).not.toMatch(/buttonVariant_(solid|primary)/);
+  });
 });

@@ -82,6 +82,7 @@ const NetworkMenuItem = ({ network, isDefault }: NetworkMenuItemProps) => {
             data-testid="popover-menu"
             icon=<ThreeDotsIcon />
             onClick={event => event.stopPropagation()}
+            variant="iconButtonSolid"
           />
         </ActionsDropdown>
       )}

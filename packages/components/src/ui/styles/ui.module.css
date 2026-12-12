@@ -418,7 +418,7 @@
   border-radius: 6px;
 }
 
-:global(:where(:root[data-app-theme="desktop"])) .buttonSize_md {
+:global(:where(:root[data-app-theme="desktop"], :root[data-app-theme="embed"])) .buttonSize_md {
   height: 38px;
   min-width: 38px;
   font-size: 14px;
@@ -437,6 +437,18 @@
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_primary:hover:not(:disabled) {
   background: var(--maroni-color-blue-l);
+}
+/*
+ * The embedded app's primary button is white inside a grey border, a mid grey that marks the
+ * button out on the white dialog it sits in (3:1 or more).
+ */
+:global(:root[data-app-theme="embed"]) .buttonVariant_primary:not(:disabled) {
+  background: var(--maroni-color-white);
+  color: var(--maroni-color-gray-900);
+  border: 1.5px solid var(--maroni-color-gray-500);
+}
+:global(:root[data-app-theme="embed"]) .buttonVariant_primary:hover:not(:disabled) {
+  background: var(--maroni-color-gray-100);
 }
 
 .buttonVariant_secondary {
@@ -460,7 +472,8 @@
   border: 2px solid var(--maroni-color-blue);
   color: var(--maroni-color-blue);
 }
-:global(:root[data-theme="dark"]) .buttonVariant_tertiary {
+/* White on the dark theme while it can be pressed; disabled, it takes the disabled grey. */
+:global(:root[data-theme="dark"]) .buttonVariant_tertiary:where(:not(:disabled)) {
   color: #ffffff;
 }
 .buttonVariant_tertiary:hover:not(:disabled) {
@@ -507,10 +520,23 @@
 .buttonVariant_outline:hover:not(:disabled) {
   background: var(--maroni-color-gray-100);
 }
+/*
+ * On the dark desktop the outline is a quiet grey that still marks the button out (3:1 or more
+ * on its dark surfaces), and the pointer darkens the button rather than lighting it behind its
+ * white text.
+ */
+:global(:root[data-app-theme="desktop"]) .buttonVariant_outline:not(:disabled) {
+  border-color: var(--maroni-color-gray-450);
+}
+:global(:root[data-app-theme="desktop"]) .buttonVariant_outline:hover:not(:disabled) {
+  background: var(--maroni-color-gray-600);
+}
 
+/* The web's default button: a light grey fill inside a thin border of its own text colour. */
 .buttonVariant_solid {
-  border: 1px solid transparent;
+  border: 1px solid currentColor;
   background: var(--maroni-color-gray-100);
+  color: var(--maroni-color-gray-800);
 }
 
 .buttonVariant_unstyled {
@@ -723,6 +749,10 @@
   background: rgba(255, 255, 255, 0.08);
   color: var(--maroni-color-gray-900);
 }
+/* The desktop's grey cross keeps its colour under the pointer, where its darkest grey would vanish. */
+:global(:root[data-app-theme="desktop"]) .closeButton:hover {
+  color: var(--maroni-color-gray-400);
+}
 
 /* Forms */
 .formControl {
@@ -799,6 +829,15 @@
   background: var(--maroni-color-gray-800);
   border-color: var(--maroni-color-gray-500);
   color: #ffffff;
+}
+/*
+ * A focused desktop field's border turns light grey, which stands 3:1 or more from the field,
+ * from its surroundings and from its resting border; an invalid field stays orange.
+ */
+:global(:root[data-app-theme="desktop"]) .input:focus-visible,
+:global(:root[data-app-theme="desktop"]) .textarea:focus-visible,
+:global(:root[data-app-theme="desktop"]) .select:focus-visible {
+  border-color: var(--maroni-color-gray-400);
 }
 :global(:root[data-app-theme="desktop"]) .input[aria-invalid="true"],
 :global(:root[data-app-theme="desktop"]) .textarea[aria-invalid="true"] {
@@ -923,6 +962,19 @@
 }
 .listVariant_suggestions li:hover {
   background: var(--maroni-color-gray-400);
+}
+/* Numbered steps, each on a grey card, with its explanation in the quieter text colour. */
+.listVariant_explanation > li {
+  display: flex;
+  gap: 10px;
+  border-radius: 6px;
+  padding: 12px 24px;
+  font-size: 16px;
+  background: var(--maroni-color-gray-100);
+  color: var(--maroni-color-text-secondary);
+}
+.listVariant_onboardingNotice > li::marker {
+  color: var(--maroni-color-gray-400);
 }
 
 .listItem {
@@ -1154,6 +1206,13 @@
   right: 15px;
   z-index: 2;
 }
+/* The desktop and the embedded app set the round close button closer to the corner. */
+:global(:root[data-app-theme="desktop"]) .modalCloseButton,
+:global(:root[data-app-theme="embed"]) .modalCloseButton {
+  top: 10px;
+  right: 10px;
+  border-radius: 18px;
+}
 
 /*
  * A modal that appears and goes at once (motionPreset "none"), for a dialog opened from the
@@ -1373,6 +1432,25 @@
   color: var(--maroni-color-gray-900);
   font-weight: 600;
 }
+/*
+ * The desktop's tabs are labels over an underline: square, in the colour of the text around them,
+ * with no fill under the pointer, and each with a clear 2px foot, so that the selected tab's
+ * orange line runs straight and selecting a tab does not move the row.
+ */
+:global(:root[data-app-theme="desktop"]) .tabList,
+:global(:root[data-app-theme="desktop"]) .tab {
+  color: inherit;
+}
+:global(:root[data-app-theme="desktop"]) .tab {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+}
+@media (hover: hover) and (pointer: fine) {
+  :global(:root[data-app-theme="desktop"]) .tab:hover {
+    background: transparent;
+    color: inherit;
+  }
+}
 :global(:root[data-app-theme="desktop"]) .tab[aria-selected="true"],
 :global(:root[data-app-theme="desktop"]) .tab[data-active] {
   background: transparent;
@@ -1540,6 +1618,16 @@
 }
 :global(:root[data-app-theme="desktop"]) .switchRoot[data-checked]:not(.switchVariant_danger) {
   background: var(--maroni-color-green);
+}
+/*
+ * Off, a desktop switch is a dim grey track: the white thumb stands out on it, and it still shows
+ * on the dark surfaces (3:1 or more). The danger switch has a black thumb.
+ */
+:global(:root[data-app-theme="desktop"]) .switchRoot:not([data-checked]) {
+  background: var(--maroni-color-gray-450);
+}
+:global(:root[data-app-theme="desktop"]) .switchVariant_danger .switchThumb {
+  background: var(--maroni-color-black);
 }
 .switchRoot[data-disabled] {
   opacity: 0.5;

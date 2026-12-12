@@ -271,6 +271,68 @@ describe("status colours", () => {
   });
 });
 
+describe("the theme defaults that mark a control out", () => {
+  // Both sit on dialogs, pages, drawers and raised panels; the raised dialogs' lighter grey, where
+  // neither is used, would leave them a hair under 3:1.
+  it("keep the desktop's outline and the track of a switch that is off at 3:1 on their surfaces", () => {
+    const outline = declared(
+      rule(`${DESKTOP} .buttonVariant_outline:not(:disabled)`),
+      "border-color"
+    );
+    const track = declared(rule(`${DESKTOP} .switchRoot:not([data-checked])`), "background");
+    const surfaces = [
+      DESKTOP_SURFACES["dialogs and pages"],
+      DESKTOP_SURFACES.drawers,
+      DESKTOP_SURFACES["raised panels and toasts"],
+    ];
+    for (const surface of surfaces) {
+      expect(below({ outline, track }, surface, desktop, AA_NON_TEXT)).toEqual([]);
+    }
+    const thumb = declared(rule(".switchThumb"), "background");
+    expect(below({ thumb }, track, desktop, AA_NON_TEXT)).toEqual([]);
+  });
+
+  it("keep a desktop field's focus border at 3:1 on the field and on its resting border", () => {
+    const fields = rule(`${DESKTOP} .input,\n${DESKTOP} .textarea,\n${DESKTOP} .select`);
+    const focus = {
+      focus: declared(
+        rule(
+          `${DESKTOP} .input:focus-visible,\n${DESKTOP} .textarea:focus-visible,\n${DESKTOP} .select:focus-visible`
+        ),
+        "border-color"
+      ),
+    };
+    expect(below(focus, declared(fields, "background"), desktop, AA_NON_TEXT)).toEqual([]);
+    expect(below(focus, declared(fields, "border-color"), desktop, AA_NON_TEXT)).toEqual([]);
+  });
+
+  // The embedded app shows the web's light theme.
+  it("keep the border of the embedded app's primary button at 3:1 on its white dialog", () => {
+    const primary = rule(
+      ':global(:root[data-app-theme="embed"]) .buttonVariant_primary:not(:disabled)'
+    );
+    const border = declared(primary, "border").replace(/^[\d.]+px solid /, "");
+    expect(below({ border }, declared(primary, "background"), webLight, AA_NON_TEXT)).toEqual([]);
+  });
+
+  it.each([
+    ["web light", webLight],
+    ["web dark", webDark],
+  ])(
+    "keep the text of the web's default button and of explained steps readable, %s",
+    (_, tokens) => {
+      const solid = rule(".buttonVariant_solid");
+      const step = rule(".listVariant_explanation > li");
+      expect(
+        below({ solid: declared(solid, "color") }, declared(solid, "background"), tokens, AA_TEXT)
+      ).toEqual([]);
+      expect(
+        below({ step: declared(step, "color") }, declared(step, "background"), tokens, AA_TEXT)
+      ).toEqual([]);
+    }
+  );
+});
+
 describe("the text of a hovered outlined button", () => {
   it.each([
     ["web light", webLight],
