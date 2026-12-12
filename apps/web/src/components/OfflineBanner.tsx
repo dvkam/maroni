@@ -26,7 +26,7 @@ export const OfflineBanner = () => {
       paddingX="16px"
       paddingY="8px"
       color="white"
-      background="orange"
+      background="warning"
       textAlign="center"
       aria-live="polite"
       data-testid="offline-banner"

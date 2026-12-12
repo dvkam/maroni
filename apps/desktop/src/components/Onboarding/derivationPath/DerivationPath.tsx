@@ -135,7 +135,7 @@ export const DerivationPath = ({
           {isCustomPath && (
             <>
               <Center marginTop="16px" marginBottom="32px">
-                <Text width="340px" color={colors.orange} textAlign="center" size="xs">
+                <Text width="340px" color="warning" textAlign="center" size="xs">
                   Please write down to your derivation path. You may not be able to restore your
                   data if you lose it.
                 </Text>

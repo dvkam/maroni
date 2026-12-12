@@ -338,6 +338,10 @@ const COLOR_TOKENS: Record<string, string> = {
   "text.dark": "var(--maroni-color-gray-400)",
   // Readable text that is quieter than body text, in every theme (see ui.module.css).
   "text.secondary": "var(--maroni-color-text-secondary)",
+  // Status roles, readable in every theme and told apart by hue (see ui.module.css).
+  warning: "var(--maroni-color-warning)",
+  error: "var(--maroni-color-error)",
+  success: "var(--maroni-color-success)",
 };
 
 const isResponsiveObject = (value: unknown): value is ResponsiveObject<unknown> =>

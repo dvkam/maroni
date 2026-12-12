@@ -17,21 +17,29 @@ import { withSideMenu } from "../src/views/withSideMenu";
 
 type ScreenProps = { entry: GalleryEntry; state: GalleryState };
 
-// Opens the state the way the app shows the screen: in the app's own modal, or as a page next to
-// the side menu, so the screen gets the frame, focus handling and motion it has in the app.
+// Opens the state the way the app shows the screen: in the app's own modal, as a page next to
+// the side menu, or alone in the window, so the screen gets the frame, focus handling and motion
+// it has in the app.
 const Opened = ({ entry, state }: ScreenProps) => {
   const { openWith: openModal } = useDynamicModalContext();
   const isOpened = useRef(false);
 
   useEffect(() => {
-    if (isOpened.current || entry.opens === "page") {
+    if (isOpened.current || entry.opens !== "modal") {
       return;
     }
     isOpened.current = true;
     void openModal(state.render());
   }, [entry.opens, openModal, state]);
 
-  return entry.opens === "page" ? withSideMenu(state.render()) : null;
+  switch (entry.opens) {
+    case "page":
+      return withSideMenu(state.render());
+    case "screen":
+      return state.render();
+    case "modal":
+      return null;
+  }
 };
 
 // The app's routes, each empty: the side menu links to them and marks the page's own, and

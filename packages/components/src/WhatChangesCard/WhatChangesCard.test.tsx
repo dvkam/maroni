@@ -212,6 +212,37 @@ describe("<WhatChangesCard />", () => {
     expect(within(card).getByText(/does not guarantee/)).toHaveStyle(SECONDARY_TEXT);
   });
 
+  it("colours caution, high risk and a received amount with the status roles", () => {
+    const { unmount } = render(<SignWithCard check={checkOf(PACKED_DATA)} />);
+    const caution = screen.getByText("Caution: The data to sign is not a readable message");
+    expect(caution.closest("li")?.querySelector("svg")).toHaveStyle({
+      color: "var(--maroni-color-warning)",
+    });
+    unmount();
+
+    const { unmount: unmountRisk } = render(<SignWithCard check={checkOf(RAW_OPERATION)} />);
+    const risk = screen.getByText("High risk: This is an operation, not a message");
+    expect(risk.closest("li")?.querySelector("svg")).toHaveStyle({
+      color: "var(--maroni-color-error)",
+    });
+    unmountRisk();
+
+    const check: WhatChangesCheck = {
+      state: "done",
+      siteNote: "",
+      display: formatPreflightDisplay({
+        verdict: "clear",
+        findings: [],
+        balanceChanges: [{ kind: "tez", symbol: "tez", delta: "2500000", decimals: 6 }],
+      }),
+    };
+    render(<SignWithCard check={check} />);
+    const received = within(screen.getByRole("list", { name: "Balance changes" })).getByText(
+      /2\.5 tez/
+    );
+    expect(received).toHaveStyle({ color: "var(--maroni-color-success)" });
+  });
+
   it("puts the acknowledgement in the machine-interface catalogue", async () => {
     installMaroniUi(window);
     const api = maroniApi();

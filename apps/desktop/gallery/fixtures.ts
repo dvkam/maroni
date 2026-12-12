@@ -55,6 +55,23 @@ export const addFixtureWallet = async ({ store }: GalleryFixture, mainLabel = "M
   return { main, savings };
 };
 
+/**
+ * Puts only the fixture wallet's first account in the store, for a screen that asks TzKT about
+ * all the wallet's accounts at once: the suite answers for the first account alone.
+ */
+export const addFirstAccount = async ({ store }: GalleryFixture) => {
+  const main = await deriveAccount(0, "Main account");
+  store.dispatch(
+    accountsActions.addMnemonicAccounts({
+      seedFingerprint: SEED_FINGERPRINT,
+      accounts: [main],
+      encryptedMnemonic: encryptedMnemonic1,
+    })
+  );
+  store.dispatch(accountsActions.setCurrent(main.address.pkh));
+  return { main };
+};
+
 /** An address the wallet does not hold: the first account of another fixture seed phrase. */
 export const strangerAddress = async () => parsePkh((await derive(mnemonic2, 0)).pkh);
 
