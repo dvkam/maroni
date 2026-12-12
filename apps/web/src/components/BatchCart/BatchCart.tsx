@@ -53,7 +53,7 @@ import { BatchTemplates } from "./BatchTemplates";
 import { CsvImport } from "./CsvImport";
 import { SaveTemplateModal } from "./SaveTemplateModal";
 import { TransferEditor } from "./TransferEditor";
-import { ChevronDownIcon, CopyIcon, PencilIcon, TrashIcon } from "../../assets/icons";
+import { ChevronDownIcon, CopyIcon, EditIcon, TrashIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { ConfirmationModal } from "../ConfirmationModal";
 import { EmptyMessage } from "../EmptyMessage";
@@ -379,7 +379,7 @@ const AccountBatch = ({
                     <RowButton
                       action="edit"
                       describedBy={descriptionId}
-                      icon=<Icon as={PencilIcon} boxSize="18px" />
+                      icon=<Icon as={EditIcon} boxSize="18px" />
                       isDisabled={isBusy}
                       label={batchCartTexts.editOperationLabel(position)}
                       onPress={() => onRowAction("edit", index)}

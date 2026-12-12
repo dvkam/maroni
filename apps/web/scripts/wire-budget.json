@@ -3,7 +3,7 @@
   "budgets": {
     "transportTotalBytes": 1270000,
     "loadTotalBytes": 695000,
-    "onboardTotalBytes": 515000,
+    "onboardTotalBytes": 390000,
     "idleTotalBytes": 75000
   }
 }

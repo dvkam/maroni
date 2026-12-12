@@ -21,12 +21,12 @@ import { type Account } from "@maroni/core";
 import {
   type BatchTemplate,
   batchTemplatesActions,
+  loadTemplateIntoBatch,
   operationsText,
   useAppDispatch,
   useBatchTemplates,
   useDeleteBatchTemplate,
   useGetBestSignerForAccount,
-  useLoadTemplateIntoBatch,
   useSelectedNetwork,
 } from "@maroni/state";
 import { networkDisplayName } from "@maroni/tezos";
@@ -34,7 +34,7 @@ import { useCustomToast } from "@maroni/utils";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import styles from "./BatchCart.module.css";
-import { AlertCircleIcon, PencilIcon, TrashIcon } from "../../assets/icons";
+import { AlertCircleIcon, EditIcon, TrashIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
 import { ConfirmationModal } from "../ConfirmationModal";
 
@@ -136,7 +136,7 @@ export const BatchTemplates = ({ account }: { account: Account }) => {
   const headingId = useId();
   const templates = useBatchTemplates();
   const network = useSelectedNetwork();
-  const load = useLoadTemplateIntoBatch();
+  const dispatch = useAppDispatch();
   const remove = useDeleteBatchTemplate();
   const getSigner = useGetBestSignerForAccount();
   const toast = useCustomToast();
@@ -176,7 +176,17 @@ export const BatchTemplates = ({ account }: { account: Account }) => {
 
   const onLoad = (template: BatchTemplate) => {
     try {
-      load(template.id, account, getSigner(account));
+      // The thunk, not its hook: the hook sits in the module of `useBatches`, which the header's
+      // cart button loads with the signed-in app, and using it here would load the thunk's
+      // Taquito-backed checks with that app instead of with the cart.
+      dispatch(
+        loadTemplateIntoBatch({
+          id: template.id,
+          sender: account,
+          signer: getSigner(account),
+          network,
+        })
+      );
       setRefusal(null);
       toast({
         description: batchCartTexts.templateLoaded(
@@ -278,7 +288,7 @@ export const BatchTemplates = ({ account }: { account: Account }) => {
                         color={color("700")}
                         aria-label={batchCartTexts.renameTemplateLabel(template.name)}
                         data-template-action="rename"
-                        icon=<Icon as={PencilIcon} boxSize="18px" />
+                        icon=<Icon as={EditIcon} boxSize="18px" />
                         isRound
                         onClick={() => {
                           setRefusal(null);

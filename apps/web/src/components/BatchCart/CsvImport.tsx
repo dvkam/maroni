@@ -1,4 +1,4 @@
-import { Button, Icon, Text } from "@maroni/components/ui";
+import { Button, Text } from "@maroni/components/ui";
 import {
   type CsvImportProblem,
   batchCartTexts,
@@ -19,7 +19,6 @@ import { type ChangeEvent, useId, useState } from "react";
 
 import styles from "./BatchCart.module.css";
 import { ImportProblem } from "./ImportProblem";
-import { FileUploadIcon } from "../../assets/icons";
 
 /**
  * Adds the transfers of a CSV file to the batch of `account`, all of them or, if any row cannot
@@ -95,7 +94,6 @@ export const CsvImport = ({ account }: { account: Account }) => {
           onChange={onChange}
           type="file"
         />
-        <Icon as={FileUploadIcon} boxSize="18px" aria-hidden="true" />
         {batchCartTexts.IMPORT_CSV_LABEL}
       </Button>
       <Text id={helpId} maxWidth="65ch" color="text.secondary" lineHeight="1.5" size="sm">
