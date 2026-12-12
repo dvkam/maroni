@@ -57,16 +57,24 @@ export { type BatchDryRunResult, dryRunBatchWithLocator } from "./batchDryRun";
 export * from "./getAccountGroupLabel";
 // Activity export. Only its entry points are public; how it pages, normalizes and formats is not.
 export {
+  type ActivityReport,
+  type ActivityReportAccount,
+  type ActivityReportDetail,
+  type ActivityReportInput,
+  type ActivityReportRow,
+  type ActivityReportTotal,
   EXPORT_ROW_WARNING_THRESHOLD,
   type ExportArtifact,
   type ExportCaveat,
+  type ExportFileFormat,
   type ExportFormat,
   type ExportMeta,
   type ExportProgress,
   type ExportRecord,
   type ExportRequest,
+  PRINTABLE_REPORT_MAX_ROWS,
+  buildActivityReport,
   exportAccountHistory,
   fetchExportRecords,
-  printableLedger,
   serializeExportRecords,
 } from "./export";

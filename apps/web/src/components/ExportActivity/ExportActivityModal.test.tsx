@@ -1,8 +1,9 @@
 import {
   type Account,
-  type ExportFormat,
+  type ExportFileFormat,
   type ExportRecord,
   type ExportRequest,
+  PRINTABLE_REPORT_MAX_ROWS,
   fetchExportRecords,
   mockImplicitAccount,
   serializeExportRecords,
@@ -52,7 +53,7 @@ const record = (overrides: Partial<ExportRecord> = {}): ExportRecord => ({
 });
 
 // What the core states about the file it writes from these rows in this format.
-const statedByCore = (records: ExportRecord[], format: ExportFormat) =>
+const statedByCore = (records: ExportRecord[], format: ExportFileFormat) =>
   serializeExportRecords(records, format, {
     networkName: "mainnet",
     generatedAt: "2026-12-11T12:00:00.000Z",
@@ -145,14 +146,18 @@ describe("<ExportActivityModal />", () => {
         "Dates are in your time zone. In UTC: 2025-12-31 23:00:00 to 2026-12-11 22:59:59 UTC."
       )
     ).toBeVisible();
-    // Every format the core writes as a file; its printable layout is not offered.
+    // Every format the core writes as a file, then the printable report.
     const formats = within(screen.getByLabelText("Format")).getAllByRole("option");
     expect(formats.map(option => option.getAttribute("value"))).toEqual([
       "csv_standard",
       "csv_koinly",
       "csv_cointracker",
       "json",
+      "pdf_print",
     ]);
+    expect(screen.getByLabelText("Format")).toHaveAccessibleDescription(
+      "Every field of every row, for a spreadsheet."
+    );
   });
 
   it("asks the core for the UTC bounds of the chosen local days", async () => {
@@ -330,6 +335,125 @@ describe("<ExportActivityModal />", () => {
     );
     expect(savedFiles).toEqual([]);
     expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  describe("printable report", () => {
+    const REPORT_TITLE = `maroni-activity-${first.address.pkh}-mainnet-2026-01-01-to-2026-12-11-report`;
+
+    type AtPrint = { title: string; printing: boolean; heading: string | null | undefined };
+    let atPrint: AtPrint[];
+    const print = vi.fn<() => void>();
+
+    beforeEach(() => {
+      atPrint = [];
+      document.title = "Maroni";
+      // What the page holds when the browser's print dialog takes it.
+      print.mockImplementation(() => {
+        const view = document.getElementById("maroni-print-root");
+        atPrint.push({
+          title: document.title,
+          printing: document.documentElement.classList.contains("maroni-printing"),
+          heading: view?.querySelector("h1")?.textContent,
+        });
+      });
+      vi.spyOn(window, "print").mockImplementation(print);
+    });
+
+    const choosePrintableReport = async (user: ReturnType<typeof userEvent.setup>) => {
+      await act(() => user.selectOptions(screen.getByLabelText("Format"), "pdf_print"));
+    };
+
+    it("describes the report and its limit where the formats are chosen", async () => {
+      const user = userEvent.setup();
+      await openDialog();
+
+      await choosePrintableReport(user);
+
+      expect(screen.getByLabelText("Format")).toHaveAccessibleDescription(
+        "A statement to read, print or save as a PDF, with totals. Up to 5,000 rows."
+      );
+    });
+
+    it("opens the print dialog once on the report alone, then puts the page back as it was", async () => {
+      const user = userEvent.setup();
+      vi.mocked(fetchExportRecords).mockResolvedValue([record(), record({ direction: "out" })]);
+      await openDialog();
+
+      await choosePrintableReport(user);
+      await startExport(user);
+
+      await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+      expect(atPrint).toEqual([
+        { title: REPORT_TITLE, printing: true, heading: `Activity of ${first.label} on mainnet` },
+      ]);
+      expect(await screen.findByTestId("export-printed")).toHaveTextContent(
+        "The report went to your browser’s print dialog."
+      );
+      // Nothing of the report stays behind, and nothing was downloaded.
+      expect(document.getElementById("maroni-print-root")).toBeNull();
+      expect(document.documentElement).not.toHaveClass("maroni-printing");
+      expect(document.title).toBe("Maroni");
+      expect(savedFiles).toEqual([]);
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      expect(print).toHaveBeenCalledTimes(1);
+
+      expect(screen.getByTestId("export-summary")).toHaveTextContent("Format: Printable report");
+      expect(
+        screen.getByRole("heading", { name: "Before you use this report for taxes" })
+      ).toBeVisible();
+      expect(listed("export-caveats")).toEqual([
+        "Times are in the Europe/Berlin time zone, each with its offset from UTC.",
+      ]);
+      expect(listed("export-not-included")).toEqual(
+        statedByCore([record()], "csv_standard").notIncluded
+      );
+      expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
+      expect(screen.getByTestId("export-announcer")).toHaveTextContent(
+        "Report of 2 rows sent to the print dialog. Print it there or save it as a PDF."
+      );
+    });
+
+    it("prints a report that says there was no activity rather than saving nothing", async () => {
+      const user = userEvent.setup();
+      vi.mocked(fetchExportRecords).mockResolvedValue([]);
+      let emptyText: string | null | undefined;
+      print.mockImplementation(() => {
+        emptyText = document.querySelector('[data-testid="activity-report-empty"]')?.textContent;
+      });
+      await openDialog();
+
+      await choosePrintableReport(user);
+      await startExport(user);
+
+      await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
+      expect(emptyText).toBe("There was no activity on this account in this period.");
+      expect(await screen.findByTestId("export-printed")).toBeVisible();
+      expect(screen.queryByTestId("export-outcome")).not.toBeInTheDocument();
+    });
+
+    it("prints nothing for more rows than a report holds and asks for a shorter time frame", async () => {
+      const user = userEvent.setup();
+      // One row object many times over: the dialog stops at the count, before building anything.
+      const row = record();
+      vi.mocked(fetchExportRecords).mockResolvedValue(
+        Array.from({ length: PRINTABLE_REPORT_MAX_ROWS + 1 }, () => row)
+      );
+      await openDialog();
+
+      await choosePrintableReport(user);
+      await startExport(user);
+
+      expect(await screen.findByTestId("export-outcome")).toHaveTextContent(
+        "This time frame has more than 5,000 rows, the most a printable report holds. Choose a " +
+          "shorter time frame, or a CSV format."
+      );
+      expect(print).not.toHaveBeenCalled();
+      expect(document.getElementById("maroni-print-root")).toBeNull();
+      await waitFor(() => expect(screen.getByRole("button", { name: "Export" })).toHaveFocus());
+      expect(screen.getByTestId("export-announcer")).toHaveTextContent(
+        "This time frame has more than 5,000 rows"
+      );
+    });
   });
 
   it("reports a failure and leaves the form usable", async () => {

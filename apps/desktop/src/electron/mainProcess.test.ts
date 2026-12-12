@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -44,6 +45,7 @@ const startMainProcess = async () => {
     mainFrame,
     isDestroyed: () => false,
     send: vi.fn(),
+    printToPDF: vi.fn((_options: unknown) => Promise.resolve(Buffer.from("%PDF-1.7 report"))),
     setWindowOpenHandler: vi.fn(),
     on: vi.fn(),
     session: {
@@ -60,9 +62,11 @@ const startMainProcess = async () => {
     },
   };
   const loadedUrls: string[] = [];
+  const windows: unknown[] = [];
   const app = Object.assign(new EventEmitter(), {
     isPackaged: true,
-    getPath: () => "/unused",
+    getPath: (name: string) => `/home/user/${name}`,
+    getLocaleCountryCode: vi.fn(() => "DE"),
     getVersion: () => "1.0.0",
     isDefaultProtocolClient: () => true,
     requestSingleInstanceLock: () => true,
@@ -75,7 +79,15 @@ const startMainProcess = async () => {
     quitAndInstall: vi.fn(),
   });
   const clipboard = { writeText: vi.fn(), clear: vi.fn() };
+  // The person picks a file in the save dialog unless a test says otherwise.
+  const dialog = {
+    showSaveDialog: vi.fn((_window: unknown, _options: unknown) =>
+      Promise.resolve({ canceled: false, filePath: "/home/user/Documents/statement 2026.pdf" })
+    ),
+  };
+  const writeFile = vi.fn((_file: string, _data: unknown) => Promise.resolve());
   const warn = vi.fn();
+  const logError = vi.fn();
   const noop = () => {};
   const modules: Record<string, unknown> = {
     electron: {
@@ -86,8 +98,12 @@ const startMainProcess = async () => {
         on = noop;
         once = noop;
         static getAllWindows = () => [];
+        constructor() {
+          windows.push(this);
+        }
       },
       clipboard,
+      dialog,
       ipcMain: {
         handle: (channel: string, listener: Listener) => handlers.set(channel, listener),
         on: (channel: string, listener: Listener) => handlers.set(channel, listener),
@@ -95,9 +111,9 @@ const startMainProcess = async () => {
       protocol: { handle: noop, registerSchemesAsPrivileged: noop },
     },
     "electron-updater": { autoUpdater },
-    "electron-log": { transports: { file: {} }, error: noop, info: noop, warn },
+    "electron-log": { transports: { file: {} }, error: logError, info: noop, warn },
     child_process: { execFile: noop },
-    fs: { existsSync: () => false },
+    fs: { existsSync: () => false, promises: { writeFile } },
     level: {},
     path: nodeRequire("node:path"),
     process: nodeRequire("node:process"),
@@ -131,12 +147,17 @@ const startMainProcess = async () => {
     autoUpdater,
     call,
     clipboard,
+    dialog,
     handlers,
     loadedUrls,
+    logError,
     session,
     subframeEvent,
     trustedEvent,
     warn,
+    webContents,
+    windows,
+    writeFile,
   };
 };
 
@@ -157,7 +178,116 @@ describe("electron.js IPC channels", () => {
       "clipboard-write",
       "getBackupData",
       "install-app-update",
+      "save-report-pdf",
     ]);
+  });
+
+  describe("save-report-pdf", () => {
+    const SUGGESTED = "maroni-activity-tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h-mainnet-report.pdf";
+
+    it("prints the sender's page to a PDF without backgrounds and writes the file the person picked", async () => {
+      const { call, dialog, trustedEvent, webContents, windows, writeFile } =
+        await startMainProcess();
+
+      await expect(call("save-report-pdf", trustedEvent, SUGGESTED)).resolves.toEqual({
+        status: "saved",
+        filename: "statement 2026.pdf",
+      });
+
+      expect(dialog.showSaveDialog).toHaveBeenCalledTimes(1);
+      const [parent, options] = dialog.showSaveDialog.mock.calls[0] ?? [];
+      expect(parent).toBe(windows[0]);
+      expect(options).toEqual({
+        title: "Save report as PDF",
+        defaultPath: `/home/user/downloads/${SUGGESTED}`,
+        filters: [{ name: "PDF", extensions: ["pdf"] }],
+        properties: ["createDirectory", "showOverwriteConfirmation"],
+      });
+      expect(webContents.printToPDF).toHaveBeenCalledTimes(1);
+      expect(webContents.printToPDF.mock.calls[0]?.[0]).toMatchObject({
+        printBackground: false,
+        pageSize: "A4",
+      });
+      expect(writeFile.mock.calls).toEqual([
+        ["/home/user/Documents/statement 2026.pdf", Buffer.from("%PDF-1.7 report")],
+      ]);
+    });
+
+    it("prints on Letter paper where that is the usual size", async () => {
+      const { app, call, trustedEvent, webContents } = await startMainProcess();
+      app.getLocaleCountryCode.mockReturnValue("US");
+
+      await call("save-report-pdf", trustedEvent, SUGGESTED);
+
+      expect(webContents.printToPDF.mock.calls[0]?.[0]).toMatchObject({ pageSize: "Letter" });
+    });
+
+    it.each([
+      ["../../.ssh/authorized_keys", "authorized_keys.pdf"],
+      ["C:\\Windows\\System32\\drivers\\etc\\hosts", "hosts.pdf"],
+      ["report.pdf.exe", "report.pdf.exe.pdf"],
+      ['<img src=x onerror="alert(1)">.pdf', "img src=x onerror=alert(1).pdf"],
+      ["statement\u202Efdp.exe", "statementfdp.exe.pdf"],
+      ["...", "maroni-activity-report.pdf"],
+      ["CON.pdf", "maroni-activity-report.pdf"],
+      [{ toString: (): string => "/etc/passwd" }, "maroni-activity-report.pdf"],
+      [undefined, "maroni-activity-report.pdf"],
+    ])("suggests only a file name in Downloads for %j", async (suggested, name) => {
+      const { call, dialog, trustedEvent } = await startMainProcess();
+
+      await call("save-report-pdf", trustedEvent, suggested);
+
+      expect(dialog.showSaveDialog.mock.calls[0]?.[1]).toMatchObject({
+        defaultPath: `/home/user/downloads/${name}`,
+      });
+    });
+
+    it("prints and writes nothing when the person cancels the save dialog", async () => {
+      const { call, dialog, trustedEvent, webContents, writeFile } = await startMainProcess();
+      dialog.showSaveDialog.mockResolvedValue({ canceled: true, filePath: "" });
+
+      await expect(call("save-report-pdf", trustedEvent, SUGGESTED)).resolves.toEqual({
+        status: "cancelled",
+      });
+      expect(webContents.printToPDF).not.toHaveBeenCalled();
+      expect(writeFile).not.toHaveBeenCalled();
+    });
+
+    it("reports a failure to print and writes nothing", async () => {
+      const { call, logError, trustedEvent, webContents, writeFile } = await startMainProcess();
+      const failure = new Error("Printing failed");
+      webContents.printToPDF.mockRejectedValue(failure);
+
+      await expect(call("save-report-pdf", trustedEvent, SUGGESTED)).resolves.toEqual({
+        status: "failed",
+      });
+      expect(writeFile).not.toHaveBeenCalled();
+      expect(logError).toHaveBeenCalledWith("Failed to save the report as a PDF", failure);
+    });
+
+    it("reports a failure to write the file", async () => {
+      const { call, trustedEvent, writeFile } = await startMainProcess();
+      writeFile.mockRejectedValue(new Error("EACCES: permission denied"));
+
+      await expect(call("save-report-pdf", trustedEvent, SUGGESTED)).resolves.toEqual({
+        status: "failed",
+      });
+    });
+
+    it("refuses a subframe without opening a dialog or printing", async () => {
+      const { call, dialog, subframeEvent, warn, webContents, writeFile } =
+        await startMainProcess();
+
+      await expect(call("save-report-pdf", subframeEvent, SUGGESTED)).rejects.toThrow(
+        "Request refused"
+      );
+      expect(dialog.showSaveDialog).not.toHaveBeenCalled();
+      expect(webContents.printToPDF).not.toHaveBeenCalled();
+      expect(writeFile).not.toHaveBeenCalled();
+      expect(warn.mock.calls).toEqual([
+        ["Refused an IPC message on save-report-pdf from an untrusted sender"],
+      ]);
+    });
   });
 
   describe("clipboard-write", () => {

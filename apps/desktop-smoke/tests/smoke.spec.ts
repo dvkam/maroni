@@ -34,6 +34,11 @@ type TestedBridge = Matching<
     ) => void;
     onAppUpdateDownloaded: (callback: () => void) => void;
     onDeeplink: (callback: (url: string) => void) => void;
+    saveReportAsPdf: (
+      suggestedName: string
+    ) => Promise<
+      { status: "saved"; filename: string } | { status: "cancelled" } | { status: "failed" }
+    >;
   }
 >;
 
@@ -50,6 +55,7 @@ const DECLARED_BRIDGE = {
   onAppUpdateAnnounced: "function",
   onAppUpdateDownloaded: "function",
   onDeeplink: "function",
+  saveReportAsPdf: "function",
 } satisfies FunctionNames<TestedBridge>;
 
 // A name that never resolves, so even a navigation that got past every block would load nothing.
