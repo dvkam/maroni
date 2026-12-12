@@ -100,6 +100,7 @@ const EtherlinkAccount = ({
             aria-label={`Retry balance for ${label}`}
             onClick={() => void query.refetch()}
             size="sm"
+            variant="secondary"
           >
             Retry
           </Button>
@@ -120,6 +121,7 @@ const EtherlinkAccount = ({
                   aria-label={`Show derived EVM alias for ${label}`}
                   onClick={() => setShowAlias(true)}
                   size="sm"
+                  variant="secondary"
                 >
                   Show derived EVM alias
                 </Button>

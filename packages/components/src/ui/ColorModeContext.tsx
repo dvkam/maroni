@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import { type AppTheme, AppThemeContext } from "./appTheme";
 import { browserWindow, localStorageOf } from "./storage";
 
 export type ColorMode = "light" | "dark";
@@ -42,7 +43,7 @@ const ColorModeContext = createContext<ColorModeContextValue>({
 
 export type ColorModeProviderProps = PropsWithChildren<{
   initialColorMode?: ColorMode | undefined;
-  appTheme?: "web" | "desktop" | "embed" | undefined;
+  appTheme?: AppTheme | undefined;
 }>;
 
 export const ColorModeProvider = ({
@@ -91,7 +92,11 @@ export const ColorModeProvider = ({
     [colorMode, setColorMode, toggleColorMode]
   );
 
-  return <ColorModeContext value={value}>{children}</ColorModeContext>;
+  return (
+    <ColorModeContext value={value}>
+      <AppThemeContext value={appTheme}>{children}</AppThemeContext>
+    </ColorModeContext>
+  );
 };
 
 export const useColorMode = (): ColorModeContextValue => useContext(ColorModeContext);
