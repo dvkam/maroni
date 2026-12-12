@@ -18,12 +18,29 @@ type ConfirmPasswordFormValues = {
 const validateMasterPassword = ({ value }: { value: string }): PasswordFieldError | undefined =>
   validateStrongPassword(value);
 
+/** What the form says about the password being chosen. */
+export type NewPasswordCopy = {
+  readonly title: string;
+  readonly subtitle: string;
+  readonly placeholder: string;
+};
+
+const MASTER_PASSWORD_COPY: NewPasswordCopy = {
+  title: "Maroni Master Password",
+  subtitle:
+    "Please choose a master password for Maroni. You will need to use this password in order to perform any operations within Maroni.",
+  placeholder: "Enter master password",
+};
+
 export const EnterAndConfirmPassword = ({
   onSubmit: onSubmitPassword,
   isLoading,
+  copy = MASTER_PASSWORD_COPY,
 }: {
   onSubmit: (password: string) => void;
   isLoading: boolean;
+  /** By default, the wallet's master password is being chosen. */
+  copy?: NewPasswordCopy;
 }) => {
   const form = useAppForm({
     defaultValues: {
@@ -42,11 +59,7 @@ export const EnterAndConfirmPassword = ({
     });
 
   return (
-    <ModalContentWrapper
-      icon=<LockIcon />
-      subtitle="Please choose a master password for Maroni. You will need to use this password in order to perform any operations within Maroni."
-      title="Maroni Master Password"
-    >
+    <ModalContentWrapper icon=<LockIcon /> subtitle={copy.subtitle} title={copy.title}>
       <form.AppForm>
         <form
           onSubmit={event => {
@@ -67,7 +80,7 @@ export const EnterAndConfirmPassword = ({
                 <PasswordInput
                   data-testid="password"
                   isStrengthCheckEnabled
-                  placeholder="Enter master password"
+                  placeholder={copy.placeholder}
                 />
                 <FieldErrorMessage />
               </FormFieldControl>

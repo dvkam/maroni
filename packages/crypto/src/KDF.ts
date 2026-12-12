@@ -1,4 +1,5 @@
 import { AES_MODE } from "./AES_MODE";
+import { checkKeyDerivationIterations } from "./encryptedDataChecks";
 
 const BYTE_TO_BIT = 8;
 // Use the full output of the hash to maximize the derived key's strength (sha256)
@@ -24,11 +25,23 @@ export const derivePasswordBasedKeyV1 = async (
 ): Promise<CryptoKey> =>
   derivePasswordBasedKey(Buffer.alloc(32, password, "utf-8"), salt, NUM_ITERATIONS_V1);
 
+/**
+ * The key of the current derivation, in PASSWORD_KEY_DERIVATION.iterations iterations. Data that
+ * names its own iteration count passes it here; a count outside MIN_KEY_DERIVATION_ITERATIONS to
+ * MAX_KEY_DERIVATION_ITERATIONS is refused with an UnreadableEncryptedDataError.
+ */
 export const derivePasswordBasedKeyV2 = async (
   password: string,
-  salt: Uint8Array
+  salt: Uint8Array,
+  iterations?: number
 ): Promise<CryptoKey> =>
-  derivePasswordBasedKey(Buffer.from(password, "utf-8"), salt, PASSWORD_KEY_DERIVATION.iterations);
+  derivePasswordBasedKey(
+    Buffer.from(password, "utf-8"),
+    salt,
+    iterations === undefined
+      ? PASSWORD_KEY_DERIVATION.iterations
+      : checkKeyDerivationIterations(iterations)
+  );
 
 const derivePasswordBasedKey = async (
   password: Buffer<ArrayBuffer>,

@@ -2,16 +2,11 @@ import { buf2hex, hex2Bytes } from "@taquito/utils";
 import { CustomError } from "@maroni/utils";
 
 import { AES_MODE } from "./AES_MODE";
+import { IV_SIZE, SALT_SIZE } from "./aesParameters";
 import { DECRYPTION_ERROR } from "./decryptionError";
 import { derivePasswordBasedKeyV1, derivePasswordBasedKeyV2 } from "./KDF";
 import { type EncryptedData } from "./types";
-// NIST recommends a salt size of at least 128 bits (16 bytes)
-// https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-132.pdf
-const SALT_SIZE = 32;
 
-// 12 bytes recommended for iv https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams
-// IV should never be reused with the same key
-const IV_SIZE = 12;
 export const encrypt = async (data: string, password: string): Promise<EncryptedData> => {
   const salt = crypto.getRandomValues(new Uint8Array(SALT_SIZE));
   const derivedKey = await derivePasswordBasedKeyV2(password, salt);

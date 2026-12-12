@@ -3,6 +3,7 @@ import { type CryptoKey } from "react-native-quick-crypto/lib/typescript/src/key
 import { type RandomTypedArrays } from "react-native-quick-crypto/lib/typescript/src/random";
 
 import { AES_MODE } from "../AES_MODE";
+import { checkKeyDerivationIterations } from "../encryptedDataChecks";
 
 // Use the full output of the hash to maximize the derived key's strength (sha256)
 const KEY_SIZE = 32;
@@ -24,11 +25,17 @@ export const derivePasswordBasedKeyV1 = async (
 ): Promise<CryptoKey> =>
   derivePasswordBasedKey(Buffer.alloc(32, password, "utf-8"), salt, NUM_ITERATIONS_V1);
 
+/** As in ../KDF.ts: data that names its own iteration count passes it, within the same bounds. */
 export const derivePasswordBasedKeyV2 = async (
   password: string,
-  salt: RandomTypedArrays
+  salt: RandomTypedArrays,
+  iterations?: number
 ): Promise<CryptoKey> =>
-  derivePasswordBasedKey(Buffer.from(password, "utf-8"), salt, NUM_ITERATIONS_V2);
+  derivePasswordBasedKey(
+    Buffer.from(password, "utf-8"),
+    salt,
+    iterations === undefined ? NUM_ITERATIONS_V2 : checkKeyDerivationIterations(iterations)
+  );
 
 const derivePasswordBasedKey = async (
   password: Buffer,

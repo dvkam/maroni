@@ -1,3 +1,5 @@
+import { type EncryptedBackupFile } from "@maroni/state";
+
 export type OnboardingStep =
   | EulaStep
   | ConnectOrCreateStep
@@ -11,6 +13,7 @@ export type OnboardingStep =
   | DerivationPathStep
   | RestoreLedgerStep
   | RestoreBackupStep
+  | RestoreBackupPasswordStep
   | MasterPasswordStep
   | FakeAccountStep;
 
@@ -52,6 +55,11 @@ export type RestoreLedgerStep = {
 };
 type RestoreBackupStep = {
   type: "restoreBackup";
+};
+/** The password of an encrypted backup file chosen in the step before. */
+export type RestoreBackupPasswordStep = {
+  type: "restoreBackupPassword";
+  file: EncryptedBackupFile;
 };
 export type MasterPasswordStep = {
   type: "masterPassword";

@@ -76,7 +76,7 @@ describe("desktop interactions that maroniApi could not drive before", () => {
         "persist:root": null,
         user_requirements_nonce: null,
       };
-      render(<RestoreBackupFile />, { store });
+      render(<RestoreBackupFile goToStep={vi.fn()} />, { store });
       expect(controlOf("Import Wallet").enabled).toBe(false);
 
       expect(
