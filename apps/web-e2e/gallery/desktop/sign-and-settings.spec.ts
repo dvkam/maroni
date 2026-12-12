@@ -61,7 +61,7 @@ const expectSignButtonStates = async (page: Page, dialog: Locator, name: string)
     "background-color",
     await resolvedColor(page, "var(--maroni-color-blue)")
   );
-  await expect(sign).toHaveCSS("color", "rgb(255, 255, 255)");
+  await expect(sign).toHaveCSS("color", await resolvedColor(page, "var(--maroni-color-black)"));
 };
 
 test("the sign button is the primary action when it can be pressed, and plainly inactive when not", async ({
