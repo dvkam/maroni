@@ -257,6 +257,38 @@ test("Check says what the node says about the batch, and Submit Batch opens the 
   await page.unrouteAll({ behavior: "wait" });
 });
 
+test("after a batch is cleared, focus goes to the next account's batch, then to the import", async ({
+  page,
+  galleryApp,
+  gallerySize,
+}) => {
+  const shot = {
+    entry: ENTRY,
+    state: "two-accounts",
+    theme: "desktop",
+    size: gallerySize,
+  } as const;
+  await openState(page, galleryApp, shot, ["Savings"]);
+  const clearBatch = (account: string) =>
+    page
+      .getByRole("region", { name: account, exact: true })
+      .getByRole("button", { name: "Clear batch", exact: true });
+  const confirmClear = async () => {
+    const confirm = dialogNamed(page, "Clear batch");
+    await confirm.getByRole("button", { name: "Clear batch", exact: true }).click();
+    await expect(confirm).toBeHidden();
+  };
+
+  await clearBatch("Main account").click();
+  await confirmClear();
+  await expect(clearBatch("Savings")).toBeFocused();
+
+  await clearBatch("Savings").click();
+  await confirmClear();
+  await expect(page.getByText("Your batch is empty", { exact: true })).toBeVisible();
+  await expect(button(page, "Import CSV file")).toBeFocused();
+});
+
 test("Clear all asks before it empties the account's batch", async ({
   page,
   galleryApp,

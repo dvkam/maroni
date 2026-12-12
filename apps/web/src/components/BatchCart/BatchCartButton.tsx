@@ -8,6 +8,7 @@ import {
 } from "@maroni/state";
 
 import styles from "./BatchCartButton.module.css";
+import { BATCH_CART_DRAWER_ID } from "./drawerId";
 import { LayersIcon } from "../../assets/icons";
 
 // Two digits fit the badge; a longer batch still reads as large.
@@ -35,7 +36,7 @@ export const BatchCartButton = () => {
         onClick={() =>
           handleAsyncAction(async () => {
             const { BatchCart } = await import("./BatchCart");
-            await openWith(<BatchCart />);
+            await openWith(<BatchCart />, { modalId: BATCH_CART_DRAWER_ID });
           })
         }
         variant="iconButtonSolid"

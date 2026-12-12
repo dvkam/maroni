@@ -65,6 +65,73 @@ test("a row is edited where it is: errors stand next to their field, Enter saves
   await screenshot(page, { ...shot, state: "row-edited" });
 });
 
+// The text colour the design system gives a disabled button (`.button:disabled`), as the theme
+// resolves it.
+const disabledTextColour = async (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--maroni-color-gray-300)";
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  });
+
+test("what waits for an open row form looks disabled, in both themes", async ({
+  page,
+  galleryApp,
+  gallerySize,
+}) => {
+  for (const theme of ["light", "dark"] as const) {
+    const shot = { entry: CART, state: "one-account", theme, size: gallerySize } as const;
+    await openState(page, galleryApp, shot, ["2 operations"]);
+    await cart(page).getByRole("button", { name: "Edit operation 1", exact: true }).click();
+    await expect(cart(page).getByRole("form", { name: "Edit operation 1" })).toBeVisible();
+
+    const disabled = await disabledTextColour(page);
+    for (const name of ["Save as template", "Check", "Sign"]) {
+      const button = cart(page).getByRole("button", { name, exact: true });
+      await expect(button, `${name} in the ${theme} theme`).toBeDisabled();
+      await expect(button, `${name} in the ${theme} theme`).toHaveCSS("color", disabled);
+    }
+    if (theme === "dark") {
+      await screenshot(page, { ...shot, state: "editing-a-row" });
+    }
+  }
+});
+
+test("after Clear all, focus goes to the next account's batch, then to the import", async ({
+  page,
+  galleryApp,
+  gallerySize,
+}) => {
+  const shot = {
+    entry: CART,
+    state: "several-accounts",
+    theme: "light",
+    size: gallerySize,
+  } as const;
+  await openState(page, galleryApp, shot, ["Savings"]);
+  const clearAll = (account: string) =>
+    cart(page)
+      .getByRole("region", { name: account, exact: true })
+      .getByRole("button", { name: "Clear all", exact: true });
+  const confirmClear = async () => {
+    const confirm = dialogNamed(page, "Clear batch");
+    await confirm.getByRole("button", { name: "Clear batch", exact: true }).click();
+    await expect(confirm).toBeHidden();
+  };
+
+  await clearAll("Main account").click();
+  await confirmClear();
+  await expect(clearAll("Savings")).toBeFocused();
+
+  await clearAll("Savings").click();
+  await confirmClear();
+  await expect(cart(page).getByText("Your batch is empty", { exact: true })).toBeVisible();
+  await expect(cart(page).getByLabel("Import CSV file", { exact: true })).toBeFocused();
+});
+
 test("a CSV file goes in through the file input, and a bad one says which rows and why", async ({
   page,
   galleryApp,

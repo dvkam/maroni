@@ -10,6 +10,7 @@ export const CSVFileUploader = ({ describedBy }: { describedBy?: string }) => {
   return (
     <Button
       aria-describedby={describedBy}
+      data-batch-import=""
       onClick={() => openWith(<CSVFileUploadForm />)}
       variant="CTAWithIcon"
     >

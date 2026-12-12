@@ -2,6 +2,7 @@ import { Box, Button, Flex, IconButton, Text } from "@maroni/components/ui";
 import {
   type EditableTransfer,
   batchCartTexts,
+  focusAfterDialog,
   isEditableTransfer,
   useDynamicModalContext,
   useRowKeys,
@@ -45,6 +46,23 @@ import { ConfirmationModal } from "../../components/ConfirmationModal";
 import { SignPage } from "../../components/SendFlow/Batch/SignPage";
 import { headerText } from "../../components/SendFlow/SignPageHeader";
 import colors from "../../style/colors";
+
+/**
+ * Where focus goes once an account's batch is cleared and its section is gone: the Clear batch
+ * button of the account that takes its place, or of the one before it; with no batch left, the
+ * page's CSV import, the next way to add something.
+ */
+const focusAfterClear = (section: HTMLElement | null) => {
+  const neighbour = [section?.nextElementSibling, section?.previousElementSibling].find(
+    element => element?.hasAttribute("data-batch-account") === true
+  );
+  const next = neighbour?.querySelector<HTMLButtonElement>('[data-batch-action="clear"]');
+  const page = section?.ownerDocument;
+  return () =>
+    next?.isConnected === true
+      ? next
+      : page?.querySelector<HTMLButtonElement>("[data-batch-import]");
+};
 
 type RowAction = "edit" | "up" | "down" | "duplicate" | "remove";
 
@@ -178,6 +196,7 @@ export const BatchView = ({
   // would not include what is being typed. They wait for Save or Cancel.
   const isEditing = editedKey !== null && keys.includes(editedKey);
 
+  const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const focusTarget = useRef<FocusTarget | null>(null);
   // Runs after the rows have re-rendered for the action.
@@ -247,7 +266,11 @@ export const BatchView = ({
       <ConfirmationModal
         buttonLabel="Clear batch"
         description={`Remove all ${operationsText(operations.length)} that ${sender.label} has queued? This cannot be undone.`}
-        onSubmit={() => clear(sender)}
+        onSubmit={() => {
+          const target = focusAfterClear(sectionRef.current);
+          clear(sender);
+          focusAfterDialog(target);
+        }}
         title="Clear batch"
       />,
       { size: "sm" }
@@ -257,10 +280,12 @@ export const BatchView = ({
 
   return (
     <Box
+      ref={sectionRef}
       as="section"
       width="100%"
       marginBottom="16px"
       aria-label={sender.label}
+      data-batch-account=""
       data-testid={`batch-table-${sender.address.pkh}`}
     >
       <Flex
@@ -292,6 +317,7 @@ export const BatchView = ({
           <IconButton
             borderRadius="4px"
             aria-label="Clear batch"
+            data-batch-action="clear"
             icon=<TrashIcon stroke="currentcolor" aria-hidden="true" />
             isDisabled={isBusy}
             onClick={confirmClear}

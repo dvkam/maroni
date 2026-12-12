@@ -3,8 +3,9 @@ import { z } from "zod";
 
 import { noInput, requireNoModal, requireUnlockedWallet, requireWalletDialogs } from "./guards";
 import { type WebCommandHost } from "./host";
+import { BATCH_CART_DRAWER_ID } from "../components/BatchCart/drawerId";
 
-const output = z.object({ modal: z.literal("batch-cart") });
+const output = z.object({ modal: z.literal(BATCH_CART_DRAWER_ID) });
 
 const requireCartOffered = (host: WebCommandHost) => {
   requireUnlockedWallet(host);
@@ -28,6 +29,6 @@ export const batchCommand = (
     // The wallet may have locked, or another dialog opened, while the cart was loading.
     requireCartOffered(host);
     await open();
-    return { modal: "batch-cart" as const };
+    return { modal: BATCH_CART_DRAWER_ID };
   },
 });

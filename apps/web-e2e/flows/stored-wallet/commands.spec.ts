@@ -147,6 +147,11 @@ test("commands open the search, the batch cart, the export and Security, and cha
   expect(await activeModal(page)).toBe("batch-cart");
   await expectFullyCataloged(page, "batch cart opened by a command");
   await closeWithEscape(page, cart);
+  // The header's batch button opens the same drawer, under the same name.
+  await page.getByRole("button", { name: /^Batch, / }).click();
+  await expect(cart).toBeVisible();
+  expect(await activeModal(page)).toBe("batch-cart");
+  await closeWithEscape(page, cart);
 
   // The export dialog, which exports nothing until the person starts it.
   expect(await dispatch(page, "activity.openExport")).toEqual({

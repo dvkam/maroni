@@ -13,6 +13,7 @@ import {
 import {
   type EditableTransfer,
   batchCartTexts,
+  focusAfterDialog,
   isEditableTransfer,
   useDynamicDrawerContext,
   useDynamicModalContext,
@@ -72,6 +73,21 @@ const FALLBACK_ACTIONS: Record<RowAction, readonly RowAction[]> = {
   down: ["down", "up", "duplicate"],
   duplicate: ["duplicate"],
   remove: ["remove"],
+};
+
+/**
+ * Where focus goes once an account's batch is cleared and its section is gone: the Clear all
+ * button of the account that takes its place, or of the one before it; with no batch left, the
+ * file import, the next way to add something.
+ */
+const focusAfterClear = (section: HTMLElement | null) => {
+  const neighbour = [section?.nextElementSibling, section?.previousElementSibling].find(
+    element => element?.hasAttribute("data-batch-account") === true
+  );
+  const next = neighbour?.querySelector<HTMLButtonElement>('[data-batch-action="clear"]');
+  const cart = section?.closest('[role="dialog"]');
+  return () =>
+    next?.isConnected === true ? next : cart?.querySelector<HTMLInputElement>('input[type="file"]');
 };
 
 /** The row being edited: one in the whole cart, named by its account and its row key. */
@@ -187,6 +203,7 @@ const AccountBatch = ({
   // would not include what is being typed. They wait for Save or Cancel.
   const isEditing = editedKey !== null && keys.includes(editedKey);
 
+  const sectionRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const focusTarget = useRef<FocusTarget | null>(null);
   // Runs after the rows have re-rendered for the action.
@@ -257,7 +274,11 @@ const AccountBatch = ({
       <ConfirmationModal
         buttonLabel="Clear batch"
         description={`Remove all ${operationsText(operations.length)} that ${sender.label} has queued? This cannot be undone.`}
-        onSubmit={() => clear(sender)}
+        onSubmit={() => {
+          const target = focusAfterClear(sectionRef.current);
+          clear(sender);
+          focusAfterDialog(target);
+        }}
         title="Clear batch"
       />
     );
@@ -266,10 +287,12 @@ const AccountBatch = ({
 
   return (
     <Box
+      ref={sectionRef}
       as="section"
       width="full"
       marginTop="24px"
       aria-labelledby={headingId}
+      data-batch-account=""
       data-testid={`batch-${sender.address.pkh}`}
     >
       <Flex alignItems="center" justifyContent="space-between" gap="12px">
@@ -295,7 +318,8 @@ const AccountBatch = ({
         <Button
           height="44px"
           paddingX="12px"
-          color={color("red")}
+          {...(isBusy ? {} : { color: color("red") })}
+          data-batch-action="clear"
           isDisabled={isBusy}
           onClick={confirmClear}
           variant="ghost"
@@ -399,7 +423,8 @@ const AccountBatch = ({
         height="44px"
         marginTop="8px"
         paddingX="12px"
-        color={color("700")}
+        // A colour of its own would hide the theme's disabled look.
+        {...(isBusy || isEditing ? {} : { color: color("700") })}
         isDisabled={isBusy || isEditing}
         onClick={() => openModal(<SaveTemplateModal operations={operations} />)}
         size="md"
