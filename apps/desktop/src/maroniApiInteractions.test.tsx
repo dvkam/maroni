@@ -98,13 +98,13 @@ describe("desktop interactions that maroniApi could not drive before", () => {
   it("chooses a CSV file for a batch, clearing the missing-file error", async () => {
     render(<CSVFileUploadForm />, { store });
 
-    drive(api => api.invoke(idOf("Select CSV")));
+    drive(api => api.invoke(idOf("CSV file")));
     drive(api => api.press());
     expect(await screen.findByText("File is required")).toBeVisible();
 
     expect(
       drive(api =>
-        api.setFiles(idOf("Select CSV"), [
+        api.setFiles(idOf("CSV file"), [
           { name: "batch.csv", content: `${contact.pkh},1.5\n`, type: "text/csv" },
         ])
       )
@@ -112,9 +112,7 @@ describe("desktop interactions that maroniApi could not drive before", () => {
     drive(api => api.press());
 
     await waitFor(() => expect(screen.queryByText("File is required")).not.toBeInTheDocument());
-    expect(screen.getByLabelText<HTMLInputElement>("Select CSV").files?.[0]?.name).toBe(
-      "batch.csv"
-    );
+    expect(screen.getByLabelText<HTMLInputElement>("CSV file").files?.[0]?.name).toBe("batch.csv");
   });
 
   it("hovers the address pill, then resets it by leaving or by pressing outside", () => {
