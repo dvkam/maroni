@@ -10,8 +10,9 @@ import {
   ModalHeader,
   Text,
 } from "@maroni/components/ui";
-import { logout } from "@maroni/state";
+import { useAsyncActionHandler } from "@maroni/state";
 
+import { offboard } from "./offboard";
 import { WarningIcon } from "../../assets/icons";
 import colors from "../../style/colors";
 import { persistor } from "../../utils/persistor";
@@ -52,6 +53,8 @@ const WarningCheckbox = () => {
 };
 
 export const OffboardingForm = () => {
+  // A wipe that leaves something behind is shown as an error toast; the page then stays.
+  const { handleAsyncAction } = useAsyncActionHandler();
   const form = useAppForm({
     defaultValues: {
       check: false,
@@ -61,7 +64,7 @@ export const OffboardingForm = () => {
       if (!value.check || value.confirmationCode !== CONFIRMATION_CODE) {
         return;
       }
-      await logout(persistor);
+      await handleAsyncAction(() => offboard(persistor));
     },
   });
 
@@ -89,7 +92,7 @@ export const OffboardingForm = () => {
             textAlign="center"
             size="sm"
           >
-            This will permanently remove any data from this computer.
+            This removes your accounts, contacts, settings and cached data from this computer.
           </Text>
           <Text color={colors.gray[400]} textAlign="center" size="sm">
             Please enter « {CONFIRMATION_CODE} » to confirm. The accounts are still available to be

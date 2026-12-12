@@ -8,7 +8,6 @@ allowBuilds:
   "@parcel/watcher": true
   "@swc/core": true
   "@taquito/taquito": true
-  classic-level: true
   electron: true
   esbuild: true
 

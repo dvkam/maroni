@@ -24,7 +24,8 @@ import {
  * Each statement rests on code: the plain JSON layout in localStorage, which Electron keeps in the
  * app's data folder (./store.ts, packages/state/src/persistence/persistor.ts `plainLayout`,
  * public/appIdentity.js), the query cache in IndexedDB (../providers/ReactQueryProvider.tsx), the
- * absence of a lock screen (../routerConfig.tsx), the password prompts (SignButton,
+ * absence of a lock screen (../routerConfig.tsx), off-boarding (../components/Offboarding/offboard.ts,
+ * public/localData.js), the password prompts (SignButton,
  * MasterPassword, ChangePasswordForm), the wrong-password count in localStorage
  * (packages/state/src/utils/passwordAttempts.ts) and backup files (./useSaveBackup.tsx,
  * packages/state/src/hooks/backup.ts, RestoreBackupFile). Change them together.
@@ -41,6 +42,10 @@ export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
   {
     title: "Balances and history are cached there too",
     text: "Maroni caches balances, tokens and history in the same folder, without encryption.",
+  },
+  {
+    title: "Off-boarding deletes it from this computer",
+    text: "Off-boarding the wallet in the advanced settings deletes your accounts, contacts, settings, cached balances and history, and Maroni's log file. Like any deleted file, they can stay on the disk until the space is used again.",
   },
   LEDGER_KEYS,
   SOCIAL_KEYS,

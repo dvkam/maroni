@@ -43,7 +43,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.send("clipboard-clear");
   },
 
-  getBackupData: () => ipcRenderer.invoke("getBackupData"),
+  // Off-boarding, once the page has cleared its own storage: ask the main process to clear what
+  // the page cannot. The answer says whether everything was cleared.
+  wipeLocalData: () => ipcRenderer.invoke("wipe-local-data"),
 
   // Ask the main process to save this page, as it prints, as a PDF where the user chooses. Only
   // the suggested file name goes along; the answer says whether it was saved, cancelled or failed.

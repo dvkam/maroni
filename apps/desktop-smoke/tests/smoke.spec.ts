@@ -27,7 +27,6 @@ type TestedBridge = Matching<
   {
     clipboardClear: () => void;
     clipboardWriteText: (text: string) => Promise<void>;
-    getBackupData: () => Promise<Record<string, string> | undefined>;
     installAppUpdateAndQuit: () => Promise<void>;
     onAppUpdateAnnounced: (
       callback: (update: { version: string; releasePage: string }) => void
@@ -39,6 +38,7 @@ type TestedBridge = Matching<
     ) => Promise<
       { status: "saved"; filename: string } | { status: "cancelled" } | { status: "failed" }
     >;
+    wipeLocalData: () => Promise<{ status: "wiped" } | { status: "incomplete" }>;
   }
 >;
 
@@ -50,12 +50,12 @@ type FunctionNames<Bridge> = { [Name in keyof Bridge]: "function" };
 const DECLARED_BRIDGE = {
   clipboardClear: "function",
   clipboardWriteText: "function",
-  getBackupData: "function",
   installAppUpdateAndQuit: "function",
   onAppUpdateAnnounced: "function",
   onAppUpdateDownloaded: "function",
   onDeeplink: "function",
   saveReportAsPdf: "function",
+  wipeLocalData: "function",
 } satisfies FunctionNames<TestedBridge>;
 
 // A name that never resolves, so even a navigation that got past every block would load nothing.
@@ -218,18 +218,6 @@ test("exposes exactly the bridge functions global.d.ts declares", async ({ deskt
   expect(hasRequire, "The page can reach Node.js through require").toBe(false);
 });
 
-test("reads no backup data on a fresh profile", async ({ desktop }) => {
-  // getBackupData passes the main process's IPC guard: a refused sender makes it reject.
-  const backup = await desktop.page.evaluate(async () =>
-    window.electronAPI.getBackupData().then(
-      data => data ?? "nothing",
-      (error: unknown) => `rejected: ${String(error)}`
-    )
-  );
-  expect(backup, "getBackupData found backup data in a fresh profile, or rejected").toBe("nothing");
-  expectNoGuardRefusal(desktop);
-});
-
 test("writes text to the clipboard and clears it through the main process", async ({ desktop }) => {
   const { page } = desktop;
   const text = `maroni-desktop-smoke ${randomUUID()}`;
@@ -329,7 +317,7 @@ test("lets the page register for update and link notices", async ({ desktop }) =
       onAppUpdateDownloaded(callback: () => void): unknown;
       onAppUpdateAnnounced(callback: () => void): unknown;
       onDeeplink(callback: () => void): unknown;
-      getBackupData(): Promise<unknown>;
+      clipboardWriteText(text: string): Promise<unknown>;
     } = window.electronAPI;
     const results = [
       bridge.onAppUpdateDownloaded(() => {}),
@@ -337,8 +325,8 @@ test("lets the page register for update and link notices", async ({ desktop }) =
       bridge.onDeeplink(() => {}),
     ];
     // The main process handles one page's messages in order, so once this answers, it has handled
-    // the listener's message too.
-    await bridge.getBackupData();
+    // the listener's message too. Writing an empty text leaves the clipboard empty.
+    await bridge.clipboardWriteText("");
     return results.map(result => typeof result);
   });
   expect(returned, "Registering a listener returned something to the page").toEqual([
@@ -449,3 +437,44 @@ test(
     expect(page.url(), "The window left the app").toBe(before);
   }
 );
+
+// Last: it empties the profile the tests above share, the main process's log included. Off-boarding
+// asks for this once the page has cleared its own storage, then reloads the page.
+test("clears the page's storage and the main process's log when off-boarding asks", async ({
+  desktop,
+}) => {
+  const { page } = desktop;
+  await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
+  const marker = `maroni-desktop-smoke-${randomUUID()}`;
+  await page.evaluate(key => {
+    localStorage.setItem(key, "stored before the wipe");
+  }, marker);
+  // A line the main process logs now, which must go with the log.
+  const dropped = "http://example.invalid/maroni-desktop-smoke-wipe";
+  await page.evaluate(link => {
+    window.open(link, "_blank");
+  }, dropped);
+  await expect
+    .poll(() => desktop.mainLog(), {
+      message: `The main process did not log "${windowOpenRefusal(dropped)}"`,
+    })
+    .toContain(windowOpenRefusal(dropped));
+
+  const answer = await page.evaluate(async () =>
+    window.electronAPI.wipeLocalData().then(
+      result => result,
+      (error: unknown) => `rejected: ${String(error)}`
+    )
+  );
+  expect(answer, "The main process did not clear everything, or refused").toEqual({
+    status: "wiped",
+  });
+  expect(desktop.mainLog(), "The main process's log outlived the wipe").not.toContain(
+    windowOpenRefusal(dropped)
+  );
+
+  await page.reload();
+  await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });
+  const stored = await page.evaluate(key => localStorage.getItem(key), marker);
+  expect(stored, "The page's localStorage outlived the wipe").toBeNull();
+});

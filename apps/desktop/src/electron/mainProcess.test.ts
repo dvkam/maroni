@@ -26,7 +26,7 @@ type PermissionRequestHandler = (
 ) => void;
 type DevicePermissionHandler = (details: { deviceType: string; origin: string }) => boolean;
 
-const startMainProcess = async () => {
+const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string } = {}) => {
   const handlers = new Map<string, Listener>();
   const session = {
     checkHandler: undefined as PermissionCheckHandler | undefined,
@@ -49,6 +49,8 @@ const startMainProcess = async () => {
     setWindowOpenHandler: vi.fn(),
     on: vi.fn(),
     session: {
+      clearStorageData: vi.fn(() => Promise.resolve()),
+      clearCache: vi.fn(() => Promise.resolve()),
       webRequest: { onHeadersReceived: vi.fn(), onBeforeRequest: vi.fn() },
       setDevicePermissionHandler: (handler: DevicePermissionHandler) => {
         session.deviceHandler = handler;
@@ -86,6 +88,17 @@ const startMainProcess = async () => {
     ),
   };
   const writeFile = vi.fn((_file: string, _data: unknown) => Promise.resolve());
+  // Removes nothing; records what was removed and how many windows existed then. With
+  // failRemovalWith, it throws as Node does, the path in the message.
+  const removed: { target: string; options: unknown; windowsBefore: number }[] = [];
+  const rmSync = vi.fn((target: string, options: unknown) => {
+    if (failRemovalWith !== undefined) {
+      throw Object.assign(new Error(`${failRemovalWith}: operation failed, rm '${target}'`), {
+        code: failRemovalWith,
+      });
+    }
+    removed.push({ target, options, windowsBefore: windows.length });
+  });
   const warn = vi.fn();
   const logError = vi.fn();
   const noop = () => {};
@@ -113,8 +126,7 @@ const startMainProcess = async () => {
     "electron-updater": { autoUpdater },
     "electron-log": { transports: { file: {} }, error: logError, info: noop, warn },
     child_process: { execFile: noop },
-    fs: { existsSync: () => false, promises: { writeFile } },
-    level: {},
+    fs: { existsSync: () => false, rmSync, promises: { writeFile } },
     path: nodeRequire("node:path"),
     process: nodeRequire("node:process"),
     url: nodeRequire("node:url"),
@@ -151,6 +163,8 @@ const startMainProcess = async () => {
     handlers,
     loadedUrls,
     logError,
+    removed,
+    rmSync,
     session,
     subframeEvent,
     trustedEvent,
@@ -168,6 +182,31 @@ it("loads the packaged app from the origin its checks expect", async () => {
   expect(loadedUrls).toEqual(["app://assets/index.html"]);
 });
 
+describe("electron.js start", () => {
+  it("removes the leftover copies of the page's storage before it creates the window", async () => {
+    const { removed, webContents } = await startMainProcess();
+
+    expect(removed).toEqual(
+      [
+        "/home/user/userData/Local Storage/leveldb_backup",
+        "/home/user/userData/Local Storage/backup_leveldb.json",
+      ].map(target => ({ target, options: { recursive: true, force: true }, windowsBefore: 0 }))
+    );
+    // The page's storage itself is left alone.
+    expect(webContents.session.clearStorageData).not.toHaveBeenCalled();
+  });
+
+  it("creates the window when the copies cannot be removed, and logs that without a path", async () => {
+    const { loadedUrls, warn } = await startMainProcess({ failRemovalWith: "EPERM" });
+
+    expect(loadedUrls).toEqual(["app://assets/index.html"]);
+    expect(warn.mock.calls).toEqual([
+      ["Start: could not remove Local Storage/leveldb_backup (EPERM)"],
+      ["Start: could not remove Local Storage/backup_leveldb.json (EPERM)"],
+    ]);
+  });
+});
+
 describe("electron.js IPC channels", () => {
   it("registers the channels the preload script uses", async () => {
     const { handlers } = await startMainProcess();
@@ -176,10 +215,74 @@ describe("electron.js IPC channels", () => {
       "app-update-listener-ready",
       "clipboard-clear",
       "clipboard-write",
-      "getBackupData",
       "install-app-update",
       "save-report-pdf",
+      "wipe-local-data",
     ]);
+  });
+
+  describe("wipe-local-data", () => {
+    const userData = "/home/user/userData";
+
+    it("clears the session's storage and cache, then removes the leftover copies and the logs", async () => {
+      const { call, removed, trustedEvent, warn, webContents } = await startMainProcess();
+      removed.length = 0;
+
+      await expect(call("wipe-local-data", trustedEvent)).resolves.toEqual({ status: "wiped" });
+
+      const { clearStorageData, clearCache } = webContents.session;
+      // No options: every storage type of every origin.
+      expect(clearStorageData.mock.calls).toEqual([[]]);
+      expect(clearCache).toHaveBeenCalledTimes(1);
+      expect(removed.map(({ target, options }) => [target, options])).toEqual(
+        [
+          `${userData}/Local Storage/leveldb_backup`,
+          `${userData}/Local Storage/backup_leveldb.json`,
+          `${userData}/maroni-desktop.log`,
+          `${userData}/maroni-desktop.old.log`,
+        ].map(target => [target, { recursive: true, force: true }])
+      );
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("answers incomplete when anything may remain, and logs what without a path", async () => {
+      const { call, trustedEvent, warn, webContents } = await startMainProcess();
+      webContents.session.clearStorageData.mockRejectedValue(new Error("storage failed"));
+
+      await expect(call("wipe-local-data", trustedEvent)).resolves.toEqual({
+        status: "incomplete",
+      });
+      expect(webContents.session.clearCache).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls).toEqual([["Off-boarding: could not remove session storage (Error)"]]);
+    });
+
+    it("answers incomplete when a file cannot be removed", async () => {
+      const { call, trustedEvent, warn } = await startMainProcess({ failRemovalWith: "EBUSY" });
+      warn.mockClear();
+
+      await expect(call("wipe-local-data", trustedEvent)).resolves.toEqual({
+        status: "incomplete",
+      });
+      expect(warn.mock.calls).toEqual([
+        ["Off-boarding: could not remove Local Storage/leveldb_backup (EBUSY)"],
+        ["Off-boarding: could not remove Local Storage/backup_leveldb.json (EBUSY)"],
+        ["Off-boarding: could not remove maroni-desktop.log (EBUSY)"],
+        ["Off-boarding: could not remove maroni-desktop.old.log (EBUSY)"],
+      ]);
+    });
+
+    it("refuses a subframe without clearing or removing anything", async () => {
+      const { call, removed, subframeEvent, warn, webContents } = await startMainProcess();
+      removed.length = 0;
+
+      await expect(call("wipe-local-data", subframeEvent)).rejects.toThrow("Request refused");
+      expect(webContents.session.clearStorageData).not.toHaveBeenCalled();
+      expect(webContents.session.clearCache).not.toHaveBeenCalled();
+      expect(removed).toEqual([]);
+      expect(warn.mock.calls).toEqual([
+        ["Refused an IPC message on wipe-local-data from an untrusted sender"],
+      ]);
+    });
   });
 
   describe("save-report-pdf", () => {
@@ -333,14 +436,14 @@ describe("electron.js IPC channels", () => {
     const { call, subframeEvent, trustedEvent, warn } = await startMainProcess();
 
     call("clipboard-clear", trustedEvent);
-    await call("getBackupData", trustedEvent);
+    await call("wipe-local-data", trustedEvent);
     expect(warn).not.toHaveBeenCalled();
 
     call("clipboard-clear", subframeEvent);
-    await expect(call("getBackupData", subframeEvent)).rejects.toThrow("Request refused");
+    await expect(call("wipe-local-data", subframeEvent)).rejects.toThrow("Request refused");
     expect(warn.mock.calls).toEqual([
       ["Refused an IPC message on clipboard-clear from an untrusted sender"],
-      ["Refused an IPC message on getBackupData from an untrusted sender"],
+      ["Refused an IPC message on wipe-local-data from an untrusted sender"],
     ]);
   });
 
