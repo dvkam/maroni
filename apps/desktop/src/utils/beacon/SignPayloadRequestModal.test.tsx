@@ -139,6 +139,50 @@ describe("<SignPayloadRequestModal />", () => {
     expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
   });
 
+  it.each([
+    ["Arabic", "أرسل ١٠ تيز إلى سارة"],
+    ["Hebrew", "שלום עולם, אני מאשר את ההעברה"],
+    ["mixed directions", "Pay 10 XTZ to \u200Fשרה\u200F (order 42)"],
+    ["an emoji with a joiner", "Family 👨\u200D👩\u200D👧"],
+    ["a sign-in message", decodedPayload],
+  ])("shows %s as it is signed, in its own direction, and finds nothing", (_, text) => {
+    render(
+      <SignPayloadRequestModal
+        request={{ ...request, payload: packedString(text), signingType: SigningType.MICHELINE }}
+      />,
+      { store }
+    );
+
+    const payload = screen.getByTestId("payload");
+    expect(payload.textContent).toBe(text);
+    // The message's direction is its own; the dialog around it keeps its own.
+    expect(payload).toHaveAttribute("dir", "auto");
+    expect(screen.queryByText(NOT_TEXT)).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "No problems found" })).toBeVisible();
+  });
+
+  it("shows a message whose override hides another site in hexadecimal, and warns", () => {
+    // Displayed with the override, "moc.lapyap-nigol" reads "login-paypal.com".
+    const payload = packedString(
+      "Tezos Signed Message: \u202Emoc.lapyap-nigol\u202C would like you to sign in."
+    );
+    render(
+      <SignPayloadRequestModal
+        request={{ ...request, payload, signingType: SigningType.MICHELINE }}
+      />,
+      { store }
+    );
+
+    expect(screen.getByTestId("payload")).toHaveTextContent(payload);
+    expect(screen.getByText(NOT_TEXT)).toBeVisible();
+    expect(screen.getByRole("region", { name: "Check this before you sign" })).toBeVisible();
+    expect(screen.getByText("Caution: The data to sign is not a readable message")).toBeVisible();
+    expect(
+      screen.getByText(/^This message contains hidden formatting characters, so it is shown/)
+    ).toBeVisible();
+    expect(screen.queryByRole("region", { name: "No problems found" })).not.toBeInTheDocument();
+  });
+
   it("shows bytes that are not text in hexadecimal and says so without alarm", () => {
     render(
       <SignPayloadRequestModal

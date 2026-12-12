@@ -1,7 +1,7 @@
 import { SigningType } from "@maroni/utils";
 
 import { type PayloadClassification, type SecurityFinding } from "./types";
-import { isHex, readPackedString, readText } from "../payloadText";
+import { inspectPayloadText, isHex } from "../payloadText";
 
 // The first byte that marks what a baker signs: 11 a block, 12 a pre-attestation, 13 an
 // attestation, and 01 and 02 for a block and an endorsement in older protocols. All of them are
@@ -57,9 +57,25 @@ export const classifyPayload = (
   }
 
   if (isHex(hex)) {
-    const text = hex.startsWith("05") ? readPackedString(hex) : readText(hex);
-    if (text !== undefined) {
-      return { classification: classifyText(text), findings: [] };
+    const inspected = inspectPayloadText(hex);
+    if (inspected !== undefined && !inspected.hasHiddenFormatting) {
+      return { classification: classifyText(inspected.text), findings: [] };
+    }
+    // Text that would look other than it is signed is not shown as text, so it is not a
+    // message the user can check.
+    if (inspected !== undefined) {
+      return {
+        classification: opaque,
+        findings: [
+          {
+            code: "HIDDEN_FORMATTING_PAYLOAD",
+            severity: "warn",
+            title: "The data to sign is not a readable message",
+            detail:
+              "This message contains hidden formatting characters, so it is shown as hexadecimal. Such characters can make text look different from what you sign. Sign only if you know what this app uses it for.",
+          },
+        ],
+      };
     }
     if (CONSENSUS_PREFIXES.has(hex.slice(0, 2))) {
       return {

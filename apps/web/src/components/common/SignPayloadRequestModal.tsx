@@ -136,11 +136,14 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
           role="region"
           tabIndex={0}
         >
+          {/* A message takes its direction from its own first letters, apart from the dialog:
+              a right-to-left message reads right to left and moves none of the dialog's labels. */}
           <Text
             color={color("600")}
             whiteSpace="pre-wrap"
             overflowWrap="anywhere"
             data-testid="payload"
+            dir="auto"
             size="md"
           >
             {showRaw ? opts.payload : parsedPayload.trim()}

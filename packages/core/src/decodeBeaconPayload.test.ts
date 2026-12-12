@@ -70,6 +70,26 @@ describe("decodeBeaconPayload", () => {
     });
   });
 
+  it("keeps text with hidden formatting in hexadecimal", () => {
+    // A right-to-left override that shows "moc.elpmaxe" as "example.com".
+    const raw = utf8Hex("Sign in to \u202Emoc.elpmaxe");
+
+    expect(decodeBeaconPayload(raw, SigningType.RAW)).toEqual({ result: raw, error: NOT_DECODED });
+    expect(decodeBeaconPayload(packedString(raw), SigningType.MICHELINE)).toEqual({
+      result: packedString(raw),
+      error: NOT_DECODED,
+    });
+  });
+
+  it("writes hidden formatting inside packed data as escapes", () => {
+    // Pair "a<right-to-left override>b" 1, packed.
+    const payload = "050707010000000561e280ae620001";
+
+    expect(decodeBeaconPayload(payload, SigningType.MICHELINE)).toEqual({
+      result: '{"prim":"Pair","args":[{"string":"a\\u{202E}b"},{"int":"1"}]}',
+    });
+  });
+
   it("keeps an operation in hexadecimal, even one whose bytes spell text", () => {
     const operation = `03${utf8Hex("Hello world!")}`;
 

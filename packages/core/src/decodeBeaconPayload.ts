@@ -3,7 +3,7 @@ import { DefaultProtocol, type MichelsonData, unpackData } from "@taquito/michel
 
 import { SigningType } from "@maroni/utils";
 
-import { readPackedString, readText } from "./payloadText";
+import { escapeHiddenCharacters, inspectPayloadText } from "./payloadText";
 
 const NOT_DECODED = "The payload is not readable text and could not be decoded.";
 
@@ -12,8 +12,9 @@ const NOT_DECODED = "The payload is not readable text and could not be decoded."
  *
  * Readable text, in any language, is shown as text: the same bytes the check run before signing
  * calls a readable message (see payloadText). Packed Micheline data and a forged operation are
- * shown decoded as JSON. Anything else, and every payload signed as an operation, comes back
- * unchanged with `error` set, so that the dialog shows the hexadecimal and says why.
+ * shown decoded as JSON. Anything else, text with hidden formatting and every payload signed as
+ * an operation come back unchanged with `error` set, so that the dialog shows the hexadecimal and
+ * says why.
  *
  * @param payload - The payload to decode.
  * @returns The text to show, or the original payload and `error` if it is not readable.
@@ -34,23 +35,24 @@ export const decodeBeaconPayload = (
     return notDecoded;
   }
 
-  const text = hex.startsWith("05") ? readPackedString(hex) : readText(hex);
-  if (text !== undefined) {
-    return { result: text };
+  const inspected = inspectPayloadText(hex);
+  if (inspected !== undefined) {
+    // Text with hidden formatting would look other than it is signed: no decoding of it is shown.
+    return inspected.hasHiddenFormatting ? notDecoded : { result: inspected.text };
   }
 
   if (hex.startsWith("05")) {
     const data = unpack(hex);
     // A lone string that is not readable text stays in hexadecimal.
     if (data !== undefined && !("string" in data && Object.keys(data).length === 1)) {
-      return { result: JSON.stringify(data) };
+      return { result: escapeHiddenCharacters(JSON.stringify(data)) };
     }
   }
 
   if (signingType === SigningType.RAW) {
     const operation = decodeOperation(hex);
     if (operation !== undefined) {
-      return { result: JSON.stringify(operation) };
+      return { result: escapeHiddenCharacters(JSON.stringify(operation)) };
     }
   }
 
