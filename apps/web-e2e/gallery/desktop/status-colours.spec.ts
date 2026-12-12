@@ -53,6 +53,8 @@ test("an amount received and a count of wrong passwords are readable", async ({
   const received = page
     .getByText("You receive", { exact: true })
     .locator("xpath=following-sibling::*[1]");
+  // The words say the direction; the amount has no sign.
+  await expect(received).toHaveText(/^\d/);
   const amount = await colorsOf(received);
   expect(contrast(amount.color, amount.background), "the amount received").toBeGreaterThanOrEqual(
     AA_TEXT

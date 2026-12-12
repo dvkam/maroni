@@ -38,7 +38,7 @@ export const EnterAndConfirmPassword = ({
   const validateConfirmation = ({ value }: { value: string }): string | undefined =>
     validatePassword(value, {
       required: "Confirmation is required",
-      validate: val => form.getFieldValue("password") === val || "Your passwords do no match",
+      validate: val => form.getFieldValue("password") === val || "Your passwords do not match",
     });
 
   return (

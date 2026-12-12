@@ -17,6 +17,8 @@ const packedString = (text: string) => {
 const MESSAGE = packedString(
   "Tezos Signed Message: mydapp.com 2026-12-11T10:00:00Z Welcome back! Sign to see your collection."
 );
+// A message beyond ASCII, which reads as text as much as any other.
+const UTF8_MESSAGE = packedString("Send 10 € to Café Ŝtelo");
 // Packed data that is not a readable message.
 const PACKED_DATA = "050001";
 // An operation's bytes offered as a message.
@@ -58,8 +60,13 @@ export default defineEntry({
   cataloged: true,
   states: {
     clear: state(
-      ["Objkt/dApp Pairing Request", "No problems found"],
+      ["Sign Payload Request", "Objkt asks you to sign this payload.", "No problems found"],
       MESSAGE,
+      SigningType.MICHELINE
+    ),
+    "clear-utf8": state(
+      ["Send 10 € to Café Ŝtelo", "No problems found"],
+      UTF8_MESSAGE,
       SigningType.MICHELINE
     ),
     warned: state(
@@ -68,7 +75,11 @@ export default defineEntry({
       SigningType.MICHELINE
     ),
     gated: state(
-      ["Signing this is not recommended", "I verified the risk and want to sign"],
+      [
+        "Signing this is not recommended",
+        "I verified the risk and want to sign",
+        "This is not readable text. It is shown as hexadecimal.",
+      ],
       OPERATION,
       SigningType.OPERATION
     ),

@@ -81,7 +81,7 @@ test("exporting a printable report prints the report alone, once, and leaves the
   expect(printedTitle).toMatch(/^maroni-activity-tz1\w+-mainnet-2026-01-01-to-2026-12-11-report$/);
   expect(atPrint).toEqual({
     printing: true,
-    heading: "Activity of Main account on mainnet",
+    heading: "Activity of Main account on Mainnet",
     appShown: false,
     reportShown: true,
   });
@@ -159,7 +159,7 @@ test.describe("the printed report", () => {
       const { pages } = await savePrinted(page, shot);
 
       const text = squeezed(pages.join("\n"));
-      expect(text).toContain(squeezed("Activity of Main account on mainnet"));
+      expect(text).toContain(squeezed("Activity of Main account on Mainnet"));
       expect(text).toContain(squeezed("Not included in this report"));
       if (state === "no-activity") {
         expect(text).toContain(squeezed("There was no activity on this account in this period."));

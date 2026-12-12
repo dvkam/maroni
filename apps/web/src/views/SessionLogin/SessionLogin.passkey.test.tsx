@@ -222,6 +222,7 @@ describe("<SessionLogin /> with passkey unlock", () => {
       clickAsPerson(passkeyButton()!);
 
       await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(message));
+      expect(screen.getByText(message)).toHaveStyle({ color: "var(--maroni-color-error)" });
       expect(screen.getByLabelText("Password")).toHaveFocus();
       expect(screen.getByLabelText("Password")).toBeValid();
       expect(passkeyButton()).toBeEnabled();

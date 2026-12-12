@@ -81,7 +81,7 @@ export const ChangePasswordForm = () => {
     validatePassword(value, {
       required: "Confirmation is required",
       validate: val =>
-        form.getFieldValue("newPassword") === val || "Your new passwords do no match",
+        form.getFieldValue("newPassword") === val || "Your new passwords do not match",
     });
 
   return (

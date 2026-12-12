@@ -222,9 +222,11 @@ test("a simulation the node refuses keeps the form open and says why", async ({
   await fillSendForm(page, { amount: "100", recipient: RECIPIENT });
   await previewButton(page).click();
 
+  // The sentence for the person; the node's error id stays in the error log.
   await expect(notifications(page)).toContainText(
-    "Rejected by chain. Insufficient balance, please make sure you have enough funds."
+    "This account doesn't have enough tez for this amount and the fees."
   );
+  await expect(notifications(page)).not.toContainText("proto.");
   await expect(sendForm(page)).toBeVisible();
   await expect(signPage(page)).toBeHidden();
   await expect(previewButton(page)).toBeEnabled();

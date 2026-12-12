@@ -215,10 +215,14 @@ export const SingleSignPage = (signProps: SdkSignPageProps) => {
     contract: AddressLabelAndTile("Contract", fields["contract"]),
     code: JsLabelAndCode("Code", fields["code"]),
     storage: JsLabelAndCode("Storage", fields["storage"]),
-    entrypoint: JsLabelAndCode("Entrypoint", {
-      entrypoint: fields["entrypoint"],
-      values: fields["args"],
-    }),
+    // Only a contract call has an entrypoint; for anything else the accordion would open on nothing.
+    entrypoint:
+      fields["entrypoint"] === undefined
+        ? null
+        : JsLabelAndCode("Entrypoint", {
+            entrypoint: fields["entrypoint"],
+            values: fields["args"],
+          }),
     operations: JsLabelAndCode("Operations", fields["operations"]),
     transactionCount: TransactionCount(fields["transactionCount"]),
   };

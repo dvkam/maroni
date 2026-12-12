@@ -36,8 +36,9 @@ describe("executeOperations", () => {
     const result = executeOperations(estimatedOn(GHOSTNET), toolkit);
 
     await expect(result).rejects.toBeInstanceOf(NetworkMismatchError);
+    // The app's own networks by their display names, a network the user added as they named it.
     await expect(result).rejects.toThrow(
-      "This was prepared on ghostnet, but it is being sent on mainnet. Nothing was sent. Close this and prepare it again."
+      "This was prepared on ghostnet, but it is being sent on Mainnet. Nothing was sent. Close this and prepare it again."
     );
     expect(sign).not.toHaveBeenCalled();
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -69,11 +70,11 @@ describe("executeOperations", () => {
 
 describe("NetworkMismatchError", () => {
   it("asks the dApp to send a request from a dApp again", () => {
-    const error = new NetworkMismatchError("ghostnet", "mainnet").forDApp("Objkt");
+    const error = new NetworkMismatchError("ghostnet", "Mainnet").forDApp("Objkt");
 
     expect(error).toBeInstanceOf(NetworkMismatchError);
     expect(error.message).toBe(
-      "This was prepared on ghostnet, but it is being sent on mainnet. Nothing was sent. Ask Objkt to send it again."
+      "This was prepared on ghostnet, but it is being sent on Mainnet. Nothing was sent. Ask Objkt to send it again."
     );
   });
 });

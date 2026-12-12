@@ -210,7 +210,7 @@ describe("<useHandleBeaconMessage />", () => {
 
       act(() => void handleMessage(message));
 
-      await screen.findByText("mockDappName/dApp Pairing Request");
+      await screen.findByText("Sign Payload Request");
     });
 
     it("sends an error response to the dapp on close", async () => {
@@ -231,7 +231,7 @@ describe("<useHandleBeaconMessage />", () => {
 
       act(() => void handleMessage(message));
 
-      await screen.findByText("mockDappName/dApp Pairing Request");
+      await screen.findByText("Sign Payload Request");
 
       act(() => screen.getByRole("button", { name: "Close" }).click());
 
@@ -739,7 +739,7 @@ describe("<useHandleBeaconMessage />", () => {
 
       handle(signRequest());
 
-      await screen.findByText("mockDappName/dApp Pairing Request");
+      await screen.findByText("Sign Payload Request");
       expect(mockToast).not.toHaveBeenCalled();
     });
   });

@@ -94,6 +94,9 @@ describe("<SignButton /> tz5 guard", () => {
     await act(() => user.tab());
 
     expect(screen.getByTestId("tz5-disabled-notice")).toBeVisible();
+    expect(screen.getByTestId("tz5-disabled-notice")).toHaveTextContent(
+      "Post-quantum (tz5) accounts are not enabled on Mainnet yet."
+    );
     expect(screen.getByRole("button", { name: "Confirm transaction" })).toBeDisabled();
   });
 

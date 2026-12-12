@@ -1,4 +1,4 @@
-import { type MaroniStore, makeStore } from "@maroni/state";
+import { type MaroniStore, makeStore, networksActions } from "@maroni/state";
 import { SHADOWNET } from "@maroni/tezos";
 
 import { NetworkSelector } from "./NetworkSelector";
@@ -26,5 +26,14 @@ describe("<NetworkSelector />", () => {
 
     expect(screen.getByTestId("network-selector")).toHaveTextContent("Shadownet");
     expect(store.getState().networks.current).toEqual(SHADOWNET);
+  });
+
+  it("names a network the user added exactly as they named it", () => {
+    const custom = { ...SHADOWNET, name: "myNode (local)", rpcUrl: "http://localhost:8732" };
+    store.dispatch(networksActions.upsertNetwork(custom));
+    store.dispatch(networksActions.setCurrent(custom));
+    render(<NetworkSelector />, { store });
+
+    expect(screen.getByTestId("network-selector")).toHaveTextContent("myNode (local)");
   });
 });

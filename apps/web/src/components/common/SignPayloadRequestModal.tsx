@@ -9,7 +9,6 @@ import {
   ModalFooter,
   Switch,
   Text,
-  WarningIcon,
 } from "@maroni/components/ui";
 import { type SignPayloadResponseInput } from "@ecadlabs/beacon-wallet";
 import { type TezosToolkit } from "@taquito/taquito";
@@ -72,7 +71,7 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
     }
 
     toast({
-      description: "Successfully signed the payload",
+      description: "Payload signed",
       status: "success",
     });
     goBack();
@@ -153,13 +152,11 @@ export const SignPayloadRequestModal = ({ opts }: { opts: SignPayloadProps }) =>
           </Text>
         )}
 
+        {/* Bytes that are not text are ordinary here; the check below says whether they matter. */}
         {parsingError && (
-          <Flex alignItems="center" gap="4px" marginTop="4px">
-            <WarningIcon width="15px" height="15px" />
-            <Text color="red" size="xs">
-              Raw payload. Parsing failed.
-            </Text>
-          </Flex>
+          <Text marginTop="4px" color="text.secondary" size="xs">
+            This is not readable text. It is shown as hexadecimal.
+          </Text>
         )}
 
         <Box marginTop="16px">

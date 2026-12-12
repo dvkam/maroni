@@ -2,55 +2,101 @@ import { SigningType } from "@ecadlabs/beacon-wallet";
 
 import { decodeBeaconPayload } from "./decodeBeaconPayload";
 import { getSigningTypeFromPayload } from "./signingType";
+import { classifyPayload } from "./security/payloadClassifier";
+
+const NOT_DECODED = "The payload is not readable text and could not be decoded.";
+
+const toHex = (bytes: Uint8Array) =>
+  Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+
+const utf8Hex = (text: string) => toHex(new TextEncoder().encode(text));
+
+// 05 (packed), 01 (string), the length in four bytes, the bytes.
+const packedString = (bytesHex: string) =>
+  `0501${(bytesHex.length / 2).toString(16).padStart(8, "0")}${bytesHex}`;
 
 describe("decodeBeaconPayload", () => {
   const emptyPayload = "";
 
-  it("returns an error message if the payload is not a valid utf8", () => {
+  describe.each([
+    ["ASCII", "Tezos Signed Message: mydapp.com 2021-01-14T15:16:04Z Hello world!"],
+    ["UTF-8 beyond ASCII", "Send 10 €"],
+    ["mixed scripts", "Grüße, Привет, 你好, مرحبا, 👋\nline two"],
+  ])("shows %s text as text", (_, text) => {
+    it.each([
+      ["a packed string", SigningType.MICHELINE, packedString(utf8Hex(text))],
+      ["raw bytes", SigningType.RAW, utf8Hex(text)],
+    ])("in %s", (__, signingType, payload) => {
+      expect(decodeBeaconPayload(payload, signingType)).toEqual({ result: text });
+      // The check before signing calls the same bytes a readable message.
+      expect(classifyPayload(payload, signingType).findings).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["an invalid UTF-8 sequence", "c328"],
+    ["a lone continuation byte", "80"],
+    ["an unfinished sequence", "e282"],
+  ])("keeps %s in hexadecimal, as the check does", (_, invalid) => {
+    for (const [signingType, payload] of [
+      [SigningType.MICHELINE, packedString(`${utf8Hex("Send 10 ")}${invalid}`)],
+      [SigningType.RAW, `${utf8Hex("Send 10 ")}${invalid}`],
+    ] as const) {
+      expect(decodeBeaconPayload(payload, signingType)).toEqual({
+        result: payload,
+        error: NOT_DECODED,
+      });
+      expect(classifyPayload(payload, signingType).classification.kind).toBe("opaque_hex");
+    }
+  });
+
+  it("keeps a string with control characters in hexadecimal", () => {
     const payload =
       "05010000004354657a6f73205369676e6564204d6573736167653a20496e76616c696420555446383a20c380c2afc3bfc3bec3bd3b204e6f6e7072696e7461626c653a20000115073b";
 
     expect(getSigningTypeFromPayload(payload)).toEqual(SigningType.MICHELINE);
     expect(decodeBeaconPayload(payload, SigningType.MICHELINE)).toEqual({
       result: payload,
-      error: "Cannot parse Beacon payload",
+      error: NOT_DECODED,
     });
   });
 
-  it("decodes a valid payload with '0501' prefix and padding", () => {
-    const payload =
-      "05010000004254657a6f73205369676e6564204d6573736167653a206d79646170702e636f6d20323032312d30312d31345431353a31363a30345a2048656c6c6f20776f726c6421";
-    const expected = "Tezos Signed Message: mydapp.com 2021-01-14T15:16:04Z Hello world!";
+  it("shows packed data that is not a string as Micheline JSON", () => {
+    // Pair "a" 1, packed.
+    const payload = "0507070100000001610001";
 
-    expect(getSigningTypeFromPayload(payload)).toEqual(SigningType.MICHELINE);
-    expect(decodeBeaconPayload(payload, SigningType.MICHELINE)).toEqual({ result: expected });
+    expect(decodeBeaconPayload(payload, SigningType.MICHELINE)).toEqual({
+      result: JSON.stringify({ prim: "Pair", args: [{ string: "a" }, { int: "1" }] }),
+    });
+  });
+
+  it("keeps an operation in hexadecimal, even one whose bytes spell text", () => {
+    const operation = `03${utf8Hex("Hello world!")}`;
+
+    expect(decodeBeaconPayload(operation, SigningType.OPERATION)).toEqual({
+      result: operation,
+      error: NOT_DECODED,
+    });
+    expect(decodeBeaconPayload(operation, SigningType.RAW)).toEqual({
+      result: operation,
+      error: NOT_DECODED,
+    });
   });
 
   it.each([SigningType.MICHELINE, SigningType.OPERATION])(
-    "throws without a valid prefix for %s",
+    "keeps bytes that are not text in hexadecimal for %s",
     signingType => {
       const payload =
         "010000004254657a6f73205369676e6564204d6573736167653a206d79646170702e636f6d20323032312d30312d31345431353a31363a30345a2048656c6c6f20776f726c6421";
 
       expect(decodeBeaconPayload(payload, signingType)).toEqual({
-        error: "Cannot parse Beacon payload",
-        result:
-          "010000004254657a6f73205369676e6564204d6573736167653a206d79646170702e636f6d20323032312d30312d31345431353a31363a30345a2048656c6c6f20776f726c6421",
+        error: NOT_DECODED,
+        result: payload,
       });
     }
   );
 
-  it("decodes a raw payload", () => {
-    const payload =
-      "54657a6f73205369676e6564204d6573736167653a206d79646170702e636f6d20323032312d30312d31345431353a31363a30345a2048656c6c6f20776f726c6421";
-    const expected = {
-      result: "Tezos Signed Message: mydapp.com 2021-01-14T15:16:04Z Hello world!",
-    };
-    expect(getSigningTypeFromPayload(payload)).toEqual(SigningType.RAW);
-    expect(decodeBeaconPayload(payload, SigningType.RAW)).toEqual(expected);
-  });
-
-  it("parses a Michelson expression", () => {
+  it("decodes a forged operation sent for raw signing", () => {
     const raw =
       "95564d877fe9b5d1f90ad501799e63d25ed0f676381b7b4678f404c9e1d8bd9a6c00e7cf51bc4b6068aae1f385c22c85ec281eba46ecac02ddfd940580bd3fe0d403c096b1020000e7cf51bc4b6068aae1f385c22c85ec281eba46ec00";
     const result = JSON.stringify({
@@ -73,38 +119,31 @@ describe("decodeBeaconPayload", () => {
     expect(decodeBeaconPayload(raw, SigningType.RAW)).toEqual({ result });
   });
 
-  it("returns original payload if length is invalid", () => {
-    const payload = "050100000053254657a6f73205369676e6564204d6573736167653a20696e76616c69642e";
+  it.each([
+    [
+      "a packed string whose length is wrong",
+      "050100000053254657a6f73205369676e6564204d6573736167653a20696e76616c69642e",
+    ],
+    ["a truncated packed string", "0501000000"],
+    ["characters that are not hexadecimal", "0301ZZZZ"],
+  ])("keeps %s as it came", (_, payload) => {
     expect(decodeBeaconPayload(payload, SigningType.RAW)).toEqual({
       result: payload,
-      error: "Cannot parse Beacon payload",
+      error: NOT_DECODED,
     });
   });
 
-  it("falls back to raw bytes when the operation branch is truncated", () => {
-    const truncatedPayload = "0501000000";
-    expect(decodeBeaconPayload(truncatedPayload, SigningType.RAW)).toEqual({
-      result: "\x05\x01\x00\x00\x00",
-    });
+  it("logs nothing for a payload it cannot decode", () => {
+    const consoleError = vi.spyOn(console, "error");
+
+    decodeBeaconPayload("0501000000", SigningType.RAW);
+    decodeBeaconPayload("c328", SigningType.RAW);
+    decodeBeaconPayload("0301ZZZZ", SigningType.OPERATION);
+
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it("handles an empty payload", () => {
-    expect(getSigningTypeFromPayload(emptyPayload)).toEqual(SigningType.RAW);
-    expect(decodeBeaconPayload(emptyPayload, SigningType.RAW)).toEqual({
-      result: emptyPayload,
-    });
-  });
-
-  it("handles a payload with non-hex characters", () => {
-    const nonHexPayload = "0301ZZZZ";
-    expect(getSigningTypeFromPayload(nonHexPayload)).toEqual(SigningType.OPERATION);
-    expect(decodeBeaconPayload(nonHexPayload, SigningType.OPERATION)).toEqual({
-      error: "Cannot parse Beacon payload",
-      result: nonHexPayload,
-    });
-  });
-
-  it("handles OPERATION payload", () => {
     expect(getSigningTypeFromPayload(emptyPayload)).toEqual(SigningType.RAW);
     expect(decodeBeaconPayload(emptyPayload, SigningType.RAW)).toEqual({
       result: emptyPayload,

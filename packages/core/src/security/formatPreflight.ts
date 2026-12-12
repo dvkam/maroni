@@ -35,16 +35,16 @@ export const MESSAGE_DISCLOSURE = [
     : "Scam sites are only recognised if they are on the list built into Maroni.",
 ].join(" ");
 
-// U+2212, the real minus sign: as wide as the plus in a font with tabular figures. Written as
-// a code point because it is hard to tell from a hyphen when reading the source.
-const MINUS = String.fromCodePoint(0x2212);
-
+// The verb says which way the asset goes, so the amount carries no sign: "You send −12.5 XTZ"
+// would read as a double negative.
 const toRow = (change: SimulatedBalanceDelta): PreflightDisplayRow => {
   const delta = BigNumber(change.delta);
+  const direction = delta.isNegative() ? "out" : "in";
   return {
     key: change.contract === undefined ? "tez" : `${change.contract}:${change.tokenId ?? "0"}`,
-    direction: delta.isNegative() ? "out" : "in",
-    amount: `${delta.isNegative() ? MINUS : "+"}${delta.abs().shiftedBy(-change.decimals).toFixed()}`,
+    direction,
+    label: direction === "out" ? "You send" : "You receive",
+    amount: delta.abs().shiftedBy(-change.decimals).toFixed(),
     symbol: change.symbol,
     ...(change.contract === undefined ? {} : { contract: change.contract }),
     ...(change.tokenId === undefined ? {} : { tokenId: change.tokenId }),

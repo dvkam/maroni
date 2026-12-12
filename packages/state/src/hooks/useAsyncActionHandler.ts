@@ -61,8 +61,9 @@ export const useAsyncActionHandler = () => {
           }
 
           const errorObj = error instanceof Error ? error : new Error(errorContext.description);
+          // The plain sentence; the technical detail stays in the error log.
           toast({
-            description: errorContext.description,
+            description: errorContext.message,
             status: "error",
             isClosable: true,
             ...(typeof toastOptions === "function" ? toastOptions(errorObj) : toastOptions),

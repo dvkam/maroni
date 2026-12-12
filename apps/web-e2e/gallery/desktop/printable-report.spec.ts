@@ -93,7 +93,7 @@ test("exporting a printable report saves the window, showing the report alone, a
   const pages = await savePdf({ ...shot, state: "saved-pdf" }, pdf);
   const text = squeezed(pages.join(""));
   // The report, and none of the dialog that was on screen.
-  expect(text).toContain(squeezed("Activity of Main account on mainnet"));
+  expect(text).toContain(squeezed("Activity of Main account on Mainnet"));
   for (const column of REPORT_COLUMNS) {
     expect(text).toContain(squeezed(column));
   }
@@ -121,7 +121,7 @@ for (const state of ["statement", "long-statement", "no-activity"] as const) {
 
     const { pages } = await savePrinted(page, shot, DESKTOP_PDF);
 
-    expect(squeezed(pages.join(""))).toContain(squeezed("Activity of Main account on mainnet"));
+    expect(squeezed(pages.join(""))).toContain(squeezed("Activity of Main account on Mainnet"));
     expect(squeezed(pages.at(-1) ?? "")).toContain(
       squeezed(`Page ${pages.length} of ${pages.length}`)
     );

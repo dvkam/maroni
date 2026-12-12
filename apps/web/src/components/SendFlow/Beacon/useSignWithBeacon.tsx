@@ -50,7 +50,7 @@ export const useSignWithBeacon = ({
         if (error instanceof ChainMismatchError) {
           return { description: error.message };
         }
-        return { description: `Failed to confirm Beacon operation: ${context.description}` };
+        return { description: `Failed to confirm Beacon operation: ${context.message}` };
       }
     );
 

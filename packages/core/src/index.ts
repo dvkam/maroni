@@ -53,7 +53,7 @@ export * from "./Token";
 export * from "./TokenBalance";
 export * from "./beaconUtils";
 export { type BatchCsvRowError, parseBatchCsvRows } from "./batchCsv";
-export { type BatchDryRunResult, dryRunBatchWithLocator } from "./batchDryRun";
+export { type BatchDryRunResult, type ErrorReason, dryRunBatchWithLocator } from "./batchDryRun";
 export * from "./getAccountGroupLabel";
 // Activity export. Only its entry points are public; how it pages, normalizes and formats is not.
 export {

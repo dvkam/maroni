@@ -92,7 +92,7 @@ describe("ChangePassword Form", () => {
 
       await waitFor(() => {
         expect(screen.getByTestId("new-password-confirmation-error")).toHaveTextContent(
-          "Your new passwords do no match"
+          "Your new passwords do not match"
         );
       });
     });

@@ -28,7 +28,6 @@ import { decodeBeaconPayload } from "@maroni/core";
 import { WalletClient, useGetImplicitAccount } from "@maroni/state";
 import { useId, useState } from "react";
 
-import { WarningIcon } from "../../assets/icons";
 import { SignButton } from "../../components/SendFlow/SignButton";
 import colors from "../../style/colors";
 
@@ -65,7 +64,7 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
     await WalletClient.respond(response);
 
     toast({
-      description: "Successfully submitted Beacon operation",
+      description: "Payload signed",
       status: "success",
     });
     goBack();
@@ -74,7 +73,10 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
   return (
     <ModalContent>
       <ModalHeader marginBottom="32px" textAlign="center">
-        {`${request.appMetadata.name}/dApp Pairing Request`}
+        Sign Payload Request
+        <Text marginTop="10px" color={colors.gray[400]} textAlign="center" size="sm">
+          {request.appMetadata.name} asks you to sign this payload.
+        </Text>
       </ModalHeader>
       <ModalCloseButton />
 
@@ -120,13 +122,11 @@ export const SignPayloadRequestModal = ({ request }: { request: SignPayloadReque
             Scroll the box to read the whole payload.
           </Text>
         )}
+        {/* Bytes that are not text are ordinary here; the check below says whether they matter. */}
         {parsingError && (
-          <Flex alignItems="center" gap="4px" marginTop="4px">
-            <WarningIcon width="15px" height="15px" />
-            <Text color="red" size="xs">
-              Raw Payload. Parsing failed
-            </Text>
-          </Flex>
+          <Text marginTop="4px" color="text.secondary" size="xs">
+            This is not readable text. It is shown as hexadecimal.
+          </Text>
         )}
 
         <Box marginTop="16px">

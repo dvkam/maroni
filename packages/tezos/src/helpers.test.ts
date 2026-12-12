@@ -347,7 +347,7 @@ describe("helpers", () => {
         expect(request).not.toHaveBeenCalled();
         await expect(toolkit.rpc.getChainId()).rejects.toBeInstanceOf(ChainMismatchError);
         await expect(toolkit.rpc.getChainId()).rejects.toThrow(
-          "mainnet's RPC now points to a different chain. Nothing was sent."
+          "Mainnet's RPC now points to a different chain. Nothing was sent."
         );
         expect(request).toHaveBeenCalledOnce();
       });

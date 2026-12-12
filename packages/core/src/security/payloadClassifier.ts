@@ -1,55 +1,12 @@
 import { SigningType } from "@maroni/utils";
 
 import { type PayloadClassification, type SecurityFinding } from "./types";
-
-const HEX = /^(?:[0-9a-f]{2})*$/i;
-
-const hexToBytes = (hex: string): Uint8Array => {
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let index = 0; index < bytes.length; index++) {
-    bytes[index] = parseInt(hex.slice(index * 2, index * 2 + 2), 16);
-  }
-  return bytes;
-};
-
-// Tab, line feed and carriage return are part of ordinary text; other control characters are
-// a sign that the bytes are not a message meant to be read.
-const isReadable = (text: string): boolean => {
-  for (let index = 0; index < text.length; index++) {
-    const code = text.charCodeAt(index);
-    if (code !== 9 && code !== 10 && code !== 13 && (code < 32 || code === 127)) {
-      return false;
-    }
-  }
-  return true;
-};
+import { isHex, readPackedString, readText } from "../payloadText";
 
 // The first byte that marks what a baker signs: 11 a block, 12 a pre-attestation, 13 an
 // attestation, and 01 and 02 for a block and an endorsement in older protocols. All of them are
 // control characters, so they never begin readable text.
 const CONSENSUS_PREFIXES = new Set(["01", "02", "11", "12", "13"]);
-
-/** The text the bytes spell, if they are valid UTF-8 and readable. Any language, not only ASCII. */
-const readText = (hex: string): string | undefined => {
-  try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(hexToBytes(hex));
-    return isReadable(text) ? text : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
-// A packed Micheline string: 05 (packed data), 01 (string), a four-byte length, the text.
-const PACKED_STRING_HEADER_LENGTH = 12;
-
-const readPackedString = (hex: string): string | undefined => {
-  if (!hex.startsWith("0501") || hex.length < PACKED_STRING_HEADER_LENGTH) {
-    return undefined;
-  }
-  const length = parseInt(hex.slice(4, PACKED_STRING_HEADER_LENGTH), 16);
-  const body = hex.slice(PACKED_STRING_HEADER_LENGTH);
-  return body.length === length * 2 ? readText(body) : undefined;
-};
 
 // "Tezos Signed Message: <site> <time> <site> would like you to sign in with <address>. <statement>"
 const SIGN_IN_MESSAGE =
@@ -99,7 +56,7 @@ export const classifyPayload = (
     };
   }
 
-  if (HEX.test(hex)) {
+  if (isHex(hex)) {
     const text = hex.startsWith("05") ? readPackedString(hex) : readText(hex);
     if (text !== undefined) {
       return { classification: classifyText(text), findings: [] };

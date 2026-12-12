@@ -17,7 +17,7 @@ import {
   useSelectableNetworks,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, isDefault, networkLabel, networkSelectionId } from "@maroni/tezos";
+import { type Network, isDefault, networkDisplayName, networkSelectionId } from "@maroni/tezos";
 
 import { EditNetworkMenu } from "./EditNetworkMenu";
 import { EditIcon, ThreeDotsIcon, TrashIcon } from "../../../assets/icons";
@@ -68,7 +68,7 @@ const NetworkMenuItem = ({ network, isDefault }: NetworkMenuItemProps) => {
       <Radio width="full" spacing="20px" value={networkSelectionId(network)}>
         <Box>
           <Text color={color("900")} fontWeight="600" size="lg">
-            {networkLabel(network)}
+            {networkDisplayName(network)}
           </Text>
           <Text size="sm">{network.rpcUrl}</Text>
         </Box>

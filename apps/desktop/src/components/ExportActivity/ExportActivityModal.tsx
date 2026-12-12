@@ -13,7 +13,7 @@ import {
   describeUtcWindow,
   exportFormatDescription,
   exportFormatLabel,
-  formatRowCount,
+  formatRows,
   resolveTimeframe,
   timeframeError,
   toExportFormat,
@@ -46,7 +46,7 @@ import {
 } from "@maroni/components/ui";
 import { type Account, EXPORT_ROW_WARNING_THRESHOLD } from "@maroni/core";
 import { useAllAccounts, useSelectedNetwork } from "@maroni/state";
-import { formatPkh, isEtherlinkMichelson } from "@maroni/tezos";
+import { formatPkh, isEtherlinkMichelson, networkDisplayName } from "@maroni/tezos";
 import { useEffect, useId, useRef, useState } from "react";
 
 import colors from "../../style/colors";
@@ -129,7 +129,7 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
     <ModalContent>
       <ActivityExportAnnouncer>{announcement}</ActivityExportAnnouncer>
       <FormPageHeader
-        subTitle={`Save the activity of your accounts on ${network.name} as a file.`}
+        subTitle={`Save the activity of your accounts on ${networkDisplayName(network)} as a file.`}
         title="Export activity"
       />
 
@@ -378,7 +378,7 @@ const RunningView = ({ fetched, onCancel }: { fetched: number; onCancel: () => v
             <Text size="md">Fetching activity</Text>
           </Flex>
           <Heading data-testid="export-progress" size="lg" style={TABULAR}>
-            {formatRowCount(fetched)} rows fetched
+            {formatRows(fetched)} fetched
           </Heading>
           <Text color={colors.gray[400]} size="sm">
             Accounts with a long history can take a few minutes. Closing this dialog cancels the
@@ -445,9 +445,7 @@ const ResultView = ({
             </Box>
           )}
           <UnorderedList data-testid="export-summary" spacing="4px">
-            <ListItem>
-              <span style={TABULAR}>{formatRowCount(result.rowCount)}</span> rows
-            </ListItem>
+            <ListItem style={TABULAR}>{formatRows(result.rowCount)}</ListItem>
             <ListItem>{describeTimeframe(result.timeframe)}, in your time zone</ListItem>
             <ListItem>Network: {result.networkName}</ListItem>
             <ListItem>Format: {exportFormatLabel(result.format)}</ListItem>
