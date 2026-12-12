@@ -431,9 +431,13 @@
 .buttonVariant_primary:hover:not(:disabled) {
   background: var(--maroni-color-blue);
 }
+/*
+ * The desktop's blue is light: black on it stands 7:1 (and 7.9:1 on the lighter blue under the
+ * pointer), where white stood 3:1. Icons and spinners on it take the text colour.
+ */
 :global(:root[data-app-theme="desktop"]) .buttonVariant_primary {
   background: var(--maroni-color-blue);
-  color: #ffffff;
+  color: var(--maroni-color-black);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_primary:hover:not(:disabled) {
   background: var(--maroni-color-blue-l);

@@ -9,7 +9,8 @@ import { expect, test } from "../test";
 // theme's colour variables. A button that names no variant is a primary one on the desktop, at
 // the desktop's medium size, as the desktop theme of the earlier component library made it.
 const LOOKS = {
-  primary: { background: "var(--maroni-color-blue)", color: "var(--maroni-color-white)" },
+  // Black on the desktop's light blue stands 7:1, where white stood 3:1.
+  primary: { background: "var(--maroni-color-blue)", color: "var(--maroni-color-black)" },
   tertiary: { background: "transparent", color: "var(--maroni-color-white)" },
   // Disabled, a filled button keeps its shape in the theme's dark grey; an outlined one loses its
   // fill and its text drops to the same muted grey.
