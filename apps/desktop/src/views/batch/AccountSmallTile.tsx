@@ -20,11 +20,23 @@ export const AccountSmallTile = ({ account, ...flexProps }: { account: Account }
   return (
     <Flex alignItems="space-between" data-testid="account-small-tile" {...flexProps}>
       <AccountTileIcon account={account} size="sm" />
-      <Flex alignSelf="center" height="20px" marginLeft="12px">
-        <Heading marginRight="10px" data-testid="account-small-tile-label" size="sm">
+      {/* A long name gives way first, ending in an ellipsis with the whole name on hover; the
+          address and the balance keep their width. */}
+      <Flex alignSelf="center" minWidth={0} height="20px" marginLeft="12px">
+        <Heading
+          overflow="hidden"
+          minWidth={0}
+          marginRight="10px"
+          whiteSpace="nowrap"
+          textOverflow="ellipsis"
+          data-testid="account-small-tile-label"
+          size="sm"
+          title={account.label}
+        >
           {account.label}
         </Heading>
         <Text
+          flexShrink={0}
           marginRight="35px"
           color={colors.gray[300]}
           data-testid="account-small-tile-pkh"
@@ -33,7 +45,12 @@ export const AccountSmallTile = ({ account, ...flexProps }: { account: Account }
           {formatPkh(account.address.pkh)}
         </Text>
         {balance && (
-          <Heading data-testid="account-small-tile-balance" size="sm">
+          <Heading
+            flexShrink={0}
+            whiteSpace="nowrap"
+            data-testid="account-small-tile-balance"
+            size="sm"
+          >
             {prettyTezAmount(balance)}
           </Heading>
         )}

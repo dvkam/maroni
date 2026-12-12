@@ -33,7 +33,14 @@ export const NoticeModal = ({ account }: { account: Account }) => {
       </ModalHeader>
       <ModalBody>
         <Center flexDirection="column" gap="32px">
-          <Text width="340px" marginTop="10px" color={color("400")} textAlign="center" size="sm">
+          <Text
+            width="full"
+            maxWidth="340px"
+            marginTop="10px"
+            color={color("400")}
+            textAlign="center"
+            size="sm"
+          >
             After submitting an unstake, the chosen amount will become finalizable after 4 cycles
             (~10 days). Then, you will need to finalize unstaked balances in order to make them
             spendable.

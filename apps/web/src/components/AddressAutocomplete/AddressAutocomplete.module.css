@@ -1,0 +1,24 @@
+/* The selected address: the frame its button stretches over. */
+.tile {
+  position: relative;
+}
+
+/*
+ * The button at the end of the selected address covers the whole tile through its
+ * pseudo-element, so the tile is one control. Its focus ring goes round the tile.
+ */
+.clear::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+}
+
+.clear:focus-visible {
+  outline: none;
+}
+
+.clear:focus-visible::after {
+  outline: 2px solid var(--maroni-color-gray-900);
+  outline-offset: 2px;
+}

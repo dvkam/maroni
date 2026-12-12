@@ -79,7 +79,7 @@ describe("<PermissionRequestModal />", () => {
 
     expect(grantButton).toBeDisabled();
 
-    fireEvent.blur(screen.getByLabelText("address"));
+    fireEvent.blur(screen.getByLabelText("Select Account"));
 
     await screen.findByText("Invalid address or contact name");
   });
@@ -93,7 +93,7 @@ describe("<PermissionRequestModal />", () => {
 
     // select account
     const account = mockMnemonicAccount(1);
-    const input = screen.getByLabelText("address");
+    const input = screen.getByLabelText("Select Account");
     await act(() => user.type(input, account.address.pkh));
 
     // grant permission
@@ -119,7 +119,7 @@ describe("<PermissionRequestModal />", () => {
 
     // select account
     const account = mockMnemonicAccount(1);
-    const input = screen.getByLabelText("address");
+    const input = screen.getByLabelText("Select Account");
     await act(() => user.type(input, account.address.pkh));
 
     // grant permission

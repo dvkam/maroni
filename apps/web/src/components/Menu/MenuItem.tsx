@@ -1,6 +1,7 @@
 import { Button, Flex, Icon, Switch, Text } from "@maroni/components/ui";
 import { useId } from "react";
 
+import styles from "./MenuItem.module.css";
 import { type TMenuItem, type TMenuSwitch } from "./types";
 import { ChevronRightIcon } from "../../assets/icons";
 import { useColor } from "../../styles/useColor";
@@ -61,6 +62,7 @@ export const MenuSwitchItem = ({
 
   return (
     <Switch
+      className={styles["switchRow"]}
       gap="10px"
       width="full"
       padding="20px"
@@ -73,8 +75,10 @@ export const MenuSwitchItem = ({
       isDisabled={isDisabled}
       onChange={event => onChange(event.target.checked)}
     >
-      {icon}
-      <Flex flexDirection="column" marginRight="auto">
+      {/* The text takes the room that is left, so a long description wraps under the label
+          and the icon and the switch keep their size and line up with the other rows. */}
+      <Flex flexShrink={0}>{icon}</Flex>
+      <Flex flexDirection="column" flex="1" minWidth={0} marginRight="auto">
         <Text id={labelId} color="gray.900" fontWeight="600" size="lg">
           {label}
         </Text>

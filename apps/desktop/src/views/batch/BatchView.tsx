@@ -279,11 +279,16 @@ export const BatchView = ({
   const isBusy = checking.isLoading || signing.isLoading;
 
   return (
+    // A card with a quiet edge, so its list stands apart from the page of the same colour. The
+    // account's glow fades out inside the header, short of the list below it.
     <Box
       ref={sectionRef}
       as="section"
       width="100%"
       marginBottom="16px"
+      border="1px solid"
+      borderColor={colors.gray[700]}
+      borderRadius="8px"
       aria-label={sender.label}
       data-batch-account=""
       data-testid={`batch-table-${sender.address.pkh}`}
@@ -297,14 +302,14 @@ export const BatchView = ({
           top: "-10px",
           left: "-10px",
           account: sender,
-          radius: "100px",
+          radius: "80px",
           opacity: "40",
           mainBackgroundColor: colors.gray[800],
         })}
-        borderTopRadius="8px"
+        borderTopRadius="7px"
         data-testid="header"
       >
-        <AccountSmallTile minWidth="0" paddingLeft={0} account={sender} />
+        <AccountSmallTile flex="1" minWidth="0" paddingLeft={0} account={sender} />
         <Flex alignItems="center" flexShrink={0} gap="16px">
           <Text
             className={styles["numbers"]}
@@ -314,18 +319,21 @@ export const BatchView = ({
           >
             {operationsText(operations.length)}
           </Text>
+          {/* Clearing the account's batch is a removal, as on each row: it looks as the rows'
+              Remove does. */}
           <IconButton
-            borderRadius="4px"
+            className={styles["rowButton"]}
             aria-label="Clear batch"
             data-batch-action="clear"
             icon=<TrashIcon stroke="currentcolor" aria-hidden="true" />
             isDisabled={isBusy}
+            isRound
             onClick={confirmClear}
             variant="circle"
           />
         </Flex>
       </Flex>
-      <Box paddingX="30px" paddingY="20px" background={colors.gray[900]} borderBottomRadius="8px">
+      <Box paddingX="30px" paddingY="20px" background={colors.gray[900]} borderBottomRadius="7px">
         {batch.type === "proposal" && (
           <Text marginBottom="8px" color={colors.gray[400]} size="sm">
             Sent to the multisig as one proposal, signed by {batch.signer.label}.

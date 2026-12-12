@@ -131,7 +131,7 @@ for (const theme of THEMES) {
     };
     await openState(page, galleryApp, shot, ["Approve"]);
     const waiting = await looksOf(button(page, "Approve"));
-    await page.getByLabel("address", { exact: true }).fill("Main account");
+    await page.getByLabel("Select Account", { exact: true }).fill("Main account");
     await page.mouse.move(0, 0);
     await settle(page);
     await screenshot(page, { ...shot, state: "account-chosen" });

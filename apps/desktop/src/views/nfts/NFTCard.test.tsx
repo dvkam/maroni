@@ -4,7 +4,7 @@ import { type PropsWithChildren, useState } from "react";
 
 import { NFTCard } from "./NFTCard";
 import { SelectedNFTContext } from "./SelectedNFTContext";
-import { act, render, screen, userEvent } from "../../mocks/testUtils";
+import { act, render, screen, userEvent, within } from "../../mocks/testUtils";
 
 const TestWrapper = ({ nft, children }: PropsWithChildren<{ nft?: NFTBalanceWithOwner }>) => {
   const [selectedNFT, setSelectedNFT] = useState<NFTBalanceWithOwner | undefined>(nft);
@@ -72,10 +72,45 @@ describe("NFTCard", () => {
         </TestWrapper>
       );
 
-      await act(() => user.click(screen.getByTestId("nft-card")));
+      await act(() => user.click(screen.getByTestId("nft-card-button")));
 
       expect(screen.getByTestId("nft-card-selected")).toBeInTheDocument();
       expect(screen.queryByTestId("nft-card")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("keyboard", () => {
+    const nft = { ...mockNFTBalance(0), owner: mockImplicitAddress(0).pkh };
+    const name = nft.metadata.name ?? "Select NFT";
+
+    it("is a button named by the NFT, reached by Tab before the owner's pill", async () => {
+      const user = userEvent.setup();
+      render(
+        <TestWrapper>
+          <NFTCard nft={nft} />
+        </TestWrapper>
+      );
+
+      const open = screen.getByRole("button", { name });
+      await act(() => user.tab());
+
+      expect(open).toHaveFocus();
+      expect(within(open).getByTestId("nft-image")).toBeInTheDocument();
+      expect(within(open).queryByTestId("address-pill")).not.toBeInTheDocument();
+    });
+
+    it.each(["{Enter}", " "])("opens the NFT with %s", async key => {
+      const user = userEvent.setup();
+      render(
+        <TestWrapper>
+          <NFTCard nft={nft} />
+        </TestWrapper>
+      );
+
+      screen.getByRole("button", { name }).focus();
+      await act(() => user.keyboard(key));
+
+      expect(screen.getByTestId("nft-card-selected")).toBeInTheDocument();
     });
   });
 });

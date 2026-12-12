@@ -1,0 +1,13 @@
+/*
+ * A switch row lines its icon and its switch up with the first line of the label, as a row with
+ * no description does, rather than with the middle of a label and description of several lines.
+ * The switch is 20px high on the label's 24px line. The element in the selector puts these rules
+ * above the shared stylesheet's for the row, whichever loads last.
+ */
+label.switchRow {
+  align-items: flex-start;
+}
+
+label.switchRow > [role="switch"] {
+  margin-top: 2px;
+}

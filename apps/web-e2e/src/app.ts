@@ -68,9 +68,9 @@ export const openSendForm = async (page: Page) => {
   await expect(sendForm(page)).toBeVisible();
 };
 
-// The recipient field names itself by its form field, not by its visible label "To".
+// The recipient field, named by its visible label.
 export const recipientField = (page: Page) =>
-  sendForm(page).getByRole("textbox", { name: "recipient", exact: true });
+  sendForm(page).getByRole("textbox", { name: "To", exact: true });
 
 export const amountField = (page: Page) =>
   sendForm(page).getByRole("spinbutton", { name: "Amount", exact: true });

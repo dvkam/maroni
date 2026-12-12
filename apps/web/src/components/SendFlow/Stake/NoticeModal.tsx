@@ -33,18 +33,28 @@ export const NoticeModal = ({ account }: { account: Account }) => {
       </ModalHeader>
       <ModalBody>
         <Center flexDirection="column" gap="32px">
-          <Text width="340px" marginTop="10px" color={color("400")} textAlign="center" size="sm">
+          <Text
+            width="full"
+            maxWidth="340px"
+            marginTop="10px"
+            color={color("400")}
+            textAlign="center"
+            size="sm"
+          >
             Staked balances are locked in your account until they are manually unstaked and
             finalized. You need to wait 4 cycles to finalize after an unstake.
           </Text>
 
-          <Text width="340px" color={color("400")} textAlign="center" size="sm">
+          <Text width="full" maxWidth="340px" color={color("400")} textAlign="center" size="sm">
             Staked funds are at risk. You might lose a portion of your stake if the chosen baker is
             slashed for not following Tezos consensus mechanism rules.
           </Text>
 
+          {/* The text takes the colour of the dialog behind the panel, which reads on the
+              panel's colour in both themes. */}
           <Checkbox
             width="100%"
+            color={color("white")}
             fontWeight={600}
             background={color("600")}
             borderRadius="8px"

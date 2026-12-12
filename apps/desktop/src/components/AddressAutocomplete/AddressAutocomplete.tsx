@@ -3,7 +3,7 @@ import {
   Box,
   Center,
   FormLabel,
-  type IconProps,
+  IconButton,
   Input,
   InputGroup,
   InputRightElement,
@@ -16,8 +16,9 @@ import {
   useImplicitAccounts,
 } from "@maroni/state";
 import { isAddressValid, parsePkh } from "@maroni/tezos";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
+import styles from "./AddressAutocomplete.module.css";
 import { type BaseProps } from "./BaseProps";
 import { getSuggestions } from "./getSuggestions";
 import { Suggestions } from "./Suggestions";
@@ -42,6 +43,7 @@ export const AddressAutocomplete = ({
   const currentRealValue = useFormSelector(field.store, state => state.value);
   const fieldIdName = inputName ?? String(field.name);
   const inputId = useId();
+  const labelId = useId();
 
   const [rawValue, setRawValue] = useState(() => {
     if (keepValid || !currentRealValue) {
@@ -89,38 +91,52 @@ export const AddressAutocomplete = ({
     setHideSuggestions(false);
   };
 
+  // Cleared from its button, the selected address gives way to the input, which takes the focus
+  // the button had, so the keyboard stays in the field.
+  const focusInputOnMount = useRef(false);
+  const clearFromButton = () => {
+    focusInputOnMount.current = !keepValid;
+    clearInput();
+  };
+
   return (
     <Box data-testid={`address-autocomplete-${fieldIdName}`}>
-      <FormLabel htmlFor={inputId}>{label}</FormLabel>
+      <FormLabel id={labelId} htmlFor={inputId}>
+        {label}
+      </FormLabel>
       {state === "disabled_tile" && <AddressTile address={parsePkh(currentRealValue)} />}
+      {/* The selected address is a group named by the field's label. Its button, the icon at
+          the end, stretches over the whole tile, so a press anywhere on it clears the address
+          (or, for a field that keeps its value, opens the list), and the keyboard reaches it. */}
       {state === "selected_tile" && (
         <Box
+          className={styles["tile"]}
           height="48px"
           background={colors.gray[800]}
           border="1px solid"
           borderColor={colors.gray[500]}
           borderRadius="4px"
+          aria-labelledby={labelId}
           data-testid={`selected-address-tile-${currentRealValue}`}
-          data-maroni-control="Clear address"
-          onClick={clearInput}
           paddingY={0}
+          role="group"
         >
-          <Center
-            justifyContent="space-between"
-            cursor="pointer"
-            data-testid="clear-selected-button"
-          >
+          <Center justifyContent="space-between">
             <AddressTile
               width={size === "short" ? "338px" : "365px"}
               paddingTop="8px"
               background="transparent"
               address={parsePkh(currentRealValue)}
             />
-            {keepValid ? (
-              <ChevronDownIcon marginRight="12px" data-testid="chevron-icon" />
-            ) : (
-              <CrossButton marginRight="14px" />
-            )}
+            <IconButton
+              className={styles["clear"]}
+              marginRight={keepValid ? "12px" : "14px"}
+              aria-label={keepValid ? "Show address suggestions" : "Clear address"}
+              data-testid="clear-selected-button"
+              icon={keepValid ? <ChevronDownIcon data-testid="chevron-icon" /> : <XMarkIcon />}
+              onClick={clearFromButton}
+              variant="unstyled"
+            />
           </Center>
         </Box>
       )}
@@ -128,7 +144,14 @@ export const AddressAutocomplete = ({
         <InputGroup>
           <Input
             {...style}
-            aria-label={fieldIdName}
+            ref={element => {
+              if (element !== null && focusInputOnMount.current) {
+                focusInputOnMount.current = false;
+                element.focus();
+              }
+            }}
+            // Named by the field's label; a field shown without one keeps its name in the form.
+            {...(label === "" ? { "aria-label": fieldIdName } : {})}
             autoComplete="off"
             id={inputId}
             onBlur={e => {
@@ -150,7 +173,7 @@ export const AddressAutocomplete = ({
           />
           <InputRightElement>
             {rawValue ? (
-              <CrossButton marginRight="0px" onClick={clearInput} />
+              <CrossButton onClick={clearInput} />
             ) : (
               <ChevronDownIcon data-testid="chevron-icon" />
             )}
@@ -173,14 +196,14 @@ export const AddressAutocomplete = ({
   );
 };
 
-const CrossButton = ({ onClick, ...props }: IconProps) => (
-  <XMarkIcon
-    marginRight="16px"
-    cursor="pointer"
+// Clears what is typed: a button that looks as its icon alone does.
+const CrossButton = ({ onClick }: { onClick: () => void }) => (
+  <IconButton
+    aria-label="Clear address input"
     data-testid="clear-input-button"
-    data-maroni-control={onClick ? "Clear address input" : undefined}
+    icon=<XMarkIcon />
     onClick={onClick}
-    {...props}
+    variant="unstyled"
   />
 );
 

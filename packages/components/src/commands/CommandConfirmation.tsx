@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 
 import { useDynamicModalContext } from "../components/DynamicDisclosure";
+import { AppThemeContext } from "../ui/appTheme";
 import {
   Button,
   Flex,
@@ -34,6 +35,7 @@ export type CommandConfirmationProps = {
  */
 export const CommandConfirmation = ({ commandId, summary, onAnswer }: CommandConfirmationProps) => {
   const { onClose } = useDynamicModalContext();
+  const appTheme = useContext(AppThemeContext);
   const confirmRef = useRef<HTMLButtonElement>(null);
   // A script can bring the question up at any moment, also while the person is typing. With the
   // focus on Confirm, their next Enter or Space would be a trusted click on it. The question
@@ -69,12 +71,15 @@ export const CommandConfirmation = ({ commandId, summary, onAnswer }: CommandCon
   }, [onAnswer]);
 
   return (
+    // Laid out as the apps' other confirmations: the text centred under the question, set apart
+    // from it as far as the app sets a confirmation's description (the desktop's headers have no
+    // space of their own below them).
     <ModalContent initialFocus={cancelRef}>
-      <ModalHeader>
+      <ModalHeader {...(appTheme === "desktop" ? { marginBottom: "10px" } : {})}>
         <Heading size="xl">Allow this request?</Heading>
         <ModalCloseButton />
       </ModalHeader>
-      <ModalBody gap="12px">
+      <ModalBody gap="12px" textAlign="center">
         <Text size="md">
           A script on this page asks the wallet to run <b>{commandId}</b>:
         </Text>

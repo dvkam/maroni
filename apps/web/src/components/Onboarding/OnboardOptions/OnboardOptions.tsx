@@ -72,7 +72,16 @@ export const OnboardOptions = ({ children }: PropsWithChildren) => {
       </Heading>
 
       <Center flexDirection="column" gap="36px" width="full" height="full">
-        <Flex gap={{ base: "24px", md: "30px" }} marginTop="30px" color={color("white", "black")}>
+        {/* The four sign-in buttons keep their size and share out the row: on the narrowest
+            phones the space between them shrinks rather than the row running past the card. */}
+        <Flex
+          justifyContent="space-between"
+          gap={{ base: "8px", md: "30px" }}
+          width="full"
+          maxWidth={{ base: "312px", md: "330px" }}
+          marginTop="30px"
+          color={color("white", "black")}
+        >
           <AccountTileWrapper size="md">
             <OnboardWithGoogleButton />
           </AccountTileWrapper>

@@ -117,6 +117,10 @@ export default defineEntry({
   cataloged: true,
   states: {
     clear: state(["No problems found", "You send"], ({ savings }) => sendTez(12.5, savings)),
+    // A recipient the wallet does not know is shown as its whole address.
+    "to-a-stranger": state(["No problems found", "You send"], ({ stranger: to }) =>
+      sendTez(12.5, to)
+    ),
     "receive-tokens": state(["You receive"], ({ main, stranger: from }) =>
       transferTokens(from, main)
     ),

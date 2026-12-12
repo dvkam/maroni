@@ -38,8 +38,16 @@ export const AddressTile = ({
         <Flex alignItems="center" width={hideBalance ? "100%" : "calc(100% - 95px)"}>
           <AddressTileIcon addressKind={addressKind} size="sm" />
 
+          {/* An address the wallet does not know is shown whole, as it is signed: where it does
+              not fit on one line it breaks onto the next rather than running past the tile. */}
           {addressKind.type === "unknown" ? (
-            <Text marginLeft="10px" color={colors.gray[300]} size="sm">
+            <Text
+              minWidth={0}
+              marginLeft="10px"
+              color={colors.gray[300]}
+              overflowWrap="anywhere"
+              size="sm"
+            >
               {address.pkh}
             </Text>
           ) : (

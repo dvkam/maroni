@@ -189,15 +189,17 @@ const MenuItem = ({
             {label}
           </Text>
         )}
-        {/* The count sits at the end of the item, or over the icon's corner when the menu is
-            collapsed, so the item keeps its size and the label its place as the count changes.
-            The link's name already says it. */}
+        {/* The count sits at the end of the item, or on the icon's top right corner when the
+            menu is collapsed, so the item keeps its size and the label its place as the count
+            changes. A collapsed badge starts 10px inside the icon's right edge, with its middle on
+            the icon's top edge, and grows to the right, away from the icon, as the count gets
+            longer. The link's name already says the count. */}
         {count !== undefined && count > 0 && (
           <Text
             as="span"
             position={isCollapsed ? "absolute" : "static"}
-            top="2px"
-            right="2px"
+            top="1px"
+            left="24px"
             minWidth={isCollapsed ? "18px" : "3ch"}
             marginLeft="auto"
             paddingX={isCollapsed ? "4px" : "0"}

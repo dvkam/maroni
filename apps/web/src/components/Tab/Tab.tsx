@@ -35,6 +35,9 @@ export const Tab = ({ to, label }: TabProps) => {
       as={Link}
       index={0}
       width="full"
+      // The tabs share the bar's width; on a phone their side padding is small enough for the
+      // four of them to fit the narrowest screen, and a wider one spreads them out anyway.
+      paddingX={{ base: "8px", md: "16px" }}
       borderRadius="full"
       aria-current={isActive ? "page" : undefined}
       aria-selected={isActive}

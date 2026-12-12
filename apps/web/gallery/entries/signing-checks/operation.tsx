@@ -129,6 +129,11 @@ export default defineEntry({
       via: "beacon",
       operation: ({ savings }) => sendTez(12.5, savings),
     }),
+    // A recipient the wallet does not know is shown as its whole address.
+    "to-a-stranger": state(["No problems found", "You send"], {
+      via: "beacon",
+      operation: ({ stranger: to }) => sendTez(12.5, to),
+    }),
     "receive-tokens": state(["You receive"], {
       via: "beacon",
       operation: ({ main, stranger: from }) => transferTokens(from, main),
