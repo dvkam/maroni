@@ -32,8 +32,11 @@ export {
 // screens use what opens it.
 export {
   ASSET_SEARCH_LABEL,
+  ASSET_SEARCH_MODAL_ID,
+  ASSET_SEARCH_MODAL_OPTIONS,
   ASSET_SEARCH_RESULT_LIMIT,
   type AssetSearchChoice,
+  type AssetSearchDialogProps,
   AssetSearchPalette,
   type AssetSearchPaletteProps,
   assetSearchShortcut,

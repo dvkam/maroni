@@ -1,16 +1,35 @@
+import { type QueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { type MaroniApi, installMaroniUi, useDynamicModalContext } from "@maroni/components";
-import { mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
-import { type MaroniStore, accountsActions, addTestAccount, makeStore } from "@maroni/state";
+import { Drawer, DrawerContent, DrawerOverlay } from "@maroni/components/ui";
+import { mockFA2TokenRaw, mockImplicitAccount, mockMnemonicAccount } from "@maroni/core";
+import {
+  type MaroniStore,
+  accountsActions,
+  addTestAccount,
+  makeQueryClient,
+  makeStore,
+  mergeTokensData,
+  networksActions,
+  setTokenBalancesData,
+} from "@maroni/state";
+import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 
 import { CommandBus, useCommandModalPort } from "./CommandBus";
-import { act, render, screen, waitFor } from "../mocks/testUtils";
-// The app loads each command's module on its first dispatch. Loaded with this file, no test waits
-// for a module's first import, which takes long on a slow machine.
+import { act, dynamicModalContextMock, render, screen, waitFor, within } from "../mocks/testUtils";
+import { SETTINGS_SECURITY_SECTION_ID, SettingsView } from "../views/settings/SettingsView";
+// The app loads each command's module, and the dialogs some of them open, on first use. Loaded
+// with this file, no test waits for a module's first import, which takes long on a slow machine.
+import "./batch";
+import "./exportActivity";
 import "./navigation";
 import "./receive";
+import "./search";
+import "./security";
 import "./send";
 import "./status";
+import "../components/AssetSearch/AssetSearchDialog";
+import "../components/ExportActivity/ExportActivityModal";
 
 const isMaroniApi = (value: unknown): value is MaroniApi =>
   typeof value === "object" && value !== null && "dispatch" in value && "commands" in value;
@@ -56,18 +75,59 @@ const walletStore = (): MaroniStore => {
   return store;
 };
 
-const renderBus = (store: MaroniStore) =>
+// The Settings screen, where the router of the tests shows nothing.
+const Settings = () =>
+  useRouterState({ select: state => state.location.pathname }) === "/settings" ? (
+    <SettingsView />
+  ) : null;
+
+const renderBus = (store: MaroniStore, queryClient?: QueryClient) =>
   render(
     <CommandBus>
       <ModalPort />
       <Path />
+      <Settings />
     </CommandBus>,
-    { store }
+    { store, ...(queryClient === undefined ? {} : { queryClient }) }
   );
+
+/** A query cache in which the account holds one token, youves uUSD. */
+const tokenCache = (): QueryClient => {
+  const queryClient = makeQueryClient();
+  const usd = mockFA2TokenRaw(0, account.address.pkh, { symbol: "uUSD", name: "youves uUSD" });
+  setTokenBalancesData(queryClient, MAINNET, [usd]);
+  mergeTokensData(queryClient, MAINNET, [usd.token]);
+  return queryClient;
+};
+
+// The commands that open the screens added after the first set, with input each accepts.
+const OPENERS = [
+  ["search.open", { query: "uusd" }],
+  ["batch.open", undefined],
+  ["activity.openExport", undefined],
+  ["security.open", undefined],
+] as const;
+
+/** Each command is refused with `message`, and neither a dialog nor another screen shows. */
+const expectRefused = async (message: string) => {
+  const before = path();
+  for (const [id, input] of OPENERS) {
+    expect(await dispatch(id, input)).toEqual({ ok: false, code: "EXECUTION_FAILED", message });
+  }
+  expect(path()).toBe(before);
+  expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+};
+
+const scrollIntoView = vi.fn<(options?: ScrollIntoViewOptions) => void>();
 
 beforeEach(() => {
   // The test router keeps its path in the location hash, which outlives a test.
   window.location.hash = "";
+  // The test DOM lays nothing out and has no scrolling of its own.
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    value: scrollIntoView,
+  });
 });
 
 describe("<CommandBus />", () => {
@@ -94,6 +154,28 @@ describe("<CommandBus />", () => {
         id: "send.open",
         description:
           "Opens the form to send tez, filled with an optional recipient and amount; the person picks the account, and nothing is sent.",
+        sensitivity: "public",
+      },
+      {
+        id: "search.open",
+        description:
+          "Opens the search of every account's tokens and NFTs, with an optional query typed in; chooses nothing.",
+        sensitivity: "public",
+      },
+      {
+        id: "batch.open",
+        description: "Shows the Batch screen of the selected network; changes nothing in it.",
+        sensitivity: "public",
+      },
+      {
+        id: "activity.openExport",
+        description:
+          "Opens the dialog to export the activity of the accounts the Operations screen shows; exports nothing.",
+        sensitivity: "public",
+      },
+      {
+        id: "security.open",
+        description: "Shows the Security section of the Settings screen; changes no setting.",
         sensitivity: "public",
       },
     ]);
@@ -168,5 +250,122 @@ describe("<CommandBus />", () => {
       vaultLocked: false,
       activeModal: "send",
     });
+  });
+});
+
+describe("<CommandBus /> opening the search, the batch, the export and Security", () => {
+  it("opens the asset search with the query typed in, and chooses no result", async () => {
+    renderBus(walletStore(), tokenCache());
+
+    expect(await dispatch("search.open", { query: "uusd" })).toEqual({
+      ok: true,
+      data: { modal: "asset-search" },
+    });
+
+    const field = await screen.findByRole("combobox", { name: "Search tokens and NFTs" });
+    expect(field).toHaveValue("uusd");
+    expect(screen.getAllByRole("option").map(option => option.textContent)).toEqual([
+      expect.stringMatching(/^uUSDyouves uUSD/),
+    ]);
+    expect(getApi().state().activeModal).toBe("asset-search");
+    // The search is all that opened: no send form for the token, which a choice would open.
+    expect(dynamicModalContextMock.openWith).toHaveBeenCalledTimes(1);
+    expect(field).toBeVisible();
+  });
+
+  it("shows the Batch screen", async () => {
+    renderBus(walletStore());
+
+    expect(await dispatch("batch.open")).toEqual({ ok: true, data: { screen: "batch" } });
+    await waitFor(() => expect(path()).toBe("/batch"));
+    expect(await dispatch("app.status")).toMatchObject({ ok: true, data: { screen: "batch" } });
+  });
+
+  it("opens the export dialog for the accounts the Operations screen shows", async () => {
+    const fetch = vi.spyOn(globalThis, "fetch");
+    renderBus(walletStore());
+
+    expect(await dispatch("activity.openExport")).toEqual({
+      ok: true,
+      data: { modal: "export-activity" },
+    });
+
+    expect(await screen.findByRole("heading", { name: "Export activity" })).toBeVisible();
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("checkbox", { name: new RegExp(account.label) })).toBeChecked();
+    expect(screen.queryByTestId("export-progress")).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(getApi().state().activeModal).toBe("export-activity");
+  });
+
+  it("shows the Security section of the Settings screen", async () => {
+    renderBus(walletStore());
+
+    expect(await dispatch("security.open")).toEqual({
+      ok: true,
+      data: { screen: "settings", section: "security" },
+    });
+
+    expect(path()).toBe("/settings");
+    const section = document.getElementById(SETTINGS_SECURITY_SECTION_ID);
+    expect(section).toContainElement(screen.getByRole("heading", { name: "Security" }));
+    expect(scrollIntoView.mock.contexts).toEqual([section]);
+    expect(getApi().state().activeModal).toBeNull();
+  });
+
+  it("opens nothing over another dialog, and changes no screen behind it", async () => {
+    renderBus(walletStore());
+    expect(await dispatch("receive.open")).toEqual({ ok: true, data: { modal: "receive" } });
+    dynamicModalContextMock.openWith.mockClear();
+
+    await expectRefused("Another dialog is open.");
+    expect(getApi().state().activeModal).toBe("receive");
+  });
+
+  it("opens nothing over a drawer of a screen, and changes no screen behind it", async () => {
+    render(
+      <CommandBus>
+        <ModalPort />
+        <Path />
+        <Drawer isOpen onClose={() => {}} placement="right">
+          <DrawerOverlay />
+          <DrawerContent>An account</DrawerContent>
+        </Drawer>
+      </CommandBus>,
+      { store: walletStore() }
+    );
+    expect(await screen.findByText("An account")).toBeVisible();
+
+    await expectRefused("Another dialog is open.");
+  });
+
+  it("refuses before a wallet is set up, and on a network that shows balances only", async () => {
+    const view = renderBus(makeStore());
+    await expectRefused("No wallet is set up yet.");
+    view.unmount();
+
+    const store = walletStore();
+    store.dispatch(networksActions.setCurrent(EtherlinkMichelsonNetworks[0]!));
+    renderBus(store);
+    await expectRefused("This is not available on etherlink-michelson-mainnet.");
+  });
+
+  it("refuses input the commands do not take, and opens nothing", async () => {
+    renderBus(walletStore());
+    const before = path();
+
+    for (const [id, input] of [
+      ["search.open", { query: 42 }],
+      ["search.open", { query: "u".repeat(101) }],
+      ["search.open", { query: "uusd", choose: 0 }],
+      ["batch.open", { add: { amount: "1" } }],
+      ["activity.openExport", { format: "csv" }],
+      ["security.open", "/settings"],
+    ] as const) {
+      expect(await dispatch(id, input)).toMatchObject({ ok: false, code: "INVALID_INPUT" });
+    }
+    expect(path()).toBe(before);
+    expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

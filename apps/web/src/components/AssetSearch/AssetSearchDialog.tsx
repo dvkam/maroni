@@ -1,4 +1,5 @@
 import {
+  type AssetSearchDialogProps,
   AssetSearchPalette,
   useDynamicDrawerContext,
   useDynamicModalContext,
@@ -14,7 +15,7 @@ import { FormPage as SendTokensFormPage } from "../SendFlow/Token/FormPage";
  * assets, and a chosen one does what its row does there: a token opens the send form, an NFT its
  * drawer.
  */
-export const AssetSearchDialog = () => {
+export const AssetSearchDialog = ({ initialQuery }: AssetSearchDialogProps) => {
   const currentAccount = useCurrentAccount()!;
   const { openWith: openModal } = useDynamicModalContext();
   const { openWith: openDrawer } = useDynamicDrawerContext();
@@ -22,6 +23,7 @@ export const AssetSearchDialog = () => {
   return (
     <AssetSearchPalette
       accountPkh={currentAccount.address.pkh}
+      initialQuery={initialQuery}
       onChoose={({ asset }) => {
         if (asset.type === "nft") {
           void openDrawer(<NFTDrawer nft={asset} />);
