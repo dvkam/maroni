@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path, { join } from "node:path";
@@ -7,9 +8,8 @@ import type * as LocalDataModule from "../../public/localData.js";
 
 // localData.js is a CommonJS file shipped next to electron.js, so it is loaded through Node's own
 // require, exactly as the Electron main process does.
-const { LOG_FILE_NAME, removeLeftoverCopies, wipeLocalData } = createRequire(import.meta.url)(
-  "../../public/localData.js"
-) as typeof LocalDataModule;
+const { LOG_FILE_NAME, START_REMOVAL, WIPE_REMOVAL, removeLeftoverCopies, wipeLocalData } =
+  createRequire(import.meta.url)("../../public/localData.js") as typeof LocalDataModule;
 
 let userData: string;
 
@@ -34,23 +34,42 @@ const fillDataFolder = () => {
   writeFileSync(join(userData, "maroni-desktop.old.log"), "an older log line\n");
 };
 
-const files = () => ({ fs: { rmSync }, path, userData });
+const files = () => ({ fs: { rmSync, promises: { rm } }, path, userData });
 
-// An fs whose rmSync fails for the names given, with the error Node would throw, path included.
+// The error Node throws for a file another program holds, path included.
+const busy = (code: string, target: string) =>
+  Object.assign(new Error(`${code}: resource busy or locked, rm '${target}'`), { code });
+
+type RmOptions = { recursive: boolean; force: boolean; maxRetries?: number; retryDelay?: number };
+
+// An fs whose removals fail for the names given, after Node's own retries; it removes the rest.
 const failingFs = (failing: Record<string, string>) => ({
-  rmSync: vi.fn((target: string, options: { recursive: boolean; force: boolean }) => {
+  rmSync: vi.fn((target: string, options: RmOptions) => {
     const code = failing[path.basename(target)];
     if (code !== undefined) {
-      throw Object.assign(new Error(`${code}: resource busy or locked, rm '${target}'`), { code });
+      throw busy(code, target);
     }
     rmSync(target, options);
   }),
+  promises: {
+    rm: vi.fn(async (target: string, options: RmOptions) => {
+      const code = failing[path.basename(target)];
+      if (code !== undefined) {
+        throw busy(code, target);
+      }
+      return rm(target, options);
+    }),
+  },
 });
 
 const sessionMock = () => ({
   clearStorageData: vi.fn(() => Promise.resolve()),
   clearCache: vi.fn(() => Promise.resolve()),
 });
+
+// Node waits retryDelay milliseconds longer before each retry (1×, 2×, …).
+const worstWaitMs = ({ maxRetries = 0, retryDelay = 100 }: RmOptions) =>
+  (retryDelay * maxRetries * (maxRetries + 1)) / 2;
 
 describe("removeLeftoverCopies", () => {
   it("removes both copies and nothing else", () => {
@@ -76,6 +95,20 @@ describe("removeLeftoverCopies", () => {
 
     expect(removeLeftoverCopies(files())).toEqual([]);
     expect(readdirSync(join(userData, "Local Storage"))).toEqual([]);
+  });
+
+  it("tries each copy once, so a held file never holds up the window", () => {
+    fillDataFolder();
+    const fs = failingFs({});
+
+    removeLeftoverCopies({ ...files(), fs });
+
+    expect(START_REMOVAL).toEqual({ recursive: true, force: true, maxRetries: 0 });
+    expect(fs.rmSync.mock.calls.map(([, options]) => options)).toEqual([
+      START_REMOVAL,
+      START_REMOVAL,
+    ]);
+    expect(fs.promises.rm).not.toHaveBeenCalled();
   });
 
   it("goes on after a failure and reports it by name and code, without a path", () => {
@@ -124,6 +157,23 @@ describe("wipeLocalData", () => {
 
   it("reports nothing to remove as no failure", async () => {
     await expect(wipeLocalData({ session: sessionMock(), ...files() })).resolves.toEqual([]);
+  });
+
+  it("retries a file held for a moment, waiting at most about half a second for it", async () => {
+    fillDataFolder();
+    const fs = failingFs({});
+
+    await wipeLocalData({ session: sessionMock(), ...files(), fs });
+
+    expect(WIPE_REMOVAL).toEqual({ recursive: true, force: true, maxRetries: 2, retryDelay: 150 });
+    expect(fs.promises.rm.mock.calls.map(([, options]) => options)).toEqual(
+      Array(4).fill(WIPE_REMOVAL)
+    );
+    // Without blocking the main process: the synchronous removal is not used here.
+    expect(fs.rmSync).not.toHaveBeenCalled();
+    // 150 ms + 300 ms for one held entry; 1.8 s if all four entries were held.
+    expect(worstWaitMs(WIPE_REMOVAL)).toBe(450);
+    expect(4 * worstWaitMs(WIPE_REMOVAL)).toBeLessThanOrEqual(2000);
   });
 
   it("goes on after each failure and reports every one", async () => {

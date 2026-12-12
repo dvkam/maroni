@@ -299,14 +299,37 @@ describe("logout", () => {
     expect(window.location.replace).toHaveBeenCalledWith("/");
   });
 
-  it("does not reload, and rejects, when clearing outside the page fails", async () => {
+  // A page whose wallet is half removed, and whose persistor saves nothing, must not stay in use.
+  it("still reloads, and rejects, when clearing outside the page fails", async () => {
     const { logout } = await loadWalletClientModule();
     const failure = new Error("Some data may remain");
 
     await expect(
       logout({ pause: vi.fn<() => void>() }, [], async () => Promise.reject(failure))
     ).rejects.toBe(failure);
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("waits for clearing outside the page, however long it takes, before the reload", async () => {
+    const { logout } = await loadWalletClientModule();
+    let finish: (() => void) | undefined;
+    const done = logout(
+      { pause: vi.fn<() => void>() },
+      [],
+      async () =>
+        new Promise<void>(resolve => {
+          finish = resolve;
+        })
+    );
+
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    await new Promise(resolve => {
+      setTimeout(resolve, 20);
+    });
     expect(window.location.replace).not.toHaveBeenCalled();
+    finish?.();
+    await done;
+    expect(window.location.replace).toHaveBeenCalledWith("/");
   });
 });
 

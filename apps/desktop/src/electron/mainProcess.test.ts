@@ -99,6 +99,10 @@ const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string 
     }
     removed.push({ target, options, windowsBefore: windows.length });
   });
+  const rm = vi.fn(async (target: string, options: unknown) => {
+    rmSync(target, options);
+    return Promise.resolve();
+  });
   const warn = vi.fn();
   const logError = vi.fn();
   const noop = () => {};
@@ -126,7 +130,7 @@ const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string 
     "electron-updater": { autoUpdater },
     "electron-log": { transports: { file: {} }, error: logError, info: noop, warn },
     child_process: { execFile: noop },
-    fs: { existsSync: () => false, rmSync, promises: { writeFile } },
+    fs: { existsSync: () => false, rmSync, promises: { rm, writeFile } },
     path: nodeRequire("node:path"),
     process: nodeRequire("node:process"),
     url: nodeRequire("node:url"),
@@ -190,7 +194,12 @@ describe("electron.js start", () => {
       [
         "/home/user/userData/Local Storage/leveldb_backup",
         "/home/user/userData/Local Storage/backup_leveldb.json",
-      ].map(target => ({ target, options: { recursive: true, force: true }, windowsBefore: 0 }))
+      ].map(target => ({
+        target,
+        // One try each: a held file never holds up the window.
+        options: { recursive: true, force: true, maxRetries: 0 },
+        windowsBefore: 0,
+      }))
     );
     // The page's storage itself is left alone.
     expect(webContents.session.clearStorageData).not.toHaveBeenCalled();
@@ -240,7 +249,11 @@ describe("electron.js IPC channels", () => {
           `${userData}/Local Storage/backup_leveldb.json`,
           `${userData}/maroni-desktop.log`,
           `${userData}/maroni-desktop.old.log`,
-        ].map(target => [target, { recursive: true, force: true }])
+        ].map(target => [
+          target,
+          // Two retries for a file held for a moment.
+          { recursive: true, force: true, maxRetries: 2, retryDelay: 150 },
+        ])
       );
       expect(warn).not.toHaveBeenCalled();
     });

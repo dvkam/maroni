@@ -27,7 +27,7 @@ export default defineEntry({
         "Settings",
         "Reduce motion",
         "No failed attempts",
-        "Off-boarding deletes it from this computer",
+        "Off-board Wallet deletes it from this computer",
       ],
       setup: addFixtureWallet,
       render: () => <SettingsView />,

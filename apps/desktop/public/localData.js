@@ -46,6 +46,19 @@ const failureOf = (item, error) => {
   };
 };
 
+// At start: one try each, so a locked file never holds up the window; the next start tries again.
+const START_REMOVAL = Object.freeze({ recursive: true, force: true, maxRetries: 0 });
+
+// At off-boarding, a file that an antivirus scanner or indexer holds for a moment (EBUSY, EPERM
+// on Windows) gets two more tries. Node waits retryDelay longer before each retry: 150 ms, then
+// 300 ms, so at most 450 ms for an entry, and 1.8 s if all four were held.
+const WIPE_REMOVAL = Object.freeze({
+  recursive: true,
+  force: true,
+  maxRetries: 2,
+  retryDelay: 150,
+});
+
 /**
  * Removes each entry that exists, a folder with everything in it. A missing entry is not a failure.
  *
@@ -53,11 +66,11 @@ const failureOf = (item, error) => {
  * @param {readonly (readonly string[])[]} entries paths relative to the data folder
  * @returns {Failure[]}
  */
-const removeEntries = ({ fs, path, userData }, entries) =>
+const removeEntriesNow = ({ fs, path, userData }, entries) =>
   entries.flatMap(segments => {
     const item = segments.join("/");
     try {
-      fs.rmSync(path.join(userData, ...segments), { recursive: true, force: true });
+      fs.rmSync(path.join(userData, ...segments), START_REMOVAL);
       return [];
     } catch (error) {
       return [failureOf(item, error)];
@@ -65,23 +78,44 @@ const removeEntries = ({ fs, path, userData }, entries) =>
   });
 
 /**
+ * removeEntriesNow with retries, without blocking the main process while it waits.
+ *
+ * @param {{ fs: { promises: { rm: Function } }, path: { join: Function }, userData: string }} deps
+ * @param {readonly (readonly string[])[]} entries paths relative to the data folder
+ * @returns {Promise<Failure[]>}
+ */
+const removeEntriesWithRetries = async ({ fs, path, userData }, entries) => {
+  /** @type {Failure[]} */
+  const failures = [];
+  for (const segments of entries) {
+    try {
+      await fs.promises.rm(path.join(userData, ...segments), WIPE_REMOVAL);
+    } catch (error) {
+      failures.push(failureOf(segments.join("/"), error));
+    }
+  }
+  return failures;
+};
+
+/**
  * Removes the leftover copies of the page's storage (LEFTOVER_COPIES) if they exist. Never
- * throws, so it never holds up the start.
+ * throws, and never retries, so it never holds up the start.
  *
  * @param {{ fs: { rmSync: Function }, path: { join: Function }, userData: string }} deps
  * @returns {Failure[]}
  */
-const removeLeftoverCopies = deps => removeEntries(deps, LEFTOVER_COPIES);
+const removeLeftoverCopies = deps => removeEntriesNow(deps, LEFTOVER_COPIES);
 
 /**
  * At off-boarding, after the page has cleared its own storage: clears every kind of storage of the
  * window's session (localStorage, IndexedDB, cookies, caches and the rest Electron's
- * clearStorageData covers) and its HTTP cache, then removes the leftover copies and the log files.
- * Every step runs even when one before it failed. Never throws.
+ * clearStorageData covers) and its HTTP cache, then removes the leftover copies and the log files,
+ * retrying a file that is held for a moment (WIPE_REMOVAL). Every step runs even when one before
+ * it failed. Never throws.
  *
  * @param {{
  *   session: { clearStorageData: () => Promise<void>, clearCache: () => Promise<void> },
- *   fs: { rmSync: Function },
+ *   fs: { promises: { rm: Function } },
  *   path: { join: Function },
  *   userData: string,
  * }} deps
@@ -100,8 +134,14 @@ const wipeLocalData = async ({ session, ...files }) => {
   } catch (error) {
     failures.push(failureOf("HTTP cache", error));
   }
-  failures.push(...removeEntries(files, [...LEFTOVER_COPIES, ...LOG_FILES]));
+  failures.push(...(await removeEntriesWithRetries(files, [...LEFTOVER_COPIES, ...LOG_FILES])));
   return failures;
 };
 
-module.exports = { LOG_FILE_NAME, removeLeftoverCopies, wipeLocalData };
+module.exports = {
+  LOG_FILE_NAME,
+  START_REMOVAL,
+  WIPE_REMOVAL,
+  removeLeftoverCopies,
+  wipeLocalData,
+};

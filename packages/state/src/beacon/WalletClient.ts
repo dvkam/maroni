@@ -262,7 +262,8 @@ export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnv
  *
  * `clearOutsideThePage` runs last before the reload, for what the app keeps where the page cannot
  * reach (the desktop app's main process). The persistor is paused by then, so nothing writes the
- * wallet back. When it rejects, the page does not reload and the rejection reaches the caller.
+ * wallet back. The page reloads whatever it does: a page whose wallet is half removed and saves
+ * nothing must not stay in use. A rejection still reaches the caller.
  */
 export const logout = async (
   persistor: { pause: () => void },
@@ -293,7 +294,9 @@ export const logout = async (
 
   await clearAllPersistedQueryCaches();
 
-  await clearOutsideThePage?.();
-
-  window.location.replace("/");
+  try {
+    await clearOutsideThePage?.();
+  } finally {
+    window.location.replace("/");
+  }
 };

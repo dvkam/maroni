@@ -449,16 +449,14 @@ test("clears the page's storage and the main process's log when off-boarding ask
   await page.evaluate(key => {
     localStorage.setItem(key, "stored before the wipe");
   }, marker);
-  // A line the main process logs now, which must go with the log.
-  const dropped = "http://example.invalid/maroni-desktop-smoke-wipe";
-  await page.evaluate(link => {
-    window.open(link, "_blank");
-  }, dropped);
-  await expect
-    .poll(() => desktop.mainLog(), {
-      message: `The main process did not log "${windowOpenRefusal(dropped)}"`,
-    })
-    .toContain(windowOpenRefusal(dropped));
+  // The log the wipe must remove: one file, with what the tests above made the main process log.
+  // Each line starts with the time it was written, so no line can come back by chance.
+  expect(desktop.mainLogFiles(), "The main process has no log file to remove").toHaveLength(1);
+  const loggedBefore = desktop
+    .mainLog()
+    .split("\n")
+    .filter(line => line.trim() !== "");
+  expect(loggedBefore, "The main process's log is empty before the wipe").not.toEqual([]);
 
   const answer = await page.evaluate(async () =>
     window.electronAPI.wipeLocalData().then(
@@ -469,9 +467,12 @@ test("clears the page's storage and the main process's log when off-boarding ask
   expect(answer, "The main process did not clear everything, or refused").toEqual({
     status: "wiped",
   });
-  expect(desktop.mainLog(), "The main process's log outlived the wipe").not.toContain(
-    windowOpenRefusal(dropped)
-  );
+  // The file is gone, or holds only what was logged after the wipe.
+  const loggedAfter = desktop.mainLog();
+  expect(
+    loggedBefore.filter(line => loggedAfter.includes(line)),
+    "Lines of the main process's log outlived the wipe"
+  ).toEqual([]);
 
   await page.reload();
   await expect(welcomeHeading(page)).toBeVisible({ timeout: 60_000 });

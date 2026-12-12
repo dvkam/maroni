@@ -44,8 +44,8 @@ export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
     text: "Maroni caches balances, tokens and history in the same folder, without encryption.",
   },
   {
-    title: "Off-boarding deletes it from this computer",
-    text: "Off-boarding the wallet in the advanced settings deletes your accounts, contacts, settings, cached balances and history, and Maroni's log file. Like any deleted file, they can stay on the disk until the space is used again.",
+    title: "Off-board Wallet deletes it from this computer",
+    text: "Off-board Wallet, in the advanced settings, deletes your accounts, contacts, settings, cached balances and history, and Maroni's log file. Removing your last account keeps your contacts, settings and some cached data. Deleted data can remain in Maroni's data folder or on the disk until it is overwritten.",
   },
   LEDGER_KEYS,
   SOCIAL_KEYS,
