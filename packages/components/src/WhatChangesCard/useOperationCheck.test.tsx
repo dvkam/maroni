@@ -38,7 +38,6 @@ const stranger = mockImplicitAddress(5).pkh;
 const token = mockContractAddress(0);
 
 const ACKNOWLEDGEMENT = "I verified the risk and want to sign";
-const MINUS = String.fromCodePoint(0x2212);
 const UNLIMITED = "340282366920938463463374607431768211456"; // 2^128
 
 // A fresh request each time: the check runs once per request.
@@ -180,7 +179,7 @@ describe("useOperationCheck", () => {
 
     expect(await screen.findByRole("region", { name: "No problems found" })).toBeVisible();
     expect(screen.getByRole("list", { name: "Balance changes" })).toHaveTextContent(
-      `You send${MINUS}1 ${TEZ}`
+      `You send1 ${TEZ}`
     );
     // The limits of an operation check, and that Beacon-like requests name no verified site.
     expect(screen.getByText(/The result on chain can differ from this preview\./)).toBeVisible();

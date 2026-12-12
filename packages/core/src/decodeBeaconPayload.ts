@@ -1,88 +1,84 @@
 import { CODEC, ProtocolsHash, Uint8ArrayConsumer, getCodec } from "@taquito/local-forging";
 import { DefaultProtocol, type MichelsonData, unpackData } from "@taquito/michel-codec";
-import { bytesToString, hex2buf } from "@taquito/utils";
 
-import { CustomError, SigningType } from "@maroni/utils";
+import { SigningType } from "@maroni/utils";
 
-import { getSigningTypeFromPayload } from "./signingType";
+import { escapeHiddenCharacters, inspectPayloadText } from "./payloadText";
+
+const NOT_DECODED = "The payload is not readable text and could not be decoded.";
 
 /**
- * Decodes a sign request payload string.
+ * Decodes a sign request payload for display.
+ *
+ * Readable text, in any language, is shown as text: the same bytes the check run before signing
+ * calls a readable message (see payloadText). Packed Micheline data and a forged operation are
+ * shown decoded as JSON. Anything else, text with hidden formatting and every payload signed as
+ * an operation come back unchanged with `error` set, so that the dialog shows the hexadecimal and
+ * says why.
  *
  * @param payload - The payload to decode.
- * @returns The decoded string, or the original payload if decoding fails.
+ * @returns The text to show, or the original payload and `error` if it is not readable.
  * @see {@link https://taquito.io/docs/signing/} for more info.
  */
 export const decodeBeaconPayload = (
   payload: string,
   signingType: SigningType
 ): { result: string; error?: string } => {
-  try {
-    if (!payload.length) {
-      return { result: "" };
-    }
-    let result = payload;
-
-    switch (signingType) {
-      case SigningType.MICHELINE:
-      case SigningType.OPERATION: {
-        if (getSigningTypeFromPayload(payload) !== signingType) {
-          throw new CustomError("Invalid prefix for signing type");
-        }
-
-        try {
-          const consumer = Uint8ArrayConsumer.fromHexString(payload);
-          const uint8array = consumer.consume(consumer.length());
-          const parsed: MichelsonData = unpackData(uint8array);
-          if ("string" in parsed && Object.keys(parsed).length === 1) {
-            result = parsed.string;
-          } else {
-            result = JSON.stringify(parsed);
-          }
-        } catch {
-          // "03" for operation
-          // "05" + "01" + 8-padded-length for micheline
-          const prefixLen = signingType === SigningType.MICHELINE ? 12 : 2;
-          result = bytesToString(payload.slice(prefixLen));
-          if (result.length === 0) {
-            throw new CustomError("Invalid payload. Failed to decode.");
-          }
-        }
-        break;
-      }
-      case SigningType.RAW: {
-        try {
-          result = JSON.stringify(parseOperationMicheline(payload));
-        } catch {
-          result = new TextDecoder("utf-8", { fatal: true }).decode(hex2buf(payload));
-        }
-        break;
-      }
-      default: {
-        throw new CustomError(`Unsupported signing type: ${String(signingType)}`);
-      }
-    }
-
-    if (!isValidASCII(result)) {
-      throw new CustomError("Invalid payload. Only ASCII characters are supported.");
-    }
-
-    return { result };
-  } catch (error) {
-    console.error(error);
-    return { result: payload, error: "Cannot parse Beacon payload" };
+  if (!payload.length) {
+    return { result: "" };
   }
+  const hex = payload.startsWith("0x") ? payload.slice(2) : payload;
+  const notDecoded = { result: payload, error: NOT_DECODED };
+
+  // 03 marks the bytes as an operation. Shown as text, they could pass for a harmless message.
+  if (signingType === SigningType.OPERATION || hex.startsWith("03")) {
+    return notDecoded;
+  }
+
+  const inspected = inspectPayloadText(hex);
+  if (inspected !== undefined) {
+    // Text with hidden formatting would look other than it is signed: no decoding of it is shown.
+    return inspected.hasHiddenFormatting ? notDecoded : { result: inspected.text };
+  }
+
+  if (hex.startsWith("05")) {
+    const data = unpack(hex);
+    // A lone string that is not readable text stays in hexadecimal.
+    if (data !== undefined && !("string" in data && Object.keys(data).length === 1)) {
+      return { result: escapeHiddenCharacters(JSON.stringify(data)) };
+    }
+  }
+
+  if (signingType === SigningType.RAW) {
+    const operation = decodeOperation(hex);
+    if (operation !== undefined) {
+      return { result: escapeHiddenCharacters(JSON.stringify(operation)) };
+    }
+  }
+
+  return notDecoded;
 };
 
-const isValidASCII = (str: string) => str.split("").every(char => char.charCodeAt(0) < 128);
+const unpack = (hex: string): MichelsonData | undefined => {
+  try {
+    const consumer = Uint8ArrayConsumer.fromHexString(hex);
+    return unpackData(consumer.consume(consumer.length()));
+  } catch {
+    return undefined;
+  }
+};
 
 const defaultProtocolHash = Object.values(ProtocolsHash).find(
   proto => (proto as string) === (DefaultProtocol as string)
 );
 
-const parseOperationMicheline = (payload: string): unknown => {
+const decodeOperation = (hex: string): unknown => {
   if (defaultProtocolHash === undefined) {
-    throw new CustomError("Unsupported default Tezos protocol");
+    return undefined;
   }
-  return getCodec(CODEC.MANAGER, defaultProtocolHash).decoder(payload);
+  try {
+    return getCodec(CODEC.MANAGER, defaultProtocolHash).decoder(hex);
+  } catch {
+    return undefined;
+  }
 };

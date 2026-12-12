@@ -110,7 +110,7 @@ export const NameAccountModal = ({
                     name={field.name}
                     onBlur={field.handleBlur}
                     onChange={event => field.handleChange(event.target.value)}
-                    placeholder="Enter Account Name"
+                    placeholder="Enter account name"
                     type="text"
                     value={field.state.value}
                   />

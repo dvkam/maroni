@@ -80,9 +80,6 @@ const approve = (spender: string | AddressLeaf, value: string) =>
 
 const UNLIMITED = "340282366920938463463374607431768211456"; // 2^128
 
-// U+2212, the minus sign the display uses.
-const MINUS = String.fromCodePoint(0x2212);
-
 const approvalVerdict = async (operations: Operation[], fields?: Partial<PreflightContext>) => {
   const report = await runOperationPreflight(batch(...operations), context(fields));
   return [report.verdict, ...codes(report)];
@@ -732,11 +729,12 @@ describe("runOperationPreflight", () => {
       expect(node.toPreapply).not.toHaveBeenCalled();
 
       expect(formatPreflightDisplay(report).rows).toEqual([
-        { key: "tez", direction: "out", amount: "−1.00025", symbol: "XTZ" },
+        { key: "tez", direction: "out", label: "You send", amount: "1.00025", symbol: "XTZ" },
         {
           key: `${fa2}:7`,
           direction: "in",
-          amount: "+42",
+          label: "You receive",
+          amount: "42",
           symbol: "kUSD",
           contract: fa2,
           tokenId: "7",
@@ -744,7 +742,8 @@ describe("runOperationPreflight", () => {
         {
           key: `${fa12}:0`,
           direction: "out",
-          amount: "−300",
+          label: "You send",
+          amount: "300",
           symbol: "tokens",
           contract: fa12,
           tokenId: "0",
@@ -844,8 +843,8 @@ describe("runOperationPreflight", () => {
         verdict: "clear",
         simulationUnavailable: false,
         rows: [
-          { key: "tez", direction: "out", amount: `${MINUS}0.00002`, symbol: "XTZ" },
-          { key: `${fa2}:7`, direction: "in", amount: "+5", symbol: "tokens" },
+          { key: "tez", direction: "out", label: "You send", amount: "0.00002", symbol: "XTZ" },
+          { key: `${fa2}:7`, direction: "in", label: "You receive", amount: "5", symbol: "tokens" },
         ],
       });
     });

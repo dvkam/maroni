@@ -8,7 +8,19 @@ import { TezosRpcErrors } from "./TezosRpcErrors";
 
 export type ErrorContext = {
   timestamp: string;
+  /**
+   * The whole text for the error log, technical detail included. A screen shows `message` and
+   * `detail` instead.
+   */
   description: string;
+  /** What went wrong, in a plain sentence a screen can show on its own. */
+  message: string;
+  /**
+   * The technical detail behind `message`, such as the node's error or the address and status
+   * of a request that failed. A screen keeps it apart from the sentence: collapsed, or on a
+   * second, smaller line.
+   */
+  detail?: string;
   stacktrace: string;
   technicalDetails: unknown;
   code: number;
@@ -103,6 +115,26 @@ export const getTezErrorMessage = (err: string): string | undefined => {
   return undefined;
 };
 
+// `contract.balance_too_low` and `tez.subtraction_underflow` are about tez, for an implicit
+// account as for a contract: the generated description speaks of "tokens".
+const NOT_ENOUGH_TEZ = "This account doesn't have enough tez for this amount and the fees.";
+
+/**
+ * The plain sentence for a node error, found by its id anywhere in `err`, or undefined when the
+ * error is not one the node gives.
+ */
+export const getNodeErrorSentence = (err: string): string | undefined =>
+  err.includes("balance_too_low") || err.includes("subtraction_underflow")
+    ? NOT_ENOUGH_TEZ
+    : getTezErrorMessage(err);
+
+// What a request that failed means for the person, by its HTTP status. The address and the
+// status go in the detail.
+const httpErrorSentence = (status: number): string =>
+  status === 408 || status === 429 || status >= 500
+    ? "The network couldn't handle the request. Try again in a moment."
+    : "The network refused the request. Try again later.";
+
 export const getHttpErrorMessage = (status: number): string => {
   const defaultAction = "Please try again later or contact support.";
   const httpErrorDescriptions: { [key: number]: string } = {
@@ -164,6 +196,8 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
   const defaultDescription =
     "Something went wrong. Please try again. Contact support if the issue persists.";
   let description = defaultDescription;
+  let message: string | undefined = undefined;
+  let detail: string | undefined = undefined;
   let technicalDetails: unknown = undefined;
   let code: WcErrorCode | number = WcErrorCode.INTERNAL_ERROR;
   const errorObject = typeof error === "object" && error !== null ? error : null;
@@ -204,6 +238,11 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
     } else {
       technicalDetails = [lastError.id];
     }
+    message = getNodeErrorSentence(lastError.id) ?? "The network refused this operation.";
+    detail =
+      errorMessage === "" || errorMessage.includes(lastError.id)
+        ? lastError.id
+        : `${lastError.id}: ${errorMessage}`;
   } else if (typeof rawStatus === "number" && typeof rawUrl === "string") {
     // HttpErrorResponse exception has these fields. Since we need the fields only, we can use them directly.
     const httpError = getHttpErrorMessage(rawStatus);
@@ -214,12 +253,19 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
       description = `${description}\nDetails: ${plainMessage}`;
     }
     technicalDetails = [rawStatus, httpError, rawUrl, plainMessage];
+    // A node that refuses an operation answers with an HTTP error whose body names the reason.
+    message = getNodeErrorSentence(plainMessage) ?? httpErrorSentence(rawStatus);
+    detail = `HTTP ${rawStatus} from ${rawUrl}${plainMessage === "" ? "" : `: ${plainMessage}`}`;
   } else if (
     error instanceof Error ||
     (errorObject !== null && Object.prototype.hasOwnProperty.call(errorObject, "message"))
   ) {
     description = getTezErrorMessage(errorMessage) ?? defaultDescription;
+    message = getNodeErrorSentence(errorMessage) ?? defaultDescription;
     technicalDetails = errorMessage;
+    detail = errorMessage === "" ? undefined : errorMessage;
+  } else if (typeof error === "string" && error !== "") {
+    detail = error;
   }
 
   if (!silent) {
@@ -229,6 +275,8 @@ export const getErrorContext = (error: unknown, silent: boolean = false): ErrorC
   return {
     timestamp: new Date().toISOString(),
     description,
+    message: message ?? description,
+    ...(detail === undefined ? {} : { detail }),
     stacktrace,
     technicalDetails,
     code,

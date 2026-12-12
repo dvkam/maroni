@@ -35,5 +35,6 @@ export {
   OUTCOME_MESSAGES,
   type ReportDelivery,
   formatRowCount,
+  formatRows,
   useActivityExport,
 } from "./useActivityExport";

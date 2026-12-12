@@ -15,8 +15,25 @@ export type BatchDryRunResult =
        * an unrevealed signer needs does not go through.
        */
       readonly failingIndex: number | null;
+      /** The error log's text for the failure, technical detail included. */
       readonly errorMessage: string;
+      /**
+       * Why it fails: a plain sentence to show, and the technical detail (the node's error, or
+       * the address and status of a request that failed) to keep apart from it.
+       */
+      readonly reason: ErrorReason;
     };
+
+export type ErrorReason = { readonly message: string; readonly detail?: string };
+
+const reasonOf = (error: unknown) => {
+  const context = getErrorContext(error, true);
+  const reason: ErrorReason = {
+    message: context.message,
+    ...(context.detail === undefined ? {} : { detail: context.detail }),
+  };
+  return { errorMessage: context.description, reason };
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -78,11 +95,7 @@ export const dryRunBatchWithLocator = async (
       try {
         toLambda(operation);
       } catch (error) {
-        return {
-          ok: false,
-          failingIndex: index,
-          errorMessage: getErrorContext(error, true).description,
-        };
+        return { ok: false, failingIndex: index, ...reasonOf(error) };
       }
     }
   }
@@ -94,10 +107,6 @@ export const dryRunBatchWithLocator = async (
     const rejection =
       isRecord(error) && !Array.isArray(error["operationsWithResults"]) ? error["cause"] : error;
     const failingIndex = locate(rejection, operations);
-    return {
-      ok: false,
-      failingIndex,
-      errorMessage: getErrorContext(failingIndex === null ? error : rejection, true).description,
-    };
+    return { ok: false, failingIndex, ...reasonOf(failingIndex === null ? error : rejection) };
   }
 };

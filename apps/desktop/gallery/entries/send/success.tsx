@@ -8,7 +8,7 @@ export default defineEntry({
   cataloged: false,
   states: {
     submitted: {
-      texts: ["Operation Submitted", "See all Operations"],
+      texts: ["Operation Submitted", "See All Operations"],
       setup: addFixtureWallet,
       render: () => <SuccessStep hash="ooGalleryOperationHash" />,
     },

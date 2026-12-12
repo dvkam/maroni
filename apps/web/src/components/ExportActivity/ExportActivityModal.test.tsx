@@ -137,7 +137,7 @@ describe("<ExportActivityModal />", () => {
     await openDialog();
 
     expect(screen.getByRole("heading", { name: "Export activity" })).toBeVisible();
-    expect(screen.getByText("Network: mainnet")).toBeVisible();
+    expect(screen.getByText("Network: Mainnet")).toBeVisible();
     expect(accountCheckbox(first)).toBeChecked();
     expect(accountCheckbox(second)).not.toBeChecked();
     expect(screen.getByLabelText("Time frame")).toHaveValue("this_year");
@@ -294,6 +294,8 @@ describe("<ExportActivityModal />", () => {
     expect(summary).toHaveTextContent("2 rows");
     expect(summary).toHaveTextContent("2026-01-01 to 2026-12-11, in your time zone");
     expect(summary).toHaveTextContent("Format: CSV with every column");
+    // The summary names the network as the app does; the file name keeps its stored name.
+    expect(summary).toHaveTextContent("Network: Mainnet");
     const stated = statedByCore(records, "csv_standard");
     expect(stated.caveats.map(({ kind }) => kind)).toEqual(["base_units", "utc"]);
     expect(listed("export-caveats")).toEqual(stated.caveats.map(({ text }) => text));
@@ -384,7 +386,7 @@ describe("<ExportActivityModal />", () => {
 
       await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
       expect(atPrint).toEqual([
-        { title: REPORT_TITLE, printing: true, heading: `Activity of ${first.label} on mainnet` },
+        { title: REPORT_TITLE, printing: true, heading: `Activity of ${first.label} on Mainnet` },
       ]);
       expect(await screen.findByTestId("export-printed")).toHaveTextContent(
         "The report went to your browser’s print dialog."

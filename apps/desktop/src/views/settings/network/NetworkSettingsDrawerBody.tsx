@@ -17,7 +17,7 @@ import {
   useSelectableNetworks,
   useSelectedNetwork,
 } from "@maroni/state";
-import { type Network, isDefault, networkLabel, networkSelectionId } from "@maroni/tezos";
+import { type Network, isDefault, networkDisplayName, networkSelectionId } from "@maroni/tezos";
 import { Fragment } from "react";
 
 import { UpsertNetworkModal } from "./UpsertNetworkModal";
@@ -57,7 +57,7 @@ export const NetworkSettingsDrawerBody = () => {
                 <Radio height="100px" value={networkSelectionId(network)} variant="primary">
                   <Flex flexDirection="column" marginLeft="16px">
                     <Heading marginBottom="4px" size="sm">
-                      {networkLabel(network)}
+                      {networkDisplayName(network)}
                     </Heading>
                     <Text color={colors.gray[400]}>{network.rpcUrl}</Text>
                   </Flex>

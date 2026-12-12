@@ -83,7 +83,7 @@ export const RenameAccountPage = ({ account }: RenameAccountPageProps) => {
                     name={field.name}
                     onBlur={field.handleBlur}
                     onChange={event => field.handleChange(event.target.value)}
-                    placeholder="Enter contact's name"
+                    placeholder="Enter account name"
                     type="text"
                     value={field.state.value}
                   />

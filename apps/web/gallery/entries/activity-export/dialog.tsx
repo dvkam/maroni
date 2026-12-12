@@ -1,4 +1,5 @@
-import { useImplicitAccounts } from "@maroni/state";
+import { networksActions, useImplicitAccounts } from "@maroni/state";
+import { EtherlinkMichelsonNetworks } from "@maroni/tezos";
 
 import { ExportActivityModal } from "../../../src/components/ExportActivity/ExportActivityModal";
 import { defineEntry } from "../../entry";
@@ -23,6 +24,15 @@ export default defineEntry({
       texts: ["Export activity", "Savings"],
       setup: addFixtureWallet,
       render: () => <ExportDialog all />,
+    },
+    // TzKT has no history of Etherlink Michelson, so the dialog says the export is not available.
+    "unavailable-network": {
+      texts: ["Export activity", "Activity export is not available on this network."],
+      setup: async fixture => {
+        await addFixtureWallet(fixture);
+        fixture.store.dispatch(networksActions.setCurrent(EtherlinkMichelsonNetworks[0]!));
+      },
+      render: () => <ExportDialog all={false} />,
     },
   },
 });

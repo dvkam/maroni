@@ -94,7 +94,7 @@ describe("<AccountDrawerDisplay />", () => {
       await waitFor(() => expect(screen.getByTestId("asset-panel-tablist")).toBeVisible());
 
       const tzktLink = within(screen.getByTestId("asset-panel-tablist")).getByRole("link", {
-        name: "View on TzKT",
+        name: "View in TzKT",
       });
       expect(tzktLink).toBeVisible();
     });
@@ -104,7 +104,7 @@ describe("<AccountDrawerDisplay />", () => {
       await waitFor(() => expect(screen.getByTestId("asset-panel-tablist")).toBeVisible());
 
       const tzktLink = within(screen.getByTestId("asset-panel-tablist")).getByRole("link", {
-        name: "View on TzKT",
+        name: "View in TzKT",
       });
       const expectedLink = "https://ghostnet.tzkt.io/" + pkh;
       expect(tzktLink).toHaveProperty("href", expectedLink);
@@ -117,7 +117,7 @@ describe("<AccountDrawerDisplay />", () => {
       await act(() => store.dispatch(networksActions.setCurrent(MAINNET)));
 
       const tzktLink = within(screen.getByTestId("asset-panel-tablist")).getByRole("link", {
-        name: "View on TzKT",
+        name: "View in TzKT",
       });
       const expectedLink = "https://tzkt.io/" + pkh;
       expect(tzktLink).toHaveProperty("href", expectedLink);

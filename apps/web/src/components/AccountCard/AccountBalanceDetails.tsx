@@ -85,7 +85,7 @@ export const AccountBalanceDetails = () => {
             paddingX="3"
           >
             <RoundStatusDot background={color("red")} />
-            <Text color={color("red")} size="sm">
+            <Text color="error" size="sm">
               Delegation ended
             </Text>
           </Flex>

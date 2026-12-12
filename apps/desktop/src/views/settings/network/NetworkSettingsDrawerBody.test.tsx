@@ -13,10 +13,16 @@ describe("<NetworkSettingsDrawerBody />", () => {
     store.dispatch(networksActions.upsertNetwork(customNetwork));
   });
 
-  it.each([MAINNET, SHADOWNET, customNetwork])("renders $name network", network => {
+  it.each([
+    { network: MAINNET, shownAs: "Mainnet" },
+    { network: SHADOWNET, shownAs: "Shadownet" },
+    { network: customNetwork, shownAs: "custom" },
+  ])("renders the $network.name network as $shownAs", ({ network, shownAs }) => {
     render(<NetworkSettingsDrawerBody />, { store });
 
-    expect(screen.getByTestId(`network-${network.name}`)).toHaveTextContent(network.name);
+    expect(
+      within(screen.getByTestId(`network-${network.name}`)).getByRole("heading")
+    ).toHaveTextContent(new RegExp(`^${shownAs}$`));
     expect(screen.getByTestId(`network-${network.name}`)).toHaveTextContent(network.rpcUrl);
   });
 

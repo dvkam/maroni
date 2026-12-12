@@ -1,6 +1,6 @@
 import { type TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
-import { DefaultNetworks } from "@maroni/tezos";
+import { DefaultNetworks, networkDisplayName } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
 import { type EstimatedAccountOperations } from "./AccountOperations";
@@ -26,6 +26,7 @@ const networkMismatchMessage = (
  * callers show it as it is, without generic advice of their own.
  */
 export class NetworkMismatchError extends CustomError {
+  /** The display name of the network, as the message says it. */
   readonly preparedOn: string;
   // Undefined when the node the toolkit points to is not one of the default networks.
   readonly sentOn: string | undefined;
@@ -67,8 +68,11 @@ export const executeOperations = async (
   if (toolkitRpcUrl !== normalizeRpcUrl(operations.network.rpcUrl)) {
     const sentOn = DefaultNetworks.find(
       network => normalizeRpcUrl(network.rpcUrl) === toolkitRpcUrl
-    )?.name;
-    throw new NetworkMismatchError(operations.network.name, sentOn);
+    );
+    throw new NetworkMismatchError(
+      networkDisplayName(operations.network),
+      sentOn === undefined ? undefined : networkDisplayName(sentOn)
+    );
   }
 
   // ./helpers (and the Taquito/Michelson code it needs) is loaded on first use, not with the app.

@@ -8,7 +8,7 @@ import {
   serializeExportRecords,
 } from "@maroni/core";
 import { useAsyncActionHandler } from "@maroni/state";
-import { type Network, type RawPkh } from "@maroni/tezos";
+import { type Network, type RawPkh, networkDisplayName } from "@maroni/tezos";
 import { useEffect, useRef, useState } from "react";
 
 import { exportFileName, saveFile } from "./exportFile";
@@ -32,6 +32,7 @@ export type ActivityExportResult = {
   readonly delivery: "file" | "print";
   /** Rows in the file, not counting a header. */
   readonly rowCount: number;
+  /** The network as a person reads its name (networkDisplayName). */
   readonly networkName: string;
   readonly timeframe: ResolvedTimeframe;
   readonly format: ExportFormat;
@@ -68,6 +69,10 @@ export type DeliverReport = (filename: string) => Promise<ReportDelivery>;
 
 export const formatRowCount = (count: number): string => count.toLocaleString("en-US");
 
+/** A count of rows with its noun: "1 row", "2,500 rows". */
+export const formatRows = (count: number): string =>
+  `${formatRowCount(count)} ${count === 1 ? "row" : "rows"}`;
+
 export const OUTCOME_MESSAGES: Readonly<Record<ActivityExportOutcome, string>> = {
   cancelled: "Export cancelled. No file was saved.",
   empty: "There is no activity in this time frame. No file was saved.",
@@ -99,8 +104,6 @@ const csvRowCount = (content: string): number => {
 };
 
 const extensionOf = (filename: string) => filename.slice(filename.lastIndexOf(".") + 1);
-
-const rowsSaved = (count: number) => `${formatRowCount(count)} ${count === 1 ? "row" : "rows"}`;
 
 // The time zone the dialog's dates are in, which the report shows its times in.
 const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -144,7 +147,7 @@ export const useActivityExport = ({ deliverReport }: { deliverReport: DeliverRep
     const report = buildActivityReport({
       records,
       accounts: addresses.map(address => ({ address, label: accountLabels?.[address] })),
-      networkName: network.name,
+      networkName: networkDisplayName(network),
       fromDate: timeframe.fromDate,
       toDate: timeframe.toDate,
       timeZone: localTimeZone(),
@@ -163,7 +166,7 @@ export const useActivityExport = ({ deliverReport }: { deliverReport: DeliverRep
         filename,
         delivery: "print",
         rowCount: records.length,
-        networkName: network.name,
+        networkName: networkDisplayName(network),
         timeframe,
         format,
         caveats: report.caveats.map(caveat => caveat.text),
@@ -195,7 +198,7 @@ export const useActivityExport = ({ deliverReport }: { deliverReport: DeliverRep
             const now = Date.now();
             if (now - run.announcedAt >= ANNOUNCE_EVERY_MS) {
               run.announcedAt = now;
-              setAnnouncement(`${formatRowCount(fetched)} rows fetched so far.`);
+              setAnnouncement(`${formatRows(fetched)} fetched so far.`);
             }
           },
         });
@@ -221,6 +224,7 @@ export const useActivityExport = ({ deliverReport }: { deliverReport: DeliverRep
       return;
     }
 
+    // The file and its name keep the stored name of the network, which other tools read.
     const artifact = serializeExportRecords(records, format, {
       networkName: network.name,
       generatedAt: new Date().toISOString(),
@@ -246,14 +250,14 @@ export const useActivityExport = ({ deliverReport }: { deliverReport: DeliverRep
         filename,
         delivery: "file",
         rowCount,
-        networkName: network.name,
+        networkName: networkDisplayName(network),
         timeframe,
         format,
         caveats: artifact.caveats.map(caveat => caveat.text),
         notIncluded: artifact.notIncluded,
       },
     });
-    setAnnouncement(`Export finished. ${rowsSaved(rowCount)} saved to ${filename}.`);
+    setAnnouncement(`Export finished. ${formatRows(rowCount)} saved to ${filename}.`);
   };
 
   const start = (request: ActivityExportRequest) => {
@@ -290,7 +294,7 @@ export const useActivityExport = ({ deliverReport }: { deliverReport: DeliverRep
       case "printed":
         setState({ status: "done", result });
         setAnnouncement(
-          `Report of ${rowsSaved(result.rowCount)} sent to the print dialog. Print it there or ` +
+          `Report of ${formatRows(result.rowCount)} sent to the print dialog. Print it there or ` +
             "save it as a PDF."
         );
         return;
@@ -300,7 +304,7 @@ export const useActivityExport = ({ deliverReport }: { deliverReport: DeliverRep
           result: { ...result, filename: delivery.filename, delivery: "file" },
         });
         setAnnouncement(
-          `Export finished. ${rowsSaved(result.rowCount)} saved to ${delivery.filename}.`
+          `Export finished. ${formatRows(result.rowCount)} saved to ${delivery.filename}.`
         );
         return;
       case "cancelled":

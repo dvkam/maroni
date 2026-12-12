@@ -152,20 +152,26 @@ describe("<WhatChangesCard />", () => {
     expect(screen.getByText(/can't confirm which site sent this request/)).toBeVisible();
   });
 
-  it("shows balance changes with their direction in words", () => {
+  it("says the direction of a balance change in words and gives the amount no sign", () => {
     const check: WhatChangesCheck = {
       state: "done",
       siteNote: "",
       display: formatPreflightDisplay({
         verdict: "clear",
         findings: [],
-        balanceChanges: [{ kind: "tez", symbol: "tez", delta: "-1500000", decimals: 6 }],
+        balanceChanges: [
+          { kind: "tez", symbol: "tez", delta: "-1500000", decimals: 6 },
+          { kind: "fa2", symbol: "USDt", contract: "KT1", tokenId: "0", delta: "5", decimals: 0 },
+        ],
       }),
     };
     render(<SignWithCard check={check} />);
 
-    const changes = screen.getByRole("list", { name: "Balance changes" });
-    expect(changes).toHaveTextContent(`You send${String.fromCodePoint(0x2212)}1.5 tez`);
+    const changes = within(screen.getByRole("list", { name: "Balance changes" }));
+    expect(changes.getAllByRole("listitem").map(row => row.textContent)).toEqual([
+      "You send1.5 tez",
+      "You receive5 USDt",
+    ]);
     // An operation's result gets the limits of an operation check.
     expect(screen.getByText(/The result on chain can differ from this preview\./)).toBeVisible();
   });

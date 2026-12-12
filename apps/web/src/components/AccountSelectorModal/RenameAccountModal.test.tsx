@@ -24,14 +24,14 @@ describe("<RenameAccountPage />", () => {
     await renderInModal(<RenameAccountPage account={mockAccount} />);
 
     await waitFor(() => expect(screen.getByText("Edit name")).toBeVisible());
-    expect(screen.getByPlaceholderText("Enter contact's name")).toHaveValue(mockAccount.label);
+    expect(screen.getByPlaceholderText("Enter account name")).toHaveValue(mockAccount.label);
   });
 
   it("shows validation error when name is empty", async () => {
     await renderInModal(<RenameAccountPage account={mockAccount} />);
     const user = userEvent.setup();
 
-    await act(() => user.clear(screen.getByPlaceholderText("Enter contact's name")));
+    await act(() => user.clear(screen.getByPlaceholderText("Enter account name")));
     await act(() => user.click(screen.getByRole("button", { name: "Update" })));
 
     expect(await screen.findByTestId("name-error")).toHaveTextContent("Name is required");
@@ -43,8 +43,8 @@ describe("<RenameAccountPage />", () => {
 
     await renderInModal(<RenameAccountPage account={mockAccount} />);
 
-    await act(() => user.clear(screen.getByPlaceholderText("Enter contact's name")));
-    await act(() => user.type(screen.getByPlaceholderText("Enter contact's name"), "New Name"));
+    await act(() => user.clear(screen.getByPlaceholderText("Enter account name")));
+    await act(() => user.type(screen.getByPlaceholderText("Enter account name"), "New Name"));
     await act(() => user.click(screen.getByRole("button", { name: "Update" })));
 
     expect(renameAccount).toHaveBeenCalledWith(mockAccount, "New Name");
