@@ -355,14 +355,17 @@ describe("<BatchView />", () => {
 
       expect(controls()).toEqual([
         { label: "Clear batch", role: "button", enabled: true },
+        { label: "Edit operation 1", role: "button", enabled: true },
         { label: "Move operation 1 up", role: "button", enabled: false },
         { label: "Move operation 1 down", role: "button", enabled: true },
         { label: "Duplicate operation 1", role: "button", enabled: true },
         { label: "Remove operation 1", role: "button", enabled: true },
+        { label: "Edit operation 2", role: "button", enabled: true },
         { label: "Move operation 2 up", role: "button", enabled: true },
         { label: "Move operation 2 down", role: "button", enabled: false },
         { label: "Duplicate operation 2", role: "button", enabled: true },
         { label: "Remove operation 2", role: "button", enabled: true },
+        { label: "Save as template", role: "button", enabled: true },
         { label: "Check", role: "button", enabled: true },
         { label: "Submit Batch", role: "button", enabled: true },
       ]);

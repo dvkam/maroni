@@ -91,6 +91,34 @@ export {
   useActivityExport,
   validateExportAccounts,
 } from "./activityExport";
+// Editing a batch row, importing a file into a batch and batch templates: the rules and the words
+// the web cart and the desktop batch page share. Only those screens use them.
+export {
+  type AmountRule,
+  type CsvImportOutcome,
+  type CsvImportProblem,
+  type CsvReadError,
+  type EditableTransfer,
+  type KnownAddress,
+  LISTED_ROW_ERRORS,
+  RECIPIENT_PROBLEM,
+  TEMPLATE_NAME_MAX_LENGTH,
+  TEMPLATE_NAME_REQUIRED,
+  amountProblem,
+  amountRule,
+  batchCartTexts,
+  canBeSavedAsTemplate,
+  csvFileProblem,
+  editedTransfer,
+  focusAfterDialog,
+  importBatchCsvRows,
+  isEditableTransfer,
+  recipientProblem,
+  recipientText,
+  resolveRecipient,
+  templateNameProblem,
+  writtenAmount,
+} from "./batchCart";
 export {
   type AnyFieldApi,
   type AnyFormApi,

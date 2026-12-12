@@ -4,12 +4,56 @@ import {
   makeAccountOperations,
   mockMultisigAccount,
 } from "@maroni/core";
-import { addTestAccount, batchesActions, describeOperationExamples } from "@maroni/state";
+import {
+  addTestAccount,
+  batchTemplatesActions,
+  batchesActions,
+  describeOperationExamples,
+} from "@maroni/state";
 import { MAINNET, mockContractAddress } from "@maroni/tezos";
 
 import { BatchPage } from "../../../src/views/batch/BatchPage";
 import { type GalleryFixture, defineEntry } from "../../entry";
 import { addFixtureWallet, sendTez, strangerAddress } from "../../fixtures";
+
+/**
+ * Three templates on mainnet: a short one, one with a long name and many transfers, as a
+ * payroll kept for a year looks, and one an older Maroni saved with a contract call in it,
+ * which the batch refuses to load.
+ */
+export const saveTemplates = async (fixture: GalleryFixture) => {
+  const stranger = await strangerAddress();
+  const templates: { id: string; name: string; operations: Operation[] }[] = [
+    { id: "rent", name: "Rent", operations: [sendTez(850, stranger)] },
+    {
+      id: "payroll",
+      name: "Monthly payroll for the contractors of the Wiśniewska-Kowalczyk renovation",
+      operations: Array.from({ length: 12 }, (_, index) => sendTez(1_250 + index, stranger)),
+    },
+    {
+      id: "mint",
+      name: "Mint and pay",
+      operations: [
+        {
+          type: "contract_call",
+          contract: mockContractAddress(1),
+          amount: "0",
+          entrypoint: "mint",
+          args: { prim: "Unit" },
+        },
+        sendTez(5, stranger),
+      ],
+    },
+  ];
+  for (const { id, name, operations } of templates) {
+    fixture.store.dispatch(
+      batchTemplatesActions.saveTemplate({
+        template: { id, name, createdAt: "2026-12-01T09:00:00.000Z", operations },
+        network: MAINNET,
+      })
+    );
+  }
+};
 
 /** Queues operations of an account in the batch of mainnet, signed by `signer`. */
 const queue = (
@@ -120,6 +164,22 @@ export default defineEntry({
           longEntrypointCall,
           ...Array.from({ length: 29 }, (_, index) => sendTez(1_234_567 + index, stranger)),
         ]);
+      },
+      render: page,
+    },
+    templates: {
+      texts: ["Templates", "Rent", "12 operations", "3 operations"],
+      setup: async fixture => {
+        await queueTransfers(3)(fixture);
+        await saveTemplates(fixture);
+      },
+      render: page,
+    },
+    "empty-with-templates": {
+      texts: ["Your batch is empty", "Rent", "Load template Rent"],
+      setup: async fixture => {
+        await addFixtureWallet(fixture);
+        await saveTemplates(fixture);
       },
       render: page,
     },

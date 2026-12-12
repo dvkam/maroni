@@ -1,9 +1,10 @@
+import { useDynamicDrawerContext } from "@maroni/components";
 import { type TezTransfer, makeAccountOperations, mockMnemonicAccount } from "@maroni/core";
 import { type MaroniStore, batchesActions, makeStore, networksActions } from "@maroni/state";
 import { MAINNET, type Network, SHADOWNET, mockImplicitAddress } from "@maroni/tezos";
 
 import { BatchCartButton } from "./BatchCartButton";
-import { act, render, screen, userEvent } from "../../testUtils";
+import { act, dynamicDrawerContextMock, render, screen, userEvent } from "../../testUtils";
 
 const transfers = (count: number): TezTransfer[] =>
   Array.from({ length: count }, (_, index) => ({
@@ -23,6 +24,11 @@ const queue = (store: MaroniStore, account: number, count: number, network: Netw
 };
 
 const cartButton = () => screen.getByRole("button", { name: /^Batch, / });
+
+// What the drawer says is open: the name `window.maroniApi.state().activeModal` reports.
+const ActiveDrawer = () => (
+  <output data-testid="active-drawer">{useDynamicDrawerContext().activeModalId}</output>
+);
 
 describe("<BatchCartButton />", () => {
   let store: MaroniStore;
@@ -82,11 +88,23 @@ describe("<BatchCartButton />", () => {
   it("opens the cart", async () => {
     const user = userEvent.setup();
     queue(store, 0, 1);
-    render(<BatchCartButton />, { store });
+    render(
+      <>
+        <BatchCartButton />
+        <ActiveDrawer />
+      </>,
+      { store }
+    );
 
     await user.click(cartButton());
 
     expect(await screen.findByRole("heading", { name: "Batch" })).toBeVisible();
     expect(screen.getAllByTestId("batch-row")).toHaveLength(1);
+    // Under the name the batch.open command gives it, so the machine interface reports the same
+    // open drawer whichever way it was opened.
+    expect(dynamicDrawerContextMock.openWith).toHaveBeenCalledWith(expect.anything(), {
+      modalId: "batch-cart",
+    });
+    expect(screen.getByTestId("active-drawer")).toHaveTextContent("batch-cart");
   });
 });

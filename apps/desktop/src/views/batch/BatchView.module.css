@@ -77,6 +77,71 @@
   color: var(--maroni-color-gray-500);
 }
 
+/*
+ * A row being edited puts its form under its description, across the whole row, so the row
+ * keeps its place and its number. The form appears at once: it opens from a key press as often
+ * as from a click, and moving it in would only delay the first field.
+ */
+.row[data-editing] {
+  flex-wrap: wrap;
+}
+
+.editor {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: calc(2ch + 12px);
+}
+
+.editorFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.amountField {
+  flex: 0 1 240px;
+  min-width: 160px;
+}
+
+.recipientField {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.editorActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* The page's templates, set on a card like an account's batch, listed as its rows are. */
+.templatesSection {
+  padding: 20px 30px;
+  border-radius: 8px;
+  background: var(--maroni-color-gray-800);
+}
+
+.templates {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.templateText {
+  flex: 1;
+  min-width: 0;
+}
+
+.templateRename {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+
 /* Counts and fees keep their width while they change. */
 .numbers {
   font-variant-numeric: tabular-nums;

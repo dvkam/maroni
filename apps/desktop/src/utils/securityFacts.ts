@@ -36,7 +36,7 @@ export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
   SECRETS_ENCRYPTED,
   {
     title: "Everything else is stored unencrypted",
-    text: "Your account addresses and names, contacts, networks, multisig accounts, batches and app connections are saved as plain text in Maroni's data folder on this computer. Anyone who can read your files can read them, though not your secrets.",
+    text: "Your account addresses and names, contacts, networks, multisig accounts, batches, batch templates and app connections are saved as plain text in Maroni's data folder on this computer. Anyone who can read your files can read them, though not your secrets.",
   },
   {
     title: "Balances and history are cached there too",

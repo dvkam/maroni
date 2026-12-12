@@ -8,6 +8,7 @@ import { useContext, useLayoutEffect } from "react";
 import { WalletDialogsContext } from "./CommandBus";
 import { AccountInfoModal } from "../components/AccountSelectorModal/AccountInfoModal";
 import { loadAssetSearchDialog } from "../components/AssetSearch/useOpenAssetSearch";
+import { BATCH_CART_DRAWER_ID } from "../components/BatchCart/drawerId";
 import { SECURITY_DRAWER_ID, SecurityMenu } from "../components/Menu/SecurityMenu/SecurityMenu";
 import { FormPage as SendTezFormPage } from "../components/SendFlow/Tez/FormPage";
 
@@ -41,7 +42,7 @@ export const useCommandWalletDialogs = () => {
       },
       loadBatchCart: async () => {
         const { BatchCart } = await import("../components/BatchCart/BatchCart");
-        return async () => openDrawer(<BatchCart />, { modalId: "batch-cart" });
+        return async () => openDrawer(<BatchCart />, { modalId: BATCH_CART_DRAWER_ID });
       },
       loadActivityExport: async () => {
         const { ExportActivityModal } =

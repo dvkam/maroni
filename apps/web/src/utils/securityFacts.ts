@@ -47,7 +47,7 @@ export const webStorageFacts = ({ passkeyUnlock }: PasskeyUnlockState): readonly
   SECRETS_ENCRYPTED,
   {
     title: "The rest of your wallet is encrypted too",
-    text: `Your accounts, contacts, networks, multisig accounts, batches and app connections are encrypted with a random key. That key is stored locked with the secret of your wallet's first account, so it opens only when you unlock.${passkeyUnlock ? " With passkey unlock on, a second copy is stored locked with your passkey." : ""}`,
+    text: `Your accounts, contacts, networks, multisig accounts, batches, batch templates and app connections are encrypted with a random key. That key is stored locked with the secret of your wallet's first account, so it opens only when you unlock.${passkeyUnlock ? " With passkey unlock on, a second copy is stored locked with your passkey." : ""}`,
   },
   {
     title: "A few things stay readable",
