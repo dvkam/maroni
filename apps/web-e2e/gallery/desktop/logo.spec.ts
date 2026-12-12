@@ -12,9 +12,8 @@ test("the logo is drawn whole on the welcome screen", async ({ page, galleryApp,
   await openState(page, galleryApp, shot, ["Welcome to Maroni"]);
   await screenshot(page, shot);
   const layout = await logoLayout(page);
-  expectLogoDrawn(layout, 48);
   // The app is dark: the symbol sits on its app-icon tile.
-  expect(layout.onTile, "the logo on its app-icon tile").toBe(true);
+  expectLogoDrawn(layout, 48, true);
 });
 
 test("the side menu draws the logo whole when expanded and leaves it out when collapsed", async ({
@@ -30,8 +29,7 @@ test("the side menu draws the logo whole when expanded and leaves it out when co
   };
   await openState(page, galleryApp, shot, ["3 operations"]);
   const layout = await logoLayout(page);
-  expectLogoDrawn(layout, 38);
-  expect(layout.onTile, "the logo on its app-icon tile").toBe(true);
+  expectLogoDrawn(layout, 38, true);
 
   await page.getByTestId("collapse-menu-button").click();
   await expect(page.getByTestId("side-navbar-collapsed")).toBeVisible();

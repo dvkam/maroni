@@ -22,6 +22,9 @@ publish:
   repo: maroni
   private: false
 mac:
+  # Drawn to Apple's icon grid: the tile at 824 of 1024 pixels with rounded corners, transparent
+  # around it. Not in icons/, which the Linux packages read as their set of sizes.
+  icon: mac/icon.png
   hardenedRuntime: true
   gatekeeperAssess: false
   target:

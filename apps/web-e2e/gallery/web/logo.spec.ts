@@ -1,6 +1,6 @@
 import { type Shot, openState, screenshot } from "../capture";
 import { expectLogoDrawn, logoLayout } from "../logo";
-import { expect, test } from "../test";
+import { test } from "../test";
 
 // The screens that show Maroni's logo, and its size there on a phone and on a wider window.
 const PLACEMENTS = [
@@ -32,9 +32,8 @@ for (const theme of ["light", "dark"] as const) {
       await openState(page, galleryApp, shot, texts);
       await screenshot(page, shot);
       const layout = await logoLayout(page);
-      expectLogoDrawn(layout, gallerySize.isPhone ? phone : wide);
       // The symbol's near-black outline would vanish on a dark surface: there it sits on its tile.
-      expect(layout.onTile, "the logo on its app-icon tile").toBe(theme === "dark");
+      expectLogoDrawn(layout, gallerySize.isPhone ? phone : wide, theme === "dark");
     });
   }
 }
