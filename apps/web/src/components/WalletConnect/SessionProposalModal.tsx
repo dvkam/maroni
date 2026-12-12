@@ -179,8 +179,9 @@ export const SessionProposalModal = ({
             <Divider />
           </Card>
         </ModalBody>
-        <ModalFooter>
-          <Button width="100%" isDisabled={isLoading} onClick={onReject} size="lg">
+        {/* Approving is the one primary action; refusing is the neutral solid button beside it. */}
+        <ModalFooter gap="12px">
+          <Button width="100%" isDisabled={isLoading} onClick={onReject} size="lg" variant="solid">
             Reject
           </Button>
           <Button
@@ -190,6 +191,7 @@ export const SessionProposalModal = ({
             loadingText="Approving..."
             onClick={onApprove}
             size="lg"
+            variant="primary"
           >
             Approve
           </Button>

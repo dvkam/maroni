@@ -393,6 +393,30 @@ const resolveString = (value: unknown, breakpoint: number): string | undefined =
   return typeof raw === "string" ? raw : undefined;
 };
 
+// What a background image can be set to instead of a picture.
+const BACKGROUND_IMAGE_KEYWORDS = new Set([
+  "none",
+  "inherit",
+  "initial",
+  "revert",
+  "revert-layer",
+  "unset",
+]);
+
+/**
+ * The CSS value of a `backgroundImage` style prop. The prop takes either CSS (`none`, a gradient,
+ * a `url()`, or layers of them) or the address of a picture, such as an imported asset or a data
+ * URL, which is wrapped in `url()`, as a picture's address alone means nothing to CSS.
+ */
+export const backgroundImageValue = (value: string): string => {
+  const trimmed = value.trim();
+  if (trimmed === "" || BACKGROUND_IMAGE_KEYWORDS.has(trimmed) || /^[a-z-]+\(/i.test(trimmed)) {
+    return value;
+  }
+  const quoted = trimmed.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\a ");
+  return `url("${quoted}")`;
+};
+
 const resolveNumber = (value: unknown, breakpoint: number): number | undefined => {
   const raw = resolveResponsive(value, breakpoint);
   return typeof raw === "number" ? raw : undefined;
@@ -966,9 +990,11 @@ export const splitStyleProps = (
         style.backgroundColor = resolveColor(rawValue, breakpoint);
         break;
       case "backgroundImage":
-      case "bgImage":
-        style.backgroundImage = resolveString(rawValue, breakpoint);
+      case "bgImage": {
+        const image = resolveString(rawValue, breakpoint);
+        style.backgroundImage = image === undefined ? undefined : backgroundImageValue(image);
         break;
+      }
       case "backgroundSize":
       case "bgSize":
         style.backgroundSize = resolveString(rawValue, breakpoint);
