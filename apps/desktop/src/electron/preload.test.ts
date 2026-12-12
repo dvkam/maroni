@@ -20,6 +20,7 @@ type ElectronAPI = {
   clipboardWriteText: Exposed;
   clipboardClear: Exposed;
   getBackupData: Exposed;
+  saveReportAsPdf: Exposed;
 };
 
 const loadPreload = () => {
@@ -109,6 +110,20 @@ describe("preload electronAPI", () => {
       await expect(api[name]("text")).rejects.toThrow("Request refused");
     }
   );
+
+  it("sends only the suggested name to save a report and returns the main process's answer", async () => {
+    const { api, ipcRenderer } = loadPreload();
+    ipcRenderer.invoke.mockResolvedValue({ status: "saved", filename: "statement.pdf" });
+
+    await expect(api.saveReportAsPdf("statement.pdf")).resolves.toEqual({
+      status: "saved",
+      filename: "statement.pdf",
+    });
+    expect(ipcRenderer.invoke.mock.calls).toEqual([["save-report-pdf", "statement.pdf"]]);
+
+    ipcRenderer.invoke.mockRejectedValue(new Error("Request refused"));
+    await expect(api.saveReportAsPdf("statement.pdf")).rejects.toThrow("Request refused");
+  });
 
   it("never hands ipcRenderer to the page", () => {
     const { api, ipcRenderer } = loadPreload();

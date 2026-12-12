@@ -15,12 +15,16 @@ import {
   KOINLY_MAX_BYTES,
   cointrackerLimitCaveat,
   csvCell,
-  escapeHtml,
   koinlyLimitCaveat,
   serializeWithLimits,
 } from "./formatters";
 import { streamOperations } from "./streamOperations";
-import { type ExportDeps, type ExportFormat, type ExportMeta, type ExportRecord } from "./types";
+import {
+  type ExportDeps,
+  type ExportFileFormat,
+  type ExportMeta,
+  type ExportRecord,
+} from "./types";
 import { exportAccountHistory, fetchExportRecords, serializeExportRecords } from ".";
 
 const ME = "tz1gUNyn3hmnEWqkusWPzxRaon1cs7ndWh7h";
@@ -608,9 +612,6 @@ describe("fetchExportRecords", () => {
     expect(standard[1]).toContain(",5216,base_units,");
     const parsed: unknown = JSON.parse(serializeExportRecords(records, "json", meta).content);
     expect(parsed).toHaveProperty(["records", 0, "amountUnit"], "base_units");
-    const printed = serializeExportRecords(records, "pdf_print", meta).content;
-    expect(printed).toContain("5216 (base units)");
-    expect(printed).toContain("decimals are unknown");
     expect(lines(serializeExportRecords(unresolved, "csv_koinly", meta).content)[1]).toBe(
       `2026-03-01 10:00:00,,,5216.0,UNSCALED:${NO_METADATA_TOKEN}:0,,,,,,` +
         `token_transfer ${ALICE} (amount in the token's base units: its decimals are unknown),`
@@ -649,7 +650,6 @@ describe("fetchExportRecords", () => {
     for (const format of ["csv_standard", "csv_koinly", "csv_cointracker", "json"] as const) {
       expect(serializeExportRecords(records, format, meta).content).not.toContain("[object");
     }
-    expect(() => serializeExportRecords(records, "pdf_print", meta)).not.toThrow();
   });
 
   it("orders rows that share a timestamp by code units, the same way on every machine", async () => {
@@ -968,7 +968,7 @@ describe("serializeExportRecords", () => {
     const bytes = new TextEncoder().encode(standard);
     expect(Array.from(bytes.subarray(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
     expect(new TextDecoder().decode(bytes.subarray(3))).toMatch(/^timestamp,level,hash,/);
-    for (const format of ["csv_koinly", "csv_cointracker", "json", "pdf_print"] as const) {
+    for (const format of ["csv_koinly", "csv_cointracker", "json"] as const) {
       const content = serializeExportRecords(rows, format, meta).content;
       expect(content.codePointAt(0)).not.toBe(BOM.codePointAt(0));
     }
@@ -1168,45 +1168,13 @@ describe("serializeExportRecords", () => {
     });
     expect(artifact.notIncluded).toContain("Ticket transfers.");
   });
-
-  it("writes a printable page with no scripts or outside assets and every value escaped", () => {
-    const payload = `<img src=x onerror=alert(1)>"'&`;
-    const artifact = serializeExportRecords(
-      [record({ assetSymbol: payload, counterparty: payload, kind: payload, hash: payload })],
-      "pdf_print",
-      { ...meta, networkName: payload, addresses: [payload] }
-    );
-
-    expect(artifact).toMatchObject({ mimeType: "text/html", recordCount: 1 });
-    expect(artifact.filename).toMatch(/^maroni-activity-[a-z0-9-]+-2026-12-11\.html$/);
-    expect(artifact.content).not.toMatch(/<(img|script|link|iframe|object)\b/);
-    expect(artifact.content).not.toContain("://");
-    expect(artifact.content).toContain(escapeHtml(payload));
-    expect(escapeHtml(payload)).toBe("&lt;img src=x onerror=alert(1)&gt;&quot;&#39;&amp;");
-    expect(artifact.content).toContain("font-variant-numeric:tabular-nums");
-  });
-
-  it("lists what the export does not include on the printable page", () => {
-    const { content, notIncluded } = serializeExportRecords([record()], "pdf_print", meta);
-
-    expect(content).toContain(
-      `<h2>Not included</h2>\n<ul>${notIncluded.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
-    );
-    expect(content).not.toContain("(base units)");
-  });
 });
 
-const caveatKinds = (records: readonly ExportRecord[], format: ExportFormat) =>
+const caveatKinds = (records: readonly ExportRecord[], format: ExportFileFormat) =>
   serializeExportRecords(records, format, meta).caveats.map(({ kind }) => kind);
 
 describe("what an export tells its caller besides the file", () => {
-  const ALL_FORMATS = [
-    "csv_standard",
-    "csv_koinly",
-    "csv_cointracker",
-    "json",
-    "pdf_print",
-  ] as const;
+  const ALL_FORMATS = ["csv_standard", "csv_koinly", "csv_cointracker", "json"] as const;
   const inBaseUnits = record({
     kind: "token_transfer",
     direction: "in",
@@ -1219,23 +1187,19 @@ describe("what an export tells its caller besides the file", () => {
     operationId: null,
   });
 
-  it("states the same list of what no export includes as the JSON and the printable page", () => {
+  it("states the same list of what no export includes as the JSON", () => {
     const { notIncluded } = serializeExportRecords([], "csv_standard", meta);
     const parsed: unknown = JSON.parse(serializeExportRecords([], "json", meta).content);
-    const printed = serializeExportRecords([], "pdf_print", meta).content;
 
     expect(notIncluded.length).toBeGreaterThan(0);
     expect(parsed).toHaveProperty("notIncluded", notIncluded);
-    expect(printed).toContain(
-      `<ul>${notIncluded.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
-    );
     for (const format of ALL_FORMATS) {
       expect(serializeExportRecords([record()], format, meta).notIncluded).toEqual(notIncluded);
     }
   });
 
   it("states only that times are in UTC when nothing else applies", () => {
-    for (const format of ["csv_standard", "json", "pdf_print"] as const) {
+    for (const format of ["csv_standard", "json"] as const) {
       expect(serializeExportRecords([record()], format, meta).caveats).toEqual([
         { kind: "utc", text: "Times in the file are in UTC." },
       ]);
@@ -1324,8 +1288,7 @@ describe("what an export tells its caller besides the file", () => {
         `UNSCALED:${NO_METADATA_TOKEN}:0`,
       ],
       json: ["Their amountUnit is base_units.", '"amountUnit": "base_units"'],
-      pdf_print: ["Amounts marked (base units)", "5216 (base units)"],
-    } as const satisfies Record<ExportFormat, readonly [string, string]>;
+    } as const satisfies Record<ExportFileFormat, readonly [string, string]>;
 
     for (const format of ALL_FORMATS) {
       const { caveats, content } = serializeExportRecords(records, format, meta);
@@ -1336,8 +1299,6 @@ describe("what an export tells its caller besides the file", () => {
       expect(content).toContain(marked);
       expect(caveats.at(-1)?.kind).toBe("utc");
     }
-    const { caveats, content } = serializeExportRecords(records, "pdf_print", meta);
-    expect(content).toContain(`<p>${escapeHtml(caveats[0]?.text ?? "")}</p>`);
   });
 
   it("leaves the base units out of a tax layout that writes no such amount", () => {

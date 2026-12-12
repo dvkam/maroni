@@ -1,7 +1,9 @@
 import {
   ActivityExportAnnouncer,
   type ActivityExportResult,
-  EXPORT_FILE_FORMATS,
+  ActivityReportPrintView,
+  type DeliverReport,
+  EXPORT_FORMATS,
   FormSubmitButton,
   LARGE_EXPORT_NOTE,
   OUTCOME_MESSAGES,
@@ -9,10 +11,12 @@ import {
   activityExportDefaults,
   describeTimeframe,
   describeUtcWindow,
+  exportFormatDescription,
+  exportFormatLabel,
   formatRowCount,
   resolveTimeframe,
   timeframeError,
-  toExportFileFormat,
+  toExportFormat,
   toTimeframePreset,
   toggleExportAccount,
   useActivityExport,
@@ -52,20 +56,41 @@ import { FormPageHeader } from "../SendFlow/FormPageHeader";
 const TABULAR = { fontVariantNumeric: "tabular-nums" } as const;
 
 /**
- * Exports the activity of the chosen accounts on the selected network as a file. Opened from the
- * Operations view, which loads this module only when the user asks for it.
+ * Asks the main process to save the window, which shows only the report while it waits, as a
+ * PDF where the person chooses. Without Electron's bridge (the dev server in a browser), the
+ * browser's print dialog does the same.
+ */
+const saveAsPdf: DeliverReport = async filename => {
+  const { electronAPI } = window as { electronAPI?: Partial<Window["electronAPI"]> };
+  if (electronAPI?.saveReportAsPdf === undefined) {
+    window.print();
+    return { status: "printed" };
+  }
+  return electronAPI.saveReportAsPdf(filename);
+};
+
+/**
+ * Exports the activity of the chosen accounts on the selected network as a file, or saves it as
+ * a printable report. Opened from the Operations view, which loads this module only when the
+ * user asks for it.
  */
 export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
   const { onClose } = useDynamicModalContext();
   const network = useSelectedNetwork();
   const allAccounts = useAllAccounts();
   const listed = allAccounts.map(account => account.address.pkh);
-  const { state, announcement, isBusy, start, cancel, reset } = useActivityExport();
+  const accountLabels = Object.fromEntries(
+    allAccounts.map(account => [account.address.pkh, account.label])
+  );
+  const { state, announcement, isBusy, start, cancel, reset, reportReady } = useActivityExport({
+    deliverReport: saveAsPdf,
+  });
   const [today] = useState(() => new Date());
   const [hasStarted, setHasStarted] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const accountsLabelId = useId();
   const timeframeHintId = useId();
+  const formatHintId = useId();
   const isUnavailable = isEtherlinkMichelson(network);
 
   const form = useAppForm({
@@ -80,7 +105,13 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
       const timeframe = resolveTimeframe(value, new Date());
       if (timeframe) {
         setHasStarted(true);
-        start({ addresses: value.accounts, network, timeframe, format: value.format });
+        start({
+          addresses: value.accounts,
+          network,
+          timeframe,
+          format: value.format,
+          accountLabels,
+        });
       }
     },
   });
@@ -103,6 +134,22 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
       />
 
       {state.status === "running" && <RunningView fetched={state.fetched} onCancel={cancel} />}
+
+      {state.status === "printing" && (
+        <>
+          <ModalBody>
+            <Flex alignItems="center" gap="12px">
+              <Spinner size="sm" />
+              <Text size="md">Saving the report as a PDF</Text>
+            </Flex>
+          </ModalBody>
+          <ActivityReportPrintView
+            onReady={reportReady}
+            report={state.report}
+            title={state.title}
+          />
+        </>
+      )}
 
       {state.status === "done" && (
         <ResultView onClose={onClose} onExportAnother={reset} result={state.result} />
@@ -252,23 +299,35 @@ export const ExportActivityModal = ({ accounts }: { accounts: Account[] }) => {
                   <FormLabel>Format</FormLabel>
                   <form.Field name="format">
                     {field => (
-                      <Select
-                        name={field.name}
-                        onBlur={field.handleBlur}
-                        onChange={event => {
-                          const format = toExportFileFormat(event.target.value);
-                          if (format) {
-                            field.handleChange(format);
-                          }
-                        }}
-                        value={field.state.value}
-                      >
-                        {EXPORT_FILE_FORMATS.map(format => (
-                          <option key={format.value} value={format.value}>
-                            {format.label}
-                          </option>
-                        ))}
-                      </Select>
+                      <>
+                        <Select
+                          aria-describedby={formatHintId}
+                          name={field.name}
+                          onBlur={field.handleBlur}
+                          onChange={event => {
+                            const format = toExportFormat(event.target.value);
+                            if (format) {
+                              field.handleChange(format);
+                            }
+                          }}
+                          value={field.state.value}
+                        >
+                          {EXPORT_FORMATS.map(format => (
+                            <option key={format.value} value={format.value}>
+                              {format.label}
+                            </option>
+                          ))}
+                        </Select>
+                        <Text
+                          id={formatHintId}
+                          marginTop="8px"
+                          color={colors.gray[400]}
+                          data-testid="format-description"
+                          size="sm"
+                        >
+                          {exportFormatDescription(field.state.value)}
+                        </Text>
+                      </>
                     )}
                   </form.Field>
                 </FormControl>
@@ -358,7 +417,7 @@ const ResultView = ({
   onExportAnother: () => void;
 }) => {
   const doneRef = useRef<HTMLButtonElement>(null);
-  const formatLabel = EXPORT_FILE_FORMATS.find(format => format.value === result.format)?.label;
+  const subject = result.format === "pdf_print" ? "report" : "file";
 
   useEffect(() => {
     doneRef.current?.focus();
@@ -368,31 +427,40 @@ const ResultView = ({
     <>
       <ModalBody>
         <VStack alignItems="stretch" gap="16px" spacing="0">
-          <Box>
-            <Text color={colors.gray[400]} size="sm">
-              Saved as
-            </Text>
-            <Text data-testid="export-filename" size="md" wordBreak="break-all">
-              {result.filename}
-            </Text>
-          </Box>
+          {result.delivery === "print" ? (
+            <Box data-testid="export-printed">
+              <Text size="md">The report went to the print dialog.</Text>
+              <Text color={colors.gray[400]} size="sm">
+                If you closed that dialog without printing or saving a PDF, export the report again.
+              </Text>
+            </Box>
+          ) : (
+            <Box>
+              <Text color={colors.gray[400]} size="sm">
+                Saved as
+              </Text>
+              <Text data-testid="export-filename" size="md" wordBreak="break-all">
+                {result.filename}
+              </Text>
+            </Box>
+          )}
           <UnorderedList data-testid="export-summary" spacing="4px">
             <ListItem>
               <span style={TABULAR}>{formatRowCount(result.rowCount)}</span> rows
             </ListItem>
             <ListItem>{describeTimeframe(result.timeframe)}, in your time zone</ListItem>
             <ListItem>Network: {result.networkName}</ListItem>
-            <ListItem>Format: {formatLabel}</ListItem>
+            <ListItem>Format: {exportFormatLabel(result.format)}</ListItem>
           </UnorderedList>
           <Box
             maxHeight="240px"
             overflowY="auto"
-            aria-label="Before you use this file"
+            aria-label={`Before you use this ${subject}`}
             role="region"
             tabIndex={0}
           >
             <Heading marginBottom="8px" size="md">
-              Before you use this file for taxes
+              Before you use this {subject} for taxes
             </Heading>
             <UnorderedList data-testid="export-caveats" spacing="4px">
               {result.caveats.map(caveat => (

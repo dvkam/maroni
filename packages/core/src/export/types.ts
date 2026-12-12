@@ -7,6 +7,12 @@ import {
 
 export type ExportFormat = "csv_standard" | "csv_koinly" | "csv_cointracker" | "json" | "pdf_print";
 
+/**
+ * The formats written as a file. `pdf_print` is a report for a person, built by
+ * `buildActivityReport` and printed by the app.
+ */
+export type ExportFileFormat = Exclude<ExportFormat, "pdf_print">;
+
 /** One row of the exported ledger. All amounts are decimal strings. */
 export type ExportRecord = {
   readonly timestamp: string;
@@ -61,7 +67,7 @@ export type ExportRequest = {
    */
   readonly fromTimestamp?: string | undefined;
   readonly toTimestamp?: string | undefined;
-  readonly format: ExportFormat;
+  readonly format: ExportFileFormat;
   readonly signal?: AbortSignal | undefined;
   readonly onProgress?: ((progress: ExportProgress) => void) | undefined;
 };
@@ -72,9 +78,10 @@ export type ExportCaveat = {
    * `base_units`: some amounts in the file are in a token's smallest unit.
    * `tax_layout`: the file is laid out for a tax tool, which merges, drops or reduces rows to fees.
    * `utc`: times in the file are in UTC.
+   * `time_zone`: times in the printable report are in the time zone it names.
    * `file_limit`: the file is larger than the tax tool it is laid out for imports in one file.
    */
-  readonly kind: "base_units" | "tax_layout" | "utc" | "file_limit";
+  readonly kind: "base_units" | "tax_layout" | "utc" | "time_zone" | "file_limit";
   /** The same fact as a sentence for the person who uses the file. */
   readonly text: string;
 };

@@ -1,5 +1,12 @@
 export { ActivityExportAnnouncer } from "./ActivityExportAnnouncer";
-export { EXPORT_FILE_FORMATS, type ExportFileFormat, toExportFileFormat } from "./exportFile";
+export { ActivityReportDocument } from "./ActivityReportDocument";
+export { ActivityReportPrintView } from "./ActivityReportPrintView";
+export {
+  EXPORT_FORMATS,
+  exportFormatDescription,
+  exportFormatLabel,
+  toExportFormat,
+} from "./exportFile";
 export {
   type ActivityExportFormValues,
   activityExportDefaults,
@@ -23,8 +30,10 @@ export {
   type ActivityExportRequest,
   type ActivityExportResult,
   type ActivityExportState,
+  type DeliverReport,
   LARGE_EXPORT_NOTE,
   OUTCOME_MESSAGES,
+  type ReportDelivery,
   formatRowCount,
   useActivityExport,
 } from "./useActivityExport";

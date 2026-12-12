@@ -1,6 +1,6 @@
+import { type ExportFormat } from "@maroni/core";
 import { type RawPkh } from "@maroni/tezos";
 
-import { type ExportFileFormat } from "./exportFile";
 import { type LocalDate, type TimeframePreset, toLocalDate } from "./timeframe";
 
 export type ActivityExportFormValues = {
@@ -8,7 +8,7 @@ export type ActivityExportFormValues = {
   preset: TimeframePreset;
   from: LocalDate;
   to: LocalDate;
-  format: ExportFileFormat;
+  format: ExportFormat;
 };
 
 /** The accounts the view shows, this year so far, and the CSV with every column. */
