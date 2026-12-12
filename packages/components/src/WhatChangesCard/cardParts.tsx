@@ -8,8 +8,8 @@ import { Alert, Box, Flex, Heading, Icon, type IconProps, Spinner, Text } from "
 
 // Severity is said in words and shown by the icon's shape; the colour only repeats it.
 export const SEVERITY: Record<RiskSeverity, { label: string; color: string }> = {
-  critical: { label: "High risk", color: "red" },
-  warn: { label: "Caution", color: "orange" },
+  critical: { label: "High risk", color: "error" },
+  warn: { label: "Caution", color: "warning" },
   info: { label: "Note", color: "text.secondary" },
 };
 
@@ -76,7 +76,7 @@ export const SeverityIcon = ({ severity }: { severity: RiskSeverity }) => (
 );
 
 const CheckedIcon = () => (
-  <Icon {...ICON_PROPS} color="green">
+  <Icon {...ICON_PROPS} color="success">
     <circle cx="12" cy="12" r="10" />
     <polyline points="8 12 11 15 16 9" />
   </Icon>

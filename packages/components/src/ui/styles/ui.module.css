@@ -41,6 +41,16 @@
    * things in each theme. Both web themes use their gray-600.
    */
   --maroni-color-text-secondary: var(--maroni-color-gray-600);
+  /*
+   * Status roles, each readable as text on the theme's cards, dialogs and alerts: a warning
+   * (amber, told apart from errors by hue), an error, and a gain such as an amount received.
+   * A panel of the other lightness, such as the desktop alert, sets its own.
+   */
+  --maroni-color-warning: #f5b83d;
+  --maroni-color-error: #f56565;
+  --maroni-color-success: #48bb78;
+  /* The text and border of an outlined (tertiary) button under the pointer. */
+  --maroni-color-tertiary-hover: #a0a0ff;
   --maroni-font-body: Inter, "Inter Fallback", system-ui, -apple-system, sans-serif;
   --maroni-font-weight-bold: 600;
 }
@@ -74,6 +84,10 @@
     #f8f8ff 100%
   );
   --maroni-color-bg-mask: #f8f8ff;
+  --maroni-color-warning: #a16207;
+  --maroni-color-error: var(--maroni-color-red-dark);
+  --maroni-color-success: #15803d;
+  --maroni-color-tertiary-hover: var(--maroni-color-blue-dark);
 }
 
 :global(:root[data-app-theme="desktop"]) {
@@ -99,6 +113,8 @@
   --maroni-color-green-l: #00e7b6;
   /* This scale runs from light to dark on a dark app, so its light grey does the role. */
   --maroni-color-text-secondary: var(--maroni-color-gray-400);
+  --maroni-color-error: var(--maroni-color-orange-l);
+  --maroni-color-success: var(--maroni-color-green);
 }
 
 /*
@@ -448,8 +464,8 @@
   color: #ffffff;
 }
 .buttonVariant_tertiary:hover:not(:disabled) {
-  border-color: var(--maroni-color-blue-dark);
-  color: var(--maroni-color-blue-dark);
+  border-color: var(--maroni-color-tertiary-hover);
+  color: var(--maroni-color-tertiary-hover);
 }
 :global(:root[data-app-theme="desktop"]) .buttonVariant_tertiary {
   border: 1px solid var(--maroni-color-gray-500);
@@ -912,13 +928,20 @@
 }
 :global(:root[data-app-theme="desktop"]) .alert {
   --maroni-color-text-secondary: var(--maroni-color-gray-500);
+  --maroni-color-warning: #a16207;
+  --maroni-color-error: var(--maroni-color-red-dark);
+  --maroni-color-success: #15803d;
 }
 .alertStatus_success {
-  border-left-color: var(--maroni-color-green);
+  border-left-color: var(--maroni-color-success);
 }
-.alertStatus_warning,
+/* A warning is amber and faintly tinted, so that it is not taken for an error at a glance. */
+.alertStatus_warning {
+  border-left-color: var(--maroni-color-warning);
+  background: color-mix(in srgb, var(--maroni-color-warning) 6%, var(--maroni-color-white));
+}
 .alertStatus_error {
-  border-left-color: var(--maroni-color-red-dark);
+  border-left-color: var(--maroni-color-error);
 }
 .alertTitle {
   font-weight: 600;
@@ -1569,7 +1592,7 @@
   border-left-color: var(--maroni-color-red);
 }
 .toastStatus_warning {
-  border-left-color: var(--maroni-color-orange);
+  border-left-color: var(--maroni-color-warning);
 }
 
 /* Visually hidden native input for accessible form integration */
