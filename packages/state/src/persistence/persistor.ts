@@ -6,6 +6,8 @@ export type KeyValueStorage = {
   getItem: (key: string) => string | null | Promise<string | null>;
   setItem: (key: string, value: string) => unknown;
   removeItem: (key: string) => unknown;
+  /** True when every call has finished by the time it returns, as with localStorage. */
+  readonly synchronous?: boolean;
 };
 
 export type PersistorState = {
@@ -13,7 +15,27 @@ export type PersistorState = {
   readonly bootstrapped: boolean;
   /** Some stored data existed but could not be read. */
   readonly failed: boolean;
+  /**
+   * Storage holds secrets (`PersistorConfig.accountsSecretFields`) other than the ones this
+   * persistor read, wrote or holds: another tab replaced them, with a password change for
+   * example. From then on it writes nothing.
+   */
+  readonly superseded: boolean;
+  /** When superseded: changes of this store that were not written yet, and now never are. */
+  readonly lostChanges: boolean;
 };
+
+/** How the stored secrets stand against the ones this store holds. */
+export type StoredSecretsState =
+  /** Storage holds the secrets this store holds. */
+  | "saved"
+  /**
+   * Storage does not hold them yet: a write is pending or failed, the persistor is paused, or it
+   * has nothing to compare with.
+   */
+  | "unsaved"
+  /** Another tab replaced the stored secrets; see `PersistorState.superseded`. */
+  | "superseded";
 
 export type StorePersistor = {
   /** Writes pending changes now and resolves once storage has them. */
@@ -26,6 +48,12 @@ export type StorePersistor = {
   purge: () => Promise<void>;
   getState: () => PersistorState;
   subscribe: (listener: () => void) => () => void;
+  /**
+   * Compares the stored secrets with this persistor's copy, after any write already queued, and
+   * marks it superseded when another tab has replaced them. A paused persistor compares nothing:
+   * this tab is replacing the storage itself.
+   */
+  checkStoredSecrets: () => Promise<StoredSecretsState>;
 };
 
 export type PersistableStore = {
@@ -60,6 +88,17 @@ export type PersistorConfig = {
   /** Fields of the accounts slice that stay in memory. */
   accountsOmit: readonly string[];
   migrations: { root: MigrationManifest; accounts: MigrationManifest };
+  /**
+   * Fields of the accounts record that hold the encrypted secrets, where several tabs share the
+   * storage. No record is written unless storage holds the copy of these fields that this
+   * persistor read or wrote last, or the very secrets it holds. The fields must be stored as
+   * plain JSON, as both layouts store them, and the storage must be `synchronous`, so that the
+   * read that compares and the write that follows run in one step; with any other storage this
+   * throws. None by default.
+   */
+  accountsSecretFields?: readonly string[] | undefined;
+  /** The clock that bounds `SECRETS_RESTORE_WINDOW_MS`. Defaults to `Date.now`. */
+  now?: (() => number) | undefined;
   /** Defaults to `plainLayout`. */
   layout?: { root: RecordLayout; accounts: RecordLayout } | undefined;
   onRestoreError?: ((error: unknown) => void) | undefined;
@@ -128,6 +167,47 @@ const without = (
 ): Record<string, unknown> =>
   Object.fromEntries(Object.entries(values).filter(([key]) => !omitted.includes(key)));
 
+// The stored text of the given fields of a record, as one string to compare. Text that is not a
+// record is kept whole, so that it compares equal only to itself.
+const secretsIn = (text: string | null, fields: readonly string[]): string => {
+  if (!isStored(text)) {
+    return JSON.stringify(fields.map(() => null));
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (isRecord(parsed)) {
+      return JSON.stringify(
+        fields.map(field => {
+          const value = parsed[field];
+          return typeof value === "string" ? value : null;
+        })
+      );
+    }
+  } catch {
+    // Kept whole below.
+  }
+  return JSON.stringify({ unparsed: text });
+};
+
+// The same for values about to be written: what `secretsIn` reads back once they are stored.
+const secretsOf = (values: Record<string, unknown>, fields: readonly string[]): string =>
+  JSON.stringify(
+    fields.map(field => (values[field] === undefined ? null : JSON.stringify(values[field])))
+  );
+
+/**
+ * How long after writing new secrets a tab puts them back when it finds the ones they replaced
+ * in storage again. Chromium gives each process its own copy of localStorage and brings it up to
+ * date shortly after another process writes, so a tab in another process can, for that moment,
+ * compare against a copy without the change and write the older secrets back. A copy of exactly
+ * the replaced secrets that comes back later than this is taken to be a change made on purpose
+ * in another tab, a restored backup for example.
+ */
+export const SECRETS_RESTORE_WINDOW_MS = 10_000;
+
+const NOT_SYNCHRONOUS =
+  "accountsSecretFields needs a synchronous storage: the compare and the write must be one step.";
+
 // Each field is encoded on its own and the resulting object is stringified.
 const encodeRecord = async (
   format: Pick<RecordFormat, "encodeField">,
@@ -174,6 +254,21 @@ const decodeRecord = async (
  * could not read: such a record is first copied to a key of its own (`<key>:unreadable`), where
  * it stays until the storage is purged. Only when that copy cannot be made, or the storage
  * itself failed to answer, does the record stay untouched and unsaved.
+ *
+ * Each record is written whole, from this store's state. Where several tabs share the storage,
+ * the secrets of the accounts record (`accountsSecretFields`) are protected from a tab that holds
+ * an older copy: right before writing any record, the persistor reads the stored secrets and
+ * compares them with the copy it read or wrote last and with the ones it holds. When they are
+ * neither, another tab has replaced them, and it writes nothing more.
+ *
+ * The read and the write run in one synchronous step, so no script in the same browser process
+ * can write in between. A tab in another process may still, for a moment, read a copy of the
+ * storage that lacks a change just made, and write the older secrets back. The tab that made the
+ * change then finds the secrets it replaced in storage again; within `SECRETS_RESTORE_WINDOW_MS`
+ * it writes its own back instead of taking that for a change, and the other tab, which then sees
+ * storage differ from its copy, stops writing. That needs the changing tab to look at storage
+ * within the window, which the storage event of the other tab's write makes it do; when it does
+ * not, the older secrets stay, and the changing tab stops writing like any other.
  */
 export const createPersistor = (
   store: PersistableStore,
@@ -181,7 +276,21 @@ export const createPersistor = (
 ): StorePersistor => {
   const { storage, version, rootSlices, accountsOmit, migrations, onRestoreError } = config;
   const layout = config.layout ?? plainLayout;
+  const secretFields = config.accountsSecretFields ?? [];
+  const now = config.now ?? Date.now;
+  if (secretFields.length > 0 && storage.synchronous !== true) {
+    throw new Error(NOT_SYNCHRONOUS);
+  }
 
+  const accountsRecord: StoredRecord = {
+    format: layout.accounts,
+    migrations: migrations.accounts,
+    select: state => {
+      const accounts = state["accounts"];
+      return isRecord(accounts) ? without(accounts, accountsOmit) : {};
+    },
+    restore: stored => ({ accounts: without(stored, [...accountsOmit, METADATA_FIELD]) }),
+  };
   const records: readonly StoredRecord[] = [
     {
       format: layout.root,
@@ -195,15 +304,7 @@ export const createPersistor = (
         ),
       }),
     },
-    {
-      format: layout.accounts,
-      migrations: migrations.accounts,
-      select: state => {
-        const accounts = state["accounts"];
-        return isRecord(accounts) ? without(accounts, accountsOmit) : {};
-      },
-      restore: stored => ({ accounts: without(stored, [...accountsOmit, METADATA_FIELD]) }),
-    },
+    accountsRecord,
   ];
 
   const listeners = new Set<() => void>();
@@ -213,8 +314,20 @@ export const createPersistor = (
   const blocked = new Set<StoredRecord>();
   // Records that were read from their legacy place and still have a copy there.
   const upgrading = new Set<StoredRecord>();
+  // Records written at least once since reading; a change of one of them is the user's.
+  const writtenOnce = new Set<StoredRecord>();
+  const nothingStored = secretsIn(null, secretFields);
+  // The stored text of the secret fields as this persistor read or wrote it last.
+  let ownSecrets = nothingStored;
+  // This tab's last change of the secrets: what it replaced, what it wrote, and when.
+  let ownChange: { readonly from: string; readonly to: string; readonly at: number } | null = null;
 
-  let state: PersistorState = { bootstrapped: false, failed: false };
+  let state: PersistorState = {
+    bootstrapped: false,
+    failed: false,
+    superseded: false,
+    lostChanges: false,
+  };
   let paused = false;
   // Bumped whenever earlier pending writes must not reach storage any more.
   let generation = 0;
@@ -231,6 +344,62 @@ export const createPersistor = (
     clearTimeout(timer);
     timer = undefined;
   };
+
+  // Another tab replaced the stored secrets. Everything this persistor would still write was
+  // made from its older copy, so it writes nothing more. `refused` is the record whose write was
+  // refused, if any.
+  const supersede = (refused?: StoredRecord) => {
+    if (state.superseded) {
+      return;
+    }
+    const lostChanges = [...dirty, ...(refused === undefined ? [] : [refused])].some(
+      record => writtenOnce.has(record) && !blocked.has(record)
+    );
+    cancelTimer();
+    dirty.clear();
+    setState({ ...state, superseded: true, lostChanges });
+  };
+
+  const readStoredSecrets = (): string => {
+    const text = storage.getItem(accountsRecord.format.key);
+    if (text !== null && typeof text !== "string") {
+      throw new Error(NOT_SYNCHRONOUS);
+    }
+    return secretsIn(text, secretFields);
+  };
+
+  // Whether this persistor may write, given `held`, the secrets it holds or is about to write.
+  // Storage must hold the copy it read or wrote last, or exactly `held`; otherwise another tab
+  // replaced them and the persistor is superseded. Synchronous, so that a write right after it
+  // follows in the same step.
+  const ownsStoredSecrets = (held: string, refused?: StoredRecord): boolean => {
+    if (secretFields.length === 0) {
+      return true;
+    }
+    const stored = readStoredSecrets();
+    if (stored === ownSecrets || stored === held) {
+      ownSecrets = stored;
+      return true;
+    }
+    if (
+      stored === ownChange?.from &&
+      stored !== nothingStored &&
+      held === ownChange.to &&
+      now() - ownChange.at <= SECRETS_RESTORE_WINDOW_MS
+    ) {
+      // A tab that had not seen this tab's change yet wrote back the secrets it replaced. This
+      // tab writes its own again; see SECRETS_RESTORE_WINDOW_MS. A write puts a record back,
+      // never removes one, so a record that is gone was removed on purpose.
+      ownSecrets = stored;
+      dirty.add(accountsRecord);
+      scheduleWrite();
+      return true;
+    }
+    supersede(refused);
+    return false;
+  };
+
+  const heldSecrets = () => secretsOf(accountsRecord.select(store.getState()), secretFields);
 
   // Removes the legacy copy of a record, but only after what was just saved has been read
   // back and found equal to what was meant to be saved.
@@ -259,7 +428,7 @@ export const createPersistor = (
   };
 
   const writeDirtyRecords = async (): Promise<void> => {
-    if (paused || !state.bootstrapped) {
+    if (paused || state.superseded || !state.bootstrapped) {
       return;
     }
     const startedIn = generation;
@@ -276,6 +445,14 @@ export const createPersistor = (
         // record again, so storage never ends up behind the store.
         const values = record.select(store.getState());
         const text = await encodeRecord(record.format, values, version);
+        // Checked right before writing any record, not when the change was made: a tab that was
+        // frozen or busy meanwhile must not write anything over a wallet another tab changed
+        // since, secrets or otherwise. The check and the write below run without a pause; see
+        // the comment of this function for what that does and does not rule out.
+        const held = record === accountsRecord ? secretsOf(values, secretFields) : heldSecrets();
+        if (!ownsStoredSecrets(held, record)) {
+          return;
+        }
         // Encoding can take a while. If the write was called off meanwhile (pause, purge),
         // what was encoded must not reach storage any more.
         if (startedIn !== generation) {
@@ -287,6 +464,14 @@ export const createPersistor = (
           return;
         }
         await storage.setItem(record.format.key, text);
+        writtenOnce.add(record);
+        if (record === accountsRecord && held !== ownSecrets) {
+          // A change of the secrets by this tab, unless it is the rewrite of one.
+          if (held !== ownChange?.to) {
+            ownChange = { from: ownSecrets, to: held, at: now() };
+          }
+          ownSecrets = held;
+        }
         if (upgrading.has(record)) {
           await finishUpgrade(record, values);
         }
@@ -305,7 +490,7 @@ export const createPersistor = (
 
   const scheduleWrite = () => {
     const hasWritableChange = Array.from(dirty).some(record => !blocked.has(record));
-    if (paused || timer !== undefined || !hasWritableChange) {
+    if (paused || state.superseded || timer !== undefined || !hasWritableChange) {
       return;
     }
     timer = setTimeout(() => {
@@ -333,6 +518,9 @@ export const createPersistor = (
     let text: string | null;
     try {
       text = await storage.getItem(record.format.key);
+      if (record === accountsRecord) {
+        ownSecrets = secretsIn(text, secretFields);
+      }
       if (!isStored(text) && legacy !== undefined) {
         text = await storage.getItem(legacy.key);
         source = legacy;
@@ -410,7 +598,7 @@ export const createPersistor = (
       markChangedRecords();
       scheduleWrite();
     });
-    setState({ bootstrapped: true, failed: errors.length > 0 });
+    setState({ ...state, bootstrapped: true, failed: errors.length > 0 });
     errors.forEach(error => onRestoreError?.(error));
     scheduleWrite();
   };
@@ -449,6 +637,8 @@ export const createPersistor = (
           // Nothing is left that a write could destroy.
           blocked.clear();
           upgrading.clear();
+          ownSecrets = nothingStored;
+          ownChange = null;
         } catch (error) {
           // Something may still be stored: put the current state over it instead.
           for (const record of records) {
@@ -460,6 +650,34 @@ export const createPersistor = (
       });
       writing = removal.catch(() => {});
       return removal;
+    },
+    checkStoredSecrets: async () => {
+      const check = writing.then((): StoredSecretsState => {
+        if (state.superseded) {
+          return "superseded";
+        }
+        // Before reading, for a record it never writes, or while this tab replaces the storage
+        // itself (a backup being restored, a sign-out), there is nothing to compare with.
+        if (paused || !state.bootstrapped || blocked.has(accountsRecord)) {
+          return "unsaved";
+        }
+        const held = heldSecrets();
+        if (!ownsStoredSecrets(held)) {
+          return "superseded";
+        }
+        // Decided by what storage holds, not by whether a write is pending: a change of other
+        // fields made meanwhile does not make the secrets unsaved.
+        if (secretFields.length === 0) {
+          return dirty.has(accountsRecord) ? "unsaved" : "saved";
+        }
+        return readStoredSecrets() === held ? "saved" : "unsaved";
+      });
+      // Queued like a write, so that it never compares in the middle of this persistor's own.
+      writing = check.then(
+        () => undefined,
+        () => undefined
+      );
+      return check;
     },
     getState: () => state,
     subscribe: listener => {
