@@ -1,4 +1,4 @@
-import { type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 
 import {
   amountField,
@@ -40,6 +40,10 @@ test("commands navigate the unlocked wallet and open the send form without sendi
       "send.open",
       "onboarding.openImport",
       "wallet.lock",
+      "search.open",
+      "batch.open",
+      "activity.openExport",
+      "security.open",
     ]
   );
   expect(await dispatch(page, "nav.activity")).toEqual({
@@ -98,4 +102,74 @@ test("commands navigate the unlocked wallet and open the send form without sendi
 
   expect(await dispatch(page, "wallet.lock")).toEqual({ ok: true, data: { locked: true } });
   await expect(lockScreenHeading(page)).toBeVisible();
+});
+
+/** Closes what is open with Escape, as a person does, and waits until nothing is. */
+const closeWithEscape = async (page: Page, opened: Locator) => {
+  await page.keyboard.press("Escape");
+  await expect(opened).toBeHidden();
+  await expect.poll(async () => activeModal(page)).toBeNull();
+};
+
+test("commands open the search, the batch cart, the export and Security, and change nothing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await unlock(page);
+  await expect(signedInLayout(page)).toBeVisible();
+
+  // The search, with the query in its field and no result chosen.
+  expect(await dispatch(page, "search.open", { query: "uusd" })).toEqual({
+    ok: true,
+    data: { modal: "asset-search" },
+  });
+  const search = page.getByRole("dialog", { name: "Search tokens and NFTs", exact: true });
+  await expect(
+    search.getByRole("combobox", { name: "Search tokens and NFTs", exact: true })
+  ).toHaveValue("uusd");
+  expect(await activeModal(page)).toBe("asset-search");
+  await expectFullyCataloged(page, "asset search opened by a command");
+  // Nothing opens over it.
+  expect(await dispatch(page, "batch.open")).toEqual({
+    ok: false,
+    code: "EXECUTION_FAILED",
+    message: "Another dialog is open.",
+  });
+  await expect(sendForm(page)).toBeHidden();
+  await closeWithEscape(page, search);
+
+  // The batch cart, in the drawer.
+  expect(await dispatch(page, "batch.open")).toEqual({ ok: true, data: { modal: "batch-cart" } });
+  const cart = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("heading", { name: "Batch", exact: true }) });
+  await expect(cart).toBeVisible();
+  expect(await activeModal(page)).toBe("batch-cart");
+  await expectFullyCataloged(page, "batch cart opened by a command");
+  await closeWithEscape(page, cart);
+
+  // The export dialog, which exports nothing until the person starts it.
+  expect(await dispatch(page, "activity.openExport")).toEqual({
+    ok: true,
+    data: { modal: "export-activity" },
+  });
+  const exportDialog = page
+    .getByRole("dialog")
+    .filter({ has: page.getByRole("heading", { name: "Export activity", exact: true }) });
+  await expect(exportDialog).toBeVisible();
+  expect(await activeModal(page)).toBe("export-activity");
+  await expectFullyCataloged(page, "export dialog opened by a command");
+  await expect(page.getByTestId("export-progress")).toBeHidden();
+  await closeWithEscape(page, exportDialog);
+
+  // Security, the page of the menu.
+  expect(await dispatch(page, "security.open")).toEqual({ ok: true, data: { modal: "security" } });
+  await expect(
+    page.getByTestId("security-panel").getByRole("heading", {
+      name: "How your wallet is stored in this browser",
+    })
+  ).toBeVisible();
+  expect(await activeModal(page)).toBe("security");
+  await expectFullyCataloged(page, "security opened by a command");
+  await expect(lockScreenHeading(page)).toBeHidden();
 });

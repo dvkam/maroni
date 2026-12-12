@@ -1,5 +1,9 @@
 import { useNavigate } from "@tanstack/react-router";
-import { AssetSearchPalette, useDynamicModalContext } from "@maroni/components";
+import {
+  type AssetSearchDialogProps,
+  AssetSearchPalette,
+  useDynamicModalContext,
+} from "@maroni/components";
 import { fullId } from "@maroni/core";
 import { useGetOwnedAccountSafe } from "@maroni/state";
 
@@ -12,13 +16,14 @@ import { FormPage as SendTokenFormPage } from "../SendFlow/Token/FormPage";
  * Send button does. A chosen NFT opens in the drawer of the accounts page, which the NFT links
  * of the account tiles and the account drawer already open.
  */
-export const AssetSearchDialog = () => {
+export const AssetSearchDialog = ({ initialQuery }: AssetSearchDialogProps) => {
   const { openWith } = useDynamicModalContext();
   const getAccount = useGetOwnedAccountSafe();
   const navigate = useNavigate();
 
   return (
     <AssetSearchPalette
+      initialQuery={initialQuery}
       onChoose={({ owner, asset }) => {
         if (asset.type === "nft") {
           void navigate({

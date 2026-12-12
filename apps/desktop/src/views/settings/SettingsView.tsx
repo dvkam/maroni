@@ -14,6 +14,9 @@ import { useOffboardingModal } from "../../components/Offboarding/useOffboarding
 import { TopBar } from "../../components/TopBar";
 import { useSaveBackup } from "../../utils/useSaveBackup";
 
+/** The id of the Security section, which `security.open` scrolls into view. */
+export const SETTINGS_SECURITY_SECTION_ID = "settings-security";
+
 export const SettingsView = () => (
   <Flex flexDirection="column" height="100%">
     <TopBar title="Settings" />
@@ -37,7 +40,7 @@ const GeneralSection = () => (
 );
 
 const SecuritySection = () => (
-  <SectionContainer title="Security">
+  <SectionContainer id={SETTINGS_SECURITY_SECTION_ID} title="Security">
     <Box marginBottom="24px">
       <SecuritySettings />
     </Box>
@@ -85,12 +88,14 @@ const AdvancedSection = () => {
 };
 
 const SectionContainer = ({
+  id,
   title,
   children,
 }: PropsWithChildren<{
+  id?: string;
   title: string;
 }>) => (
-  <Box marginTop="8px">
+  <Box {...(id === undefined ? {} : { id })} marginTop="8px">
     <Flex>
       <Box width="550px">
         <Heading marginBottom="16px" size="lg">
