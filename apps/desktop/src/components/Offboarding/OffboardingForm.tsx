@@ -10,8 +10,11 @@ import {
   ModalHeader,
   Text,
 } from "@maroni/components/ui";
-import { logout } from "@maroni/state";
+import { useAsyncActionHandler } from "@maroni/state";
+import { useState } from "react";
 
+import { IncompleteWipe } from "./IncompleteWipe";
+import { offboard } from "./offboard";
 import { WarningIcon } from "../../assets/icons";
 import colors from "../../style/colors";
 import { persistor } from "../../utils/persistor";
@@ -51,7 +54,17 @@ const WarningCheckbox = () => {
   );
 };
 
-export const OffboardingForm = () => {
+/**
+ * The off-boarding dialog's content. `onStart` is called as off-boarding starts, so that the
+ * dialog's frame stops closing: from then on the page only ends in its reload. When the main
+ * process cannot clear everything, the form gives way to IncompleteWipe, which waits for the
+ * person's choice before the reload.
+ */
+export const OffboardingForm = ({ onStart }: { onStart?: () => void }) => {
+  // An unexpected error shows as the app's error toast; the page reloads all the same.
+  const { handleAsyncAction } = useAsyncActionHandler();
+  const [isStarted, setIsStarted] = useState(false);
+  const [finishIncomplete, setFinishIncomplete] = useState<(() => void) | null>(null);
   const form = useAppForm({
     defaultValues: {
       check: false,
@@ -61,9 +74,23 @@ export const OffboardingForm = () => {
       if (!value.check || value.confirmationCode !== CONFIRMATION_CODE) {
         return;
       }
-      await logout(persistor);
+      setIsStarted(true);
+      onStart?.();
+      await handleAsyncAction(() =>
+        offboard(
+          persistor,
+          () =>
+            new Promise<void>(resolve => {
+              setFinishIncomplete(() => resolve);
+            })
+        )
+      );
     },
   });
+
+  if (finishIncomplete !== null) {
+    return <IncompleteWipe onFinish={finishIncomplete} />;
+  }
 
   return (
     <form.AppForm>
@@ -73,7 +100,7 @@ export const OffboardingForm = () => {
           void form.handleSubmit();
         }}
       >
-        <ModalCloseButton />
+        {!isStarted && <ModalCloseButton />}
 
         <ModalHeader marginBottom="10px" textAlign="center">
           <Box>
@@ -89,7 +116,7 @@ export const OffboardingForm = () => {
             textAlign="center"
             size="sm"
           >
-            This will permanently remove any data from this computer.
+            This removes your accounts, contacts, settings and cached data from this computer.
           </Text>
           <Text color={colors.gray[400]} textAlign="center" size="sm">
             Please enter « {CONFIRMATION_CODE} » to confirm. The accounts are still available to be

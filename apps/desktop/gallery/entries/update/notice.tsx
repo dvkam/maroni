@@ -30,7 +30,7 @@ const electronSays =
         }
       },
       installAppUpdateAndQuit: async () => {},
-      getBackupData: () => Promise.resolve(undefined),
+      wipeLocalData: () => Promise.resolve({ status: "wiped" }),
       saveReportAsPdf: () => Promise.resolve({ status: "cancelled" }),
     };
   };

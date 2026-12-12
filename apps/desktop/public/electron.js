@@ -14,9 +14,9 @@ const path = require("path");
 const url = require("url");
 const process = require("process");
 const { autoUpdater } = require("electron-updater");
-const { Level } = require("level");
 const log = require("electron-log");
 const fs = require("fs");
+const { LOG_FILE_NAME, removeLeftoverCopies, wipeLocalData } = require("./localData");
 
 const APP_PROTOCOL = "app";
 const APP_HOST = "assets";
@@ -40,159 +40,15 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // Configure electron-log
-log.transports.file.resolvePathFn = () => path.join(app.getPath("userData"), "maroni-desktop.log");
+log.transports.file.resolvePathFn = () => path.join(app.getPath("userData"), LOG_FILE_NAME);
 
-// Answers getBackupData (registered in start()).
-function readBackupData() {
-  const backupPath = path.normalize(
-    path.join(app.getPath("userData"), "Local Storage", "backup_leveldb.json")
-  );
-
-  if (!fs.existsSync(backupPath)) {
-    return;
+// What localData.js could not remove from the data folder: its name there and the error's code,
+// never a path.
+const logRemovalFailures = (when, failures) => {
+  for (const { item, code } of failures) {
+    log.warn(`${when}: could not remove ${item} (${code})`);
   }
-
-  const backupData = JSON.parse(fs.readFileSync(backupPath, "utf-8"));
-
-  return backupData;
-}
-
-async function createBackupFromPrevDB() {
-  const dbPath = path.normalize(path.join(app.getPath("userData"), "Local Storage", "leveldb"));
-  const backupPath = path.normalize(
-    path.join(app.getPath("userData"), "Local Storage", "backup_leveldb.json")
-  );
-  const dbBackupPath = path.normalize(
-    path.join(app.getPath("userData"), "Local Storage", "leveldb_backup")
-  );
-
-  if (!fs.existsSync(dbPath)) {
-    log.error("LevelDB database not found at path. Code:EM01", dbPath);
-    return;
-  }
-
-  if (fs.existsSync(backupPath)) {
-    log.info("Backup file already exists. Skipping migration.");
-    return;
-  }
-
-  // Copy the database to not lose original data
-  fs.cpSync(dbPath, dbBackupPath, { recursive: true });
-
-  const db = new Level(dbBackupPath);
-
-  // Retry logic for opening the database
-  const maxRetries = 3;
-  const retryDelay = 1000;
-
-  const tryOpenDb = async retriesLeft => {
-    try {
-      log.info(`Attempting to open DB. Retries left: ${retriesLeft}`);
-      await db.open();
-      log.info("DB opened successfully");
-      return;
-    } catch (error) {
-      if (retriesLeft <= 0) {
-        log.error("Failed to open DB after all retries", error);
-        throw error;
-      }
-
-      log.warn(`Failed to open DB. Retrying in ${retryDelay}ms...`, error);
-      await new Promise(resolve => setTimeout(resolve, retryDelay));
-      return tryOpenDb(retriesLeft - 1);
-    }
-  };
-
-  try {
-    await tryOpenDb(maxRetries);
-
-    const storage = {};
-
-    // Function to clean up the string (removing non-printable chars)
-    function cleanString(str) {
-      str = str.replace(/[\x00\x01\x17\x10\x0f]/g, "");
-
-      return str;
-    }
-
-    const KEYS_TO_MIGRATE = ["_file://\x00\x01persist:accounts", "_file://\x00\x01persist:root"];
-    const ROOT_KEYS_TO_MIGRATE = [
-      "batches",
-      "beacon",
-      "networks",
-      "contacts",
-      "protocolSettings",
-      "_persist",
-    ];
-
-    const extractKeys = json => {
-      // if json is not a string, it's already a valid object
-      if (typeof json !== "string") {
-        return json;
-      }
-
-      const regexp = /"([^"]+)":("[^"\\]*(?:\\.[^"\\]*)*"|{[^}]+})/g;
-
-      const result = {};
-      const matches = json.matchAll(regexp);
-
-      for (const [_, key, value] of matches) {
-        if (ROOT_KEYS_TO_MIGRATE.includes(key)) {
-          try {
-            // Try to parse the value if it's a valid JSON
-            result[key] = JSON.parse(value);
-          } catch {
-            // If parsing fails, store as raw string
-            result[key] = value.replace(/^"|"$/g, "");
-          }
-        }
-      }
-
-      return result;
-    };
-
-    for await (const [_key, value] of db.iterator()) {
-      if (KEYS_TO_MIGRATE.includes(_key)) {
-        let cleanedValue = cleanString(value);
-
-        const key = _key.includes("_file://\x00\x01persist:root")
-          ? "persist:root"
-          : "persist:accounts";
-
-        try {
-          storage[key] = JSON.parse(cleanedValue);
-        } catch (_) {
-          // Store as raw value if JSON parsing fails
-          storage[key] = cleanedValue;
-        }
-      }
-    }
-
-    if (Object.keys(storage).length === 0) {
-      log.info("No data found to migrate. Code:EM02");
-      return;
-    }
-
-    const preparedStorage = {
-      ...storage,
-      "persist:root": extractKeys(storage["persist:root"]),
-    };
-
-    // Write preparedStorage to JSON file
-    try {
-      fs.writeFileSync(backupPath, JSON.stringify(preparedStorage, null, 2), "utf-8");
-      log.info("Backup successfully created at:", backupPath);
-    } catch (err) {
-      log.error("Error during LevelDB backup creation. Code:EM2.", err);
-    }
-  } catch (err) {
-    log.error("Error during key migration. Code:EM4.", err);
-  } finally {
-    db.close().catch(err => {
-      log.error("Error closing the database. Code:EM5", err);
-    });
-  }
-}
+};
 
 // Keep a global reference of the window object, if you don't, the window will
 // be closed automatically when the JavaScript object is garbage collected.
@@ -506,12 +362,16 @@ function start() {
   // This method will be called when Electron has finished its initialization and
   // is ready to create the browser windows.
   // Some APIs can only be used after this event occurs.
-  app.whenReady().then(async () => {
-    // Execute createBackupFromPrevDB at the beginning
+  app.whenReady().then(() => {
+    // Development and test builds of an earlier version left copies of the page's storage in the
+    // data folder (see localData.js). Removing them never holds up the start.
     try {
-      await createBackupFromPrevDB();
-    } catch (error) {
-      log.error("Error has occured while migrating the app", error);
+      logRemovalFailures(
+        "Start",
+        removeLeftoverCopies({ fs, path, userData: app.getPath("userData") })
+      );
+    } catch {
+      log.warn("Start: could not remove the leftover storage copies");
     }
 
     createWindow();
@@ -636,7 +496,21 @@ function start() {
     clipboard.clear();
   });
 
-  ipc.handle("getBackupData", () => readBackupData());
+  // Off-boarding, once the page has cleared its own storage: clears what only the main process
+  // can, the session's storage and cache and the app's files in the data folder, the log file
+  // included (see wipeLocalData in localData.js). Answers { status: "wiped" }, or "incomplete"
+  // when anything may remain; the page reloads only after a complete wipe.
+  ipc.handle("wipe-local-data", async event => {
+    const failures = await wipeLocalData({
+      session: event.sender.session,
+      fs,
+      path,
+      userData: app.getPath("userData"),
+    });
+    // Written after the log file was removed, so the new log holds only what failed.
+    logRemovalFailures("Off-boarding", failures);
+    return failures.length === 0 ? { status: "wiped" } : { status: "incomplete" };
+  });
 
   // Saves the page of the window as it prints (the export dialog shows only its report then) as a
   // PDF, in the file the person picks in the save dialog. The renderer sends at most a name to

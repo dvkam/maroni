@@ -33,7 +33,6 @@ import { useOpenAssetSearch } from "./components/AssetSearch/useOpenAssetSearch"
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
 import { parseDesktopSearch, stringifyDesktopSearch, validateAccountsSearch } from "./searchParams";
 import { BeaconProvider } from "./utils/beacon/BeaconProvider";
-import { persistor } from "./utils/persistor";
 import { AddressBookView } from "./views/addressBook/AddressBookView";
 import { BatchPage } from "./views/batch/BatchPage";
 import { HelpView } from "./views/help/HelpView";
@@ -108,36 +107,6 @@ const LoggedOutShell = () => {
       .then(resetBeaconConnections)
       .catch(() => {});
   }, [resetBeaconConnections]);
-
-  useEffect(() => {
-    if (localStorage.getItem("migration_to_2_3_5_completed")) {
-      return;
-    }
-
-    const getBackupData = async () => {
-      const backupData = await window.electronAPI.getBackupData();
-
-      if (!backupData) {
-        localStorage.setItem("migration_to_2_3_5_completed", "true");
-        return;
-      }
-
-      persistor.pause();
-
-      await persistor.flush();
-      localStorage.clear();
-
-      localStorage.setItem("migration_to_2_3_5_completed", "true");
-      localStorage.setItem("persist:accounts", JSON.stringify(backupData["persist:accounts"]));
-      localStorage.setItem("persist:root", JSON.stringify(backupData["persist:root"]));
-
-      persistor.persist();
-
-      window.location.reload();
-    };
-
-    getBackupData().catch(() => {});
-  }, []);
 
   return <WelcomeScreen />;
 };

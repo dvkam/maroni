@@ -257,9 +257,18 @@ export const rejectUnsupportedBeaconV3Request = async (request: BeaconMessageEnv
   });
 };
 
+/**
+ * Removes the wallet from this page's storage and reloads the page.
+ *
+ * `clearOutsideThePage` runs last before the reload, for what the app keeps where the page cannot
+ * reach (the desktop app's main process). The persistor is paused by then, so nothing writes the
+ * wallet back. The page reloads whatever it does: a page whose wallet is half removed and saves
+ * nothing must not stay in use. A rejection still reaches the caller.
+ */
 export const logout = async (
   persistor: { pause: () => void },
-  keepLocalStorageKeys: readonly string[] = []
+  keepLocalStorageKeys: readonly string[] = [],
+  clearOutsideThePage?: () => Promise<void>
 ) => {
   // First, and whatever a caller keeps: passkey unlock opens the wallet that is removed here.
   // Its generation marker goes with the rest of localStorage below.
@@ -271,7 +280,6 @@ export const logout = async (
   }
 
   persistor.pause();
-  const migrationCompleted = localStorage.getItem("migration_to_2_3_5_completed");
 
   if (keepLocalStorageKeys.length === 0) {
     localStorage.clear();
@@ -283,11 +291,12 @@ export const logout = async (
     }
   }
   sessionStorage.clear();
-  if (migrationCompleted) {
-    localStorage.setItem("migration_to_2_3_5_completed", "true");
-  }
 
   await clearAllPersistedQueryCaches();
 
-  window.location.replace("/");
+  try {
+    await clearOutsideThePage?.();
+  } finally {
+    window.location.replace("/");
+  }
 };

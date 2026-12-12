@@ -232,9 +232,6 @@ jobs:
             --x64 \
             --publish never
 
-      - name: Check the database module in the packaged app
-        run: node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/linux-unpacked/resources linux x64
-
       - name: Check Linux installer and update metadata
         run: |
           shopt -s nullglob
@@ -346,9 +343,7 @@ jobs:
             fs.writeFileSync(path, JSON.stringify(pkg, null, 2) + "\n");
           '
 
-      # classic-level (the only native module) ships N-API binaries for macOS and Windows that
-      # Electron loads as they are. Rebuilding it from source needs a compiler toolchain that
-      # these runners do not provide to node-gyp, so the rebuild is skipped here.
+      # The packaged app's dependencies include no native module, so there is nothing to rebuild.
       # The updater on macOS installs from the zip; the dmg is for the first install.
       # electron-builder.nightly.js gives the build the nightly identity and update channel.
       - name: Package unsigned macOS DMG and ZIP files
@@ -373,11 +368,6 @@ jobs:
           for file in *" "*; do
             mv -- "${file}" "${file// /-}"
           done
-
-      - name: Check the database module in both packaged apps
-        run: |
-          node apps/desktop/scripts/check-native-module.mjs "apps/desktop/dist/mac/Maroni Nightly.app/Contents/Resources" darwin x64
-          node apps/desktop/scripts/check-native-module.mjs "apps/desktop/dist/mac-arm64/Maroni Nightly.app/Contents/Resources" darwin arm64
 
       - name: Check macOS installers
         run: |
@@ -525,9 +515,6 @@ jobs:
           for file in *" "*; do
             mv -- "${file}" "${file// /-}"
           done
-
-      - name: Check the database module in the packaged app
-        run: node apps/desktop/scripts/check-native-module.mjs apps/desktop/dist/win-unpacked/resources win32 x64
 
       - name: Check Windows installer
         run: |

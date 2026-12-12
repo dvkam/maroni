@@ -19,7 +19,7 @@ type ElectronAPI = {
   installAppUpdateAndQuit: Exposed;
   clipboardWriteText: Exposed;
   clipboardClear: Exposed;
-  getBackupData: Exposed;
+  wipeLocalData: Exposed;
   saveReportAsPdf: Exposed;
 };
 
@@ -123,6 +123,17 @@ describe("preload electronAPI", () => {
 
     ipcRenderer.invoke.mockRejectedValue(new Error("Request refused"));
     await expect(api.saveReportAsPdf("statement.pdf")).rejects.toThrow("Request refused");
+  });
+
+  it("asks the main process to wipe its data with nothing from the page, and returns its answer", async () => {
+    const { api, ipcRenderer } = loadPreload();
+    ipcRenderer.invoke.mockResolvedValue({ status: "incomplete" });
+
+    await expect(api.wipeLocalData("ignored")).resolves.toEqual({ status: "incomplete" });
+    expect(ipcRenderer.invoke.mock.calls).toEqual([["wipe-local-data"]]);
+
+    ipcRenderer.invoke.mockRejectedValue(new Error("Request refused"));
+    await expect(api.wipeLocalData()).rejects.toThrow("Request refused");
   });
 
   it("never hands ipcRenderer to the page", () => {

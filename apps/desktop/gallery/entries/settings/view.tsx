@@ -23,7 +23,12 @@ export default defineEntry({
   cataloged: true,
   states: {
     default: {
-      texts: ["Settings", "Reduce motion", "No failed attempts"],
+      texts: [
+        "Settings",
+        "Reduce motion",
+        "No failed attempts",
+        "Off-board Wallet deletes it from this computer",
+      ],
       setup: addFixtureWallet,
       render: () => <SettingsView />,
     },

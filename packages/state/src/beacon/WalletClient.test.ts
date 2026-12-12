@@ -261,6 +261,76 @@ describe("logout", () => {
     expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBeNull();
     expect(localStorage.getItem("kept")).toBe("value");
   });
+
+  // The desktop app's storage migration, which set this flag, is gone; nothing keeps it any more.
+  it("keeps no key of its own", async () => {
+    const { logout } = await loadWalletClientModule();
+    localStorage.setItem("migration_to_2_3_5_completed", "true");
+    localStorage.setItem("maroni:persist:v1:root", "{}");
+
+    await logout({ pause: vi.fn<() => void>() });
+    expect(localStorage.length).toBe(0);
+
+    localStorage.setItem("migration_to_2_3_5_completed", "true");
+    localStorage.setItem("kept", "value");
+    await logout({ pause: vi.fn<() => void>() }, ["kept"]);
+    expect(Object.keys(localStorage)).toEqual(["kept"]);
+  });
+
+  it("clears outside the page after the page's storage and before the reload", async () => {
+    const { logout } = await loadWalletClientModule();
+    localStorage.setItem("maroni:persist:v1:accounts", "the wallet");
+    sessionStorage.setItem("session", "value");
+    const persistor = { pause: vi.fn<() => void>() };
+    const seen: unknown[] = [];
+    const clearOutsideThePage = vi.fn(async () => {
+      seen.push({
+        paused: persistor.pause.mock.calls.length,
+        localStorage: localStorage.length,
+        sessionStorage: sessionStorage.length,
+        reloaded: vi.mocked(window.location.replace).mock.calls.length,
+      });
+      return Promise.resolve();
+    });
+
+    await logout(persistor, [], clearOutsideThePage);
+
+    expect(seen).toEqual([{ paused: 1, localStorage: 0, sessionStorage: 0, reloaded: 0 }]);
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
+
+  // A page whose wallet is half removed, and whose persistor saves nothing, must not stay in use.
+  it("still reloads, and rejects, when clearing outside the page fails", async () => {
+    const { logout } = await loadWalletClientModule();
+    const failure = new Error("Some data may remain");
+
+    await expect(
+      logout({ pause: vi.fn<() => void>() }, [], async () => Promise.reject(failure))
+    ).rejects.toBe(failure);
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("waits for clearing outside the page, however long it takes, before the reload", async () => {
+    const { logout } = await loadWalletClientModule();
+    let finish: (() => void) | undefined;
+    const done = logout(
+      { pause: vi.fn<() => void>() },
+      [],
+      async () =>
+        new Promise<void>(resolve => {
+          finish = resolve;
+        })
+    );
+
+    await vi.waitFor(() => expect(finish).toBeDefined());
+    await new Promise(resolve => {
+      setTimeout(resolve, 20);
+    });
+    expect(window.location.replace).not.toHaveBeenCalled();
+    finish?.();
+    await done;
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
 });
 
 describe("WalletClient deferred start", () => {
