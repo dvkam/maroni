@@ -11,6 +11,7 @@ import {
   describeOperationExamples,
 } from "@maroni/state";
 import { MAINNET, mockContractAddress } from "@maroni/tezos";
+import { useEffect, useRef } from "react";
 
 import { BatchPage } from "../../../src/views/batch/BatchPage";
 import { type GalleryFixture, defineEntry } from "../../entry";
@@ -101,6 +102,28 @@ const longEntrypointCall: Operation = {
   args: { prim: "Unit" },
 };
 
+/** Presses the page's Check once it is on the screen, as a person does, and only once. */
+const PressCheck = () => {
+  const isPressed = useRef(false);
+  useEffect(() => {
+    let frame = 0;
+    const press = (triesLeft: number) => {
+      const check = [...document.querySelectorAll("button")].find(
+        button => button.textContent === "Check"
+      );
+      if (check === undefined) {
+        frame = triesLeft > 0 ? requestAnimationFrame(() => press(triesLeft - 1)) : 0;
+      } else if (!isPressed.current) {
+        isPressed.current = true;
+        check.click();
+      }
+    };
+    press(120);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return null;
+};
+
 export default defineEntry({
   opens: "page",
   path: "/batch",
@@ -138,6 +161,25 @@ export default defineEntry({
         queue(fixture, multisig, main, [sendTez(5, await strangerAddress())]);
       },
       render: page,
+    },
+    // A failed check whose reason has no technical detail: the sentence alone. A proposal cannot
+    // hold a contract call, which the check finds before it asks the node, so it needs no network.
+    // The failed check with the node's detail under it needs the node's answer, so
+    // batch-page.spec.ts captures it.
+    "check-failed-without-detail": {
+      texts: ["Operation 2 would fail", "contract_call is not supported yet"],
+      setup: async fixture => {
+        const { main } = await addFixtureWallet(fixture);
+        const multisig = mockMultisigAccount(0, [main.address]);
+        addTestAccount(fixture.store, multisig, fixture.queryClient);
+        queue(fixture, multisig, main, [sendTez(5, await strangerAddress()), longEntrypointCall]);
+      },
+      render: () => (
+        <>
+          <BatchPage />
+          <PressCheck />
+        </>
+      ),
     },
     "two-accounts": {
       texts: ["Main account", "Savings"],

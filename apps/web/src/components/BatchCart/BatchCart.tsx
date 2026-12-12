@@ -119,6 +119,9 @@ const CheckResult = ({ result, count }: { result: BatchDryRunResult; count: numb
       </Alert>
     );
   }
+  // The sentence a single send's notice gives for the same failure, then the node's own words,
+  // quieter and last, for whoever looks into it; they are left out when they say the same.
+  const { message, detail } = result.reason;
   return (
     <Alert borderRadius="8px" addRole={false} status="error">
       <Box>
@@ -127,11 +130,22 @@ const CheckResult = ({ result, count }: { result: BatchDryRunResult; count: numb
             ? "The check failed"
             : `Operation ${result.failingIndex + 1} would fail`}
         </AlertTitle>
-        <AlertDescription whiteSpace="pre-line" overflowWrap="anywhere">
-          {result.errorMessage}
-        </AlertDescription>
+        <AlertDescription overflowWrap="anywhere">{message}</AlertDescription>
         {result.failingIndex === null && (
           <AlertDescription>This is not caused by one operation.</AlertDescription>
+        )}
+        {detail !== undefined && detail !== message && (
+          <Text
+            marginTop="4px"
+            color="text.secondary"
+            fontSize="13px"
+            lineHeight="1.5"
+            whiteSpace="pre-line"
+            overflowWrap="anywhere"
+            data-testid="check-detail"
+          >
+            {detail}
+          </Text>
         )}
       </Box>
     </Alert>
@@ -499,7 +513,7 @@ export const BatchCart = () => {
           <EmptyMessage
             alignItems="flex-start"
             marginTop="40px"
-            subtitle="In a send form, choose Add to batch, or import a file or a template below. What you add here is signed in one go."
+            subtitle={`In a send form, choose ${batchCartTexts.ADD_TO_BATCH}, or import a file or a template below. What you add here is signed in one go.`}
             title="Your batch is empty"
           />
         ) : (

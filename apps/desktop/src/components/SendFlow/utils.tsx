@@ -1,4 +1,9 @@
-import { useAppForm, useDynamicModalContext, useFormSelector } from "@maroni/components";
+import {
+  ADD_TO_BATCH,
+  useAppForm,
+  useDynamicModalContext,
+  useFormSelector,
+} from "@maroni/components";
 import { Box, Button } from "@maroni/components/ui";
 import { useQueryClient } from "@tanstack/react-query";
 import { type TezosToolkit } from "@taquito/taquito";
@@ -94,7 +99,7 @@ export const FormSubmitButtons = ({
         type="submit"
         variant="tertiary"
       >
-        Insert Into Batch
+        {ADD_TO_BATCH}
       </Button>
     </Box>
   </>

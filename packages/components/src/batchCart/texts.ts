@@ -1,9 +1,12 @@
 import { operationsText } from "@maroni/state";
 
 /**
- * What the web cart and the desktop batch page say about importing a file, editing a row and
- * templates. Both screens take their words from here, so the two apps say the same thing.
+ * What the web cart and the desktop batch page say about adding to the batch, importing a file,
+ * editing a row and templates. Both screens take their words from here, so the two apps say the
+ * same thing.
  */
+
+export { ADD_TO_BATCH } from "./addToBatch";
 
 /** The most transfers one file may hold. See `csvImport.ts` for why. */
 export const MAX_BATCH_CSV_ROWS = 200;

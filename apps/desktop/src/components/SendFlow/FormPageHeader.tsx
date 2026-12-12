@@ -13,7 +13,7 @@ export const HeaderWrapper = chakra(ModalHeader, {
 
 export const FormPageHeader = ({
   title = "Send",
-  subTitle = "Send one or insert into batch",
+  subTitle = "Send one or add to batch",
   children,
 }: PropsWithChildren<{
   title?: string;

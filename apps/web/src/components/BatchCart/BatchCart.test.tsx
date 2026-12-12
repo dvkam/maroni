@@ -17,6 +17,7 @@ import {
   mockContractAddress,
   mockImplicitAddress,
 } from "@maroni/tezos";
+import { CustomError } from "@maroni/utils";
 import { type OperationContentsAndResult } from "@taquito/rpc";
 import { TezosOperationError } from "@taquito/taquito";
 
@@ -277,9 +278,21 @@ describe("<BatchCart />", () => {
 
       const status = screen.getByRole("status");
       await waitFor(() => expect(status).toHaveTextContent("Operation 3 would fail"));
-      expect(status).toHaveTextContent(
-        "Rejected by chain. Balance too low. An operation tried to spend more tokens than the contract has"
-      );
+      // The sentence a single send gives for it, then the node's words, quieter.
+      expect(
+        within(status).getByText(
+          "This account doesn't have enough tez for this amount and the fees."
+        )
+      ).toBeVisible();
+      const detail = within(status).getByTestId("check-detail");
+      expect(detail).toHaveTextContent("proto.alpha.contract.balance_too_low");
+      expect(detail).toHaveStyle({
+        color: "var(--maroni-color-text-secondary)",
+        fontSize: "13px",
+        overflowWrap: "anywhere",
+      });
+      expect(status).not.toHaveTextContent("Rejected by chain");
+      expect(status).not.toHaveTextContent("Details:");
       const rows = screen.getAllByTestId("batch-row");
       expect(rows.map(row => row.hasAttribute("data-failing"))).toEqual([false, false, true]);
       expect(within(rows[2]!).getByText("Would fail")).toBeVisible();
@@ -297,13 +310,47 @@ describe("<BatchCart />", () => {
 
       const status = screen.getByRole("status");
       await waitFor(() => expect(status).toHaveTextContent("The check failed"));
-      expect(status).toHaveTextContent(`HTTP request failed for ${MAINNET.rpcUrl} (503)`);
+      expect(
+        within(status).getByText("The network couldn't handle the request. Try again in a moment.")
+      ).toBeVisible();
+      expect(within(status).getByTestId("check-detail")).toHaveTextContent(
+        `HTTP 503 from ${MAINNET.rpcUrl}: Service Unavailable`
+      );
+      expect(status).not.toHaveTextContent("HTTP request failed for");
       expect(status).toHaveTextContent("This is not caused by one operation.");
       expect(screen.queryByText("Would fail")).not.toBeInTheDocument();
       expect(screen.getAllByTestId("batch-row").some(row => row.hasAttribute("data-failing"))).toBe(
         false
       );
       expect(estimate).toHaveBeenCalledTimes(1);
+    });
+
+    it("gives only the sentence when the reason has no detail", async () => {
+      const user = userEvent.setup();
+      vi.mocked(estimate).mockRejectedValue(new CustomError("This batch cannot be checked now."));
+      await renderInDrawer(<BatchCart />, store);
+
+      await user.click(button("Check"));
+
+      const status = screen.getByRole("status");
+      await waitFor(() => expect(status).toHaveTextContent("The check failed"));
+      expect(within(status).getByText("This batch cannot be checked now.")).toBeVisible();
+      expect(within(status).queryByTestId("check-detail")).not.toBeInTheDocument();
+    });
+
+    it("gives the sentence once when the detail says the same", async () => {
+      const user = userEvent.setup();
+      const sentence =
+        "Something went wrong. Please try again. Contact support if the issue persists.";
+      vi.mocked(estimate).mockRejectedValue(new Error(sentence));
+      await renderInDrawer(<BatchCart />, store);
+
+      await user.click(button("Check"));
+
+      const status = screen.getByRole("status");
+      await waitFor(() => expect(status).toHaveTextContent("The check failed"));
+      expect(within(status).getAllByText(sentence)).toHaveLength(1);
+      expect(within(status).queryByTestId("check-detail")).not.toBeInTheDocument();
     });
   });
 

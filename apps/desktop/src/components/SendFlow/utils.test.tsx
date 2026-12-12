@@ -52,8 +52,9 @@ describe("SendFlow utils", () => {
 
       fireEvent.click(screen.getByText("Preview"));
       expect(mockSingle).toHaveBeenCalled();
-      fireEvent.click(screen.getByText("Insert Into Batch"));
-      expect(mockSingle).toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Add to batch" }));
+      expect(mockAddToBatch).toHaveBeenCalled();
+      expect(screen.queryByText(/insert into batch/i)).not.toBeInTheDocument();
     });
 
     it("shows preview button by default", () => {
