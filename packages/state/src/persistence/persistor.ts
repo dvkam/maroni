@@ -13,7 +13,22 @@ export type PersistorState = {
   readonly bootstrapped: boolean;
   /** Some stored data existed but could not be read. */
   readonly failed: boolean;
+  /**
+   * Storage holds secrets (`PersistorConfig.accountsSecretFields`) that this persistor neither
+   * read nor wrote: another tab replaced them, with a password change for example. From then on
+   * it writes nothing, so its older copy can never go back into storage.
+   */
+  readonly superseded: boolean;
 };
+
+/** How the stored secrets stand against this persistor's copy of them. */
+export type StoredSecretsState =
+  /** Storage holds what this persistor read or wrote last, and it has nothing left to write. */
+  | "saved"
+  /** Storage holds what this persistor read or wrote last; a newer change is not written yet. */
+  | "unsaved"
+  /** Another tab replaced the stored secrets; see `PersistorState.superseded`. */
+  | "superseded";
 
 export type StorePersistor = {
   /** Writes pending changes now and resolves once storage has them. */
@@ -26,6 +41,11 @@ export type StorePersistor = {
   purge: () => Promise<void>;
   getState: () => PersistorState;
   subscribe: (listener: () => void) => () => void;
+  /**
+   * Compares the stored secrets with this persistor's copy, after any write already queued, and
+   * marks it superseded when another tab has replaced them.
+   */
+  checkStoredSecrets: () => Promise<StoredSecretsState>;
 };
 
 export type PersistableStore = {
@@ -60,6 +80,13 @@ export type PersistorConfig = {
   /** Fields of the accounts slice that stay in memory. */
   accountsOmit: readonly string[];
   migrations: { root: MigrationManifest; accounts: MigrationManifest };
+  /**
+   * Fields of the accounts record that hold the encrypted secrets, which several tabs share. The
+   * record is written only while storage still holds the copy of these fields that this persistor
+   * read or wrote last; they must be stored as plain JSON, as both layouts store them. None by
+   * default.
+   */
+  accountsSecretFields?: readonly string[] | undefined;
   /** Defaults to `plainLayout`. */
   layout?: { root: RecordLayout; accounts: RecordLayout } | undefined;
   onRestoreError?: ((error: unknown) => void) | undefined;
@@ -93,6 +120,8 @@ type StoredRecord = {
   readonly select: (state: Record<string, unknown>) => Record<string, unknown>;
   /** The part of a stored record that may go back into the store. */
   readonly restore: (stored: Record<string, unknown>) => Partial<HydratePayload>;
+  /** Fields that other tabs may replace; see `PersistorConfig.accountsSecretFields`. */
+  readonly secretFields: readonly string[];
 };
 
 type ReadResult =
@@ -127,6 +156,28 @@ const without = (
   omitted: readonly string[]
 ): Record<string, unknown> =>
   Object.fromEntries(Object.entries(values).filter(([key]) => !omitted.includes(key)));
+
+// The stored text of the given fields of a record, as one string to compare. Text that is not a
+// record is kept whole, so that it compares equal only to itself.
+const secretsIn = (text: string | null, fields: readonly string[]): string => {
+  if (!isStored(text)) {
+    return JSON.stringify(fields.map(() => null));
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (isRecord(parsed)) {
+      return JSON.stringify(
+        fields.map(field => {
+          const value = parsed[field];
+          return typeof value === "string" ? value : null;
+        })
+      );
+    }
+  } catch {
+    // Kept whole below.
+  }
+  return JSON.stringify({ unparsed: text });
+};
 
 // Each field is encoded on its own and the resulting object is stringified.
 const encodeRecord = async (
@@ -174,6 +225,11 @@ const decodeRecord = async (
  * could not read: such a record is first copied to a key of its own (`<key>:unreadable`), where
  * it stays until the storage is purged. Only when that copy cannot be made, or the storage
  * itself failed to answer, does the record stay untouched and unsaved.
+ *
+ * Each record is written whole, from this store's state. Where several tabs share the storage,
+ * the secrets of the accounts record (`accountsSecretFields`) are protected from a tab that holds
+ * an older copy: before every write the persistor compares the stored secrets with the copy it
+ * read or wrote last, and once another tab has replaced them it writes nothing more.
  */
 export const createPersistor = (
   store: PersistableStore,
@@ -182,6 +238,16 @@ export const createPersistor = (
   const { storage, version, rootSlices, accountsOmit, migrations, onRestoreError } = config;
   const layout = config.layout ?? plainLayout;
 
+  const accountsRecord: StoredRecord = {
+    format: layout.accounts,
+    migrations: migrations.accounts,
+    select: state => {
+      const accounts = state["accounts"];
+      return isRecord(accounts) ? without(accounts, accountsOmit) : {};
+    },
+    restore: stored => ({ accounts: without(stored, [...accountsOmit, METADATA_FIELD]) }),
+    secretFields: config.accountsSecretFields ?? [],
+  };
   const records: readonly StoredRecord[] = [
     {
       format: layout.root,
@@ -194,16 +260,9 @@ export const createPersistor = (
             .map(slice => [slice, stored[slice]] as const)
         ),
       }),
+      secretFields: [],
     },
-    {
-      format: layout.accounts,
-      migrations: migrations.accounts,
-      select: state => {
-        const accounts = state["accounts"];
-        return isRecord(accounts) ? without(accounts, accountsOmit) : {};
-      },
-      restore: stored => ({ accounts: without(stored, [...accountsOmit, METADATA_FIELD]) }),
-    },
+    accountsRecord,
   ];
 
   const listeners = new Set<() => void>();
@@ -213,8 +272,10 @@ export const createPersistor = (
   const blocked = new Set<StoredRecord>();
   // Records that were read from their legacy place and still have a copy there.
   const upgrading = new Set<StoredRecord>();
+  // The stored text of each record's secret fields as this persistor read or wrote it last.
+  const ownSecrets = new Map<StoredRecord, string>();
 
-  let state: PersistorState = { bootstrapped: false, failed: false };
+  let state: PersistorState = { bootstrapped: false, failed: false, superseded: false };
   let paused = false;
   // Bumped whenever earlier pending writes must not reach storage any more.
   let generation = 0;
@@ -230,6 +291,31 @@ export const createPersistor = (
   const cancelTimer = () => {
     clearTimeout(timer);
     timer = undefined;
+  };
+
+  // Another tab replaced the stored secrets. Everything this persistor would still write was
+  // made from its older copy, so it writes nothing more.
+  const supersede = () => {
+    if (state.superseded) {
+      return;
+    }
+    cancelTimer();
+    dirty.clear();
+    setState({ ...state, superseded: true });
+  };
+
+  // Whether storage still holds the secret fields this persistor read or wrote last. Another
+  // tab's write in between shows as a difference; when it does, the persistor is superseded.
+  const ownsStoredSecrets = async (record: StoredRecord): Promise<boolean> => {
+    if (record.secretFields.length === 0) {
+      return true;
+    }
+    const stored = secretsIn(await storage.getItem(record.format.key), record.secretFields);
+    if (stored === ownSecrets.get(record)) {
+      return true;
+    }
+    supersede();
+    return false;
   };
 
   // Removes the legacy copy of a record, but only after what was just saved has been read
@@ -259,7 +345,7 @@ export const createPersistor = (
   };
 
   const writeDirtyRecords = async (): Promise<void> => {
-    if (paused || !state.bootstrapped) {
+    if (paused || state.superseded || !state.bootstrapped) {
       return;
     }
     const startedIn = generation;
@@ -276,6 +362,13 @@ export const createPersistor = (
         // record again, so storage never ends up behind the store.
         const values = record.select(store.getState());
         const text = await encodeRecord(record.format, values, version);
+        // Checked right before writing, not when the change was made: a tab that was frozen or
+        // busy meanwhile must not put back secrets another tab has replaced since. With
+        // localStorage, only microtasks run between this read and the write below, and another
+        // tab's change never arrives in one.
+        if (!(await ownsStoredSecrets(record))) {
+          return;
+        }
         // Encoding can take a while. If the write was called off meanwhile (pause, purge),
         // what was encoded must not reach storage any more.
         if (startedIn !== generation) {
@@ -287,6 +380,9 @@ export const createPersistor = (
           return;
         }
         await storage.setItem(record.format.key, text);
+        if (record.secretFields.length > 0) {
+          ownSecrets.set(record, secretsIn(text, record.secretFields));
+        }
         if (upgrading.has(record)) {
           await finishUpgrade(record, values);
         }
@@ -305,7 +401,7 @@ export const createPersistor = (
 
   const scheduleWrite = () => {
     const hasWritableChange = Array.from(dirty).some(record => !blocked.has(record));
-    if (paused || timer !== undefined || !hasWritableChange) {
+    if (paused || state.superseded || timer !== undefined || !hasWritableChange) {
       return;
     }
     timer = setTimeout(() => {
@@ -333,6 +429,7 @@ export const createPersistor = (
     let text: string | null;
     try {
       text = await storage.getItem(record.format.key);
+      ownSecrets.set(record, secretsIn(text, record.secretFields));
       if (!isStored(text) && legacy !== undefined) {
         text = await storage.getItem(legacy.key);
         source = legacy;
@@ -410,7 +507,7 @@ export const createPersistor = (
       markChangedRecords();
       scheduleWrite();
     });
-    setState({ bootstrapped: true, failed: errors.length > 0 });
+    setState({ ...state, bootstrapped: true, failed: errors.length > 0 });
     errors.forEach(error => onRestoreError?.(error));
     scheduleWrite();
   };
@@ -449,6 +546,9 @@ export const createPersistor = (
           // Nothing is left that a write could destroy.
           blocked.clear();
           upgrading.clear();
+          for (const record of records) {
+            ownSecrets.set(record, secretsIn(null, record.secretFields));
+          }
         } catch (error) {
           // Something may still be stored: put the current state over it instead.
           for (const record of records) {
@@ -460,6 +560,27 @@ export const createPersistor = (
       });
       writing = removal.catch(() => {});
       return removal;
+    },
+    checkStoredSecrets: async () => {
+      const check = writing.then(async (): Promise<StoredSecretsState> => {
+        if (state.superseded) {
+          return "superseded";
+        }
+        // Before reading, or for a record it never writes, there is no copy to compare with.
+        if (!state.bootstrapped || blocked.has(accountsRecord)) {
+          return "unsaved";
+        }
+        if (!(await ownsStoredSecrets(accountsRecord))) {
+          return "superseded";
+        }
+        return dirty.has(accountsRecord) ? "unsaved" : "saved";
+      });
+      // Queued like a write, so that it never compares in the middle of this persistor's own.
+      writing = check.then(
+        () => undefined,
+        () => undefined
+      );
+      return check;
     },
     getState: () => state,
     subscribe: listener => {

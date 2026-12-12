@@ -13,6 +13,8 @@ import {
   withAttemptLimit,
 } from "@maroni/crypto";
 
+import { assertSecretsCurrent } from "../persistence/sharedSecrets";
+
 let limiter: AttemptLimiter | undefined;
 
 // The browser and the desktop app have localStorage. Where there is none the count is kept in
@@ -44,8 +46,13 @@ export const configurePasswordAttemptStorage = (storage: AttemptStorage): void =
  * once here, however many seed phrases or keys it failed to decrypt. A refusal ends in a
  * `PasswordWaitError` and a wrong password in a `WrongPasswordError`; their messages say how
  * long the wait is, and are what the user reads wherever they typed the password.
+ *
+ * In a web tab whose secrets another tab has replaced, it is refused before the password is tried
+ * (see ../persistence/sharedSecrets.ts).
  */
 export const withPasswordAttempt = async <T>(submission: () => Promise<T>): Promise<T> => {
+  // Not counted as a wrong password.
+  await assertSecretsCurrent();
   limiter ??= createAttemptLimiter(defaultStorage());
   return withAttemptLimit(limiter, submission, isDecryptionError);
 };

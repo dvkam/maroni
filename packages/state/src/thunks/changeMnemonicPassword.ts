@@ -1,6 +1,7 @@
 import { type EncryptedData, decrypt, encrypt } from "@maroni/crypto";
 import { CustomError } from "@maroni/utils";
 
+import { saveSecretsNow } from "../persistence/sharedSecrets";
 import { accountsActions } from "../slices/accounts/accounts";
 import { type MaroniThunk } from "../store";
 import { removePasskeyUnlock } from "../utils/passkeyUnlockStorage";
@@ -37,7 +38,8 @@ const reEncryptAll = async (
  * Re-encrypts everything the wallet keeps under the master password: the seed phrases
  * and the secret keys of accounts imported by secret key.
  *
- * Nothing is stored unless every item could be re-encrypted.
+ * Nothing is stored unless every item could be re-encrypted, and in the web client it resolves
+ * only once storage holds the new copy.
  */
 export const changeMnemonicPassword =
   ({
@@ -74,6 +76,14 @@ export const changeMnemonicPassword =
         secretKeys: newEncryptedSecretKeys,
       })
     );
+    // In a web tab the change is made once storage holds it, because the lock screen and the other
+    // tabs read it from there. When storage does not take it, this tab keeps the copy it still has.
+    try {
+      await saveSecretsNow();
+    } catch (error) {
+      dispatch(accountsActions.setEncryptedSecrets({ seedPhrases, secretKeys }));
+      throw error;
+    }
     // Someone who changes the password may think the old one is known: the passkey that stood in
     // for it in this browser goes too.
     removePasskeyUnlock();

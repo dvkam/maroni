@@ -1,10 +1,15 @@
 import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import { PASSWORD_ATTEMPTS_STORAGE_KEY } from "@maroni/crypto";
 import { clearStorageWithReload, mockToast } from "@maroni/state";
-import { encryptedMnemonic1 } from "@maroni/test-utils";
+import {
+  encryptedMnemonic1,
+  mockWindowLocation,
+  restoreOriginalWindowLocation,
+} from "@maroni/test-utils";
 
 import { SessionLogin } from "./SessionLogin";
 import { act, render, screen, userEvent, waitFor } from "../../testUtils";
+import { lockChangedTab } from "../../utils/lockWallet";
 import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 
 vi.mock("@maroni/state", async () => ({
@@ -47,6 +52,30 @@ describe("<SessionLogin /> on a locked wallet", () => {
 
     expect(screen.getByRole("form", { name: "Unlock wallet" })).toBeVisible();
     expect(screen.queryByTestId("social-login-button")).not.toBeInTheDocument();
+  });
+
+  it("says once why a tab locked itself after a password change in another tab", async () => {
+    localStorage.setItem(
+      "maroni:persist:v1:accounts",
+      JSON.stringify({ defaultAccount: JSON.stringify(mockMnemonicAccount(0)), seedPhrases: "{}" })
+    );
+    mockWindowLocation();
+    try {
+      await lockChangedTab("passwordChanged");
+    } finally {
+      restoreOriginalWindowLocation();
+    }
+
+    const { unmount } = render(<SessionLogin />);
+    expect(screen.getByTestId("lock-screen-reason")).toHaveTextContent(
+      "Your password was changed in another tab. Unlock with your new password."
+    );
+    unmount();
+
+    render(<SessionLogin />);
+    expect(screen.getByTestId("lock-screen-reason")).toHaveTextContent(
+      "You need to sign back in to use your wallet."
+    );
   });
 });
 

@@ -1,5 +1,6 @@
 import { PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY, accountsActions } from "@maroni/state";
 
+import { LOCK_REASON_KEY } from "../../../src/utils/lockWallet";
 import { SessionLogin } from "../../../src/views/SessionLogin/SessionLogin";
 import { type GalleryFixture, defineEntry } from "../../entry";
 import { addFixtureWallet } from "../../fixtures";
@@ -54,6 +55,15 @@ export default defineEntry({
     "passkey-unlock": {
       texts: ["Welcome back!", "Unlock with passkey"],
       setup: withPasskeyUnlock,
+      render: () => <SessionLogin />,
+    },
+    // A tab that locked itself because the password was changed in another tab.
+    "password-changed-elsewhere": {
+      texts: ["Welcome back!", "Your password was changed in another tab."],
+      setup: async fixture => {
+        await storedWallet(fixture);
+        sessionStorage.setItem(LOCK_REASON_KEY, "passwordChanged");
+      },
       render: () => <SessionLogin />,
     },
   },

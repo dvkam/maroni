@@ -98,7 +98,11 @@ describe("createPersistor", () => {
     const next = await start(makeStorage(entries));
     next.persistor.pause();
 
-    expect(next.persistor.getState()).toEqual({ bootstrapped: true, failed: false });
+    expect(next.persistor.getState()).toEqual({
+      bootstrapped: true,
+      failed: false,
+      superseded: false,
+    });
     expect(next.store.getState().accounts.items).toEqual([account]);
     expect(next.store.getState().accounts.password).toBe("");
     expect(next.store.getState().contacts).toEqual(first.store.getState().contacts);
@@ -142,7 +146,7 @@ describe("createPersistor", () => {
     await persistor.flush();
     persistor.pause();
 
-    expect(persistor.getState()).toEqual({ bootstrapped: true, failed: true });
+    expect(persistor.getState()).toEqual({ bootstrapped: true, failed: true, superseded: false });
     expect(onRestoreError).toHaveBeenCalledTimes(1);
     expect(entries.get("persist:accounts:unreadable")).toBe(stored);
     expect(parseFields(entries.get("persist:accounts"))["items"]).toBe(JSON.stringify([account]));
@@ -211,7 +215,7 @@ describe("createPersistor", () => {
     const { persistor } = await start(makeStorage(entries));
     persistor.pause();
 
-    expect(persistor.getState()).toEqual({ bootstrapped: true, failed: false });
+    expect(persistor.getState()).toEqual({ bootstrapped: true, failed: false, superseded: false });
   });
 
   it("removes kept copies on purge and saves again afterwards", async () => {

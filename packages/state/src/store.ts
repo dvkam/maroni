@@ -7,7 +7,7 @@ import {
   type StorePersistor,
   createPersistor,
 } from "./persistence/persistor";
-import { webLayout } from "./persistence/webLayout";
+import { ACCOUNTS_SECRET_FIELDS, webLayout } from "./persistence/webLayout";
 import {
   ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
   PERSISTED_ROOT_SLICES,
@@ -157,6 +157,8 @@ export const initializePersistence = (
       rootSlices: WEB_PERSISTED_ROOT_SLICES,
       accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
       migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+      // Every tab of the browser writes the same records.
+      accountsSecretFields: ACCOUNTS_SECRET_FIELDS,
       layout: webLayout(nonce),
       onRestoreError,
     }),
