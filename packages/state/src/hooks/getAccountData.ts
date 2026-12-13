@@ -90,10 +90,23 @@ export const useGetOwnedAccount = () => {
  * if no password has been set, it returns null
  *
  * if the provided password is incorrect, it throws an error
+ *
+ * A desktop wallet's wrapped storage key is what it checks first: every desktop wallet has one,
+ * Ledger and social ones included, and it opens with the same password as the secrets.
  */
 export const useValidateMasterPassword = () => {
   const seedPhrases = useSeedPhrases();
   const secretKeys = useSecretKeys();
+  const storageKey = useAppSelector(s => s.accounts.storageKey);
+
+  if (storageKey !== undefined) {
+    return async (password: string) => {
+      // Loaded only here, so that the web client, which never has a storage key, does not load it.
+      const { unwrapStorageKey } = await import("../persistence/storageKey");
+      await withPasswordAttempt(async () => unwrapStorageKey(storageKey, password));
+      return;
+    };
+  }
 
   const encrypted = Object.values({ ...secretKeys, ...seedPhrases })[0];
 

@@ -1,6 +1,6 @@
 import { hydrateAction } from "./persistence/hydrate";
 import { wcSlice } from "./slices";
-import { accountsSlice } from "./slices/accounts/accounts";
+import { accountsSlice, keepStorageKey } from "./slices/accounts/accounts";
 import { type ActionLike } from "./slices/actionCreator";
 import { announcementSlice } from "./slices/announcement";
 import { batchesSlice } from "./slices/batches";
@@ -64,8 +64,15 @@ const reduceSlices = (state: RootState | undefined, action: ActionLike): RootSta
 
 export const makeReducer =
   () =>
-  (state: RootState | undefined, action: ActionLike): RootState =>
-    reduceSlices(action.type === "RESET_ALL" ? undefined : state, action);
+  (state: RootState | undefined, action: ActionLike): RootState => {
+    if (action.type !== "RESET_ALL") {
+      return reduceSlices(state, action);
+    }
+    const reset = reduceSlices(undefined, action);
+    // The desktop wallet's wrapped key outlives a reset (see `keepStorageKey`).
+    const accounts = keepStorageKey(state?.accounts, reset.accounts);
+    return accounts === reset.accounts ? reset : { ...reset, accounts };
+  };
 
 // What the store without a login step (desktop, mobile) keeps in storage, in the plain
 // layout desktop v2.3.8 shipped: every slice except the accounts in one record and the

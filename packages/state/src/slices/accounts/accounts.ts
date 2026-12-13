@@ -6,7 +6,7 @@ import {
   type SecretKeyAccount,
   type SocialAccount,
 } from "@maroni/core";
-import { type EncryptedData } from "@maroni/crypto";
+import { type EncryptedData, type IteratedEncryptedData } from "@maroni/crypto";
 import { type RawPkh } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
@@ -25,13 +25,18 @@ export const accountsInitialState: AccountsState = {
 };
 
 export const accountsActions = {
+  // Keeps the `storageKey`: without it the desktop wallet stored on disk never opens again.
   reset: createEmptyAction("accounts/reset"),
   // Replaces everything stored under the master password in one step, so a password change
-  // can never leave some of it under the old password. The accounts remain unchanged.
+  // can never leave some of it under the old password. The accounts remain unchanged. A
+  // `storageKey` is replaced only when the payload carries one.
   setEncryptedSecrets: createPayloadAction<{
     seedPhrases: Record<string, EncryptedData | undefined>;
     secretKeys: Record<RawPkh, EncryptedData | undefined>;
+    storageKey?: IteratedEncryptedData;
   }>("accounts/setEncryptedSecrets"),
+  // Desktop only: the wrapped key of the stored wallet; see `AccountsState.storageKey`.
+  setStorageKey: createPayloadAction<IteratedEncryptedData>("accounts/setStorageKey"),
   // Use useRemoveMnemonic from hooks/setAccountData.
   removeMnemonicAndAccounts: createPayloadAction<{ fingerPrint: string }>(
     "accounts/removeMnemonicAndAccounts"
@@ -92,15 +97,21 @@ const accountsReducer = (
   action: ActionLike
 ): AccountsState => {
   if (accountsActions.reset.match(action)) {
-    return accountsInitialState;
+    return keepStorageKey(state, accountsInitialState);
   }
 
   if (accountsActions.setEncryptedSecrets.match(action)) {
+    const { seedPhrases, secretKeys, storageKey } = action.payload;
     return {
       ...state,
-      seedPhrases: action.payload.seedPhrases,
-      secretKeys: action.payload.secretKeys,
+      seedPhrases,
+      secretKeys,
+      ...(storageKey === undefined ? {} : { storageKey }),
     };
+  }
+
+  if (accountsActions.setStorageKey.match(action)) {
+    return { ...state, storageKey: action.payload };
   }
 
   if (accountsActions.removeMnemonicAndAccounts.match(action)) {
@@ -284,6 +295,16 @@ const accountsReducer = (
 
   return state;
 };
+
+/**
+ * `next` with the `storageKey` of `previous`, if it had one. Every way of emptying the accounts
+ * slice goes through here, so that the desktop wallet's wrapped key survives it.
+ */
+export const keepStorageKey = (
+  previous: AccountsState | undefined,
+  next: AccountsState
+): AccountsState =>
+  previous?.storageKey === undefined ? next : { ...next, storageKey: previous.storageKey };
 
 export const accountsSlice = {
   name: "accounts" as const,

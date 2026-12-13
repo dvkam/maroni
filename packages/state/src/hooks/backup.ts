@@ -385,7 +385,8 @@ const readBackupStorage = () => {
   return JSON.stringify(storage);
 };
 
-const saveBackupFile = (text: string) => {
+/** Saves `text` as a backup file, under the name every backup file has. */
+export const saveBackupFile = (text: string) => {
   const link = document.createElement("a");
 
   const currentDate = new Date().toISOString().slice(0, 10);

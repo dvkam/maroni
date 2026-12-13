@@ -2,6 +2,7 @@ import { mockMnemonicAccount } from "@maroni/core";
 
 import {
   type KeyValueStorage,
+  type PersistedRecordName,
   type RecordLayout,
   SECRETS_RESTORE_WINDOW_MS,
   createPersistor,
@@ -28,7 +29,10 @@ const makeStorage = (entries: Map<string, string>) => {
   return storage;
 };
 
-const start = async (storage: KeyValueStorage, onRestoreError?: (error: unknown) => void) => {
+const start = async (
+  storage: KeyValueStorage,
+  onRestoreError?: (error: unknown, record: PersistedRecordName) => void
+) => {
   const store = makePersistedStore(storage, onRestoreError);
   const persistor = persistStore(store);
   await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
@@ -108,6 +112,7 @@ describe("createPersistor", () => {
     expect(next.persistor.getState()).toEqual({
       bootstrapped: true,
       failed: false,
+      failedRecords: [],
       superseded: false,
       lostChanges: false,
     });
@@ -146,7 +151,7 @@ describe("createPersistor", () => {
       ["persist:accounts", stored],
       ["persist:root", storedRoot],
     ]);
-    const onRestoreError = vi.fn<(error: unknown) => void>();
+    const onRestoreError = vi.fn<(error: unknown, record: PersistedRecordName) => void>();
     const account = mockMnemonicAccount(0);
 
     const { store, persistor } = await start(makeStorage(entries), onRestoreError);
@@ -157,10 +162,12 @@ describe("createPersistor", () => {
     expect(persistor.getState()).toEqual({
       bootstrapped: true,
       failed: true,
+      failedRecords: ["accounts"],
       superseded: false,
       lostChanges: false,
     });
     expect(onRestoreError).toHaveBeenCalledTimes(1);
+    expect(onRestoreError).toHaveBeenCalledWith(expect.anything(), "accounts");
     expect(entries.get("persist:accounts:unreadable")).toBe(stored);
     expect(parseFields(entries.get("persist:accounts"))["items"]).toBe(JSON.stringify([account]));
     // The other record is not affected.
@@ -179,6 +186,7 @@ describe("createPersistor", () => {
     persistor.pause();
 
     expect(store.getState().accounts.items).toEqual([account]);
+    expect(persistor.getState().failedRecords).toEqual(["root"]);
     expect(entries.get("persist:root:unreadable")).toBe("undefined");
     expect(parseFields(entries.get("persist:root"))["_persist"]).toBe(metadata);
   });
@@ -231,6 +239,7 @@ describe("createPersistor", () => {
     expect(persistor.getState()).toEqual({
       bootstrapped: true,
       failed: false,
+      failedRecords: [],
       superseded: false,
       lostChanges: false,
     });
