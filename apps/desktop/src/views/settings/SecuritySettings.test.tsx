@@ -101,7 +101,7 @@ describe("<SecuritySettings />", () => {
       "Each time you start Maroni or open its window again, it asks for your password before it shows your wallet."
     );
     expect(statement("Maroni locks after 15 minutes without use")).toHaveTextContent(
-      "Clicking, typing or scrolling in Maroni's window counts as use. A dApp request, a window left open or moving the pointer doesn't."
+      "Clicking, typing or scrolling in Maroni's window counts as use. A dApp request, a window left open or moving the pointer doesn't. A minimised or hidden window keeps counting and locks after 15 minutes too."
     );
     expect(statement("Sleep locks it too")).toHaveTextContent(
       "Maroni locks when your computer goes to sleep, and on macOS and Windows when you lock your computer."

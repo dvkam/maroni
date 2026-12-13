@@ -123,17 +123,23 @@ export type Vault = {
   create: (newPassword: string) => Promise<void>;
   /**
    * Writes what is pending, keeps `reason` for the lock screen, and reloads the page. Only an open
-   * wallet locks, or any wallet once a backup is restored; otherwise, and while a lock is under
-   * way, it does nothing.
+   * wallet locks, and not while storage is paused; a restored backup locks any wallet. A request
+   * while a lock is under way does nothing, except that a restored backup's reason is the one
+   * kept.
    */
   lock: (reason: LockReason) => Promise<void>;
   /** Whether a lock is under way: the page is about to reload. */
   isLocking: () => boolean;
-  /** Stops writing to storage, for a restore or off-boarding that replaces it. */
+  /**
+   * Stops writing to storage, for a restore or off-boarding that replaces it. Until `resume`,
+   * only a restored backup locks. Listeners are told.
+   */
   pause: () => void;
+  /** Whether storage is paused (`pause`), being replaced or wiped. */
+  isPaused: () => boolean;
   /** Writes what is pending now. */
   flush: () => Promise<void>;
-  /** Writes again after `pause`, when what replaced storage failed. */
+  /** Writes again after `pause`, when what replaced storage failed. Listeners are told. */
   resume: () => void;
   /**
    * Changes the password of the open wallet; resolves once storage holds the new copy and it
@@ -254,12 +260,17 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
   let queryPersistence: QueryPersistenceHandle | null = null;
   // Whether the opening under way is the encryption of an earlier version's wallet.
   let encrypting = false;
-  // The lock under way, until the page reloads.
+  // The lock under way, until the page reloads, and the reason it keeps.
   let locking: Promise<void> | null = null;
+  let lockReason: LockReason = "manual";
+  // Storage is being replaced or wiped (`pause`), until `resume`.
+  let paused = false;
+
+  const notify = () => listeners.forEach(listener => listener());
 
   const setState = (next: VaultState) => {
     state = next;
-    listeners.forEach(listener => listener());
+    notify();
   };
 
   // The form a stored wallet is opened with, from what storage holds now.
@@ -524,7 +535,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     await settled(async () => convertAndOpen(newPassword));
   };
 
-  const lockNow = async (reason: LockReason) => {
+  const lockNow = async () => {
     try {
       await withTimeout(
         async () =>
@@ -535,7 +546,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       dependencies.report("Changes made just before locking may not have been saved.", error);
     }
     try {
-      session.setItem(LOCK_REASON_KEY, reason);
+      session.setItem(LOCK_REASON_KEY, lockReason);
     } catch (error) {
       // The lock screen then says what it always says; the reload must happen all the same, for
       // a restore has already written the wallet it opens.
@@ -546,15 +557,21 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
 
   const lock = async (reason: LockReason) => {
     if (locking !== null) {
+      // The page reloads to the wallet a restore wrote: the lock screen says so.
+      if (reason === "restored") {
+        lockReason = reason;
+      }
       return locking;
     }
-    // A wallet being set up, or one the lock screen shows, has nothing to lock. A restored backup
-    // has replaced what was stored, in onboarding as in the settings, and opens on the lock screen.
-    if (reason !== "restored" && current().status !== "open") {
+    // A wallet being set up, or one the lock screen shows, has nothing to lock; nor has one whose
+    // storage is being replaced or wiped, which reloads when that is done. A restored backup has
+    // replaced what was stored, in onboarding as in the settings, and opens on the lock screen.
+    if (reason !== "restored" && (paused || current().status !== "open")) {
       return;
     }
-    locking = lockNow(reason);
-    listeners.forEach(listener => listener());
+    lockReason = reason;
+    locking = lockNow();
+    notify();
     return locking;
   };
 
@@ -651,11 +668,20 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     create,
     lock,
     isLocking: () => locking !== null,
-    pause: () => persistor?.pause(),
+    pause: () => {
+      persistor?.pause();
+      paused = true;
+      notify();
+    },
+    isPaused: () => paused,
     flush: async () => {
       await persistor?.flush();
     },
-    resume: () => persistor?.persist(),
+    resume: () => {
+      persistor?.persist();
+      paused = false;
+      notify();
+    },
     changePassword,
   };
 };

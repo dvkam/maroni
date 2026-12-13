@@ -20,6 +20,11 @@ export type DesktopCommandHost = {
   /** Whether the vault keeps a stored wallet closed: the lock screen shows. */
   readonly isLocked: () => boolean;
   /**
+   * Whether the vault has the wallet open. Not yet while a new wallet's first account is being
+   * saved, though the store already holds it.
+   */
+  readonly isOpen: () => boolean;
+  /**
    * Locks the open wallet as Lock Maroni does: the page reloads to the lock screen. Does nothing
    * while no wallet is open, or while a lock is under way.
    */

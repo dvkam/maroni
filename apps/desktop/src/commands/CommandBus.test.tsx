@@ -312,6 +312,13 @@ describe("<CommandBus />", () => {
       makeStore,
       "No wallet is set up yet.",
     ],
+    // The store holds a new wallet's first account; the vault is still saving it.
+    [
+      "while a new wallet's first account is being saved",
+      fixedVault({ status: "empty", passwordChosen: true }),
+      walletStore,
+      "The wallet is not open yet.",
+    ],
   ])("refuses wallet.lock %s, and locks nothing", async (_when, fixed, store, message) => {
     const vault = { ...fixed, lock: vi.fn(() => Promise.resolve()) };
     render(<TestCommandBus vault={vault} />, { store: store() });

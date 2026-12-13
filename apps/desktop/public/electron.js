@@ -59,6 +59,11 @@ const logRemovalFailures = (when, failures) => {
 let mainWindow;
 let deeplinkURL;
 
+// How many documents each window's page has loaded. A reload, such as the page's lock, makes a
+// new one; a change of the hash route does not. See save-report-pdf.
+const documentLoads = new WeakMap();
+const documentsLoaded = contents => documentLoads.get(contents) ?? 0;
+
 // Create the native browser window.
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -82,6 +87,11 @@ function createWindow() {
       experimentalFeatures: false,
       devTools: false,
     },
+  });
+
+  const contents = mainWindow.webContents;
+  contents.on("did-navigate", () => {
+    documentLoads.set(contents, documentsLoaded(contents) + 1);
   });
 
   // Auto grant device permission if served in electron container as electron is missing the chrome dialog
@@ -533,6 +543,10 @@ function start() {
   // suggest; it never names a folder or a path and sends no content. Answers how it ended:
   // { status: "saved", filename } with the name of the file only, or "cancelled" or "failed".
   ipc.handle("save-report-pdf", async (event, suggestedName) => {
+    // The page can reload while the dialog is open, for example when it locks: what it shows then
+    // is not the report that asked, so nothing is printed or written.
+    const loadedBefore = documentsLoaded(event.sender);
+    const isSamePage = () => documentsLoaded(event.sender) === loadedBefore;
     try {
       const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, {
         title: "Save report as PDF",
@@ -543,7 +557,15 @@ function start() {
       if (canceled || !filePath) {
         return { status: "cancelled" };
       }
+      if (!isSamePage()) {
+        log.warn("Did not save the report: the page reloaded while the save dialog was open");
+        return { status: "failed" };
+      }
       const pdf = await event.sender.printToPDF(reportPdfOptions(app.getLocaleCountryCode()));
+      if (!isSamePage()) {
+        log.warn("Did not save the report: the page reloaded while it was printed");
+        return { status: "failed" };
+      }
       await fs.promises.writeFile(filePath, pdf);
       return { status: "saved", filename: path.basename(filePath) };
     } catch (error) {

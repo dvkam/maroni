@@ -95,6 +95,7 @@ export const CommandBus = ({
     const host: DesktopCommandHost = {
       getState: store.getState,
       isLocked: () => isVaultLocked(vault.getState()),
+      isOpen: () => vault.getState().status === "open",
       lock: async () => vault.lock("manual"),
       getPath: () => router.state.location.pathname,
       navigate: async to => {

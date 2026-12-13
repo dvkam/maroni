@@ -24,6 +24,10 @@ export const lockCommand = (
     if (host.getState().accounts.items.length === 0) {
       throw new CommandError("No wallet is set up yet.");
     }
+    // A new wallet whose first account is still being saved has nothing to lock yet.
+    if (!host.isOpen()) {
+      throw new CommandError("The wallet is not open yet.");
+    }
     setTimeout(() => void host.lock(), 0);
     return { locked: true as const };
   },

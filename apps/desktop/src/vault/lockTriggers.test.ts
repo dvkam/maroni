@@ -40,9 +40,11 @@ const LEDGER_ACCOUNT = mockLedgerAccount(1, "Ledger of Alice");
 /** A vault whose state a test sets, as the real one changes it. */
 const settableVault = (initial: VaultState) => {
   let state = initial;
+  let paused = false;
   const listeners = new Set<() => void>();
   return {
     getState: () => state,
+    isPaused: () => paused,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => {
@@ -52,6 +54,10 @@ const settableVault = (initial: VaultState) => {
     lock: vi.fn((_reason: LockReason) => Promise.resolve()),
     set: (next: VaultState) => {
       state = next;
+      listeners.forEach(listener => listener());
+    },
+    setPaused: (next: boolean) => {
+      paused = next;
       listeners.forEach(listener => listener());
     },
   };
@@ -144,18 +150,32 @@ describe("the idle lock of an open wallet", () => {
   });
 
   it("says so in the error log when it cannot keep the time of the last use", () => {
-    for (const storage of [localStorage, sessionStorage]) {
-      vi.spyOn(storage, "setItem").mockImplementation(() => {
+    // The test storages' setItem is a mock already: its own writing is put back afterwards.
+    const restores = [localStorage, sessionStorage].map(storage => {
+      const setItem = vi.spyOn(storage, "setItem");
+      const original = setItem.getMockImplementation();
+      setItem.mockImplementation(() => {
         throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
       });
-    }
-    const report = vi.fn();
-    const vault = settableVault(OPEN);
-    watch(vault, { lockRequests: undefined, report });
+      return () => {
+        if (original === undefined) {
+          setItem.mockRestore();
+        } else {
+          setItem.mockImplementation(original);
+        }
+      };
+    });
+    try {
+      const report = vi.fn();
+      const vault = settableVault(OPEN);
+      watch(vault, { lockRequests: undefined, report });
 
-    expect(report).toHaveBeenCalledWith(
-      "Maroni could not store when it was last used, so it will not lock by itself."
-    );
+      expect(report).toHaveBeenCalledWith(
+        "Maroni could not store when it was last used, so it will not lock by itself."
+      );
+    } finally {
+      restores.forEach(restore => restore());
+    }
   });
 });
 
@@ -208,12 +228,19 @@ const makeVault = (entries = new Map<string, string>()) => {
 /** A new wallet set up through a vault, with the triggers watching it. */
 const openNewWallet = async () => {
   const opened = makeVault();
-  watch(opened.vault, { lockRequests: undefined, report: vi.fn() });
+  const report = vi.fn();
+  watch(opened.vault, { lockRequests: undefined, report });
   await opened.vault.create(PASSWORD);
   expect(startSession).not.toHaveBeenCalled();
   opened.store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
   await vi.waitFor(() => expect(opened.vault.getState()).toEqual(OPEN));
-  return opened;
+  return { ...opened, report };
+};
+
+/** The real idle lock watches: it gave back a stop function, and nothing went wrong. */
+const expectWatching = (report: ReturnType<typeof vi.fn>) => {
+  expect(vi.mocked(watchIdleLock).mock.results.at(-1)?.value).toEqual(expect.any(Function));
+  expect(report).not.toHaveBeenCalled();
 };
 
 // A wallet an earlier version stored: plain records under `persist:*`, a Ledger account only.
@@ -240,9 +267,10 @@ const storeEarlierWallet = async () => {
 
 describe("every way a wallet opens starts the idle lock", () => {
   it("the first account of a new wallet", async () => {
-    const { vault, reload, session } = await openNewWallet();
+    const { vault, reload, session, report } = await openNewWallet();
 
     expect(startSession).toHaveBeenCalledTimes(1);
+    expectWatching(report);
     expect(idleOptions().holdsKey?.()).toBe(true);
     idleOptions().onEnd("idle");
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
@@ -257,12 +285,14 @@ describe("every way a wallet opens starts the idle lock", () => {
     stops = [];
     vi.mocked(startSession).mockClear();
     const { vault, reload, session } = makeVault(created.entries);
-    watch(vault, { lockRequests: undefined, report: vi.fn() });
+    const report = vi.fn();
+    watch(vault, { lockRequests: undefined, report });
     expect(startSession).not.toHaveBeenCalled();
 
     await vault.unlock(PASSWORD);
 
     expect(startSession).toHaveBeenCalledTimes(1);
+    expectWatching(report);
     idleOptions().onEnd("idle");
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     expect(session.get(LOCK_REASON_KEY)).toBe("idle");
@@ -270,13 +300,81 @@ describe("every way a wallet opens starts the idle lock", () => {
 
   it("the conversion of an earlier version's wallet", async () => {
     const { vault, reload, session } = makeVault(await storeEarlierWallet());
-    watch(vault, { lockRequests: undefined, report: vi.fn() });
+    const report = vi.fn();
+    watch(vault, { lockRequests: undefined, report });
     expect(vault.getState()).toEqual({ status: "earlier", hasPassword: false });
 
     await vault.create(PASSWORD);
 
     expect(vault.getState()).toEqual(OPEN);
     expect(startSession).toHaveBeenCalledTimes(1);
+    expectWatching(report);
+    idleOptions().onEnd("idle");
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(session.get(LOCK_REASON_KEY)).toBe("idle");
+  });
+});
+
+describe("while storage is replaced or wiped", () => {
+  it("stops the idle lock at pause, so it holds back no event, and starts it again at resume", () => {
+    vi.useFakeTimers();
+    const vault = settableVault(OPEN);
+    watch(vault, { lockRequests: undefined, report: vi.fn() });
+    expect(startSession).toHaveBeenCalledTimes(1);
+
+    vault.setPaused(true);
+    // As logout does: the idle lock's records go with the rest of the page's storage.
+    localStorage.clear();
+    sessionStorage.clear();
+    const reached = vi.fn();
+    document.body.addEventListener("pointerdown", reached, { once: true });
+    const event = new Event("pointerdown", { bubbles: true, cancelable: true });
+    document.body.dispatchEvent(event);
+    vi.advanceTimersByTime(IDLE_LOCK_MS * 2);
+
+    expect(reached).toHaveBeenCalledTimes(1);
+    expect(event.defaultPrevented).toBe(false);
+    expect(vault.lock).not.toHaveBeenCalled();
+
+    vault.setPaused(false);
+    expect(startSession).toHaveBeenCalledTimes(2);
+    expect(watchIdleLock).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(IDLE_LOCK_MS);
+    expect(vault.lock.mock.calls).toEqual([["idle"]]);
+  });
+
+  it("lets nothing lock a paused real vault, and locks it by the idle lock again after a rollback", async () => {
+    const { vault, store, reload, session } = makeVault();
+    const report = vi.fn();
+    let request: () => void = () => {};
+    watch(vault, {
+      lockRequests: {
+        onLockRequested: callback => {
+          request = callback;
+        },
+      },
+      report,
+    });
+    await vault.create(PASSWORD);
+    store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
+    await vi.waitFor(() => expect(vault.getState()).toEqual(OPEN));
+
+    // A restore pauses storage, as off-boarding does: every lock but its own waits.
+    vault.pause();
+    expect(vault.isPaused()).toBe(true);
+    for (const reason of ["manual", "idle", "system"] as const) {
+      await vault.lock(reason);
+    }
+    request();
+    expect(reload).not.toHaveBeenCalled();
+    expect(vault.isLocking()).toBe(false);
+
+    // The restore failed and was rolled back: the idle lock starts again, and works.
+    vi.mocked(startSession).mockClear();
+    vault.resume();
+    expect(vault.isPaused()).toBe(false);
+    expect(startSession).toHaveBeenCalledTimes(1);
+    expectWatching(report);
     idleOptions().onEnd("idle");
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     expect(session.get(LOCK_REASON_KEY)).toBe("idle");

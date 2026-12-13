@@ -41,13 +41,17 @@ const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string 
     detached: false,
     isDestroyed: () => false,
   };
+  const contentsEvents = new EventEmitter();
   const webContents = {
     mainFrame,
     isDestroyed: () => false,
     send: vi.fn(),
     printToPDF: vi.fn((_options: unknown) => Promise.resolve(Buffer.from("%PDF-1.7 report"))),
     setWindowOpenHandler: vi.fn(),
-    on: vi.fn(),
+    // Its events, such as a reload's did-navigate, are emitted by the tests.
+    on: (event: string, listener: (...args: unknown[]) => void) => {
+      contentsEvents.on(event, listener);
+    },
     session: {
       clearStorageData: vi.fn(() => Promise.resolve()),
       clearCache: vi.fn(() => Promise.resolve()),
@@ -165,6 +169,7 @@ const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string 
     autoUpdater,
     call,
     clipboard,
+    contentsEvents,
     dialog,
     handlers,
     loadedUrls,
@@ -406,6 +411,51 @@ describe("electron.js IPC channels", () => {
       });
       expect(writeFile).not.toHaveBeenCalled();
       expect(logError).toHaveBeenCalledWith("Failed to save the report as a PDF", failure);
+    });
+
+    it("prints and writes nothing when the page reloaded while the dialog was open", async () => {
+      const { call, contentsEvents, dialog, trustedEvent, warn, webContents, writeFile } =
+        await startMainProcess();
+      // A change of the hash route before the dialog is the same page.
+      contentsEvents.emit("did-navigate-in-page");
+      dialog.showSaveDialog.mockImplementation(() => {
+        // The page locks, which reloads it, while the person picks a file.
+        contentsEvents.emit("did-navigate");
+        return Promise.resolve({ canceled: false, filePath: "/home/user/Documents/report.pdf" });
+      });
+
+      await expect(call("save-report-pdf", trustedEvent, SUGGESTED)).resolves.toEqual({
+        status: "failed",
+      });
+      expect(webContents.printToPDF).not.toHaveBeenCalled();
+      expect(writeFile).not.toHaveBeenCalled();
+      expect(warn.mock.calls).toEqual([
+        ["Did not save the report: the page reloaded while the save dialog was open"],
+      ]);
+    });
+
+    it("writes nothing when the page reloaded while it was printed", async () => {
+      const { call, contentsEvents, trustedEvent, webContents, writeFile } =
+        await startMainProcess();
+      webContents.printToPDF.mockImplementation(() => {
+        contentsEvents.emit("did-navigate");
+        return Promise.resolve(Buffer.from("%PDF-1.7 lock screen"));
+      });
+
+      await expect(call("save-report-pdf", trustedEvent, SUGGESTED)).resolves.toEqual({
+        status: "failed",
+      });
+      expect(writeFile).not.toHaveBeenCalled();
+    });
+
+    it("saves a report asked for after an earlier reload", async () => {
+      const { call, contentsEvents, trustedEvent, writeFile } = await startMainProcess();
+      contentsEvents.emit("did-navigate");
+
+      await expect(call("save-report-pdf", trustedEvent, SUGGESTED)).resolves.toMatchObject({
+        status: "saved",
+      });
+      expect(writeFile).toHaveBeenCalledTimes(1);
     });
 
     it("reports a failure to write the file", async () => {
