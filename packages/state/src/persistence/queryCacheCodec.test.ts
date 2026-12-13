@@ -4,7 +4,7 @@ import { queryKeys } from "../queries/queryKeys";
 import { createMemoryQueryStorage } from "../queries/storage";
 import { NONCE_NAME } from "../utils/localEncryptionKey";
 import { decryptSlice, encryptSlice, isEnvelope } from "./cryptoEnvelope";
-import { QUERY_CACHE_SLICE, webQueryCacheCodec } from "./queryCacheCodec";
+import { QUERY_CACHE_SLICE, makeQueryCacheCodec, webQueryCacheCodec } from "./queryCacheCodec";
 
 const NONCE = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
 const OTHER_NONCE = "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752";
@@ -112,6 +112,44 @@ describe("webQueryCacheCodec", () => {
     const decoding = webQueryCacheCodec.decode(stored);
     unlock(OTHER_NONCE);
 
+    await expect(decoding).resolves.toBeNull();
+  });
+});
+
+describe("makeQueryCacheCodec", () => {
+  // The desktop app's key lives in memory, not in sessionStorage.
+  let current: string | null = null;
+  const codec = makeQueryCacheCodec(() => current);
+
+  afterEach(() => {
+    current = null;
+  });
+
+  it("encrypts with the key it is given, read on every call, and never with the tab's nonce", async () => {
+    unlock(OTHER_NONCE);
+    current = NONCE;
+
+    const stored = (await codec.encode(CACHE)) ?? "";
+
+    await expect(decryptSlice(QUERY_CACHE_SLICE, stored, NONCE)).resolves.toBe(CACHE);
+    await expect(codec.decode(stored)).resolves.toBe(CACHE);
+    await expect(webQueryCacheCodec.decode(stored)).resolves.toBeNull();
+    sessionStorage.clear();
+  });
+
+  it("writes and reads nothing without a key, or when the key changes during a call", async () => {
+    current = NONCE;
+    const stored = (await codec.encode(CACHE)) ?? "";
+
+    current = null;
+    await expect(codec.encode(CACHE)).resolves.toBeNull();
+    await expect(codec.decode(stored)).resolves.toBeNull();
+
+    current = NONCE;
+    const encoding = codec.encode(CACHE);
+    const decoding = codec.decode(stored);
+    current = OTHER_NONCE;
+    await expect(encoding).resolves.toBeNull();
     await expect(decoding).resolves.toBeNull();
   });
 });

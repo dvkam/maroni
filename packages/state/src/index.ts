@@ -12,11 +12,31 @@ export {
   type MaroniStore,
   type MaroniThunk,
   initializePersistence,
+  openDesktopPersistence,
 } from "./store";
 export { MaroniStoreProvider, useMaroniStore } from "./storeContext";
 export { type KeyValueStorage, type StorePersistor } from "./persistence/persistor";
 export { StoreHydrationGate } from "./persistence/StoreHydrationGate";
-export { webQueryCacheCodec } from "./persistence/queryCacheCodec";
+export { makeQueryCacheCodec, webQueryCacheCodec } from "./persistence/queryCacheCodec";
+// The desktop app's encrypted storage: its key, its records, and the conversion of the plain
+// records of earlier versions.
+export {
+  type WrappedStorageKey,
+  createStorageKey,
+  unwrapStorageKey,
+  wrapStorageKey,
+} from "./persistence/storageKey";
+export {
+  DESKTOP_ACCOUNTS_KEY,
+  DESKTOP_ROOT_KEY,
+  type StoredDesktopWallet,
+  readStoredDesktopWallet,
+} from "./persistence/desktopLayout";
+export {
+  type ConversionResult,
+  DesktopConversionError,
+  convertEarlierWallet,
+} from "./persistence/desktopConversion";
 export {
   PASSWORD_CHANGE_KEY,
   describeSecretsChange,

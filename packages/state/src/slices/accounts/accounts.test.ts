@@ -5,7 +5,7 @@ import {
   mockSecretKeyAccount,
   mockSocialAccount,
 } from "@maroni/core";
-import { type EncryptedData } from "@maroni/crypto";
+import { type EncryptedData, type IteratedEncryptedData } from "@maroni/crypto";
 
 import { accountsActions } from "./accounts";
 import { type MaroniStore, makeStore } from "../../store";
@@ -379,5 +379,81 @@ describe("accountsSlice", () => {
         signInIdentity
       );
     });
+  });
+
+  describe("storageKey", () => {
+    // Stand for wraps of the desktop storage key; nothing here opens them.
+    const wrap: IteratedEncryptedData = { iterations: 600_000, iv: "01", salt: "02", data: "03" };
+    const newWrap: IteratedEncryptedData = { ...wrap, data: "04" };
+    const secret: EncryptedData = { iv: "05", salt: "06", data: "07" };
+
+    beforeEach(() => {
+      store.dispatch(accountsActions.setStorageKey(wrap));
+    });
+
+    it("is set by setStorageKey", () => {
+      expect(store.getState().accounts.storageKey).toEqual(wrap);
+    });
+
+    it("is kept by setEncryptedSecrets without one, and replaced by one that carries one", () => {
+      store.dispatch(
+        accountsActions.setEncryptedSecrets({ seedPhrases: { fp: secret }, secretKeys: {} })
+      );
+
+      expect(store.getState().accounts.storageKey).toEqual(wrap);
+      expect(store.getState().accounts.seedPhrases).toEqual({ fp: secret });
+
+      store.dispatch(
+        accountsActions.setEncryptedSecrets({
+          seedPhrases: {},
+          secretKeys: {},
+          storageKey: newWrap,
+        })
+      );
+
+      expect(store.getState().accounts.storageKey).toEqual(newWrap);
+      expect(store.getState().accounts.seedPhrases).toEqual({});
+    });
+
+    it.each([
+      { name: "a reset of the accounts", action: accountsActions.reset() },
+      { name: "a reset of the whole store", action: { type: "RESET_ALL" } },
+    ])("outlives $name, which removes everything else", ({ action }) => {
+      addTestAccount(store, mockMnemonicAccount(0));
+
+      store.dispatch(action);
+
+      expect(store.getState().accounts).toEqual({
+        items: [],
+        seedPhrases: {},
+        secretKeys: {},
+        password: "",
+        alerts: { isSocialLoginWarningShown: false, isExtensionsWarningShown: false },
+        storageKey: wrap,
+      });
+    });
+
+    it("is kept by every other change of the accounts", () => {
+      const account = mockMnemonicAccount(0);
+      addTestAccount(store, account);
+      store.dispatch(accountsActions.setDefaultAccount());
+      store.dispatch(accountsActions.renameAccount({ account, newName: "Renamed" }));
+      store.dispatch(
+        accountsActions.removeMnemonicAndAccounts({ fingerPrint: account.seedFingerPrint })
+      );
+      store.dispatch(accountsActions.setPassword("in memory"));
+
+      expect(store.getState().accounts.storageKey).toEqual(wrap);
+    });
+  });
+
+  test("a store that never set one has no storageKey, also after a reset", () => {
+    const fresh = makeStore();
+    addTestAccount(fresh, mockMnemonicAccount(0));
+
+    fresh.dispatch({ type: "RESET_ALL" });
+    fresh.dispatch(accountsActions.reset());
+
+    expect(fresh.getState().accounts).not.toHaveProperty("storageKey");
   });
 });

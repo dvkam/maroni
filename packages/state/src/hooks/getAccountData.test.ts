@@ -19,8 +19,10 @@ import {
   useGetAccountsByType,
   useGetBestSignerForAccount,
   useIsOwnedAddress,
+  useIsPasswordSet,
   useValidateMasterPassword,
 } from "./getAccountData";
+import { createStorageKey, wrapStorageKey } from "../persistence/storageKey";
 import { makeQueryClient, setAccountStatesData, setMultisigsData } from "../queries";
 import { accountsActions } from "../slices";
 import { type MaroniStore, makeStore } from "../store";
@@ -217,6 +219,48 @@ describe("getAccountDataHooks", () => {
 
       await expect(result!("123123123")).resolves.toBeUndefined();
       await expect(result!("wrong password")).rejects.toThrow("Wrong password.");
+    });
+
+    it("checks a desktop wallet's wrapped storage key, also where it has only a Ledger account", async () => {
+      addTestAccount(store, mockLedgerAccount(0));
+      store.dispatch(
+        accountsActions.setStorageKey(await wrapStorageKey(createStorageKey(), "desktop password"))
+      );
+      const { result } = renderHook(
+        () => ({ validate: useValidateMasterPassword(), isSet: useIsPasswordSet() }),
+        { store }
+      );
+
+      expect(result.current.isSet).toBe(true);
+      await expect(result.current.validate!("desktop password")).resolves.toBeUndefined();
+      // A wrong password counts like any other.
+      await expect(result.current.validate!("wrong password")).rejects.toThrow("Wrong password.");
+    });
+
+    it("checks the wrapped storage key rather than the seed phrase where both exist", async () => {
+      store.dispatch(
+        accountsActions.addMnemonicAccounts({
+          seedFingerprint: "print",
+          accounts: [],
+          encryptedMnemonic: encryptedMnemonic1,
+        })
+      );
+      store.dispatch(
+        accountsActions.setStorageKey(await wrapStorageKey(createStorageKey(), "123123123"))
+      );
+      const unwrap = vi.spyOn(crypto.subtle, "decrypt");
+      const {
+        result: { current: result },
+      } = renderHook(() => useValidateMasterPassword(), { store });
+
+      try {
+        await expect(result!("123123123")).resolves.toBeUndefined();
+        // One decryption, with the storage key's associated data.
+        expect(unwrap).toHaveBeenCalledTimes(1);
+        expect(unwrap.mock.calls[0]?.[0]).toHaveProperty("additionalData");
+      } finally {
+        unwrap.mockRestore();
+      }
     });
   });
 

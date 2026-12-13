@@ -7,6 +7,11 @@ import {
   type StorePersistor,
   createPersistor,
 } from "./persistence/persistor";
+import {
+  CONVERSION_MARKER_FIELD,
+  desktopLayout,
+  guardDesktopAccountsWrites,
+} from "./persistence/desktopLayout";
 import { ACCOUNTS_SECRET_FIELDS, webLayout } from "./persistence/webLayout";
 import {
   ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
@@ -134,6 +139,40 @@ export const persistStore = (store: MaroniStore): StorePersistor => {
     rootSlices: PERSISTED_ROOT_SLICES,
     accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
     migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+    onRestoreError: options.onRestoreError,
+  });
+};
+
+/**
+ * Connects a desktop store to the encrypted wallet in storage (`persistence/desktopLayout.ts`)
+ * once `key`, the storage key, has been unwrapped, or made for a new wallet. It reads and writes
+ * the desktop records only: the plain `persist:*` records of an earlier version are converted
+ * before this by `convertEarlierWallet` and are never read or removed here.
+ *
+ * The store must hold the wrapped key (`accountsActions.setStorageKey`) before this is called:
+ * the accounts record is written whole from the store, and a write without the wrapped key is
+ * refused (`guardDesktopAccountsWrites`). One window writes these records, so there is no check
+ * against other tabs.
+ */
+export const openDesktopPersistence = (
+  store: MaroniStore,
+  key: string,
+  options: {
+    storage?: KeyValueStorage | undefined;
+    onRestoreError?: ((error: unknown) => void) | undefined;
+  } = {}
+): StorePersistor => {
+  if (!key) {
+    throw new Error("The desktop wallet cannot be opened without its storage key.");
+  }
+  return createPersistor(persistable(store), {
+    storage: guardDesktopAccountsWrites(options.storage ?? localStorageAdapter),
+    version: VERSION,
+    rootSlices: PERSISTED_ROOT_SLICES,
+    // The conversion marker is read from the record but never kept: see desktopLayout.ts.
+    accountsOmit: [...ACCOUNTS_FIELDS_KEPT_IN_MEMORY, CONVERSION_MARKER_FIELD],
+    migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
+    layout: desktopLayout(key),
     onRestoreError: options.onRestoreError,
   });
 };
