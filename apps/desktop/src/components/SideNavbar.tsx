@@ -12,6 +12,7 @@ import { type ReactElement, useCallback, useId } from "react";
 
 import { AppVersion } from "./AppVersion";
 import { CollapseMenuButton, useCollapseMenu } from "./CollapseMenuButton";
+import plainButton from "./CollapseMenuButton/CollapseMenuButton.module.css";
 import { MaroniLogo } from "./MaroniLogo";
 import { NetworkSelector } from "./NetworkSelector";
 import { TezRecapDisplay } from "./TezRecapDisplay";
@@ -24,9 +25,13 @@ import {
   DiamondIcon,
   GearIcon,
   HelpIcon,
+  LockIcon,
   RefreshClockIcon,
 } from "../assets/icons";
 import colors from "../style/colors";
+import { useLockMaroni } from "../vault/useLockMaroni";
+
+const LOCK_MARONI = "Lock Maroni";
 
 export const SideNavbar = () => {
   const { isCollapsed, toggle } = useCollapseMenu();
@@ -95,7 +100,7 @@ export const SideNavbar = () => {
             label="Address Book"
             to="/address-book"
           />
-
+          <LockMenuItem isCollapsed={isCollapsed} />
           <MenuItem icon=<GearIcon /> isCollapsed={isCollapsed} label="Settings" to="/settings" />
           <MenuItem icon=<HelpIcon /> isCollapsed={isCollapsed} label="Help" to="/help" />
           <AppVersion
@@ -214,6 +219,42 @@ const MenuItem = ({
         )}
       </Flex>
     </Link>
+  );
+};
+
+/**
+ * Lock Maroni: a button with the look of the links around it. It locks the wallet at once, and
+ * stays disabled until the page reloads to the lock screen. Collapsed, it shows only its icon and
+ * keeps its name.
+ */
+const LockMenuItem = ({ isCollapsed }: { isCollapsed: boolean }) => {
+  const { isLocking, lock } = useLockMaroni();
+  return (
+    <Flex
+      as="button"
+      // The plain look of the side menu's other button, the collapse button.
+      className={plainButton["button"]}
+      alignItems="center"
+      justifyContent="flex-start"
+      width={isCollapsed ? "44px" : "176px"}
+      marginBottom="8px"
+      padding="10px"
+      borderRadius="4px"
+      _hover={isLocking ? {} : { background: colors.gray[800] }}
+      cursor={isLocking ? "default" : "pointer"}
+      aria-label={LOCK_MARONI}
+      data-testid="lock-maroni"
+      disabled={isLocking}
+      onClick={lock}
+      type="button"
+    >
+      <LockIcon />
+      {!isCollapsed && (
+        <Text marginLeft="10px" size="sm">
+          {LOCK_MARONI}
+        </Text>
+      )}
+    </Flex>
   );
 };
 

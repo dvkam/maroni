@@ -19,6 +19,7 @@ const electronSays =
       clipboardWriteText: async () => {},
       clipboardClear: () => {},
       onDeeplink: () => {},
+      onLockRequested: () => {},
       onAppUpdateAnnounced: callback => {
         if (announced !== undefined) {
           callback(announced);

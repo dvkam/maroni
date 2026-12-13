@@ -72,7 +72,10 @@ export const CommandBus = ({
   router,
   vault,
   children,
-}: PropsWithChildren<{ router: CommandRouter; vault: Pick<Vault, "getState" | "subscribe"> }>) => {
+}: PropsWithChildren<{
+  router: CommandRouter;
+  vault: Pick<Vault, "getState" | "subscribe" | "lock">;
+}>) => {
   const store = useMaroniStore();
   const modal = useRef<ModalPort | null>(null);
   const [modalWatchers] = useState(() => new Set<() => void>());
@@ -92,6 +95,7 @@ export const CommandBus = ({
     const host: DesktopCommandHost = {
       getState: store.getState,
       isLocked: () => isVaultLocked(vault.getState()),
+      lock: async () => vault.lock("manual"),
       getPath: () => router.state.location.pathname,
       navigate: async to => {
         await router.navigate({ to });

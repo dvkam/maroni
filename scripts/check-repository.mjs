@@ -87,6 +87,7 @@ async function checkDesktopWindow() {
           clear: forbidden("clipboard.clear"),
         },
         ipcMain: recordingIpcMain("direct"),
+        powerMonitor: { on: noop },
         protocol: { handle: noop, registerSchemesAsPrivileged: noop },
       },
       "electron-updater": {

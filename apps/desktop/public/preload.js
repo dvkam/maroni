@@ -16,6 +16,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("deeplinkURL", (_event, url) => callback(url));
   },
 
+  // The computer went to sleep or its screen locked, or it woke or unlocked again: the page locks
+  // an open wallet. The message carries nothing.
+  onLockRequested: callback => {
+    ipcRenderer.on("lock-requested", () => callback());
+  },
+
   // Notify UI if app update is available to be installed.
   // The main process repeats the notification, or the announcement below, if the update was found before
   // this listener existed.

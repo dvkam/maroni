@@ -16,7 +16,8 @@ const wrongPasswords = (count: number) => async (fixture: GalleryFixture) => {
   }
 };
 
-// The settings page: General with the Reduce motion card, then Security, Backup and Advanced.
+// The settings page: General with the Reduce motion card, then Security (with Lock Maroni),
+// Backup and Advanced.
 export default defineEntry({
   opens: "page",
   path: "/settings",
@@ -27,6 +28,9 @@ export default defineEntry({
         "Settings",
         "Reduce motion",
         "No failed attempts",
+        "Maroni locks after 15 minutes without use",
+        "Sleep locks it too",
+        "Lock Maroni locks it now",
         "Off-board Wallet deletes it from this computer",
         "The whole file is encrypted with that password",
         "Restoring it asks for that password",

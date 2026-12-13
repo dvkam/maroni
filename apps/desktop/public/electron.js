@@ -8,6 +8,7 @@ const {
   protocol,
   clipboard,
   dialog,
+  powerMonitor,
 } = require("electron");
 const { execFile } = require("child_process");
 const path = require("path");
@@ -20,6 +21,9 @@ const { LOG_FILE_NAME, removeLeftoverCopies, wipeLocalData } = require("./localD
 
 const APP_PROTOCOL = "app";
 const APP_HOST = "assets";
+
+// The powerMonitor events after which the page is asked to lock (see app.whenReady below).
+const LOCK_EVENTS = ["suspend", "lock-screen", "resume", "unlock-screen"];
 
 // Written out rather than built with url.format, which yields app:///assets/index.html: Chromium
 // reads that as host "assets", but Node's URL parser, which the origin checks below use, reads an
@@ -376,6 +380,17 @@ function start() {
     }
 
     createWindow();
+
+    // The page locks an open wallet when the computer goes to sleep or its screen locks (macOS and
+    // Windows only report the latter), and is told again when the computer wakes or unlocks, in
+    // case it could not act before. The message carries nothing; the page has nothing to send.
+    for (const event of LOCK_EVENTS) {
+      powerMonitor.on(event, () => {
+        if (mainWindow && !mainWindow.webContents.isDestroyed()) {
+          mainWindow.webContents.send("lock-requested");
+        }
+      });
+    }
   });
 
   app.on("activate", function () {

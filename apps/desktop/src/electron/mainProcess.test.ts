@@ -81,6 +81,7 @@ const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string 
     quitAndInstall: vi.fn(),
   });
   const clipboard = { writeText: vi.fn(), clear: vi.fn() };
+  const powerMonitor = new EventEmitter();
   // The person picks a file in the save dialog unless a test says otherwise.
   const dialog = {
     showSaveDialog: vi.fn((_window: unknown, _options: unknown) =>
@@ -125,6 +126,7 @@ const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string 
         handle: (channel: string, listener: Listener) => handlers.set(channel, listener),
         on: (channel: string, listener: Listener) => handlers.set(channel, listener),
       },
+      powerMonitor,
       protocol: { handle: noop, registerSchemesAsPrivileged: noop },
     },
     "electron-updater": { autoUpdater },
@@ -167,6 +169,7 @@ const startMainProcess = async ({ failRemovalWith }: { failRemovalWith?: string 
     handlers,
     loadedUrls,
     logError,
+    powerMonitor,
     removed,
     rmSync,
     session,
@@ -213,6 +216,30 @@ describe("electron.js start", () => {
       ["Start: could not remove Local Storage/leveldb_backup (EPERM)"],
       ["Start: could not remove Local Storage/backup_leveldb.json (EPERM)"],
     ]);
+  });
+});
+
+describe("electron.js lock requests", () => {
+  it.each(["suspend", "lock-screen", "resume", "unlock-screen"])(
+    "asks the page to lock on %s, with nothing in the message",
+    async event => {
+      const { powerMonitor, webContents } = await startMainProcess();
+      expect(webContents.send).not.toHaveBeenCalledWith("lock-requested");
+
+      powerMonitor.emit(event);
+
+      expect(webContents.send.mock.calls).toEqual([["lock-requested"]]);
+    }
+  );
+
+  it("sends nothing for other power events, or to a window that is gone", async () => {
+    const { powerMonitor, webContents } = await startMainProcess();
+
+    powerMonitor.emit("on-battery");
+    webContents.isDestroyed = () => true;
+    powerMonitor.emit("suspend");
+
+    expect(webContents.send).not.toHaveBeenCalled();
   });
 });
 

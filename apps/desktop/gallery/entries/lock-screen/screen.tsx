@@ -55,21 +55,30 @@ export default defineEntry({
   states: {
     locked: {
       texts: ["Unlock Maroni", "Enter your password to open your wallet.", "Forgot your password?"],
-      render: screenOf({ status: "locked", restored: false }),
+      render: screenOf({ status: "locked", notice: null }),
     },
     restored: {
       texts: ["Unlock Maroni", "Your backup is restored. Unlock it with its password."],
-      render: screenOf({ status: "locked", restored: true }),
+      render: screenOf({ status: "locked", notice: "restored" }),
+    },
+    // Locked after 15 minutes without use, and when the computer slept or its screen locked.
+    idle: {
+      texts: ["Unlock Maroni", "Maroni locked after 15 minutes without use."],
+      render: screenOf({ status: "locked", notice: "idle" }),
+    },
+    system: {
+      texts: ["Unlock Maroni", "Maroni locked when your computer went to sleep or was locked."],
+      render: screenOf({ status: "locked", notice: "system" }),
     },
     unlocking: {
       texts: ["Unlock Maroni", "Unlocking…"],
-      render: screenOf({ status: "opening", form: "unlock", encrypting: false, restored: false }),
+      render: screenOf({ status: "opening", form: "unlock", encrypting: false, notice: null }),
     },
     // A wait after wrong passwords: the spec submits a password and sees it refused at the field.
     "wrong-password-wait": {
       texts: ["Unlock Maroni"],
       setup: runningWait,
-      render: screenOf({ status: "locked", restored: false }),
+      render: screenOf({ status: "locked", notice: null }),
     },
     earlier: {
       texts: [
@@ -80,7 +89,7 @@ export default defineEntry({
     },
     "earlier-encrypting": {
       texts: ["Encrypting your wallet…"],
-      render: screenOf({ status: "opening", form: "unlock", encrypting: true, restored: false }),
+      render: screenOf({ status: "opening", form: "unlock", encrypting: true, notice: null }),
     },
     "earlier-no-password": {
       texts: [

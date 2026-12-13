@@ -1,5 +1,6 @@
 import { AES_MODE, PASSWORD_KEY_DERIVATION } from "@maroni/crypto";
 import {
+  IDLE_LOCK_MS,
   LEDGER_KEYS,
   LIMITS,
   LIMIT_IS_ONLY_IN_THE_APP,
@@ -14,6 +15,7 @@ import {
   SOCIAL_KEYS,
   type SecurityFact,
   WRONG_PASSWORD_WAITS,
+  formatDuration,
   noPasswordReset,
   waitCoversEveryPrompt,
 } from "@maroni/state";
@@ -27,6 +29,9 @@ import {
  * Electron keeps in the app's data folder (public/appIdentity.js); the vault that holds the key in
  * memory only, opens the wallet with the password and converts an earlier version's plain wallet
  * (../vault/vault.ts, ../vault/VaultGate.tsx, packages/state/src/persistence/desktopConversion.ts);
+ * locking: Lock Maroni (../components/SideNavbar.tsx, ../vault/useLockMaroni.ts) and the locks
+ * after a while without use and at sleep (../vault/lockTriggers.ts,
+ * packages/state/src/session/idleLock.ts, public/electron.js);
  * the query cache in IndexedDB, encrypted with the same key (../vault/vault.ts); Beacon's own
  * storage (packages/state/src/beacon/WalletClient.ts); the display settings
  * (packages/components DisplayPreferences.ts); off-boarding (../components/Offboarding/offboard.ts,
@@ -41,6 +46,8 @@ export const DESKTOP_STORAGE_TITLE = "How your wallet is stored on this computer
 
 const { algorithm, hash, iterations, keyBits } = PASSWORD_KEY_DERIVATION;
 
+const IDLE = formatDuration(IDLE_LOCK_MS);
+
 export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
   SECRETS_ENCRYPTED,
   {
@@ -50,7 +57,7 @@ export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
   },
   {
     title: "A few things stay readable",
-    text: "The count of wrong passwords and your display settings stay readable, so the lock screen works before you unlock. So do the fingerprints of your seed phrases and the addresses of your secret key accounts, next to the encrypted seed phrases and secret keys. Beacon keeps its records of your connected apps, including the account each may use, in Maroni's data folder without this encryption.",
+    text: `The count of wrong passwords and your display settings stay readable, so the lock screen works before you unlock. So do the time Maroni was last used and a random ID of its current session, which the lock after ${IDLE} without use reads. So do the fingerprints of your seed phrases and the addresses of your secret key accounts, next to the encrypted seed phrases and secret keys. Beacon keeps its records of your connected apps, including the account each may use, in Maroni's data folder without this encryption.`,
   },
   {
     title: "Balances and history are cached encrypted",
@@ -90,6 +97,22 @@ export const DESKTOP_LOCKING_FACTS: readonly SecurityFact[] = [
   {
     title: "Maroni opens locked",
     text: "Each time you start Maroni or open its window again, it asks for your password before it shows your wallet.",
+  },
+  {
+    title: `Maroni locks after ${IDLE} without use`,
+    text: `Clicking, typing or scrolling in Maroni's window counts as use. A dApp request, a window left open or moving the pointer doesn't. A minimised or hidden window keeps counting and locks after ${IDLE} too.`,
+  },
+  {
+    title: "Sleep locks it too",
+    text: "Maroni locks when your computer goes to sleep, and on macOS and Windows when you lock your computer.",
+  },
+  {
+    title: "Lock Maroni locks it now",
+    text: "Lock Maroni, in the side menu and here, writes what is pending and goes back to the lock screen. What you had open, such as a form or a sign page, closes without signing anything. Your batches stay.",
+  },
+  {
+    title: "Locking keeps the encrypted cache",
+    text: "Cached balances and history stay encrypted in Maroni's data folder, so they show again soon after you unlock.",
   },
   {
     title: "The key stays in memory only",

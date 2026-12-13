@@ -18,6 +18,7 @@ import { router } from "./routerConfig";
 import { listenToDeeplinks } from "./utils/deeplinks";
 import { store } from "./utils/store";
 import { vault } from "./vault/appVault";
+import { watchLockTriggers } from "./vault/lockTriggers";
 import { VaultGate } from "./vault/VaultGate";
 
 setLogger(
@@ -35,7 +36,16 @@ Object.defineProperty(window, "reduxStore", { value: store });
 Object.defineProperty(window, "queryClient", { value: queryClient });
 
 // From the start, so that a link that opened the app is held while the wallet is locked.
-listenToDeeplinks((window as { electronAPI?: Window["electronAPI"] }).electronAPI);
+const { electronAPI } = window as { electronAPI?: Window["electronAPI"] };
+listenToDeeplinks(electronAPI);
+// Locks the open wallet after a while without use, and when the computer sleeps or its screen
+// locks.
+watchLockTriggers(vault, {
+  lockRequests: electronAPI,
+  report: message => {
+    getLogger().error(message);
+  },
+});
 
 const root = createRoot(document.getElementById("root") as HTMLElement);
 applyStoredDisplayPreferences(window);

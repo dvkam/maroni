@@ -18,6 +18,7 @@ import {
   waitFor,
   within,
 } from "../../mocks/testUtils";
+import { vault } from "../../vault/appVault";
 
 const START = Date.parse("2026-01-01T10:00:00.000Z");
 const MINUTE = 60_000;
@@ -74,6 +75,9 @@ describe("<SecuritySettings />", () => {
     expect(statement("A few things stay readable")).toHaveTextContent(
       "the fingerprints of your seed phrases and the addresses of your secret key accounts"
     );
+    expect(statement("A few things stay readable")).toHaveTextContent(
+      "So do the time Maroni was last used and a random ID of its current session, which the lock after 15 minutes without use reads."
+    );
     expect(statement("A few things stay readable")).not.toHaveTextContent(/how long|waits before/);
     expect(statement("Balances and history are cached encrypted")).toHaveTextContent(
       "encrypted with the same key"
@@ -92,18 +96,28 @@ describe("<SecuritySettings />", () => {
     );
     expect(statement("The key to the rest of your wallet changes with it")).toBeVisible();
 
-    // It opens locked; this version has no lock control and no time limit yet.
+    // It opens locked, and locks on demand, after a fixed time without use and at sleep.
     expect(statement("Maroni opens locked")).toHaveTextContent(
       "Each time you start Maroni or open its window again, it asks for your password before it shows your wallet."
     );
+    expect(statement("Maroni locks after 15 minutes without use")).toHaveTextContent(
+      "Clicking, typing or scrolling in Maroni's window counts as use. A dApp request, a window left open or moving the pointer doesn't."
+    );
+    expect(statement("Sleep locks it too")).toHaveTextContent(
+      "Maroni locks when your computer goes to sleep, and on macOS and Windows when you lock your computer."
+    );
+    expect(statement("Lock Maroni locks it now")).toHaveTextContent(
+      "closes without signing anything. Your batches stay."
+    );
+    expect(statement("Locking keeps the encrypted cache")).toBeVisible();
     expect(statement("The key stays in memory only")).toHaveTextContent(
       "Maroni never writes it to disk"
     );
     expect(screen.queryByText("Maroni on this computer never locks")).not.toBeInTheDocument();
-    expect(screen.queryByText(/without use/)).not.toBeInTheDocument();
+    // No period to choose, and no tabs.
+    expect(screen.queryByText(/choose from|Lock after/)).not.toBeInTheDocument();
     expect(screen.queryByText(/locks every tab/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\btab\b/)).not.toBeInTheDocument();
-    expect(screen.queryByText("Lock Maroni")).not.toBeInTheDocument();
 
     for (const { afterFailures, waitMs } of ATTEMPT_WAITS) {
       expect(statement("Wrong passwords make Maroni wait")).toHaveTextContent(
@@ -174,6 +188,30 @@ describe("<SecuritySettings />", () => {
       );
 
       expect(dynamicModalContextMock.openWith).toHaveBeenCalledWith(<ChangePasswordForm />);
+    });
+
+    it("locks Maroni as the side menu does", async () => {
+      const lock = vi.spyOn(vault, "lock").mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      await renderSettings();
+
+      const button = within(section("When the wallet locks")).getByRole("button", {
+        name: "Lock Maroni",
+      });
+      await user.click(button);
+
+      expect(lock.mock.calls).toEqual([["manual"]]);
+      lock.mockRestore();
+    });
+
+    it("disables Lock Maroni while the lock is under way", async () => {
+      const isLocking = vi.spyOn(vault, "isLocking").mockReturnValue(true);
+      await renderSettings();
+
+      expect(
+        within(section("When the wallet locks")).getByRole("button", { name: "Lock Maroni" })
+      ).toBeDisabled();
+      isLocking.mockRestore();
     });
 
     it("opens the password check of the backup download", async () => {

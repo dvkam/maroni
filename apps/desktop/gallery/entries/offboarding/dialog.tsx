@@ -24,6 +24,7 @@ const mainProcessCannotWipe = async (fixture: GalleryFixture) => {
     clipboardWriteText: async () => {},
     clipboardClear: () => {},
     onDeeplink: () => {},
+    onLockRequested: () => {},
     onAppUpdateAnnounced: () => {},
     onAppUpdateDownloaded: () => {},
     installAppUpdateAndQuit: async () => {},

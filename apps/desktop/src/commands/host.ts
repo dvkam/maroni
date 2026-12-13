@@ -19,6 +19,11 @@ export type DesktopCommandHost = {
   readonly getState: MaroniStore["getState"];
   /** Whether the vault keeps a stored wallet closed: the lock screen shows. */
   readonly isLocked: () => boolean;
+  /**
+   * Locks the open wallet as Lock Maroni does: the page reloads to the lock screen. Does nothing
+   * while no wallet is open, or while a lock is under way.
+   */
+  readonly lock: () => Promise<void>;
   /** The path of the screen the router shows. */
   readonly getPath: () => string;
   readonly navigate: (to: DesktopRoute) => Promise<void>;

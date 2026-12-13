@@ -6,6 +6,11 @@ declare global {
       clipboardWriteText: (text: string) => Promise<void>;
       clipboardClear: () => void;
       onDeeplink: (callback: (url: string) => void) => void;
+      /**
+       * Calls back when the computer goes to sleep or its screen locks, and again when it wakes
+       * or its screen unlocks: the open wallet locks then.
+       */
+      onLockRequested: (callback: () => void) => void;
       onAppUpdateDownloaded: (callback: () => void) => void;
       onAppUpdateAnnounced: (
         callback: (update: { version: string; releasePage: string }) => void
