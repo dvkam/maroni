@@ -77,11 +77,12 @@ describe("<SecuritySettings />", () => {
       `${PASSWORD_KEY_DERIVATION.iterations.toLocaleString("en-US")} rounds of hashing`
     );
 
-    // No lock screen, unlike the web app's tab sessions.
+    // No lock screen, unlike the web app's idle lock.
     expect(statement("Maroni on this computer never locks")).toHaveTextContent(
       "see your accounts, balances, history and contacts without the password"
     );
-    expect(screen.queryByText(/after you unlock it/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/without use/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/locks every tab/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\btab\b/)).not.toBeInTheDocument();
     expect(screen.queryByText("Lock Maroni")).not.toBeInTheDocument();
 

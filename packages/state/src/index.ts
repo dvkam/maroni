@@ -44,6 +44,17 @@ export {
 } from "./search";
 // What the Security panels of the apps say where both apps work alike.
 export * from "./security";
+// When an open wallet counts as idle, shared by every window of a browser.
+export {
+  IDLE_LOCK_MS,
+  LAST_USE_KEY,
+  SESSION_GENERATION_KEY,
+  type SessionEnd,
+  TAB_SESSION_KEY,
+  endSessionInEveryTab,
+  startSession,
+  watchIdleLock,
+} from "./session/idleLock";
 export * from "./slices";
 export * from "./thunks";
 export * from "./walletConnect";

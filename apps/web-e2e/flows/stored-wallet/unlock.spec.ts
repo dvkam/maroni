@@ -5,10 +5,12 @@ import {
   expectWalletStored,
   hasFocusWithin,
   lockScreenHeading,
+  lockScreenReason,
   readCachedQueryRecords,
   signedInLayout,
   unlock,
 } from "../../src/app";
+import { expectFullyCataloged } from "../../src/maroniApi";
 import { expect, test } from "../../src/test";
 import { FIRST_ACCOUNT, FIRST_ACCOUNT_BALANCE } from "../../src/wallet";
 
@@ -54,7 +56,8 @@ test("a reload stays unlocked and a new tab asks for the password", async ({ con
   await expect(signedInLayout(page)).toBeVisible();
   await expectFirstAccount(page);
 
-  // The unlocked session belongs to the tab (sessionStorage), not to the browser.
+  // The key of an unlocked tab is in its sessionStorage: a new tab asks for the password, also
+  // while another tab is unlocked and in use. Only the time of the last use is shared.
   const otherTab = await context.newPage();
   await otherTab.goto("/");
   await expect(lockScreenHeading(otherTab)).toBeVisible();
@@ -73,6 +76,30 @@ test("Lock Maroni in the menu locks the tab, also after a reload", async ({ page
   await expect(lockScreenHeading(page)).toBeVisible();
   // Locking keeps the wallet; only the tab's session is gone.
   await expectWalletStored(page);
+});
+
+test("Lock Maroni locks every tab, and the other tabs say so", async ({ context, page }) => {
+  const tabA = page;
+  await tabA.goto("/");
+  await unlock(tabA);
+  const tabB = await context.newPage();
+  await tabB.goto("/");
+  await unlock(tabB);
+
+  await openMenu(tabA);
+  await tabA.getByRole("button", { name: "Lock Maroni", exact: true }).click();
+
+  await expect(lockScreenHeading(tabA)).toBeVisible();
+  await expect(lockScreenReason(tabA)).toHaveText("You need to sign back in to use your wallet.");
+  await expect(lockScreenHeading(tabB)).toBeVisible();
+  await expect(lockScreenReason(tabB)).toHaveText("Maroni was locked in another tab.");
+  await expectFullyCataloged(tabB, "lock screen after Lock Maroni in another tab");
+
+  // Unlocking again opens only the tab it is done in.
+  await unlock(tabA);
+  await tabB.reload();
+  await expect(lockScreenHeading(tabB)).toBeVisible();
+  await expectWalletStored(tabB);
 });
 
 // The sign-out spec covers this confirmation in a tab where the security tips, a modal of their

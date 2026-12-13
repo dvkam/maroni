@@ -7,6 +7,37 @@ const SHOT = { entry: "security/panel", state: "running-wait", theme: "light" } 
 
 const countdown = (page: Page) => page.getByRole("timer");
 
+// What the panel says about locking (apps/web/src/utils/securityFacts.ts).
+for (const theme of ["light", "dark"] as const) {
+  test(`the panel says that Maroni locks after 15 minutes without use, in every tab, ${theme}`, async ({
+    page,
+    galleryApp,
+    gallerySize,
+  }) => {
+    const shot = { entry: "security/panel", state: "no-wrong-passwords", theme } as const;
+    await openState(page, galleryApp, shot, ["Maroni locks after 15 minutes without use"]);
+
+    const locking = page.getByRole("region", { name: "When the wallet locks" });
+    await expect(locking).toContainText(
+      "Clicking, tapping, typing or scrolling in any unlocked Maroni tab counts as use and keeps all of them open. A dApp request, a page left open or moving the pointer doesn't. After 15 minutes without use, every tab goes back to the lock screen, also tabs in the background."
+    );
+    await expect(locking).toContainText(
+      "A browser that reopens closed tabs can bring a session back if Maroni was used in the last 15 minutes."
+    );
+    await expect(locking).toContainText("Lock Maroni locks every tab now");
+    await expect(locking).toContainText(
+      "It also deletes the cached balances and history. Every tab opens at the lock screen."
+    );
+    await expect(locking).not.toContainText("30 minutes");
+    await expect(
+      page.getByRole("region", { name: "How your wallet is stored in this browser" })
+    ).toContainText("and so do the count of wrong passwords and the time Maroni was last used.");
+
+    await locking.scrollIntoViewIfNeeded();
+    await screenshot(page, { ...shot, state: "locking-group", size: gallerySize });
+  });
+}
+
 test("the wait after three wrong passwords counts down with the clock", async ({
   page,
   browser,

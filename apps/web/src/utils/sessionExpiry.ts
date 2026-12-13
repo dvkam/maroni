@@ -1,72 +1,259 @@
-import { NONCE_NAME } from "@maroni/state";
+import { withTimeout } from "@maroni/core";
+import {
+  NONCE_NAME,
+  PASSWORD_CHANGE_KEY,
+  type SessionEnd,
+  type StorePersistor,
+  TAB_SESSION_KEY,
+  describeSecretsChange,
+  endSessionInEveryTab,
+  readStoredAccountsRecord,
+  removePasskeyUnlock,
+  startSession,
+  watchIdleLock,
+} from "@maroni/state";
+import { useSyncExternalStore } from "react";
 
+import { persistor } from "./persistor";
 import { clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet } from "./queryCache";
 
 /**
- * How long a tab stays unlocked, counted from the unlock; using the app does not extend it. The
- * Security menu states this duration and what ends a session, so it reads it from here.
+ * The session of a web tab: how it starts, and the one way it ends.
+ *
+ * When the wallet counts as idle is decided in @maroni/state (session/idleLock.ts): after 15
+ * minutes without use in any tab, or at once when Maroni is locked in another tab. The Security
+ * menu states this (./securityFacts.ts).
+ *
+ * Every end of a session goes through `endTabSession` (or `endTabSessionForSignOut`), once: the
+ * idle lock, Lock Maroni in this tab, a change of the wallet in another tab, its removal there,
+ * and signing out here. The first call stops every watcher, clears this tab's key from
+ * sessionStorage before anything is awaited, and wins; later calls change nothing. The lock screen
+ * says why, by a fixed precedence: a wallet that was removed gives no reason; one whose password
+ * or secrets were changed in another tab says so; then "locked in another tab"; then the idle
+ * lock.
  */
-export const SESSION_DURATION = 30 * 60 * 1000;
-const SESSION_EXPIRY = "sessionExpiresAt";
-let timeout: number | undefined;
 
-const remainingTime = () => {
-  const expiresAt = Number(sessionStorage.getItem(SESSION_EXPIRY));
-  return Number.isFinite(expiresAt) ? expiresAt - Date.now() : 0;
+/** Where a tab that locked keeps the reason, for its lock screen after the reload. */
+export const LOCK_REASON_KEY = "maroni:lock-reason";
+
+/** What another tab changed, when it replaced the seed phrases and keys this tab holds. */
+export type ChangeReason = {
+  // "passwordChanged" only where the tab could establish it (describeSecretsChange in
+  // @maroni/state).
+  readonly change: "passwordChanged" | "walletChanged";
+  /** This tab had changes that were not written yet; they never are. */
+  readonly lostChanges: boolean;
 };
 
-const clearTimer = () => {
-  window.clearTimeout(timeout);
-  window.removeEventListener("pageshow", checkExpiry);
-  document.removeEventListener("visibilitychange", checkExpiry);
+/** Why this tab locked, as its lock screen reads it. */
+export type LockReason = ChangeReason | { readonly ended: SessionEnd };
+
+/** What ends this tab's session. */
+export type TabSessionEnd =
+  | { readonly cause: SessionEnd }
+  | { readonly cause: "lockedHere" }
+  | { readonly cause: "secretsChanged"; readonly reason: ChangeReason }
+  | { readonly cause: "walletRemoved" };
+
+// A hidden tab's check of the stored secrets waits for its writes; locking does not wait longer.
+const SECRETS_CHECK_TIMEOUT = 3000;
+
+// Input that would reach the page while it leaves.
+const REFUSED_INPUT = ["pointerdown", "mousedown", "click", "keydown", "input", "submit"];
+
+// How this tab's session is ending, once it is.
+let ending: "toLockScreen" | "signOut" | null = null;
+let stopIdleLock: (() => void) | null = null;
+const stops = new Set<() => void>();
+const endingListeners = new Set<() => void>();
+
+/** Stops `stop`, a watcher of this tab's wallet, when the session ends. */
+export const stopWithSession = (stop: () => void): void => {
+  stops.add(stop);
 };
 
-const clearSession = () => {
-  clearTimer();
-  sessionStorage.removeItem(SESSION_EXPIRY);
-  sessionStorage.removeItem(NONCE_NAME);
+const stopWatching = () => {
+  stopIdleLock?.();
+  stopIdleLock = null;
+  for (const stop of stops) {
+    stop();
+  }
+  stops.clear();
 };
 
-const expireSession = async () => {
-  clearSession();
-  await clearQueryCacheBeforeLeaving().catch(() => {});
-  window.location.replace("/");
+const subscribe = (listener: () => void) => {
+  endingListeners.add(listener);
+  return () => {
+    endingListeners.delete(listener);
+  };
 };
 
-const checkExpiry = () => {
-  if (!sessionStorage.getItem(NONCE_NAME)) {
-    clearSession();
-    clearQueryCacheOfLockedWallet();
-  } else if (remainingTime() <= 0) {
-    void expireSession();
+/**
+ * Whether this tab's session has ended and the page is on its way to the lock screen; the wallet
+ * is not shown meanwhile.
+ */
+export const useIsSessionEnding = (): boolean =>
+  useSyncExternalStore(subscribe, () => ending === "toLockScreen");
+
+const writeReason = (reason: LockReason | null) => {
+  if (reason === null) {
+    sessionStorage.removeItem(LOCK_REASON_KEY);
   } else {
-    scheduleExpiry();
+    sessionStorage.setItem(LOCK_REASON_KEY, JSON.stringify(reason));
   }
 };
 
-const scheduleExpiry = () => {
-  window.clearTimeout(timeout);
-  timeout = window.setTimeout(checkExpiry, remainingTime());
-  window.addEventListener("pageshow", checkExpiry);
-  document.addEventListener("visibilitychange", checkExpiry);
+/** Why the lock screen says this tab locked: `superseded` holds the lost changes, if it was. */
+const reasonFor = (end: TabSessionEnd, superseded: boolean | null): LockReason | null => {
+  if (end.cause === "walletRemoved" || end.cause === "lockedHere") {
+    return null;
+  }
+  const stored = readStoredAccountsRecord();
+  if (stored === null) {
+    return null;
+  }
+  if (end.cause === "secretsChanged") {
+    return end.reason;
+  }
+  if (superseded !== null) {
+    return {
+      change: describeSecretsChange(stored, localStorage.getItem(PASSWORD_CHANGE_KEY)),
+      lostChanges: superseded,
+    };
+  }
+  return { ended: end.cause };
 };
 
-const recordSessionExpiry = () => {
-  sessionStorage.setItem(SESSION_EXPIRY, String(Date.now() + SESSION_DURATION));
+// Whether another tab replaced the secrets this tab holds, also where the event of it has not
+// been handled yet.
+const checkSuperseded = async (opened: StorePersistor | null): Promise<boolean | null> => {
+  if (opened === null) {
+    return null;
+  }
+  try {
+    const state = await withTimeout(async () => opened.checkStoredSecrets(), SECRETS_CHECK_TIMEOUT);
+    return state === "superseded" ? opened.getState().lostChanges : null;
+  } catch {
+    return null;
+  }
 };
 
-export const startSessionExpiry = () => {
-  recordSessionExpiry();
-  scheduleExpiry();
+// Until the page is gone, input reaches nothing: neither the click that ended the session nor
+// what follows it acts on anything the page still holds.
+const refuseInput = () => {
+  const refuse = (event: Event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  for (const type of REFUSED_INPUT) {
+    window.addEventListener(type, refuse, true);
+  }
+  window.addEventListener(
+    "pagehide",
+    () => {
+      for (const type of REFUSED_INPUT) {
+        window.removeEventListener(type, refuse, true);
+      }
+    },
+    { once: true }
+  );
 };
 
+/**
+ * Ends this tab's session, once. Synchronously: stops every watcher, clears the tab's key and the
+ * rest of its sessionStorage, and takes the wallet off the screen. Then it deletes the cached data
+ * (at most 3 seconds), keeps the reason for the lock screen, and leaves for it: a session that
+ * ended by itself at `/`, one locked here or changed elsewhere with a reload, as before. Passkey unlock
+ * stays, except for Lock Maroni here, which turns it off and ends the session in every tab.
+ */
+export const endTabSession = async (end: TabSessionEnd): Promise<void> => {
+  if (ending !== null) {
+    return;
+  }
+  ending = "toLockScreen";
+  stopWatching();
+  if (end.cause === "lockedHere") {
+    endSessionInEveryTab();
+    removePasskeyUnlock();
+  }
+  const opened = persistor;
+  const checking =
+    end.cause === "idle" || end.cause === "lockedElsewhere"
+      ? checkSuperseded(opened)
+      : Promise.resolve(null);
+  sessionStorage.clear();
+  refuseInput();
+  for (const listener of endingListeners) {
+    listener();
+  }
+  const [, superseded] = await Promise.all([
+    clearQueryCacheBeforeLeaving().catch(() => {}),
+    checking,
+  ]);
+  writeReason(reasonFor(end, superseded));
+  if (end.cause === "idle" || end.cause === "lockedElsewhere") {
+    window.location.replace("/");
+  } else {
+    window.location.reload();
+  }
+};
+
+/**
+ * For signing out, which removes the wallet itself and reloads: ends this tab's session without
+ * the lock screen. False when the session is already ending for the lock screen, and the caller
+ * must do nothing; a second sign-out may go ahead.
+ */
+export const endTabSessionForSignOut = (): boolean => {
+  if (ending === "toLockScreen") {
+    return false;
+  }
+  ending = "signOut";
+  stopWatching();
+  sessionStorage.clear();
+  return true;
+};
+
+const watchTabSession = (): boolean => {
+  stopIdleLock = watchIdleLock({
+    onEnd: why => {
+      void endTabSession({ cause: why });
+    },
+  });
+  return stopIdleLock !== null;
+};
+
+/**
+ * Starts the session of a tab that has just been unlocked and holds its key: unlocking counts as
+ * use in every tab. False when the browser would not store it; the tab must not open then.
+ */
+export const startTabSession = (): boolean => {
+  startSession();
+  sessionStorage.removeItem(LOCK_REASON_KEY);
+  return watchTabSession();
+};
+
+/**
+ * Goes on with the session of a tab that was reloaded or restored. False, with its key and the
+ * cached data removed, when the session is over; the tab starts at the lock screen then.
+ */
+export const resumeTabSession = (): boolean => {
+  if (watchTabSession()) {
+    return true;
+  }
+  sessionStorage.removeItem(NONCE_NAME);
+  sessionStorage.removeItem(TAB_SESSION_KEY);
+  clearQueryCacheOfLockedWallet();
+  return false;
+};
+
+/** A restored backup: reloads with its key and a session of its own. */
 export const reloadWithSession = (nonce: string) => {
-  const previous = [NONCE_NAME, SESSION_EXPIRY].map(
+  const previous = [NONCE_NAME, TAB_SESSION_KEY].map(
     key => [key, sessionStorage.getItem(key)] as const
   );
   try {
     sessionStorage.setItem(NONCE_NAME, nonce);
-    recordSessionExpiry();
+    startSession();
     window.location.reload();
   } catch (error) {
     for (const [key, value] of previous) {
@@ -78,14 +265,4 @@ export const reloadWithSession = (nonce: string) => {
     }
     throw error;
   }
-};
-
-export const restoreSessionExpiry = () => {
-  if (remainingTime() <= 0) {
-    clearSession();
-    clearQueryCacheOfLockedWallet();
-    return false;
-  }
-  scheduleExpiry();
-  return true;
 };

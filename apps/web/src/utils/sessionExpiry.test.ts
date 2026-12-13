@@ -1,154 +1,360 @@
-import { NONCE_NAME, PASSKEY_UNLOCK_KEY } from "@maroni/state";
+import {
+  LAST_USE_KEY,
+  NONCE_NAME,
+  PASSKEY_UNLOCK_KEY,
+  PASSWORD_CHANGE_KEY,
+  SESSION_GENERATION_KEY,
+  TAB_SESSION_KEY,
+} from "@maroni/state";
 import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-utils";
+import { dispatchTrustedEvent } from "@maroni/test-utils/trustedEvent";
+import { act, renderHook } from "@testing-library/react";
 
-import { clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet } from "./queryCache";
-import { reloadWithSession, restoreSessionExpiry, startSessionExpiry } from "./sessionExpiry";
+import type * as SessionExpiryModule from "./sessionExpiry";
 
-vi.mock("./queryCache", () => ({
-  clearQueryCacheBeforeLeaving: vi.fn().mockResolvedValue(undefined),
+type SessionExpiry = typeof SessionExpiryModule;
+
+// This tab's persistor, as far as the end of a session asks it: whether another tab replaced the
+// secrets it holds. Shared by every load of the module below.
+const opened = vi.hoisted(() => ({
+  checkStoredSecrets: vi.fn<() => Promise<"saved" | "unsaved" | "superseded">>(),
+  getState: vi.fn(() => ({ superseded: false, lostChanges: false })),
+}));
+const { clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet } = vi.hoisted(() => ({
+  clearQueryCacheBeforeLeaving: vi.fn<() => Promise<void>>(),
   clearQueryCacheOfLockedWallet: vi.fn(),
 }));
 
-const SESSION_DURATION = 30 * 60 * 1000;
+vi.mock("./persistor", () => ({ persistor: opened }));
+vi.mock("./queryCache", () => ({ clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet }));
 
-describe("web session expiry", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    mockWindowLocation();
-    window.location.replace = vi.fn();
-    sessionStorage.setItem(NONCE_NAME, "test-nonce");
-    localStorage.setItem(NONCE_NAME, "encrypted-test-nonce");
+const MINUTE = 60_000;
+const START = Date.parse("2026-12-13T10:00:00Z");
+const ACCOUNTS_KEY = "maroni:persist:v1:accounts";
+const STORED_ACCOUNTS = JSON.stringify({ seedPhrases: '{"a":1}', secretKeys: "{}" });
+
+// The module afresh, as on a page load: a session ends once per page.
+let session: SessionExpiry;
+
+const readReason = () => JSON.parse(sessionStorage.getItem("maroni:lock-reason") ?? "null");
+
+/** An unlocked tab, as the password or a passkey leaves it. */
+const unlockTab = () => {
+  sessionStorage.setItem(NONCE_NAME, "the tab's key");
+  expect(session.startTabSession()).toBe(true);
+};
+
+const button = () => document.body.querySelector("button")!;
+
+/** Another tab changes the shared storage; this one hears of it. */
+const otherTabWrites = (key: string, newValue: string | null) => {
+  if (newValue === null) {
+    localStorage.removeItem(key);
+  } else {
+    localStorage.setItem(key, newValue);
+  }
+  window.dispatchEvent(new StorageEvent("storage", { key, newValue }));
+};
+
+const settle = async () => vi.advanceTimersByTimeAsync(0);
+
+/** The page goes away: its idle lock stops listening, and it stops refusing input. */
+const unloadPage = async () => {
+  const { watchIdleLock } = await import("@maroni/state");
+  watchIdleLock({ onEnd: () => {} })?.();
+  window.dispatchEvent(new Event("pagehide"));
+};
+
+/** A reload: the same sessionStorage, the code loaded afresh. */
+const reloadPage = async () => {
+  await unloadPage();
+  vi.resetModules();
+  session = await import("./sessionExpiry");
+};
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: START });
+  mockWindowLocation();
+  window.location.replace = vi.fn();
+  document.body.innerHTML = '<button type="button">Send</button>';
+  localStorage.setItem(ACCOUNTS_KEY, STORED_ACCOUNTS);
+  clearQueryCacheBeforeLeaving.mockResolvedValue(undefined);
+  opened.checkStoredSecrets.mockResolvedValue("saved");
+  opened.getState.mockReturnValue({ superseded: false, lostChanges: false });
+  vi.resetModules();
+  session = await import("./sessionExpiry");
+});
+
+afterEach(async () => {
+  await unloadPage();
+  restoreOriginalWindowLocation();
+  vi.useRealTimers();
+});
+
+describe("a tab's session", () => {
+  it("locks after 15 minutes without use, saying so, and keeps passkey unlock", async () => {
+    localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+    unlockTab();
+
+    await vi.advanceTimersByTimeAsync(15 * MINUTE - 1);
+    expect(sessionStorage.getItem(NONCE_NAME)).toBe("the tab's key");
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(readReason()).toEqual({ ended: "idle" });
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+    expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
   });
 
-  afterEach(() => {
-    sessionStorage.clear();
-    localStorage.clear();
-    restoreOriginalWindowLocation();
-    vi.useRealTimers();
+  it("stays open while it is used", async () => {
+    unlockTab();
+
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    dispatchTrustedEvent(button(), "keydown");
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+
+    expect(sessionStorage.getItem(NONCE_NAME)).toBe("the tab's key");
+    expect(localStorage.getItem(LAST_USE_KEY)).toBe(String(START + 10 * MINUTE));
   });
 
-  it("uses the original login deadline when restoring a session", async () => {
-    startSessionExpiry();
-    vi.advanceTimersByTime(20 * 60 * 1000);
-    expect(restoreSessionExpiry()).toBe(true);
-    expect(clearQueryCacheOfLockedWallet).not.toHaveBeenCalled();
+  it("clears the key and shows the lock screen before the cached data is deleted", async () => {
+    const { promise: clearing, resolve: finishClearing } = Promise.withResolvers<void>();
+    clearQueryCacheBeforeLeaving.mockReturnValueOnce(clearing);
+    unlockTab();
+    // What App shows the lock screen by, in place of the wallet.
+    const { result } = renderHook(() => session.useIsSessionEnding());
+    expect(result.current).toBe(false);
 
-    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    await act(async () => vi.advanceTimersByTimeAsync(15 * MINUTE));
 
     expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
-    expect(localStorage.getItem(NONCE_NAME)).toBe("encrypted-test-nonce");
+    expect(result.current).toBe(true);
+    expect(window.location.replace).not.toHaveBeenCalled();
+
+    finishClearing();
+    await settle();
     expect(window.location.replace).toHaveBeenCalledWith("/");
   });
 
-  describe("when the session expires while the app is open", () => {
-    it("clears the cached wallet data before redirecting", async () => {
-      const { promise: clearing, resolve: finishClearing } = Promise.withResolvers<void>();
-      vi.mocked(clearQueryCacheBeforeLeaving).mockReturnValueOnce(clearing);
-      startSessionExpiry();
+  it("still leaves when deleting the cached data fails", async () => {
+    clearQueryCacheBeforeLeaving.mockRejectedValueOnce(new Error("Clearing failed"));
+    unlockTab();
 
-      await vi.advanceTimersByTimeAsync(SESSION_DURATION - 1);
-      expect(clearQueryCacheBeforeLeaving).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(15 * MINUTE);
 
-      await vi.advanceTimersByTimeAsync(1);
-      expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
-      expect(clearQueryCacheBeforeLeaving).toHaveBeenCalledTimes(1);
-      expect(window.location.replace).not.toHaveBeenCalled();
-
-      finishClearing();
-      await vi.advanceTimersByTimeAsync(0);
-      expect(window.location.replace).toHaveBeenCalledWith("/");
-    });
-
-    it("still redirects if clearing the cached wallet data fails", async () => {
-      vi.mocked(clearQueryCacheBeforeLeaving).mockRejectedValueOnce(new Error("Clearing failed"));
-      startSessionExpiry();
-
-      await vi.advanceTimersByTimeAsync(SESSION_DURATION);
-
-      expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
-      expect(window.location.replace).toHaveBeenCalledWith("/");
-    });
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(window.location.replace).toHaveBeenCalledWith("/");
   });
 
-  describe("when a stored session cannot be restored on startup", () => {
-    it("requires unlock and clears the cached wallet data if the session has no deadline", () => {
-      expect(restoreSessionExpiry()).toBe(false);
+  it("ends with 'locked in another tab' when Maroni is locked there", async () => {
+    unlockTab();
 
-      expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
-      expect(localStorage.getItem(NONCE_NAME)).toBe("encrypted-test-nonce");
-      expect(clearQueryCacheOfLockedWallet).toHaveBeenCalledTimes(1);
-    });
+    otherTabWrites(SESSION_GENERATION_KEY, "a new session");
+    await settle();
 
-    it("requires unlock and clears the cached wallet data if the session already expired", () => {
-      sessionStorage.setItem("sessionExpiresAt", String(Date.now() - 1));
-
-      expect(restoreSessionExpiry()).toBe(false);
-
-      expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
-      expect(clearQueryCacheOfLockedWallet).toHaveBeenCalledTimes(1);
-      expect(window.location.replace).not.toHaveBeenCalled();
-    });
-
-    it("clears the cached wallet data if the session nonce is removed while the tab is open", () => {
-      startSessionExpiry();
-      sessionStorage.removeItem(NONCE_NAME);
-
-      document.dispatchEvent(new Event("visibilitychange"));
-
-      expect(clearQueryCacheOfLockedWallet).toHaveBeenCalledTimes(1);
-      expect(window.location.replace).not.toHaveBeenCalled();
-    });
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(readReason()).toEqual({ ended: "lockedElsewhere" });
+    expect(window.location.replace).toHaveBeenCalledWith("/");
   });
 
-  // Passkey unlock is for exactly these: a tab that ran out of time or was closed.
-  describe("passkey unlock", () => {
-    beforeEach(() => {
-      localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
-    });
+  it("refuses the click that finds the session over, before the page sees it", async () => {
+    unlockTab();
+    const pageSaw = vi.fn();
+    button().addEventListener("click", () => pageSaw(sessionStorage.getItem(NONCE_NAME)));
 
-    it("stays on when the session runs out", async () => {
-      startSessionExpiry();
+    vi.setSystemTime(START + 20 * MINUTE);
+    expect(dispatchTrustedEvent(button(), "click")).toBe(false);
 
-      await vi.advanceTimersByTimeAsync(SESSION_DURATION);
-
-      expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
-      expect(window.location.replace).toHaveBeenCalledWith("/");
-      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
-    });
-
-    it("stays on when a tab starts without a session, as after the tab was closed", () => {
-      sessionStorage.clear();
-
-      expect(restoreSessionExpiry()).toBe(false);
-
-      expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
-    });
+    expect(pageSaw).not.toHaveBeenCalled();
+    // The key is gone before anything else runs; the reason is kept just before the page leaves.
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    await settle();
+    expect(readReason()).toEqual({ ended: "idle" });
+    expect(window.location.replace).toHaveBeenCalledWith("/");
   });
 
-  describe("restoring a wallet backup", () => {
-    it("gives the restored wallet a fresh deadline before startup", () => {
-      sessionStorage.setItem("sessionExpiresAt", "1000");
+  it("refuses all input until the page is gone", () => {
+    unlockTab();
+    const pageSaw = vi.fn();
+    for (const type of ["pointerdown", "click", "keydown"]) {
+      button().addEventListener(type, () => pageSaw(type));
+    }
 
-      reloadWithSession("restored-nonce");
+    vi.setSystemTime(START + 20 * MINUTE);
+    dispatchTrustedEvent(button(), "pointerdown");
+    // The rest of the press, and anything after it.
+    dispatchTrustedEvent(button(), "click");
+    button().dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true }));
+    expect(pageSaw).not.toHaveBeenCalled();
 
-      expect(window.location.reload).toHaveBeenCalledTimes(1);
-      expect(sessionStorage.getItem(NONCE_NAME)).toBe("restored-nonce");
-      expect(sessionStorage.getItem("sessionExpiresAt")).toBe(
-        String(Date.now() + SESSION_DURATION)
-      );
-      expect(restoreSessionExpiry()).toBe(true);
+    window.dispatchEvent(new Event("pagehide"));
+    dispatchTrustedEvent(button(), "click");
+    expect(pageSaw).toHaveBeenCalledWith("click");
+  });
+});
+
+describe("one way to end, once, with the reason that matters most", () => {
+  it("navigates once and keeps the first end's reason", async () => {
+    unlockTab();
+
+    const idle = session.endTabSession({ cause: "idle" });
+    const lockedHere = session.endTabSession({ cause: "lockedHere" });
+    await Promise.all([idle, lockedHere]);
+
+    expect(window.location.replace).toHaveBeenCalledTimes(1);
+    expect(window.location.reload).not.toHaveBeenCalled();
+    expect(clearQueryCacheBeforeLeaving).toHaveBeenCalledTimes(1);
+    expect(readReason()).toEqual({ ended: "idle" });
+  });
+
+  it("gives no reason for a wallet removed in another tab", async () => {
+    unlockTab();
+    localStorage.removeItem(ACCOUNTS_KEY);
+
+    otherTabWrites(SESSION_GENERATION_KEY, null);
+    await settle();
+
+    expect(readReason()).toBeNull();
+    expect(window.location.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("says that the password changed over 'locked in another tab'", async () => {
+    unlockTab();
+    // The password changed in another tab, and then Maroni was locked there; the check of the
+    // secrets has not run yet when the lock is heard of.
+    localStorage.setItem(ACCOUNTS_KEY, STORED_ACCOUNTS);
+    localStorage.setItem(PASSWORD_CHANGE_KEY, STORED_ACCOUNTS);
+    opened.checkStoredSecrets.mockResolvedValue("superseded");
+    opened.getState.mockReturnValue({ superseded: false, lostChanges: true });
+
+    otherTabWrites(SESSION_GENERATION_KEY, "a new session");
+    await settle();
+
+    expect(readReason()).toEqual({ change: "passwordChanged", lostChanges: true });
+  });
+
+  it("says that the wallet changed over the idle lock", async () => {
+    unlockTab();
+    opened.getState.mockReturnValue({ superseded: true, lostChanges: false });
+    opened.checkStoredSecrets.mockResolvedValue("superseded");
+
+    await vi.advanceTimersByTimeAsync(15 * MINUTE);
+
+    expect(readReason()).toEqual({ change: "walletChanged", lostChanges: false });
+  });
+
+  it("says 'locked in another tab' over the idle lock", async () => {
+    unlockTab();
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+
+    // Locked elsewhere while this tab's time was not up.
+    otherTabWrites(SESSION_GENERATION_KEY, "a new session");
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+
+    expect(readReason()).toEqual({ ended: "lockedElsewhere" });
+    expect(window.location.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not wait for a check of the secrets that never answers", async () => {
+    unlockTab();
+    opened.checkStoredSecrets.mockReturnValue(new Promise(() => {}));
+
+    await vi.advanceTimersByTimeAsync(15 * MINUTE);
+    expect(window.location.replace).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(3000);
+
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+    expect(readReason()).toEqual({ ended: "idle" });
+  });
+
+  it("is not interrupted by the idle lock while signing out", async () => {
+    unlockTab();
+
+    expect(session.endTabSessionForSignOut()).toBe(true);
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    await vi.advanceTimersByTimeAsync(60 * MINUTE);
+
+    expect(window.location.replace).not.toHaveBeenCalled();
+    expect(clearQueryCacheBeforeLeaving).not.toHaveBeenCalled();
+    // A second press of the button may still go ahead.
+    expect(session.endTabSessionForSignOut()).toBe(true);
+  });
+
+  it("does not sign out while the session ends for the lock screen", async () => {
+    unlockTab();
+    const ending = session.endTabSession({ cause: "idle" });
+
+    expect(session.endTabSessionForSignOut()).toBe(false);
+    await ending;
+  });
+});
+
+describe("a reload", () => {
+  it("goes on with the session the tab was unlocked under", async () => {
+    unlockTab();
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    await reloadPage();
+
+    expect(session.resumeTabSession()).toBe(true);
+    expect(clearQueryCacheOfLockedWallet).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("starts at the lock screen without a reason when the session is over", async () => {
+    unlockTab();
+    vi.setSystemTime(START + 15 * MINUTE);
+    localStorage.setItem(PASSKEY_UNLOCK_KEY, "sealed key");
+    await reloadPage();
+
+    expect(session.resumeTabSession()).toBe(false);
+
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(sessionStorage.getItem(TAB_SESSION_KEY)).toBeNull();
+    expect(readReason()).toBeNull();
+    expect(clearQueryCacheOfLockedWallet).toHaveBeenCalledTimes(1);
+    expect(window.location.replace).not.toHaveBeenCalled();
+    expect(localStorage.getItem(PASSKEY_UNLOCK_KEY)).toBe("sealed key");
+  });
+
+  it("locks a tab unlocked before this version, which has no shared session", () => {
+    sessionStorage.setItem(NONCE_NAME, "the tab's key");
+    sessionStorage.setItem("sessionExpiresAt", String(START + 20 * MINUTE));
+
+    expect(session.resumeTabSession()).toBe(false);
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+  });
+});
+
+describe("restoring a wallet backup", () => {
+  it("starts a fresh session before the reload", () => {
+    localStorage.setItem(SESSION_GENERATION_KEY, "an old session");
+    localStorage.setItem(LAST_USE_KEY, String(START - 60 * MINUTE));
+
+    session.reloadWithSession("restored-nonce");
+
+    expect(window.location.reload).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem(NONCE_NAME)).toBe("restored-nonce");
+    expect(localStorage.getItem(SESSION_GENERATION_KEY)).not.toBe("an old session");
+    expect(sessionStorage.getItem(TAB_SESSION_KEY)).toBe(
+      localStorage.getItem(SESSION_GENERATION_KEY)
+    );
+    expect(localStorage.getItem(LAST_USE_KEY)).toBe(String(START));
+    expect(session.resumeTabSession()).toBe(true);
+  });
+
+  it("keeps this tab's key and session if the reload fails", () => {
+    sessionStorage.setItem(NONCE_NAME, "test-nonce");
+    sessionStorage.setItem(TAB_SESSION_KEY, "this tab's session");
+    vi.mocked(window.location.reload).mockImplementation(() => {
+      throw new Error("Reload failed");
     });
 
-    it("keeps the existing nonce and deadline if reload fails", () => {
-      sessionStorage.setItem("sessionExpiresAt", "1000");
-      vi.mocked(window.location.reload).mockImplementation(() => {
-        throw new Error("Reload failed");
-      });
+    expect(() => session.reloadWithSession("restored-nonce")).toThrow("Reload failed");
 
-      expect(() => reloadWithSession("restored-nonce")).toThrow("Reload failed");
-
-      expect(sessionStorage.getItem(NONCE_NAME)).toBe("test-nonce");
-      expect(sessionStorage.getItem("sessionExpiresAt")).toBe("1000");
-    });
+    expect(sessionStorage.getItem(NONCE_NAME)).toBe("test-nonce");
+    expect(sessionStorage.getItem(TAB_SESSION_KEY)).toBe("this tab's session");
   });
 });

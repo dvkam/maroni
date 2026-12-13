@@ -20,7 +20,7 @@ import {
   useLoginToWallet,
   usePasswordCheck,
 } from "@maroni/state";
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 
 import { LoginButton } from "./LoginButton";
 import { LogoLightIcon, TezosLogoIcon } from "../../assets/icons";
@@ -32,6 +32,17 @@ import { clearLockReason, readLockReason } from "../../utils/lockWallet";
 import { canUsePasskeys } from "../../utils/passkeySupport";
 import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
 import { setupPersistence } from "../../utils/store";
+
+// Read by assistive technology, not shown.
+const VISUALLY_HIDDEN: CSSProperties = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  margin: "-1px",
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+};
 
 // Said when the code of passkey unlock could not be loaded, for example while offline.
 const PASSKEY_UNAVAILABLE = "Passkey unlock isn't available right now. Use your password.";
@@ -72,11 +83,21 @@ export const SessionLogin = () => {
     }
   });
 
-  // Why this tab locked itself, when it did. It is said on this screen only.
+  // Why this tab locked itself, when it did. It is said on this screen only. It is on screen from
+  // the first paint, so it moves nothing; assistive technology hears it once, from a status that
+  // is filled after the screen is there.
   const [lockReason] = useState(readLockReason);
+  const statusRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     clearLockReason();
-  }, []);
+    if (
+      statusRef.current !== null &&
+      lockReason !== null &&
+      statusRef.current.textContent !== lockReason
+    ) {
+      statusRef.current.textContent = lockReason;
+    }
+  }, [lockReason]);
 
   const [loginError, setLoginError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
@@ -240,11 +261,15 @@ export const SessionLogin = () => {
               marginTop="6px"
               color={color("600")}
               textAlign="center"
+              style={{ textWrap: "balance" }}
+              // The status below reads a reason out; this copy would say it a second time.
+              {...(lockReason === null ? {} : { "aria-hidden": true })}
               data-testid="lock-screen-reason"
               size={{ base: "md", md: "lg" }}
             >
               {lockReason ?? "You need to sign back in to use your wallet."}
             </Text>
+            {lockReason !== null && <span ref={statusRef} role="status" style={VISUALLY_HIDDEN} />}
           </Flex>
           {defaultAccount?.type === "social" ? (
             <LoginButton

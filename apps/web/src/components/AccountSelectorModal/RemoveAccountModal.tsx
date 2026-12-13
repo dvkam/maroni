@@ -5,6 +5,7 @@ import { type ReactNode } from "react";
 
 import { RemoveSocialAccountWithoutBackup } from "./RemoveSocialAccountWithoutBackup";
 import { persistor } from "../../utils/persistor";
+import { endTabSessionForSignOut } from "../../utils/sessionExpiry";
 import { ConfirmationModal } from "../ConfirmationModal";
 import { needsKeyBackup, useLatestAccount } from "../SocialKeyBackup";
 
@@ -12,8 +13,15 @@ type RemoveAccountModalProps = {
   account: SocialAccount | LedgerAccount | SecretKeyAccount;
 };
 
+/**
+ * Signs out: removes the wallet from this browser and reloads. This tab's session ends first, so
+ * nothing of it is written after the wallet is gone; a session that is already ending is left to
+ * end.
+ */
 export const handleRemoveDefaultAccount = async () => {
-  persistor && (await logout(persistor));
+  if (persistor && endTabSessionForSignOut()) {
+    await logout(persistor);
+  }
 };
 
 export const getRemoveDefaultAccountDescription = (type: string): ReactNode => {

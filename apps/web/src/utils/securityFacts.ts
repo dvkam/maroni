@@ -1,4 +1,5 @@
 import {
+  IDLE_LOCK_MS,
   LEDGER_KEYS,
   LIMIT_IS_ONLY_IN_THE_APP,
   NO_COPY_ONLINE,
@@ -19,15 +20,14 @@ import {
   waitCoversEveryPrompt,
 } from "@maroni/state";
 
-import { SESSION_DURATION } from "./sessionExpiry";
-
 /**
  * What the Security menu says about this browser, where the web app differs from the desktop app.
  *
  * Each statement rests on code: the encrypted layout and what it leaves readable
  * (packages/state/src/persistence/webLayout.ts, cryptoEnvelope.ts, utils/localEncryptionKey.ts),
  * the query cache and its encryption (./queryCache.ts, ../providers/ReactQueryProvider.tsx,
- * packages/state/src/persistence/queryCacheCodec.ts), the session (./sessionExpiry.ts), locking
+ * packages/state/src/persistence/queryCacheCodec.ts), the session and the idle lock
+ * (./sessionExpiry.ts, packages/state/src/session/idleLock.ts), locking
  * (./lockWallet.ts), the wrong-password count in localStorage
  * (packages/state/src/utils/passwordAttempts.ts), backup files
  * (packages/state/src/hooks/backup.ts, hooks/session.ts) and passkey unlock
@@ -38,7 +38,7 @@ import { SESSION_DURATION } from "./sessionExpiry";
  * both states; the ones it changes are written for each.
  */
 
-const SESSION = formatDuration(SESSION_DURATION);
+const IDLE = formatDuration(IDLE_LOCK_MS);
 
 /** Whether passkey unlock is on in this browser. */
 export type PasskeyUnlockState = { readonly passkeyUnlock: boolean };
@@ -53,7 +53,7 @@ export const webStorageFacts = ({ passkeyUnlock }: PasskeyUnlockState): readonly
   },
   {
     title: "A few things stay readable",
-    text: `Your first account's address and name stay readable so the lock screen can show them, and so does the count of wrong passwords.${passkeyUnlock ? " So do your passkey's ID and the random value Maroni asks it with." : ""} Beacon and WalletConnect also keep records of your connected apps in this browser, without this encryption.`,
+    text: `Your first account's address and name stay readable so the lock screen can show them, and so do the count of wrong passwords and the time Maroni was last used.${passkeyUnlock ? " So do your passkey's ID and the random value Maroni asks it with." : ""} Beacon and WalletConnect also keep records of your connected apps in this browser, without this encryption.`,
   },
   {
     title: "Balances and history are cached while a tab is unlocked",
@@ -61,7 +61,7 @@ export const webStorageFacts = ({ passkeyUnlock }: PasskeyUnlockState): readonly
   },
   {
     title: "Locking deletes the cache",
-    text: "When a tab locks, Maroni deletes the cache and the tab's copy of the key. Another tab that is still unlocked has the same key and caches again when its data next changes.",
+    text: "When a tab locks, Maroni deletes the cache and the tab's copy of the key. A tab that stays unlocked, as the one where you changed your password does, has the same key and caches again when its data next changes.",
   },
   {
     title: "Closing the tab leaves the cache behind",
@@ -69,7 +69,7 @@ export const webStorageFacts = ({ passkeyUnlock }: PasskeyUnlockState): readonly
   },
   {
     title: "A cache left behind opens with your wallet's key",
-    text: "A browser that brings the closed tab back before its session is over can read it. So can anyone with a copy of this browser's data who can unlock your wallet.",
+    text: `A browser that brings the closed tab back within ${IDLE} of the last use can read it. So can anyone with a copy of this browser's data who can unlock your wallet.`,
   },
   LEDGER_KEYS,
   SOCIAL_KEYS,
@@ -95,12 +95,12 @@ export const webLockingFacts = ({
     text: "The tab keeps the key to your wallet data until its session ends. Your secrets still need your password. Maroni opened in a new tab starts locked.",
   },
   {
-    title: `A tab locks ${SESSION} after you unlock it`,
-    text: "Using Maroni doesn't extend the time. When it is up, the tab goes back to the lock screen.",
+    title: `Maroni locks after ${IDLE} without use`,
+    text: `Clicking, tapping, typing or scrolling in any unlocked Maroni tab counts as use and keeps all of them open. A dApp request, a page left open or moving the pointer doesn't. After ${IDLE} without use, every tab goes back to the lock screen, also tabs in the background.`,
   },
   {
     title: "Closing the tab ends its session",
-    text: `A browser that reopens closed tabs can bring a session back until its ${SESSION} are over.`,
+    text: `A browser that reopens closed tabs can bring a session back if Maroni was used in the last ${IDLE}.`,
   },
   {
     title: "A password change locks your other tabs",
@@ -109,8 +109,8 @@ export const webLockingFacts = ({
   ...(canLock
     ? [
         {
-          title: "Lock Maroni locks this tab now",
-          text: `It also deletes the cached balances and history${passkeyUnlock ? " and turns off passkey unlock" : ""}. Other unlocked tabs stay unlocked until they lock.`,
+          title: "Lock Maroni locks every tab now",
+          text: `It also deletes the cached balances and history${passkeyUnlock ? " and turns off passkey unlock" : ""}. Every tab opens at the lock screen.`,
         },
       ]
     : []),
@@ -167,7 +167,7 @@ export const WEB_PASSKEY_FACTS: readonly SecurityFact[] = [
   },
   {
     title: "Lock Maroni turns it off",
-    text: `So do changing your password, signing out, resetting the wallet and restoring a backup. Closing the tab and the lock after ${SESSION} don't.`,
+    text: `So do changing your password, signing out, resetting the wallet and restoring a backup. Closing the tab and the lock after ${IDLE} without use don't.`,
   },
   {
     title: "Turning it off doesn't delete the passkey",
