@@ -8,7 +8,7 @@ import { type PropsWithChildren } from "react";
 
 import { clearPersistor, persistor } from "../utils/persistor";
 import { clearQueryCacheOfLockedWallet } from "../utils/queryCache";
-import { restoreSessionExpiry } from "../utils/sessionExpiry";
+import { resumeTabSession } from "../utils/sessionExpiry";
 import { connectPersistor, reportRestoreError, store } from "../utils/store";
 
 export const ReduxStore = ({ children }: PropsWithChildren) => (
@@ -28,7 +28,9 @@ const ReduxStoreContent = ({ children }: PropsWithChildren) => {
     return <>{children}</>;
   }
   if (!persistor) {
-    if (!restoreSessionExpiry()) {
+    // A reload or a restored tab: its session goes on only if the wallet was used in any tab
+    // within the period and it was not locked meanwhile. Safe to call again on a later render.
+    if (!resumeTabSession()) {
       return <>{children}</>;
     }
     const { persistor } = initializePersistence(store, nonce, undefined, reportRestoreError);

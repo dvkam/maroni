@@ -42,6 +42,12 @@ vi.mock("@maroni/state", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
   useRemoveAccount: vi.fn(),
 }));
+// The end of the tab's session around the sign-out is tested in utils/sessionExpiry.test.ts; here
+// no input is refused after the default account is removed.
+vi.mock("../../utils/sessionExpiry", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("../../utils/sessionExpiry")),
+  signOutOfTab: vi.fn(async (logout: () => Promise<void>) => logout()),
+}));
 
 describe("<RemoveAccountModal />", () => {
   const mockRemoveAccount = vi.fn();

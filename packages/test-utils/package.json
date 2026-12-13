@@ -28,6 +28,12 @@
       "types": "./dist/mnemonic.d.ts",
       "import": "./dist/mnemonic.js",
       "require": "./dist/mnemonic.cjs"
+    },
+    "./trustedEvent": {
+      "@maroni/source": "./src/trustedEvent.ts",
+      "types": "./dist/trustedEvent.d.ts",
+      "import": "./dist/trustedEvent.js",
+      "require": "./dist/trustedEvent.cjs"
     }
   },
   "scripts": {

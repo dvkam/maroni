@@ -1,16 +1,12 @@
 import { mockMnemonicAccount, mockSocialAccount } from "@maroni/core";
 import { PASSWORD_ATTEMPTS_STORAGE_KEY } from "@maroni/crypto";
 import { clearStorageWithReload, mockToast } from "@maroni/state";
-import {
-  encryptedMnemonic1,
-  mockWindowLocation,
-  restoreOriginalWindowLocation,
-} from "@maroni/test-utils";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { SessionLogin } from "./SessionLogin";
 import { act, render, screen, userEvent, waitFor } from "../../testUtils";
-import { lockChangedTab } from "../../utils/lockWallet";
 import { clearQueryCacheBeforeLeaving } from "../../utils/queryCache";
+import { LOCK_REASON_KEY } from "../../utils/sessionExpiry";
 
 vi.mock("@maroni/state", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/state")),
@@ -54,22 +50,25 @@ describe("<SessionLogin /> on a locked wallet", () => {
     expect(screen.queryByTestId("social-login-button")).not.toBeInTheDocument();
   });
 
-  it("says once why a tab locked itself after a password change in another tab", async () => {
+  it.each([
+    [
+      { change: "passwordChanged", lostChanges: false },
+      "Your password was changed in another tab. Unlock with your new password.",
+    ],
+    [{ ended: "idle" }, "Maroni locked after 15 minutes without use."],
+    [{ ended: "lockedElsewhere" }, "Maroni was locked in another tab."],
+  ])("says once why a tab locked itself: %o", (reason, said) => {
     localStorage.setItem(
       "maroni:persist:v1:accounts",
       JSON.stringify({ defaultAccount: JSON.stringify(mockMnemonicAccount(0)), seedPhrases: "{}" })
     );
-    mockWindowLocation();
-    try {
-      await lockChangedTab({ change: "passwordChanged", lostChanges: false });
-    } finally {
-      restoreOriginalWindowLocation();
-    }
+    // As the tab left it before its reload (../../utils/sessionExpiry.ts).
+    sessionStorage.setItem(LOCK_REASON_KEY, JSON.stringify(reason));
 
     const { unmount } = render(<SessionLogin />);
-    expect(screen.getByTestId("lock-screen-reason")).toHaveTextContent(
-      "Your password was changed in another tab. Unlock with your new password."
-    );
+    // Ordinary text on the page, for every reader.
+    expect(screen.getByText(said)).toBe(screen.getByTestId("lock-screen-reason"));
+    expect(screen.getByTestId("lock-screen-reason")).not.toHaveAttribute("aria-hidden");
     unmount();
 
     render(<SessionLogin />);

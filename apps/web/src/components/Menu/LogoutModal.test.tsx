@@ -15,6 +15,12 @@ vi.mock("../../utils/persistor", () => ({
   persistor: { pause: vi.fn() },
   setupPersistor: vi.fn(),
 }));
+// The end of the tab's session around the sign-out is tested in utils/sessionExpiry.test.ts; here
+// the sign-out runs as often as the tests ask, and no input is refused afterwards.
+vi.mock("../../utils/sessionExpiry", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("../../utils/sessionExpiry")),
+  signOutOfTab: vi.fn(async (logout: () => Promise<void>) => logout()),
+}));
 
 describe("<LogoutModal />", () => {
   it("renders correctly", async () => {

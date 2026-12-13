@@ -35,6 +35,9 @@ export const submitPassword = async (page: Page, password: string) => {
   await button(page, "Unlock").click();
 };
 
+/** Why the lock screen says the tab locked. */
+export const lockScreenReason = (page: Page) => page.getByTestId("lock-screen-reason");
+
 /** Unlocks the lock screen with the test password, up to the signed-in app. */
 export const unlock = async (page: Page) => {
   await submitPassword(page, PASSWORD);
@@ -180,10 +183,18 @@ const acceptSecurityTips = async (page: Page, { checkCatalog = false }: Options)
 
 // Where the web app keeps a wallet in the browser: the encrypted state and the wrapped nonce
 // under "maroni:*" (packages/state/src/persistence/webLayout.ts, utils/localEncryptionKey.ts),
-// the older "persist:*" layout, the password attempt counter (packages/crypto), and the nonce
-// of an unlocked tab and its expiry in sessionStorage (apps/web/src/utils/sessionExpiry.ts).
+// the shared session and the time of the last use, also under "maroni:*"
+// (packages/state/src/session/idleLock.ts), the older "persist:*" layout, the password attempt
+// counter (packages/crypto), and in sessionStorage the nonce of an unlocked tab, the session it
+// joined, the reason its lock screen gives, and the deadline tabs unlocked before the idle lock
+// kept (apps/web/src/utils/sessionExpiry.ts).
 const WALLET_LOCAL_KEY = /^(?:maroni:|persist:|user_requirements_nonce$)/;
-const WALLET_SESSION_KEYS = new Set(["user_requirements_nonce", "sessionExpiresAt"]);
+const WALLET_SESSION_KEYS = new Set([
+  "user_requirements_nonce",
+  "maroni:tab-session:v1",
+  "maroni:lock-reason",
+  "sessionExpiresAt",
+]);
 // The query cache: balances and history, encrypted with the nonce of the unlocked tab
 // (apps/web/src/providers/ReactQueryProvider.tsx,
 // packages/state/src/persistence/queryCacheCodec.ts).

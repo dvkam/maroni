@@ -5,6 +5,7 @@ import {
 } from "@maroni/crypto";
 import { mockImplicitAccount } from "@maroni/core";
 import {
+  IDLE_LOCK_MS,
   type MaroniStore,
   accountsActions,
   addTestAccount,
@@ -24,7 +25,6 @@ import {
   within,
 } from "../../../testUtils";
 import { lockWallet } from "../../../utils/lockWallet";
-import { SESSION_DURATION } from "../../../utils/sessionExpiry";
 import { ChangePasswordMenu } from "../ChangePasswordMenu/ChangePasswordMenu";
 
 vi.mock("@maroni/state", async () => ({
@@ -89,14 +89,21 @@ describe("<SecurityMenu />", () => {
       statement("Seed phrases and secret keys are encrypted with your password")
     ).toHaveTextContent(`${PASSWORD_KEY_DERIVATION.keyBits}-bit key`);
 
-    // The session of a tab, which the desktop app does not have.
-    const sessionMinutes = SESSION_DURATION / MINUTE;
-    expect(
-      screen.getByText(`A tab locks ${sessionMinutes} minutes after you unlock it`)
-    ).toBeVisible();
-    expect(statement("Closing the tab ends its session")).toHaveTextContent(
-      `until its ${sessionMinutes} minutes are over`
+    // The idle lock of every tab, which the desktop app does not have.
+    const idleMinutes = IDLE_LOCK_MS / MINUTE;
+    expect(statement(`Maroni locks after ${idleMinutes} minutes without use`)).toHaveTextContent(
+      `Clicking, tapping, typing or scrolling in any unlocked Maroni tab counts as use and keeps all of them open. A dApp request, a page left open or moving the pointer doesn't. After ${idleMinutes} minutes without use, every tab goes back to the lock screen, also tabs in the background.`
     );
+    expect(statement("Closing the tab ends its session")).toHaveTextContent(
+      `A browser that reopens closed tabs can bring a session back if Maroni was used in the last ${idleMinutes} minutes.`
+    );
+    expect(statement("A few things stay readable")).toHaveTextContent(
+      "and so do the count of wrong passwords and the time Maroni was last used."
+    );
+    expect(statement("Lock Maroni locks every tab now")).toHaveTextContent(
+      "It also deletes the cached balances and history. Every tab opens at the lock screen."
+    );
+    expect(screen.queryByText(/after you unlock it/)).not.toBeInTheDocument();
     expect(screen.queryByText(/never locks/)).not.toBeInTheDocument();
     expect(screen.queryByText(/data folder/)).not.toBeInTheDocument();
 
@@ -202,7 +209,7 @@ describe("<SecurityMenu />", () => {
       await renderMenu();
 
       expect(screen.queryByRole("button", { name: "Lock Maroni" })).not.toBeInTheDocument();
-      expect(screen.queryByText("Lock Maroni locks this tab now")).not.toBeInTheDocument();
+      expect(screen.queryByText("Lock Maroni locks every tab now")).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Save backup" })).not.toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Change password" })).toBeVisible();
     });

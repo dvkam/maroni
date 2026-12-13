@@ -4,6 +4,7 @@ import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-
 
 import { clearSessionKey, clearStorage, readStoredPasswordSecret } from "./session";
 import { LEGACY_ACCOUNTS_KEY, WEB_ACCOUNTS_KEY } from "../persistence/webLayout";
+import { LAST_USE_KEY, SESSION_GENERATION_KEY } from "../session/idleLock";
 import { PASSKEY_UNLOCK_GENERATION_KEY, PASSKEY_UNLOCK_KEY } from "../utils/passkeyUnlockStorage";
 import { withPasswordAttempt } from "../utils/passwordAttempts";
 
@@ -43,6 +44,17 @@ describe("clearStorage", () => {
       rpId: "localhost",
       credentialId: "AAECAw",
     });
+  });
+
+  // Removing the session ends it in every other tab, and the time of the last use goes with it.
+  it("removes the shared session and its last use", () => {
+    localStorage.setItem(SESSION_GENERATION_KEY, "the session");
+    localStorage.setItem(LAST_USE_KEY, "1765620000000");
+
+    clearStorage();
+
+    expect(localStorage.getItem(SESSION_GENERATION_KEY)).toBeNull();
+    expect(localStorage.getItem(LAST_USE_KEY)).toBeNull();
   });
 });
 

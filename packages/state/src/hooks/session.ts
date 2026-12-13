@@ -9,6 +9,7 @@ import { type BackupCredentials, type BackupLoginAccount } from "./backup";
 import { useAppSelector } from "./useAppSelector";
 import { useAsyncActionHandler } from "./useAsyncActionHandler";
 import { PASSWORD_CHANGE_KEY } from "../persistence/sharedSecrets";
+import { LAST_USE_KEY, SESSION_GENERATION_KEY } from "../session/idleLock";
 import {
   LEGACY_ACCOUNTS_KEY,
   LEGACY_ROOT_KEY,
@@ -226,7 +227,8 @@ export const useLoginToWallet = (
 
 // Everything the web client stores about a wallet, in the current and in the older layout. The
 // passkey unlock of it is removed on its own first (removePasskeyUnlock), so that the passkey
-// manager is told; its generation marker goes with the rest.
+// manager is told; its generation marker goes with the rest. Removing the session ends it in every
+// other tab (../session/idleLock.ts).
 const WALLET_STORAGE_KEYS = [
   WEB_ACCOUNTS_KEY,
   WEB_ROOT_KEY,
@@ -236,6 +238,8 @@ const WALLET_STORAGE_KEYS = [
   NONCE_NAME,
   PASSKEY_UNLOCK_GENERATION_KEY,
   PASSWORD_CHANGE_KEY,
+  SESSION_GENERATION_KEY,
+  LAST_USE_KEY,
 ];
 
 export const clearStorage = () => {

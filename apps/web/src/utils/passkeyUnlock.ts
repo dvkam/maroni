@@ -85,8 +85,9 @@ export const passkeySetupFailureMessage = (error: unknown): string => {
 };
 
 /**
- * Unlocks this tab with the passkey and opens the wallet exactly as the password does, with the
- * same session length. Throws what `unlockWithPasskey` throws; the tab stays locked then.
+ * Unlocks this tab with the passkey and opens the wallet exactly as the password does: it joins
+ * or starts the session of every tab and locks after the same time without use. Throws what
+ * `unlockWithPasskey` or `openUnlockedWallet` throws; the tab stays locked then.
  */
 export const unlockTabWithPasskey = async (): Promise<void> => {
   if (isWalletOpen()) {

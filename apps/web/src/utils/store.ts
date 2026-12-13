@@ -1,4 +1,5 @@
 import {
+  NONCE_NAME,
   PASSWORD_CHANGE_KEY,
   type StorePersistor,
   accountsActions,
@@ -13,7 +14,7 @@ import { getLogger } from "@maroni/utils";
 
 import { lockChangedTab } from "./lockWallet";
 import { persistor, setupPersistor } from "./persistor";
-import { startSessionExpiry } from "./sessionExpiry";
+import { startTabSession, stopWithSession } from "./sessionExpiry";
 
 // Start with in-memory store without persistence
 export const store = makeStore();
@@ -25,35 +26,44 @@ export const reportRestoreError = (error: unknown) => {
 
 /**
  * Makes `opened` this tab's persistor. When another tab changes the seed phrases and keys this tab
- * holds, the persistor stops writing and the tab locks, saying why.
+ * holds, the persistor stops writing and the tab locks, saying why. The watch stops when the
+ * session ends.
  */
 export const connectPersistor = (opened: StorePersistor): void => {
   setupPersistor(opened);
-  watchStoredSecrets(opened, lostChanges => {
-    const stored = readStoredAccountsRecord();
-    // A wallet removed in another tab needs no reason: this tab opens at the welcome screen.
-    void lockChangedTab(
-      stored === null
-        ? null
-        : {
-            change: describeSecretsChange(stored, localStorage.getItem(PASSWORD_CHANGE_KEY)),
-            lostChanges,
-          }
-    );
-  });
+  stopWithSession(
+    watchStoredSecrets(opened, lostChanges => {
+      const stored = readStoredAccountsRecord();
+      // A wallet removed in another tab needs no reason: this tab opens at the welcome screen.
+      void lockChangedTab(
+        stored === null
+          ? null
+          : {
+              change: describeSecretsChange(stored, localStorage.getItem(PASSWORD_CHANGE_KEY)),
+              lostChanges,
+            }
+      );
+    })
+  );
 };
 
 /**
  * Opens the stored wallet in this tab with its session key, which this tab's sessionStorage
- * already holds. Every way of unlocking ends here, so a tab looks and expires the same whichever
+ * already holds. Every way of unlocking ends here, so a tab looks and locks the same whichever
  * was used. When one of them got here first, the others change nothing.
+ *
+ * Throws, and leaves the tab locked, when this browser would not store the session: a tab whose
+ * idle lock cannot run must not open.
  */
 export const openUnlockedWallet = (nonce: string): void => {
   if (persistor) {
     return;
   }
+  if (!startTabSession()) {
+    sessionStorage.removeItem(NONCE_NAME);
+    throw new Error("The session of this tab could not be stored.");
+  }
   const { persistor: opened } = initializePersistence(store, nonce, undefined, reportRestoreError);
-  startSessionExpiry();
   connectPersistor(opened);
   store.dispatch(accountsActions.setDefaultAccount());
 };
