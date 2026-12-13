@@ -5,28 +5,20 @@ import {
   ModalHeader,
   useDisclosure,
 } from "@maroni/components/ui";
-import { useDownloadBackupFile } from "@maroni/state";
+import { useDownloadStoreBackupFile } from "@maroni/state";
 
 import { MasterPassword } from "../components/Onboarding/masterPassword/MasterPassword";
-import { type NewPasswordCopy } from "../components/Onboarding/masterPassword/password/EnterAndConfirmPassword";
-
-// A wallet with no seed phrase or secret key (Ledger and social accounts only) has no password
-// in Maroni: the one chosen here protects the file alone, and nothing keeps it.
-const BACKUP_FILE_PASSWORD_COPY: NewPasswordCopy = {
-  title: "Backup File Password",
-  subtitle:
-    "Choose a password for this backup file. You will need it to restore your wallet from the file. Maroni does not keep it.",
-  placeholder: "Enter a password for the file",
-};
 
 /**
- * Download backup file: asks for the wallet's password, or has one chosen where the wallet has
- * none, and saves the backup file encrypted as a whole with it. The password goes to the
+ * Download backup file: asks for the wallet's password, and saves the wallet encrypted as a whole
+ * with it. The file is made from the open wallet in the store, not from storage, which is
+ * encrypted with a key of this computer's; it holds neither the password nor that key. Every
+ * desktop wallet has a password, so there is no other to choose. The password goes to the
  * encryption and nowhere else; the dialog that held it closes once the file is saved.
  */
 export const useSaveBackup = () => {
   const { isOpen, onClose, onOpen } = useDisclosure();
-  const downloadBackupFile = useDownloadBackupFile({ encrypted: true });
+  const downloadBackupFile = useDownloadStoreBackupFile();
 
   return {
     content: (
@@ -42,7 +34,6 @@ export const useSaveBackup = () => {
             <ModalCloseButton />
           </ModalHeader>
           <MasterPassword
-            newPasswordCopy={BACKUP_FILE_PASSWORD_COPY}
             onClose={onClose}
             onVerify={async password => {
               await downloadBackupFile(password);

@@ -3,10 +3,13 @@ import {
   type MaroniStore,
   accountsActions,
   addTestAccount,
+  createStorageKey,
   decryptBackupFile,
   makeStore,
   mockToast,
   readBackupFile,
+  serializeStoreBackup,
+  wrapStorageKey,
 } from "@maroni/state";
 import { encryptedMnemonic1 } from "@maroni/test-utils";
 
@@ -44,9 +47,8 @@ beforeEach(() => {
       text: decodeURIComponent(this.href.replace("data:text/json;charset=utf-8,", "")),
     });
   });
-  // What the wallet stores, which the file is a copy of.
-  localStorage.setItem("persist:accounts", JSON.stringify({ items: '[{"label":"Main"}]' }));
-  localStorage.setItem("persist:root", "{}");
+  // What storage holds is encrypted with this computer's key: the file is made from the store.
+  localStorage.setItem("maroni:desktop:v1:accounts", "sealed records of another wallet");
 });
 
 const decryptSaved = async (password: string) => {
@@ -75,7 +77,7 @@ describe("useSaveBackup", () => {
 
     beforeEach(() => {
       store = makeStore();
-      const account = mockMnemonicAccount(0);
+      const account = mockMnemonicAccount(0, { label: "Main" });
       store.dispatch(
         accountsActions.addMnemonicAccounts({
           seedFingerprint: account.seedFingerPrint,
@@ -98,12 +100,9 @@ describe("useSaveBackup", () => {
       await waitFor(() => expect(saved).toHaveLength(1));
       expect(saved[0]!.name).toMatch(/^MaroniBackup_\d{4}-\d{2}-\d{2}\.json$/);
       expect(saved[0]!.text).not.toContain("Main");
+      // The store's wallet, in the plain records every version reads.
       await expect(decryptSaved(WALLET_PASSWORD)).resolves.toBe(
-        JSON.stringify({
-          "persist:accounts": localStorage.getItem("persist:accounts"),
-          "persist:root": "{}",
-          user_requirements_nonce: null,
-        })
+        serializeStoreBackup(store.getState())
       );
 
       // The dialog closes, and opened again it holds no password.
@@ -151,39 +150,31 @@ describe("useSaveBackup", () => {
     });
   });
 
-  describe("in a wallet with no seed phrase or secret key", () => {
-    // Strong enough for the form: 12 characters, an uppercase letter, a number and a "!".
-    const CHOSEN = "Backup file password 42!";
+  describe("in a wallet of Ledger accounts only", () => {
+    const LEDGER_WALLET_PASSWORD = "Ledger wallet password 42!";
 
-    it("has a password chosen for the file, says what it is for, and encrypts the file with it", async () => {
+    it("asks for the wallet's password, which every desktop wallet has, and leaves its key out of the file", async () => {
       const user = userEvent.setup();
       const store = makeStore();
       addTestAccount(store, mockLedgerAccount(0));
+      const wrap = await wrapStorageKey(createStorageKey(), LEDGER_WALLET_PASSWORD);
+      store.dispatch(accountsActions.setStorageKey(wrap));
       render(<SaveBackup />, { store });
 
       await act(() => user.click(screen.getByRole("button", { name: "Download backup file" })));
 
-      expect(screen.getByRole("heading", { name: "Backup File Password" })).toBeVisible();
-      expect(
-        screen.getByText(
-          "Choose a password for this backup file. You will need it to restore your wallet from the file. Maroni does not keep it."
-        )
-      ).toBeVisible();
-      expect(screen.queryByText(/master password/i)).not.toBeInTheDocument();
-      const password = screen.getByLabelText("Password");
-      expect(password).toHaveAttribute("placeholder", "Enter a password for the file");
-
-      await act(() => user.type(password, CHOSEN));
-      await act(() => user.type(screen.getByLabelText("Confirm Password"), CHOSEN));
+      // No password to choose for the file: the wallet's is checked against its wrapped key.
+      expect(screen.getByText("Enter your master password for Maroni.")).toBeVisible();
+      expect(screen.queryByLabelText("Confirm Password")).not.toBeInTheDocument();
+      await act(() => user.type(screen.getByLabelText("Password"), LEDGER_WALLET_PASSWORD));
       await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
 
       await waitFor(() => expect(saved).toHaveLength(1));
-      await expect(decryptSaved(CHOSEN)).resolves.toContain('"persist:accounts"');
-      await expect(decryptSaved("another password")).rejects.toThrow(
-        "Wrong password, or the file is damaged."
-      );
-      await waitFor(() => expect(screen.queryByLabelText("Password")).not.toBeInTheDocument());
-      expect(kept()).not.toContain(CHOSEN);
+      const text = await decryptSaved(LEDGER_WALLET_PASSWORD);
+      expect(text).toBe(serializeStoreBackup(store.getState()));
+      expect(text).not.toContain("storageKey");
+      expect(text).not.toContain(wrap.data);
+      expect(kept()).not.toContain(LEDGER_WALLET_PASSWORD);
     });
   });
 });

@@ -1,10 +1,13 @@
 import { mockLedgerAccount } from "@maroni/core";
 import {
+  DESKTOP_ACCOUNTS_KEY,
+  DESKTOP_ROOT_KEY,
   VERSION,
   makePersistedStore,
   mockToast,
   persistStore,
   prepareDesktopBackup,
+  readStoredDesktopWallet,
 } from "@maroni/state";
 import type * as MaroniState from "@maroni/state";
 import { fileUploadMock } from "@maroni/test-utils";
@@ -12,10 +15,16 @@ import encryptedFixture from "@maroni/test-utils/backups/EncryptedBackupV1.json"
 
 import { RestoreBackupFile } from "./RestoreBackupFile";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
-import { persistor } from "../../../utils/persistor";
+import { vault as persistor } from "../../../vault/appVault";
 
-vi.mock("../../../utils/persistor", () => ({
-  persistor: { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() },
+vi.mock("../../../vault/appVault", () => ({
+  vault: {
+    pause: vi.fn(),
+    flush: vi.fn().mockResolvedValue(undefined),
+    resume: vi.fn(),
+    lock: vi.fn().mockResolvedValue(undefined),
+    getState: () => ({ status: "empty", passwordChosen: false }),
+  },
 }));
 
 // The real function, watched, so that a test can see whether a restore went on.
@@ -126,23 +135,32 @@ describe("<RestoreBackupFile />", () => {
     );
   });
 
-  it("restores a plain file without a password: drains persistence and starts with the restored Ledger account after reload", async () => {
+  it("restores a plain file as plain records in place of the empty wallet's, for the lock screen to encrypt after reload", async () => {
     const account = mockLedgerAccount(0);
+    // The desktop records of the wallet being replaced, and a copy kept of an unreadable one.
+    localStorage.setItem(DESKTOP_ACCOUNTS_KEY, "the empty wallet's accounts");
+    localStorage.setItem(DESKTOP_ROOT_KEY, "the empty wallet's settings");
+    localStorage.setItem(`${DESKTOP_ACCOUNTS_KEY}:unreadable`, "a copy kept");
     render(<RestoreBackupFile goToStep={goToStep} />);
 
     await uploadAndImport([account]);
 
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     expect(goToStep).not.toHaveBeenCalled();
-    expect(persistor.pause).toHaveBeenCalledBefore(vi.mocked(persistor.flush));
-    expect(persistor.flush).toHaveBeenCalledBefore(reload);
-    const nextStore = makePersistedStore();
-    const nextPersistor = persistStore(nextStore);
+    expect(persistor.pause).toHaveBeenCalledBefore(reload);
+    expect(persistor.resume).not.toHaveBeenCalled();
+    expect(localStorage.getItem(DESKTOP_ACCOUNTS_KEY)).toBeNull();
+    expect(localStorage.getItem(DESKTOP_ROOT_KEY)).toBeNull();
+    expect(localStorage.getItem(`${DESKTOP_ACCOUNTS_KEY}:unreadable`)).toBe("a copy kept");
+    // After the reload, the lock screen converts it: a Ledger wallet chooses its password.
+    expect(readStoredDesktopWallet(localStorage)).toEqual({ kind: "earlier", passwordCheck: null });
+    const restored = makePersistedStore();
+    const restoredPersistor = persistStore(restored);
     try {
-      await waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
-      expect(nextStore.getState().accounts.items).toEqual([account]);
+      await waitFor(() => expect(restoredPersistor.getState().bootstrapped).toBe(true));
+      expect(restored.getState().accounts.items).toEqual([account]);
     } finally {
-      nextPersistor.pause();
+      restoredPersistor.pause();
     }
   });
 

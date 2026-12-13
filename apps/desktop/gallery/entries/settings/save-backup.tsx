@@ -1,5 +1,3 @@
-import { mockLedgerAccount } from "@maroni/core";
-import { accountsActions } from "@maroni/state";
 import { useEffect } from "react";
 
 import { useSaveBackup } from "../../../src/utils/useSaveBackup";
@@ -16,29 +14,16 @@ const SaveBackupDialog = () => {
   return content;
 };
 
+// Every desktop wallet has a password, Ledger and social ones included, so the wallet's password
+// is the one asked for: there is no other to choose for the file.
 export default defineEntry({
   opens: "screen",
   cataloged: false,
   states: {
-    // A wallet with a seed phrase: its password is verified, and encrypts the file.
+    // Its password is verified, and encrypts the file.
     "wallet-password": {
       texts: ["Maroni Master Password", "Enter your master password for Maroni.", "Submit"],
       setup: addFixtureWallet,
-      render: () => <SaveBackupDialog />,
-    },
-    // A wallet with a Ledger account only has no password: one is chosen for the file.
-    "file-password": {
-      texts: [
-        "Backup File Password",
-        "Choose a password for this backup file. You will need it to restore your wallet from the file. Maroni does not keep it.",
-        "Confirm Password",
-      ],
-      setup: ({ store }) => {
-        const ledger = mockLedgerAccount(0);
-        store.dispatch(accountsActions.addAccount(ledger));
-        store.dispatch(accountsActions.setCurrent(ledger.address.pkh));
-        return Promise.resolve();
-      },
       render: () => <SaveBackupDialog />,
     },
   },

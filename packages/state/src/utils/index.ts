@@ -5,4 +5,5 @@ export {
   type PasswordAttempts,
   configurePasswordAttemptStorage,
   readPasswordAttempts,
+  withPasswordAttempt,
 } from "./passwordAttempts";

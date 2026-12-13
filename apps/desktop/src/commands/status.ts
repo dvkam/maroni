@@ -7,6 +7,7 @@ import { type DesktopCommandHost } from "./host";
 
 const SCREENS = [
   "welcome",
+  "lock",
   "home",
   "tokens",
   "nfts",
@@ -39,9 +40,13 @@ const PATH_SCREENS: Readonly<Record<string, Screen>> = {
   "/batch": "batch",
 };
 
-// The same choice the router makes (routerConfig.tsx): the welcome screen until a wallet is set
-// up, the read-only accounts view on Etherlink Michelson, otherwise the screen of the path.
+// The same choice the app makes (vault/VaultGate.tsx, routerConfig.tsx): the lock screen while
+// the vault keeps the wallet closed, the welcome screen until a wallet is set up, the read-only
+// accounts view on Etherlink Michelson, otherwise the screen of the path.
 const currentScreen = (host: DesktopCommandHost): Screen => {
+  if (host.isLocked()) {
+    return "lock";
+  }
   const { accounts, networks } = host.getState();
   if (accounts.items.length === 0) {
     return "welcome";
@@ -56,8 +61,7 @@ const currentScreen = (host: DesktopCommandHost): Screen => {
 
 /**
  * Reports where the app is. Nothing in it identifies the person: no address, balance or label.
- * The desktop app has no lock: it asks for the password at every signature. It counts as locked
- * only while no wallet is set up.
+ * It counts as locked while the lock screen shows, and while no wallet is set up.
  */
 export const statusCommand = (
   meta: CommandMeta,
@@ -70,7 +74,7 @@ export const statusCommand = (
     const { accounts, networks } = host.getState();
     return {
       screen: currentScreen(host),
-      isLocked: accounts.items.length === 0,
+      isLocked: host.isLocked() || accounts.items.length === 0,
       network: networks.current.name,
       accountCount: accounts.items.length,
     };

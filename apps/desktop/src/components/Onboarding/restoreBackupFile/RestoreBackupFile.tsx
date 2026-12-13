@@ -1,14 +1,10 @@
 import { FormFieldError, FormSubmitButton, useAppForm } from "@maroni/components";
 import { Flex, FormLabel, Input, ModalBody } from "@maroni/components/ui";
-import {
-  prepareDesktopBackup,
-  readBackupFile,
-  reloadWithBackup,
-  useAsyncActionHandler,
-} from "@maroni/state";
+import { prepareDesktopBackup, readBackupFile, useAsyncActionHandler } from "@maroni/state";
 
 import { RotateIcon } from "../../../assets/icons";
-import { persistor } from "../../../utils/persistor";
+import { vault } from "../../../vault/appVault";
+import { restorePlainBackup } from "../../../vault/restore";
 import { FormFieldControl } from "../../FormFields";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type OnboardingStep } from "../OnboardingStep";
@@ -48,7 +44,7 @@ export const RestoreBackupFile = ({ goToStep }: { goToStep: (step: OnboardingSte
       if (!isShown()) {
         return;
       }
-      await reloadWithBackup(backup, persistor);
+      await restorePlainBackup(backup, vault, localStorage);
     });
 
   const form = useAppForm({

@@ -9,6 +9,8 @@ import { v2BackedupAccountGroups } from "../helpers/backedupAccountGroups";
 import { AccountsPage } from "../pages/AccountsPage";
 
 const PASSWORD = "Qwerty123123!23vcxz";
+// The password the seed phrases in V2Backup.json are encrypted with.
+const V2_BACKUP_PASSWORD = "123123123";
 const ALICE_SECRET_KEY = "edsk3QoqBuvdamxouPhin7swCvkQNgq4jP5KZPbwWNnwdZpSpJiEbq";
 
 const SEED_PHRASE_CASES = [
@@ -197,8 +199,15 @@ test.describe("User Onboarding", () => {
       path.resolve(__dirname, "../../../../packages/test-utils/src/fixtures/backups/V2Backup.json")
     );
 
-    // The file is restored as it is; its secrets keep their password until they are used.
+    // A plain file of an earlier version is restored as it is, and the app reloads to the lock
+    // screen, which encrypts it with the password its seed phrases have.
     await wallet.clickButton("Import Wallet");
+    await expect(
+      wallet.page.getByText(
+        "Maroni now encrypts your whole wallet on this computer. Enter your password to encrypt it and open it."
+      )
+    ).toBeVisible();
+    await wallet.unlock(V2_BACKUP_PASSWORD);
     await wallet.expectOnPage("Accounts");
 
     const expectedGroups = await v2BackedupAccountGroups();

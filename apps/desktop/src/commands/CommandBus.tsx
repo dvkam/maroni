@@ -1,4 +1,3 @@
-import { useRouter } from "@tanstack/react-router";
 import {
   bindAppCommands,
   createPersonConfirmationGate,
@@ -19,8 +18,19 @@ import {
 } from "react";
 
 import { desktopCommands } from "./desktopCommands";
-import { type DesktopCommandHost } from "./host";
+import { type DesktopCommandHost, type DesktopRoute } from "./host";
 import { desktopStateSnapshot } from "./snapshot";
+import { type Vault, type VaultState } from "../vault/vault";
+
+/** What the commands need of the router: the path it shows, and a way to change it. */
+export type CommandRouter = {
+  readonly state: { readonly location: { readonly pathname: string } };
+  readonly navigate: (options: { to: DesktopRoute }) => Promise<unknown>;
+};
+
+/** Whether the vault keeps the wallet closed: every state but one being set up or open. */
+export const isVaultLocked = (state: VaultState) =>
+  state.status !== "empty" && state.status !== "open";
 
 /** The modal context of the screen on show: the one of the open wallet's layout. */
 type ModalPort = {
@@ -54,12 +64,16 @@ const waitForElement = async (id: string, deadline: number): Promise<HTMLElement
 
 /**
  * Connects the desktop app's commands and state to `window.maroniApi` while it is mounted. It
- * sits inside the router, above every screen. The modal context belongs to the layout of an open
+ * sits above the vault's gate, so that it answers on the lock screen too, and reports the wallet
+ * locked while the vault keeps it closed. The modal context belongs to the layout of an open
  * wallet, which hands it over with `useCommandModalPort`.
  */
-export const CommandBus = ({ children }: PropsWithChildren) => {
+export const CommandBus = ({
+  router,
+  vault,
+  children,
+}: PropsWithChildren<{ router: CommandRouter; vault: Pick<Vault, "getState" | "subscribe"> }>) => {
   const store = useMaroniStore();
-  const router = useRouter();
   const modal = useRef<ModalPort | null>(null);
   const [modalWatchers] = useState(() => new Set<() => void>());
 
@@ -77,6 +91,7 @@ export const CommandBus = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     const host: DesktopCommandHost = {
       getState: store.getState,
+      isLocked: () => isVaultLocked(vault.getState()),
       getPath: () => router.state.location.pathname,
       navigate: async to => {
         await router.navigate({ to });
@@ -104,17 +119,23 @@ export const CommandBus = ({ children }: PropsWithChildren) => {
       host,
       sensitiveGate: createPersonConfirmationGate(() => modal.current?.openWith),
       getSnapshot: () =>
-        desktopStateSnapshot(store.getState(), modal.current?.activeModalId ?? null),
+        desktopStateSnapshot(
+          store.getState(),
+          modal.current?.activeModalId ?? null,
+          isVaultLocked(vault.getState())
+        ),
       watch: onChange => {
         const subscription = store.subscribe(onChange);
+        const stopWatchingVault = vault.subscribe(onChange);
         modalWatchers.add(onChange);
         return () => {
           subscription.unsubscribe();
+          stopWatchingVault();
           modalWatchers.delete(onChange);
         };
       },
     });
-  }, [store, router, modalWatchers]);
+  }, [store, router, vault, modalWatchers]);
 
   return <ModalPortContext value={setModalPort}>{children}</ModalPortContext>;
 };

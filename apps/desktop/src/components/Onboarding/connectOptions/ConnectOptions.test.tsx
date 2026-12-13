@@ -3,6 +3,10 @@ import { type MaroniStore, addTestAccount, makeStore } from "@maroni/state";
 
 import { ConnectOptions } from "./ConnectOptions";
 import { act, render, screen, userEvent } from "../../../mocks/testUtils";
+import { needsWalletPassword } from "../../../vault/onboarding";
+
+// A new wallet, whose password is not chosen yet, unless a test says otherwise.
+vi.mock("../../../vault/onboarding", () => ({ needsWalletPassword: vi.fn(() => true) }));
 
 const goToStepMock = vi.fn();
 
@@ -67,7 +71,7 @@ describe("<ConnectOptions />", () => {
     expect(goToStepMock).toHaveBeenCalledWith({ type: "restoreSecretKey" });
   });
 
-  it("navigates to connect ledger step", async () => {
+  it("has a new wallet's password chosen before it connects a Ledger", async () => {
     const user = userEvent.setup();
     render(<ConnectOptions goToStep={goToStepMock} />, { store });
 
@@ -78,6 +82,23 @@ describe("<ConnectOptions />", () => {
     );
 
     expect(goToStepMock).toHaveBeenCalledTimes(1);
+    expect(goToStepMock).toHaveBeenCalledWith({
+      type: "choosePassword",
+      next: { type: "ledger" },
+    });
+  });
+
+  it("navigates to connect ledger step once the wallet has its password", async () => {
+    const user = userEvent.setup();
+    vi.mocked(needsWalletPassword).mockReturnValueOnce(false);
+    render(<ConnectOptions goToStep={goToStepMock} />, { store });
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Connect Ledger",
+      })
+    );
+
     expect(goToStepMock).toHaveBeenCalledWith({
       type: "nameAccount",
       account: { type: "ledger" },

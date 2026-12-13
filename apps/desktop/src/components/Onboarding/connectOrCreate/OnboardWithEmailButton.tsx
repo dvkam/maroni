@@ -1,12 +1,12 @@
 import { IconButton } from "@maroni/components/ui";
 
-import { useOnboardWithSocial } from "./useOnboardWithSocial";
+import { type SocialButtonProps, useOnboardWithSocial } from "./useOnboardWithSocial";
 import { EmailIcon } from "../../../assets/icons";
 import colors from "../../../style/colors";
 
 // eslint-disable-next-line import/no-unused-modules
-export const OnboardWithEmailButton = ({ onAuth }: { onAuth: () => void }) => {
-  const { isLoading, onboard } = useOnboardWithSocial("email", onAuth);
+export const OnboardWithEmailButton = ({ onAuth, onPasswordNeeded }: SocialButtonProps) => {
+  const { isLoading, onboard } = useOnboardWithSocial("email", onAuth, onPasswordNeeded);
 
   return (
     <IconButton

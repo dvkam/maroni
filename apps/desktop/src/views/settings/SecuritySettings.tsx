@@ -22,7 +22,8 @@ import { useSaveBackup } from "../../utils/useSaveBackup";
 
 /**
  * How the wallet is protected on this computer. Its buttons open the password change and the
- * backup download that the settings already offer; the desktop app has no lock to link to.
+ * backup download that the settings already offer. Maroni locks only when it starts or its window
+ * opens again, so there is no lock control to link to yet.
  */
 export const SecuritySettings = ({ clock }: { clock?: SecurityClock }) => {
   const { openWith } = useDynamicModalContext();

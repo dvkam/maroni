@@ -15,7 +15,9 @@ import {
 } from "@maroni/state";
 import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 
-import { CommandBus, useCommandModalPort } from "./CommandBus";
+import { useCommandModalPort } from "./CommandBus";
+import { TestCommandBus, fixedVault } from "../mocks/TestCommandBus";
+import { type VaultState } from "../vault/vault";
 import { act, dynamicModalContextMock, render, screen, waitFor, within } from "../mocks/testUtils";
 import { SETTINGS_SECURITY_SECTION_ID, SettingsView } from "../views/settings/SettingsView";
 // The app loads each command's module, and the dialogs some of them open, on first use. Loaded
@@ -83,11 +85,11 @@ const Settings = () =>
 
 const renderBus = (store: MaroniStore, queryClient?: QueryClient) =>
   render(
-    <CommandBus>
+    <TestCommandBus>
       <ModalPort />
       <Path />
       <Settings />
-    </CommandBus>,
+    </TestCommandBus>,
     { store, ...(queryClient === undefined ? {} : { queryClient }) }
   );
 
@@ -228,6 +230,51 @@ describe("<CommandBus />", () => {
     });
   });
 
+  it("reports the lock screen while the vault keeps the wallet closed, and refuses to open screens", async () => {
+    // The lock screen shows: the store holds nothing of the stored wallet.
+    render(
+      <TestCommandBus vault={fixedVault({ status: "locked", restored: false })}>
+        <Path />
+      </TestCommandBus>,
+      { store: makeStore() }
+    );
+
+    expect(await dispatch("app.status")).toEqual({
+      ok: true,
+      data: { screen: "lock", isLocked: true, network: "mainnet", accountCount: 0 },
+    });
+    expect(getApi().state()).toMatchObject({ vaultLocked: true, isOnboarded: true });
+    expect(await dispatch("nav.tokens")).toEqual({
+      ok: false,
+      code: "EXECUTION_FAILED",
+      message: "The wallet is locked.",
+    });
+  });
+
+  it("reports the change when the vault opens", async () => {
+    let state: VaultState = { status: "locked", restored: false };
+    const listeners = new Set<() => void>();
+    const vault = {
+      getState: () => state,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+    const store = makeStore();
+    render(<TestCommandBus vault={vault} />, { store });
+    expect(getApi().state().vaultLocked).toBe(true);
+
+    act(() => {
+      addTestAccount(store, account);
+      state = { status: "open" };
+      listeners.forEach(listener => listener());
+    });
+
+    expect(getApi().state()).toMatchObject({ vaultLocked: false, isOnboarded: true });
+    expect(await dispatch("app.status")).toMatchObject({ data: { isLocked: false } });
+  });
+
   it("opens the send form with the recipient and amount, and submits nothing", async () => {
     renderBus(walletStore());
 
@@ -324,14 +371,14 @@ describe("<CommandBus /> opening the search, the batch, the export and Security"
 
   it("opens nothing over a drawer of a screen, and changes no screen behind it", async () => {
     render(
-      <CommandBus>
+      <TestCommandBus>
         <ModalPort />
         <Path />
         <Drawer isOpen onClose={() => {}} placement="right">
           <DrawerOverlay />
           <DrawerContent>An account</DrawerContent>
         </Drawer>
-      </CommandBus>,
+      </TestCommandBus>,
       { store: walletStore() }
     );
     expect(await screen.findByText("An account")).toBeVisible();

@@ -15,10 +15,13 @@ export const noInput = z
   .transform(() => undefined);
 
 /**
- * Refuses before a wallet is set up, and on a network where the app shows balances only, as the
- * app's own screens do.
+ * Refuses while the wallet is locked, before a wallet is set up, and on a network where the app
+ * shows balances only, as the app's own screens do.
  */
 export const requireWallet = (host: DesktopCommandHost) => {
+  if (host.isLocked()) {
+    throw new CommandError("The wallet is locked.");
+  }
   const { accounts, networks } = host.getState();
   if (accounts.items.length === 0) {
     throw new CommandError("No wallet is set up yet.");

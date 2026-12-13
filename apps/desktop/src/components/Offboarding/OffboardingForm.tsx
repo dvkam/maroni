@@ -17,7 +17,7 @@ import { IncompleteWipe } from "./IncompleteWipe";
 import { offboard } from "./offboard";
 import { WarningIcon } from "../../assets/icons";
 import colors from "../../style/colors";
-import { persistor } from "../../utils/persistor";
+import { vault } from "../../vault/appVault";
 import { FieldErrorMessage, FormFieldControl, FormTextInput } from "../FormFields";
 
 const CONFIRMATION_CODE = "wasabi";
@@ -78,7 +78,7 @@ export const OffboardingForm = ({ onStart }: { onStart?: () => void }) => {
       onStart?.();
       await handleAsyncAction(() =>
         offboard(
-          persistor,
+          vault,
           () =>
             new Promise<void>(resolve => {
               setFinishIncomplete(() => resolve);

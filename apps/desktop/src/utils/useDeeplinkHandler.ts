@@ -4,8 +4,14 @@ import { useAddPeer } from "@maroni/state";
 import { isEtherlinkMichelson } from "@maroni/tezos";
 import { useEffect, useRef } from "react";
 
+import { handleDeeplinksWith, isSignInLink, normalizeDeeplink } from "./deeplinks";
 import { store } from "./store";
 
+/**
+ * Handles the links the main process hands the page while the router shows the app: a wallet
+ * being set up, or an open one. A link that came while the wallet was locked is handed over when
+ * this mounts (./deeplinks.ts).
+ */
 export const useDeeplinkHandler = () => {
   const toast = useToast();
   const addPeer = useAddPeer();
@@ -14,10 +20,9 @@ export const useDeeplinkHandler = () => {
   const toastRef = useRef(toast);
 
   const handleDeepLink = (rawUrl: string) => {
-    // on Windows we have /// instead of // like on other platforms
-    const url = rawUrl.replace(":///", "://");
+    const url = normalizeDeeplink(rawUrl);
 
-    if (url.startsWith("umami://auth/") || url.startsWith("maroni://auth/")) {
+    if (isSignInLink(url)) {
       // Deeplink handler for GoogleAuth
       const params = parseTorusRedirectParams(url);
       // we simulate the default toruslabs/CustomAuth flow
@@ -53,16 +58,5 @@ export const useDeeplinkHandler = () => {
     }
   };
 
-  useEffect(() => {
-    const electronAPI = (window as { electronAPI?: Window["electronAPI"] }).electronAPI;
-    if (electronAPI) {
-      // The preload script hands the listener the link alone. Registering returns nothing, so the
-      // listener cannot be removed from here.
-      electronAPI.onDeeplink(handleDeepLink);
-    }
-
-    return () => {
-      // TODO cleanup deeplink listener
-    };
-  }, []);
+  useEffect(() => handleDeeplinksWith(handleDeepLink), []);
 };

@@ -17,6 +17,8 @@ export type OpenModalOptions = {
 /** What the desktop app's commands reach the app through. */
 export type DesktopCommandHost = {
   readonly getState: MaroniStore["getState"];
+  /** Whether the vault keeps a stored wallet closed: the lock screen shows. */
+  readonly isLocked: () => boolean;
   /** The path of the screen the router shows. */
   readonly getPath: () => string;
   readonly navigate: (to: DesktopRoute) => Promise<void>;

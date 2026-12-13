@@ -2,6 +2,7 @@ import { Button, VStack } from "@maroni/components/ui";
 import { useImplicitAccounts } from "@maroni/state";
 
 import { LinkIcon } from "../../../assets/icons";
+import { needsWalletPassword } from "../../../vault/onboarding";
 import { ModalContentWrapper } from "../ModalContentWrapper";
 import { type OnboardingStep } from "../OnboardingStep";
 
@@ -33,7 +34,13 @@ export const ConnectOptions = ({ goToStep }: { goToStep: (step: OnboardingStep) 
         )}
         <Button
           width="100%"
-          onClick={_ => goToStep({ type: "nameAccount", account: { type: "ledger" } })}
+          onClick={_ =>
+            goToStep(
+              needsWalletPassword()
+                ? { type: "choosePassword", next: { type: "ledger" } }
+                : { type: "nameAccount", account: { type: "ledger" } }
+            )
+          }
           size="lg"
           variant="tertiary"
         >
