@@ -251,11 +251,11 @@ describe("opening a stored wallet", () => {
     const entries = await storeDesktopWallet();
     const before = new Map(entries);
     const { vault, store } = makeVault({ entries });
-    expect(vault.getState()).toEqual({ status: "locked", restored: false });
+    expect(vault.getState()).toEqual({ status: "locked", notice: null });
 
     await expect(vault.unlock("not the password")).rejects.toBeInstanceOf(WrongPasswordError);
 
-    expect(vault.getState()).toEqual({ status: "locked", restored: false });
+    expect(vault.getState()).toEqual({ status: "locked", notice: null });
     expect(store.getState().accounts.items).toEqual([]);
     expect(entries).toEqual(before);
   });
@@ -340,18 +340,25 @@ describe("opening a stored wallet", () => {
     expect(vault.getState()).toEqual({ status: "unreadable" });
   });
 
-  it("says once, after a restore, that the backup is restored", async () => {
+  it.each([
+    ["restored", "restored"],
+    ["idle", "idle"],
+    ["system", "system"],
+    // A lock by the person, or a reason this version does not know, says nothing.
+    ["manual", null],
+    ["something else", null],
+  ] as const)("after a lock for %s, says so once", async (reason, notice) => {
     const entries = await storeDesktopWallet();
-    const session = new Map([[LOCK_REASON_KEY, "restored"]]);
+    const session = new Map([[LOCK_REASON_KEY, reason]]);
 
     expect(makeVault({ entries, session }).vault.getState()).toEqual({
       status: "locked",
-      restored: true,
+      notice,
     });
     expect(session.size).toBe(0);
     expect(makeVault({ entries, session }).vault.getState()).toEqual({
       status: "locked",
-      restored: false,
+      notice: null,
     });
   });
 
@@ -368,6 +375,105 @@ describe("opening a stored wallet", () => {
     const next = makeVault({ entries, session });
     await next.vault.unlock(PASSWORD);
     expect(next.store.getState().accounts.current).toBe(LEDGER_ACCOUNT.address.pkh);
+  });
+});
+
+describe("locking an open wallet", () => {
+  it.each(["manual", "idle", "system"] as const)(
+    "locks for %s once: writes what is pending, keeps the reason, reloads",
+    async reason => {
+      const entries = await storeDesktopWallet();
+      const { vault, store, reload, session } = makeVault({ entries });
+      await vault.unlock(PASSWORD);
+      const notified = vi.fn();
+      vault.subscribe(notified);
+      store.dispatch(contactsActions.remove(CONTACT.pkh));
+
+      const locking = vault.lock(reason);
+      expect(vault.isLocking()).toBe(true);
+      expect(notified).toHaveBeenCalled();
+      // A second request while the first is under way, whatever its reason, adds nothing.
+      const again = vault.lock("idle");
+      await Promise.all([locking, again]);
+
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(session.get(LOCK_REASON_KEY)).toBe(reason);
+      const next = makeVault({ entries, session });
+      expect(next.vault.getState()).toEqual({
+        status: "locked",
+        notice: reason === "manual" ? null : reason,
+      });
+      await next.vault.unlock(PASSWORD);
+      expect(next.store.getState().contacts).toEqual({});
+    }
+  );
+
+  it.each(["manual", "idle", "system"] as const)(
+    "does nothing for %s while a wallet is set up or the lock screen shows",
+    async reason => {
+      const empty = makeVault();
+      const chosen = makeVault();
+      await chosen.vault.create(PASSWORD);
+      const locked = makeVault({ entries: await storeDesktopWallet() });
+
+      for (const { vault, reload, session } of [empty, chosen, locked]) {
+        await vault.lock(reason);
+
+        expect(vault.isLocking()).toBe(false);
+        expect(reload).not.toHaveBeenCalled();
+        expect(session.size).toBe(0);
+      }
+      expect(locked.vault.getState()).toEqual({ status: "locked", notice: null });
+    }
+  );
+
+  it("while storage is paused, ignores every lock but a restore's, and tells its listeners", async () => {
+    const entries = await storeDesktopWallet();
+    const { vault, reload, session } = makeVault({ entries });
+    await vault.unlock(PASSWORD);
+    const notified = vi.fn();
+    vault.subscribe(notified);
+
+    vault.pause();
+    expect(vault.isPaused()).toBe(true);
+    expect(notified).toHaveBeenCalledTimes(1);
+    for (const reason of ["manual", "idle", "system"] as const) {
+      await vault.lock(reason);
+    }
+    expect(vault.isLocking()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+
+    await vault.lock("restored");
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(session.get(LOCK_REASON_KEY)).toBe("restored");
+  });
+
+  it("locks again once storage is resumed", async () => {
+    const { vault, reload, session } = makeVault({ entries: await storeDesktopWallet() });
+    await vault.unlock(PASSWORD);
+    const notified = vi.fn();
+    vault.subscribe(notified);
+
+    vault.pause();
+    vault.resume();
+    expect(vault.isPaused()).toBe(false);
+    expect(notified).toHaveBeenCalledTimes(2);
+    await vault.lock("idle");
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(session.get(LOCK_REASON_KEY)).toBe("idle");
+  });
+
+  it("keeps a restore's reason when the restore comes while another lock is under way", async () => {
+    const { vault, reload, session } = makeVault({ entries: await storeDesktopWallet() });
+    await vault.unlock(PASSWORD);
+
+    const idle = vault.lock("idle");
+    const restored = vault.lock("restored");
+    await Promise.all([idle, restored]);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(session.get(LOCK_REASON_KEY)).toBe("restored");
   });
 });
 
@@ -468,7 +574,7 @@ describe("an earlier version's wallet", () => {
     );
 
     const { vault, store } = makeVault({ entries });
-    expect(vault.getState()).toEqual({ status: "locked", restored: false });
+    expect(vault.getState()).toEqual({ status: "locked", notice: null });
     await vault.unlock(PASSWORD);
 
     expect(vault.getState()).toEqual({ status: "open" });

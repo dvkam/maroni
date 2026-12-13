@@ -25,7 +25,7 @@ describe("<LockScreen />", () => {
       status: "opening",
       form: "unlock",
       encrypting: true,
-      restored: false,
+      notice: null,
     });
     const field = screen.getByLabelText("Password");
     expect(field).toBeDisabled();
@@ -40,7 +40,7 @@ describe("<LockScreen />", () => {
   it("puts the focus back on the field after a wrong password sent with the button", async () => {
     const user = userEvent.setup();
     renderScreen(
-      { status: "locked", restored: false },
+      { status: "locked", notice: null },
       { onUnlock: () => Promise.reject(new WrongPasswordError(null, Date.now())) }
     );
     const field = screen.getByLabelText("Password");
@@ -75,7 +75,7 @@ describe("<LockScreen />", () => {
   });
 
   it("asks for the password of a locked wallet, in a field that has the focus", () => {
-    renderScreen({ status: "locked", restored: false });
+    renderScreen({ status: "locked", notice: null });
 
     expect(screen.getByRole("heading", { name: "Unlock Maroni" })).toBeVisible();
     expect(screen.getByText("Enter your password to open your wallet.")).toBeVisible();
@@ -87,7 +87,7 @@ describe("<LockScreen />", () => {
 
   it("unlocks with Enter", async () => {
     const user = userEvent.setup();
-    const { onUnlock } = renderScreen({ status: "locked", restored: false });
+    const { onUnlock } = renderScreen({ status: "locked", notice: null });
 
     await act(() => user.type(screen.getByLabelText("Password"), "the password{Enter}"));
 
@@ -97,7 +97,7 @@ describe("<LockScreen />", () => {
   it("says a wrong password at the field, and takes it away once the password is edited", async () => {
     const user = userEvent.setup();
     renderScreen(
-      { status: "locked", restored: false },
+      { status: "locked", notice: null },
       { onUnlock: () => Promise.reject(new WrongPasswordError(null, Date.now())) }
     );
     const field = screen.getByLabelText("Password");
@@ -111,14 +111,25 @@ describe("<LockScreen />", () => {
     expect(field).not.toHaveAccessibleDescription();
   });
 
-  it("says when the backup was just restored", () => {
-    renderScreen({ status: "locked", restored: true });
+  it.each([
+    ["restored", "Your backup is restored. Unlock it with its password."],
+    ["idle", "Maroni locked after 15 minutes without use."],
+    ["system", "Maroni locked when your computer went to sleep or was locked."],
+  ] as const)("says why it locked (%s) in place of its usual line", (notice, line) => {
+    renderScreen({ status: "locked", notice });
 
-    expect(screen.getByText("Your backup is restored. Unlock it with its password.")).toBeVisible();
+    expect(screen.getByText(line)).toBeVisible();
+    expect(screen.queryByText("Enter your password to open your wallet.")).not.toBeInTheDocument();
+  });
+
+  it("keeps saying why it locked while the wallet opens", () => {
+    renderScreen({ status: "opening", form: "unlock", encrypting: false, notice: "idle" });
+
+    expect(screen.getByText("Maroni locked after 15 minutes without use.")).toBeVisible();
   });
 
   it("waits while the wallet opens, saying so on the button", () => {
-    renderScreen({ status: "opening", form: "unlock", encrypting: false, restored: false });
+    renderScreen({ status: "opening", form: "unlock", encrypting: false, notice: null });
 
     expect(screen.getByRole("button", { name: /Unlocking…/ })).toBeDisabled();
     expect(screen.getByLabelText("Password")).toBeDisabled();
@@ -136,7 +147,7 @@ describe("<LockScreen />", () => {
   });
 
   it("says it is encrypting while an earlier wallet is converted", () => {
-    renderScreen({ status: "opening", form: "unlock", encrypting: true, restored: false });
+    renderScreen({ status: "opening", form: "unlock", encrypting: true, notice: null });
 
     expect(screen.getByRole("button", { name: /Encrypting your wallet…/ })).toBeDisabled();
   });
@@ -219,7 +230,7 @@ describe("<LockScreen />", () => {
 
   it("opens Off-board from the way out under the form", async () => {
     const user = userEvent.setup();
-    const { onOffboard } = renderScreen({ status: "locked", restored: false });
+    const { onOffboard } = renderScreen({ status: "locked", notice: null });
 
     await act(() => user.click(screen.getByRole("button", { name: "Off-board" })));
 

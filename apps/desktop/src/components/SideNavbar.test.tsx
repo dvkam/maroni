@@ -4,6 +4,7 @@ import { GHOSTNET, MAINNET, type Network } from "@maroni/tezos";
 
 import { SideNavbar } from "./SideNavbar";
 import { act, render, screen, userEvent, within } from "../mocks/testUtils";
+import { vault } from "../vault/appVault";
 
 const queue = (store: MaroniStore, count: number, network: Network = MAINNET) =>
   store.dispatch(
@@ -176,6 +177,54 @@ describe("<SideNavbar />", () => {
       });
       const batch = screen.getByRole("link", { name: "Batch, 120 operations" });
       expect(within(batch).getByTestId("batch-count")).toHaveTextContent(/^99\+$/);
+    });
+  });
+
+  describe("Lock Maroni", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("is a button, above Settings, that the keyboard reaches and that locks the wallet", async () => {
+      const lock = vi.spyOn(vault, "lock").mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      render(<SideNavbar />);
+
+      const button = screen.getByRole("button", { name: "Lock Maroni" });
+      expect(button).toHaveTextContent("Lock Maroni");
+      expect(button).toBeEnabled();
+      expect(button.compareDocumentPosition(screen.getByRole("link", { name: "Settings" }))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING
+      );
+      act(() => screen.getByRole("link", { name: "Address Book" }).focus());
+      await act(() => user.tab());
+      expect(button).toHaveFocus();
+      await act(() => user.keyboard("{Enter}"));
+
+      expect(lock.mock.calls).toEqual([["manual"]]);
+    });
+
+    it("keeps its name and loses its label when the menu is collapsed", async () => {
+      const user = userEvent.setup();
+      render(<SideNavbar />);
+
+      await act(() => user.click(screen.getByTestId("collapse-menu-button")));
+
+      expect(screen.getByRole("button", { name: "Lock Maroni" })).toBeInTheDocument();
+      expect(screen.queryByText("Lock Maroni")).not.toBeInTheDocument();
+    });
+
+    it("is disabled while the lock is under way", async () => {
+      vi.spyOn(vault, "isLocking").mockReturnValue(true);
+      const lock = vi.spyOn(vault, "lock").mockResolvedValue(undefined);
+      const user = userEvent.setup();
+      render(<SideNavbar />);
+
+      const button = screen.getByRole("button", { name: "Lock Maroni" });
+      expect(button).toBeDisabled();
+      await act(() => user.click(button));
+
+      expect(lock).not.toHaveBeenCalled();
     });
   });
 

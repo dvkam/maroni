@@ -24,6 +24,7 @@ import { SETTINGS_SECURITY_SECTION_ID, SettingsView } from "../views/settings/Se
 // with this file, no test waits for a module's first import, which takes long on a slow machine.
 import "./batch";
 import "./exportActivity";
+import "./lock";
 import "./navigation";
 import "./receive";
 import "./search";
@@ -148,6 +149,11 @@ describe("<CommandBus />", () => {
         sensitivity: "public",
       },
       {
+        id: "wallet.lock",
+        description: "Locks the wallet; the page reloads to the lock screen after answering.",
+        sensitivity: "public",
+      },
+      {
         id: "receive.open",
         description: "Opens the Receive dialog of the current account.",
         sensitivity: "public",
@@ -191,7 +197,10 @@ describe("<CommandBus />", () => {
     renderBus(walletStore());
     const before = path();
 
-    expect(await dispatch("wallet.lock")).toMatchObject({ ok: false, code: "UNKNOWN_COMMAND" });
+    expect(await dispatch("onboarding.openImport")).toMatchObject({
+      ok: false,
+      code: "UNKNOWN_COMMAND",
+    });
     expect(await dispatch("nav.tokens", "/tokens")).toMatchObject({
       ok: false,
       code: "INVALID_INPUT",
@@ -233,7 +242,7 @@ describe("<CommandBus />", () => {
   it("reports the lock screen while the vault keeps the wallet closed, and refuses to open screens", async () => {
     // The lock screen shows: the store holds nothing of the stored wallet.
     render(
-      <TestCommandBus vault={fixedVault({ status: "locked", restored: false })}>
+      <TestCommandBus vault={fixedVault({ status: "locked", notice: null })}>
         <Path />
       </TestCommandBus>,
       { store: makeStore() }
@@ -252,7 +261,7 @@ describe("<CommandBus />", () => {
   });
 
   it("tells its watchers when the vault opens, with nothing else changing", async () => {
-    let state: VaultState = { status: "locked", restored: false };
+    let state: VaultState = { status: "locked", notice: null };
     const listeners = new Set<() => void>();
     const vault = {
       getState: () => state,
@@ -260,6 +269,7 @@ describe("<CommandBus />", () => {
         listeners.add(listener);
         return () => listeners.delete(listener);
       },
+      lock: () => Promise.resolve(),
     };
     // The store already holds the wallet: only the vault's state changes below.
     render(<TestCommandBus vault={vault} />, { store: walletStore() });
@@ -276,6 +286,46 @@ describe("<CommandBus />", () => {
     expect(watcher).toHaveBeenCalledTimes(1);
     expect(watcher).toHaveBeenCalledWith(expect.objectContaining({ vaultLocked: false }));
     expect(await dispatch("app.status")).toMatchObject({ data: { isLocked: false } });
+  });
+
+  it("answers wallet.lock first, then locks as Lock Maroni does", async () => {
+    const vault = { ...fixedVault(), lock: vi.fn(() => Promise.resolve()) };
+    render(<TestCommandBus vault={vault} />, { store: walletStore() });
+
+    expect(await dispatch("wallet.lock")).toEqual({ ok: true, data: { locked: true } });
+    expect(vault.lock).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(vault.lock).toHaveBeenCalledWith("manual"));
+    expect(vault.lock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [
+      "while the lock screen shows",
+      fixedVault({ status: "locked", notice: null }),
+      makeStore,
+      "The wallet is locked.",
+    ],
+    [
+      "before a wallet is set up",
+      fixedVault({ status: "empty", passwordChosen: false }),
+      makeStore,
+      "No wallet is set up yet.",
+    ],
+    // The store holds a new wallet's first account; the vault is still saving it.
+    [
+      "while a new wallet's first account is being saved",
+      fixedVault({ status: "empty", passwordChosen: true }),
+      walletStore,
+      "The wallet is not open yet.",
+    ],
+  ])("refuses wallet.lock %s, and locks nothing", async (_when, fixed, store, message) => {
+    const vault = { ...fixed, lock: vi.fn(() => Promise.resolve()) };
+    render(<TestCommandBus vault={vault} />, { store: store() });
+
+    expect(await dispatch("wallet.lock")).toEqual({ ok: false, code: "EXECUTION_FAILED", message });
+    await act(async () => new Promise(resolve => setTimeout(resolve, 0)));
+    expect(vault.lock).not.toHaveBeenCalled();
   });
 
   it("opens the send form with the recipient and amount, and submits nothing", async () => {

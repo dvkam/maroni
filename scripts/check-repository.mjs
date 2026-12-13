@@ -74,7 +74,7 @@ async function checkDesktopWindow() {
           on: noop,
         },
         BrowserWindow: class {
-          webContents = { session, setWindowOpenHandler: noop };
+          webContents = { session, setWindowOpenHandler: noop, on: noop };
           loadURL = noop;
           on = noop;
           once = noop;
@@ -87,6 +87,7 @@ async function checkDesktopWindow() {
           clear: forbidden("clipboard.clear"),
         },
         ipcMain: recordingIpcMain("direct"),
+        powerMonitor: { on: noop },
         protocol: { handle: noop, registerSchemesAsPrivileged: noop },
       },
       "electron-updater": {

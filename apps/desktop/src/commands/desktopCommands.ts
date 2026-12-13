@@ -15,14 +15,12 @@ const navigation = (id: string, description: string, to: DesktopNavRoute) =>
 /**
  * The commands of the desktop app. None of them signs, sends, reveals a secret or changes a
  * setting, so none needs the person's confirmation: they show what the person could open with
- * one click. The batch and Security screens are opened by the same names as on the web, where
- * they are a drawer, rather than as further `nav.*` commands, so that a name means the same in
- * both apps.
+ * one click, or lock the wallet as Lock Maroni does. The batch and Security screens are opened by
+ * the same names as on the web, where they are a drawer, rather than as further `nav.*` commands,
+ * so that a name means the same in both apps; so is `wallet.lock`.
  *
- * The desktop app locks only when it starts or its window opens again, so it has no
- * `wallet.lock` yet; and no `onboarding.openImport`,
- * because its import starts only after the person has accepted the terms of use in the
- * onboarding dialog.
+ * There is no `onboarding.openImport`, because the desktop app's import starts only after the
+ * person has accepted the terms of use in the onboarding dialog.
  */
 export const desktopCommands: readonly AppCommand<DesktopCommandHost>[] = [
   navigation("nav.home", "Shows the Accounts screen.", "/home"),
@@ -37,6 +35,14 @@ export const desktopCommands: readonly AppCommand<DesktopCommandHost>[] = [
       sensitivity: "public",
     },
     async (host: DesktopCommandHost, meta) => (await import("./status")).statusCommand(meta, host)
+  ),
+  lazyAppCommand(
+    {
+      id: "wallet.lock",
+      description: "Locks the wallet; the page reloads to the lock screen after answering.",
+      sensitivity: "public",
+    },
+    async (host: DesktopCommandHost, meta) => (await import("./lock")).lockCommand(meta, host)
   ),
   lazyAppCommand(
     {

@@ -43,7 +43,9 @@ import { CustomError } from "@maroni/utils";
  * - When the accounts record cannot be read, the wallet does not open and nothing is written.
  * - The query cache is stored encrypted with the same key, and only while the wallet is open.
  *
- * It locks only when the page reloads (`lock`), which drops everything the page held.
+ * It locks only by reloading the page (`lock`), which drops everything the page held: when the
+ * person locks it, after a while without use, when the computer sleeps or its screen locks
+ * (./lockTriggers.ts), and after a restored backup.
  */
 
 /** Which form the lock screen shows: the password of the wallet, or one to be chosen. */
@@ -55,8 +57,11 @@ export type VaultState =
    * (`create`); its key waits in memory for the first account, which starts persistence.
    */
   | { readonly status: "empty"; readonly passwordChosen: boolean }
-  /** A wallet is stored and its password opens it. `restored` right after a restored backup. */
-  | { readonly status: "locked"; readonly restored: boolean }
+  /**
+   * A wallet is stored and its password opens it. `notice` says why it locked, once: after the
+   * reload that locked it.
+   */
+  | { readonly status: "locked"; readonly notice: LockNotice | null }
   /** An earlier version's plain wallet, converted when it is opened. */
   | { readonly status: "earlier"; readonly hasPassword: boolean }
   /** The password was right; the wallet is being converted (`encrypting`) or read. */
@@ -64,8 +69,8 @@ export type VaultState =
       readonly status: "opening";
       readonly form: VaultForm;
       readonly encrypting: boolean;
-      /** The wallet was just restored from a backup: the lock screen keeps saying so. */
-      readonly restored: boolean;
+      /** Why the wallet locked: the lock screen keeps saying so while it opens. */
+      readonly notice: LockNotice | null;
     }
   | { readonly status: "open" }
   /** A stored wallet with no wrapped key that can be read, and no plain wallet beside it. */
@@ -85,8 +90,16 @@ export type VaultState =
   /** The accounts record could not be read. The wallet stays closed, and nothing was written. */
   | { readonly status: "failed"; readonly reason: "unreadableRecord" };
 
-/** Why the page locks. Only a restored backup locks it in this version. */
-export type LockReason = "restored";
+/**
+ * Why the page locks: the person locked it (`manual`), nothing was used for a while (`idle`), the
+ * computer went to sleep or its screen locked (`system`), or a backup was restored (`restored`).
+ */
+export type LockReason = "manual" | "idle" | "system" | "restored";
+
+/** What the lock screen says about why the wallet locked; a lock by the person says nothing. */
+export type LockNotice = Exclude<LockReason, "manual">;
+
+const LOCK_NOTICES: readonly LockNotice[] = ["restored", "idle", "system"];
 
 /** What a password change ended in, when it did not fail. */
 export type PasswordChangeOutcome =
@@ -108,13 +121,25 @@ export type Vault = {
    * none. A new wallet's key is made now; persistence starts with its first account.
    */
   create: (newPassword: string) => Promise<void>;
-  /** Writes what is pending, keeps `reason` for the lock screen, and reloads the page. */
+  /**
+   * Writes what is pending, keeps `reason` for the lock screen, and reloads the page. Only an open
+   * wallet locks, and not while storage is paused; a restored backup locks any wallet. A request
+   * while a lock is under way does nothing, except that a restored backup's reason is the one
+   * kept.
+   */
   lock: (reason: LockReason) => Promise<void>;
-  /** Stops writing to storage, for a restore or off-boarding that replaces it. */
+  /** Whether a lock is under way: the page is about to reload. */
+  isLocking: () => boolean;
+  /**
+   * Stops writing to storage, for a restore or off-boarding that replaces it. Until `resume`,
+   * only a restored backup locks. Listeners are told.
+   */
   pause: () => void;
+  /** Whether storage is paused (`pause`), being replaced or wiped. */
+  isPaused: () => boolean;
   /** Writes what is pending now. */
   flush: () => Promise<void>;
-  /** Writes again after `pause`, when what replaced storage failed. */
+  /** Writes again after `pause`, when what replaced storage failed. Listeners are told. */
   resume: () => void;
   /**
    * Changes the password of the open wallet; resolves once storage holds the new copy and it
@@ -235,10 +260,17 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
   let queryPersistence: QueryPersistenceHandle | null = null;
   // Whether the opening under way is the encryption of an earlier version's wallet.
   let encrypting = false;
+  // The lock under way, until the page reloads, and the reason it keeps.
+  let locking: Promise<void> | null = null;
+  let lockReason: LockReason = "manual";
+  // Storage is being replaced or wiped (`pause`), until `resume`.
+  let paused = false;
+
+  const notify = () => listeners.forEach(listener => listener());
 
   const setState = (next: VaultState) => {
     state = next;
-    listeners.forEach(listener => listener());
+    notify();
   };
 
   // The form a stored wallet is opened with, from what storage holds now.
@@ -256,9 +288,10 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
   };
 
   const initialState = (): VaultState => {
-    let restored = false;
+    let notice: LockNotice | null = null;
     try {
-      restored = session.getItem(LOCK_REASON_KEY) === "restored";
+      const reason = session.getItem(LOCK_REASON_KEY);
+      notice = LOCK_NOTICES.find(known => known === reason) ?? null;
       session.removeItem(LOCK_REASON_KEY);
     } catch {
       // Without the reason, the lock screen says what it always says.
@@ -272,7 +305,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
         return { status: "empty", passwordChosen: false };
       case "locked":
       case "unfinished":
-        return { status: "locked", restored };
+        return { status: "locked", notice };
       case "earlier":
         return { status: "earlier", hasPassword: wallet.passwordCheck !== null };
       case "unreadable":
@@ -415,9 +448,9 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     return now.status === "failed" && now.reason !== "unreadableRecord" && now.encrypting;
   };
 
-  const isRestored = () => {
+  const noticeNow = (): LockNotice | null => {
     const now = current();
-    return now.status === "locked" && now.restored;
+    return now.status === "locked" ? now.notice : null;
   };
 
   // Runs what follows a right password. Whatever it throws ends in the failed state rather than
@@ -465,7 +498,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       // A conversion that stopped half way is finished without a word, unless it is the encryption
       // of an earlier wallet that failed just before: that one goes on saying what it does.
       encrypting = wallet.kind === "unfinished" && wasEncrypting();
-      setState({ status: "opening", form: "unlock", encrypting, restored: isRestored() });
+      setState({ status: "opening", form: "unlock", encrypting, notice: noticeNow() });
       await settled(async () => {
         if (wallet.kind === "unfinished" && !(await convert(openKey, wallet.wrappedKey))) {
           return;
@@ -478,7 +511,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       const { passwordCheck } = wallet;
       await withPasswordAttempt(async () => decrypt(passwordCheck, password));
       encrypting = true;
-      setState({ status: "opening", form: "unlock", encrypting, restored: false });
+      setState({ status: "opening", form: "unlock", encrypting, notice: null });
       await settled(async () => convertAndOpen(password));
       return;
     }
@@ -498,11 +531,11 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       throw new CustomError("This wallet already has a password.");
     }
     encrypting = true;
-    setState({ status: "opening", form: "choose", encrypting, restored: false });
+    setState({ status: "opening", form: "choose", encrypting, notice: null });
     await settled(async () => convertAndOpen(newPassword));
   };
 
-  const lock = async (reason: LockReason) => {
+  const lockNow = async () => {
     try {
       await withTimeout(
         async () =>
@@ -513,13 +546,33 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       dependencies.report("Changes made just before locking may not have been saved.", error);
     }
     try {
-      session.setItem(LOCK_REASON_KEY, reason);
+      session.setItem(LOCK_REASON_KEY, lockReason);
     } catch (error) {
       // The lock screen then says what it always says; the reload must happen all the same, for
       // a restore has already written the wallet it opens.
       dependencies.report("The reason for locking could not be kept.", error);
     }
     dependencies.reload();
+  };
+
+  const lock = async (reason: LockReason) => {
+    if (locking !== null) {
+      // The page reloads to the wallet a restore wrote: the lock screen says so.
+      if (reason === "restored") {
+        lockReason = reason;
+      }
+      return locking;
+    }
+    // A wallet being set up, or one the lock screen shows, has nothing to lock; nor has one whose
+    // storage is being replaced or wiped, which reloads when that is done. A restored backup has
+    // replaced what was stored, in onboarding as in the settings, and opens on the lock screen.
+    if (reason !== "restored" && (paused || current().status !== "open")) {
+      return;
+    }
+    lockReason = reason;
+    locking = lockNow();
+    notify();
+    return locking;
   };
 
   /**
@@ -614,11 +667,21 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     unlock,
     create,
     lock,
-    pause: () => persistor?.pause(),
+    isLocking: () => locking !== null,
+    pause: () => {
+      persistor?.pause();
+      paused = true;
+      notify();
+    },
+    isPaused: () => paused,
     flush: async () => {
       await persistor?.flush();
     },
-    resume: () => persistor?.persist(),
+    resume: () => {
+      persistor?.persist();
+      paused = false;
+      notify();
+    },
     changePassword,
   };
 };

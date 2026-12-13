@@ -1,9 +1,9 @@
 import { FormSubmitButton, useAppForm } from "@maroni/components";
 import { Box, Button, Center, Flex, Heading, Text, VStack } from "@maroni/components/ui";
-import { useAsyncActionHandler, usePasswordCheck } from "@maroni/state";
+import { IDLE_LOCK_MS, useAsyncActionHandler, usePasswordCheck } from "@maroni/state";
 import { useEffect, useRef } from "react";
 
-import { type VaultForm, type VaultState } from "./vault";
+import { type LockNotice, type VaultForm, type VaultState } from "./vault";
 import BackgroundImage from "../assets/onboarding/background_image.png";
 import { AppVersion } from "../components/AppVersion";
 import { FieldErrorMessage, FormFieldControl } from "../components/FormFields";
@@ -36,7 +36,16 @@ export type LockScreenProps = {
 const UNLOCK_TITLE = "Unlock Maroni";
 const CHOOSE_TITLE = "Choose a password";
 const UNLOCK_LINE = "Enter your password to open your wallet.";
-const RESTORED_LINE = "Your backup is restored. Unlock it with its password.";
+// Why the wallet locked, said once in place of the line above, after the reload that locked it.
+// A lock by the person says nothing more.
+const NOTICE_LINES: Readonly<Record<LockNotice, string>> = {
+  restored: "Your backup is restored. Unlock it with its password.",
+  // In whole minutes, as the web app's lock screen says it (apps/web/src/utils/lockWallet.ts).
+  idle: `Maroni locked after ${IDLE_LOCK_MS / 60_000} minutes without use.`,
+  system: "Maroni locked when your computer went to sleep or was locked.",
+};
+const unlockLine = (notice: LockNotice | null) =>
+  notice === null ? UNLOCK_LINE : NOTICE_LINES[notice];
 const EARLIER_LINE =
   "Maroni now encrypts your whole wallet on this computer. Enter your password to encrypt it and open it.";
 const CHOOSE_LINE =
@@ -70,7 +79,7 @@ const formView = (state: LockScreenState): FormView | null => {
     case "locked":
       return {
         form: "unlock",
-        line: state.restored ? RESTORED_LINE : UNLOCK_LINE,
+        line: unlockLine(state.notice),
         busyText: UNLOCKING,
         busy: false,
         failure: null,
@@ -84,7 +93,7 @@ const formView = (state: LockScreenState): FormView | null => {
       if (state.form === "choose") {
         return { form: "choose", line: CHOOSE_LINE, busyText, busy: true, failure: null };
       }
-      const line = state.encrypting ? EARLIER_LINE : state.restored ? RESTORED_LINE : UNLOCK_LINE;
+      const line = state.encrypting ? EARLIER_LINE : unlockLine(state.notice);
       return { form: "unlock", line, busyText, busy: true, failure: null };
     }
     case "failed":

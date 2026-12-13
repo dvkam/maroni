@@ -33,6 +33,7 @@ type TestedBridge = Matching<
     ) => void;
     onAppUpdateDownloaded: (callback: () => void) => void;
     onDeeplink: (callback: (url: string) => void) => void;
+    onLockRequested: (callback: () => void) => void;
     saveReportAsPdf: (
       suggestedName: string
     ) => Promise<
@@ -54,6 +55,7 @@ const DECLARED_BRIDGE = {
   onAppUpdateAnnounced: "function",
   onAppUpdateDownloaded: "function",
   onDeeplink: "function",
+  onLockRequested: "function",
   saveReportAsPdf: "function",
   wipeLocalData: "function",
 } satisfies FunctionNames<TestedBridge>;
@@ -307,7 +309,7 @@ test("lets the page itself use the clipboard of its own origin", async ({ deskto
   });
 });
 
-test("lets the page register for update and link notices", async ({ desktop }) => {
+test("lets the page register for update, link and lock notices", async ({ desktop }) => {
   // Registering for downloaded updates also tells the main process that the page listens. Nothing
   // is offered on a fresh run, so nothing arrives; the check is that neither side fails, that the
   // page gets nothing back, and that the main process's guard lets the message through.
@@ -317,12 +319,14 @@ test("lets the page register for update and link notices", async ({ desktop }) =
       onAppUpdateDownloaded(callback: () => void): unknown;
       onAppUpdateAnnounced(callback: () => void): unknown;
       onDeeplink(callback: () => void): unknown;
+      onLockRequested(callback: () => void): unknown;
       clipboardWriteText(text: string): Promise<unknown>;
     } = window.electronAPI;
     const results = [
       bridge.onAppUpdateDownloaded(() => {}),
       bridge.onAppUpdateAnnounced(() => {}),
       bridge.onDeeplink(() => {}),
+      bridge.onLockRequested(() => {}),
     ];
     // The main process handles one page's messages in order, so once this answers, it has handled
     // the listener's message too. Writing an empty text leaves the clipboard empty.
@@ -330,6 +334,7 @@ test("lets the page register for update and link notices", async ({ desktop }) =
     return results.map(result => typeof result);
   });
   expect(returned, "Registering a listener returned something to the page").toEqual([
+    "undefined",
     "undefined",
     "undefined",
     "undefined",

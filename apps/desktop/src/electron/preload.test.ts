@@ -14,6 +14,7 @@ const source = readFileSync(
 type Exposed = (...args: unknown[]) => unknown;
 type ElectronAPI = {
   onDeeplink: Exposed;
+  onLockRequested: Exposed;
   onAppUpdateDownloaded: Exposed;
   onAppUpdateAnnounced: Exposed;
   installAppUpdateAndQuit: Exposed;
@@ -59,6 +60,18 @@ describe("preload electronAPI", () => {
 
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback.mock.calls[0]).toEqual(["maroni://?type=tzip10&data=abc"]);
+  });
+
+  it("calls the lock callback without arguments, whatever the message holds, and returns nothing", () => {
+    const { api, ipcRenderer } = loadPreload();
+    const callback = vi.fn();
+
+    expect(api.onLockRequested(callback)).toBeUndefined();
+    ipcRenderer.emit("lock-requested", ipcEvent(ipcRenderer));
+    ipcRenderer.emit("lock-requested", ipcEvent(ipcRenderer), "unexpected");
+
+    expect(callback.mock.calls).toEqual([[], []]);
+    expect(ipcRenderer.send).not.toHaveBeenCalled();
   });
 
   it("calls the downloaded-update callback without arguments and asks for a repeat", () => {
@@ -140,12 +153,13 @@ describe("preload electronAPI", () => {
     const { api, ipcRenderer } = loadPreload();
     const results = [
       api.onDeeplink(vi.fn()),
+      api.onLockRequested(vi.fn()),
       api.onAppUpdateDownloaded(vi.fn()),
       api.onAppUpdateAnnounced(vi.fn()),
       api.clipboardClear(),
     ];
 
-    expect(results).toEqual([undefined, undefined, undefined, undefined]);
+    expect(results).toEqual([undefined, undefined, undefined, undefined, undefined]);
     expect(Object.values(api)).not.toContain(ipcRenderer);
   });
 });

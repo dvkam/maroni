@@ -19,15 +19,16 @@ import {
   DESKTOP_WRONG_PASSWORD_FACTS,
 } from "../../utils/securityFacts";
 import { useSaveBackup } from "../../utils/useSaveBackup";
+import { useLockMaroni } from "../../vault/useLockMaroni";
 
 /**
  * How the wallet is protected on this computer. Its buttons open the password change and the
- * backup download that the settings already offer. Maroni locks only when it starts or its window
- * opens again, so there is no lock control to link to yet.
+ * backup download that the settings already offer, and lock Maroni as the side menu does.
  */
 export const SecuritySettings = ({ clock }: { clock?: SecurityClock }) => {
   const { openWith } = useDynamicModalContext();
   const { onOpen: openSaveBackup, content: saveBackupModal } = useSaveBackup();
+  const { isLocking, lock } = useLockMaroni();
 
   const groups: SecurityGroup[] = [
     { title: DESKTOP_SECURITY_GROUP_TITLES.storage, facts: DESKTOP_STORAGE_FACTS },
@@ -40,7 +41,15 @@ export const SecuritySettings = ({ clock }: { clock?: SecurityClock }) => {
         </Button>
       ),
     },
-    { title: DESKTOP_SECURITY_GROUP_TITLES.locking, facts: DESKTOP_LOCKING_FACTS },
+    {
+      title: DESKTOP_SECURITY_GROUP_TITLES.locking,
+      facts: DESKTOP_LOCKING_FACTS,
+      actions: (
+        <Button isDisabled={isLocking} onClick={lock} size="lg" variant="tertiary">
+          Lock Maroni
+        </Button>
+      ),
+    },
     {
       title: DESKTOP_SECURITY_GROUP_TITLES.wrongPasswords,
       facts: DESKTOP_WRONG_PASSWORD_FACTS,
