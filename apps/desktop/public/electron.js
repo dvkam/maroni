@@ -64,7 +64,8 @@ function createWindow() {
     minHeight: 900,
     backgroundColor: "#000000",
     show: false,
-    icon: path.join(__dirname, "icon.ico"),
+    // Electron reads .ico files only on Windows; elsewhere the window takes the PNG.
+    icon: path.join(__dirname, process.platform === "win32" ? "icon.ico" : "icon.png"),
     webPreferences: {
       // Set the path of an additional "preload" script that can be used to
       // communicate between node-land and browser-land.

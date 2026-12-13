@@ -16,7 +16,7 @@ import BackgroundImage from "./assets/onboarding/background_image.png";
 import BatchImage from "./assets/onboarding/batch.png";
 import MultisigImage from "./assets/onboarding/multisig.png";
 import { AppVersion } from "./components/AppVersion";
-import { MakiLogo } from "./components/MakiLogo";
+import { MaroniLogo } from "./components/MaroniLogo";
 import { useOnboardingModal } from "./components/Onboarding/useOnboardingModal";
 import { Slider } from "./components/Slider";
 import { type Item, SlideItem } from "./components/SliderItem";
@@ -99,7 +99,7 @@ export const WelcomeScreen = () => {
             borderLeftRadius="30px"
           >
             <VStack maxWidth="400px" padding="32px" spacing="0">
-              <MakiLogo width="48px" height="48px" marginBottom="24px" />
+              <MaroniLogo width="48px" height="48px" marginBottom="24px" />
               <Heading marginBottom="16px" size="3xl">
                 Welcome to Maroni
               </Heading>
