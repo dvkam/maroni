@@ -58,9 +58,6 @@ export type TabSessionEnd =
 // A hidden tab's check of the stored secrets waits for its writes; locking does not wait longer.
 const SECRETS_CHECK_TIMEOUT = 3000;
 
-// Input that would reach the page while it leaves.
-const REFUSED_INPUT = ["pointerdown", "mousedown", "click", "keydown", "input", "submit"];
-
 // Whether this tab's session is ending; it ends once.
 let isEnding = false;
 let stopIdleLock: (() => void) | null = null;
@@ -138,21 +135,29 @@ const checkSuperseded = async (opened: StorePersistor | null): Promise<boolean |
 };
 
 // Until the page is gone, input reaches nothing: neither the click that ended the session nor
-// what follows it acts on anything the page still holds.
+// what follows it acts on anything the page still holds, whether a person or `window.maroniApi`
+// sent it. Each event is named so that the catalog of listeners outside JSX can see it
+// (packages/components/src/utils/maroniUiCoverage.test.ts).
 const refuseInput = () => {
   const refuse = (event: Event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
-  for (const type of REFUSED_INPUT) {
-    window.addEventListener(type, refuse, true);
-  }
+  window.addEventListener("pointerdown", refuse, true);
+  window.addEventListener("mousedown", refuse, true);
+  window.addEventListener("click", refuse, true);
+  window.addEventListener("keydown", refuse, true);
+  window.addEventListener("input", refuse, true);
+  window.addEventListener("submit", refuse, true);
   window.addEventListener(
     "pagehide",
     () => {
-      for (const type of REFUSED_INPUT) {
-        window.removeEventListener(type, refuse, true);
-      }
+      window.removeEventListener("pointerdown", refuse, true);
+      window.removeEventListener("mousedown", refuse, true);
+      window.removeEventListener("click", refuse, true);
+      window.removeEventListener("keydown", refuse, true);
+      window.removeEventListener("input", refuse, true);
+      window.removeEventListener("submit", refuse, true);
     },
     { once: true }
   );

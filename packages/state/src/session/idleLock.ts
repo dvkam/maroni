@@ -51,10 +51,6 @@ const MAX_TIMER_DELAY_MS = 2_147_483_647;
 // no live session, which tells a window still under the old id that its time was already up.
 const LOCKED_PREFIX = "locked-";
 
-// Uses: prevented when they find the session over. `wheel` stays passive so scrolling never waits.
-const USES = ["pointerdown", "keydown", "click", "input"] as const;
-const PASSIVE_USES = ["wheel"] as const;
-
 const read = (storage: Storage, key: string): string | null => {
   try {
     return storage.getItem(key);
@@ -254,12 +250,11 @@ export const watchIdleLock = ({
     clearTimeout(pendingWrite);
     deadline = undefined;
     pendingWrite = undefined;
-    for (const type of USES) {
-      win.removeEventListener(type, onUse, true);
-    }
-    for (const type of PASSIVE_USES) {
-      win.removeEventListener(type, onUse, true);
-    }
+    win.removeEventListener("pointerdown", onUse, true);
+    win.removeEventListener("keydown", onUse, true);
+    win.removeEventListener("click", onUse, true);
+    win.removeEventListener("input", onUse, true);
+    win.removeEventListener("wheel", onUse, true);
     win.removeEventListener("pointermove", onMove, true);
     win.removeEventListener("focus", onCheck);
     win.removeEventListener("pageshow", onCheck);
@@ -351,12 +346,14 @@ export const watchIdleLock = ({
     }
   }
 
-  for (const type of USES) {
-    win.addEventListener(type, onUse, { capture: true });
-  }
-  for (const type of PASSIVE_USES) {
-    win.addEventListener(type, onUse, { capture: true, passive: true });
-  }
+  // Uses, each named so that the catalog of listeners outside JSX can see it
+  // (packages/components/src/utils/maroniUiCoverage.test.ts). They are prevented when they find
+  // the session over; `wheel` stays passive so that scrolling never waits.
+  win.addEventListener("pointerdown", onUse, { capture: true });
+  win.addEventListener("keydown", onUse, { capture: true });
+  win.addEventListener("click", onUse, { capture: true });
+  win.addEventListener("input", onUse, { capture: true });
+  win.addEventListener("wheel", onUse, { capture: true, passive: true });
   win.addEventListener("pointermove", onMove, { capture: true, passive: true });
   win.addEventListener("focus", onCheck);
   win.addEventListener("pageshow", onCheck);
