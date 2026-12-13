@@ -21,9 +21,9 @@ for (const { state, text } of REASONS) {
 
       const reason = page.getByTestId("lock-screen-reason");
       await expect(reason).toHaveText(text);
-      // Heard once by assistive technology, from the status; the line on screen is not read twice.
-      await expect(page.getByRole("status")).toHaveText(text);
-      await expect(reason).toHaveAttribute("aria-hidden", "true");
+      // Ordinary text on the page: read with it, by any tool, and nowhere else a second time.
+      await expect(reason).not.toHaveAttribute("aria-hidden");
+      await expect(page.getByText(text)).toHaveCount(1);
 
       // The line wraps inside the card at phone width, and nothing scrolls sideways.
       // The card is the parent of the header the line is in.

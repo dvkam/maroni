@@ -185,10 +185,16 @@ const acceptSecurityTips = async (page: Page, { checkCatalog = false }: Options)
 // under "maroni:*" (packages/state/src/persistence/webLayout.ts, utils/localEncryptionKey.ts),
 // the shared session and the time of the last use, also under "maroni:*"
 // (packages/state/src/session/idleLock.ts), the older "persist:*" layout, the password attempt
-// counter (packages/crypto), and the nonce of an unlocked tab and the session it joined in
-// sessionStorage (apps/web/src/utils/sessionExpiry.ts).
+// counter (packages/crypto), and in sessionStorage the nonce of an unlocked tab, the session it
+// joined, the reason its lock screen gives, and the deadline tabs unlocked before the idle lock
+// kept (apps/web/src/utils/sessionExpiry.ts).
 const WALLET_LOCAL_KEY = /^(?:maroni:|persist:|user_requirements_nonce$)/;
-const WALLET_SESSION_KEYS = new Set(["user_requirements_nonce", "maroni:tab-session:v1"]);
+const WALLET_SESSION_KEYS = new Set([
+  "user_requirements_nonce",
+  "maroni:tab-session:v1",
+  "maroni:lock-reason",
+  "sessionExpiresAt",
+]);
 // The query cache: balances and history, encrypted with the nonce of the unlocked tab
 // (apps/web/src/providers/ReactQueryProvider.tsx,
 // packages/state/src/persistence/queryCacheCodec.ts).

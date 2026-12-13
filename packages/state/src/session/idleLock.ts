@@ -6,8 +6,8 @@ import { NONCE_NAME } from "../utils/localEncryptionKey";
  * Two facts are shared in localStorage, in two keys:
  * - `SESSION_GENERATION_KEY`, the session every unlocked window belongs to: a random id. An
  *   unlock that finds no live session starts a new one, an unlock that finds one joins it, and
- *   Lock Maroni replaces it. Each window keeps the id it unlocked under in its sessionStorage
- *   (`TAB_SESSION_KEY`).
+ *   Lock Maroni replaces it with one marked as locked. Each window keeps the id it unlocked under
+ *   in its sessionStorage (`TAB_SESSION_KEY`).
  * - `LAST_USE_KEY`, when Maroni was last used in any window: decimal milliseconds since the epoch.
  *
  * A window's session is over when, at a check, the stored id is missing or not its own, or when
@@ -45,6 +45,11 @@ export type SessionEnd = "idle" | "lockedElsewhere";
 
 const WRITE_INTERVAL_MS = 30_000;
 const MOVE_CHECK_INTERVAL_MS = 1000;
+// The longest delay a browser keeps as given; a longer one fires at once.
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
+// The id Lock Maroni stores starts with this. An id without it was started by an unlock that found
+// no live session, which tells a window still under the old id that its time was already up.
+const LOCKED_PREFIX = "locked-";
 
 // Uses: prevented when they find the session over. `wheel` stays passive so scrolling never waits.
 const USES = ["pointerdown", "keydown", "click", "input"] as const;
@@ -96,15 +101,15 @@ let stopWatching: (() => void) | null = null;
 
 /**
  * Unlocking here: joins the live session, or starts a new one when there is none (no session
- * stored, or nothing used for the period), and counts as use in every window. Called by every
+ * stored, or nothing used for `periodMs`), and counts as use in every window. Called by every
  * unlock and by a restored backup before its reload, once this window holds its key.
  */
-export const startSession = (): void => {
+export const startSession = (periodMs: number = IDLE_LOCK_MS): void => {
   const local = window.localStorage;
   const now = Date.now();
   const stored = read(local, SESSION_GENERATION_KEY);
-  const last = usableTime(read(local, LAST_USE_KEY), now, IDLE_LOCK_MS);
-  const isLive = stored !== null && last !== null && now - last < IDLE_LOCK_MS;
+  const last = usableTime(read(local, LAST_USE_KEY), now, periodMs);
+  const isLive = stored !== null && last !== null && now - last < periodMs;
   const generation = isLive ? stored : newGeneration();
   if (!isLive) {
     write(local, SESSION_GENERATION_KEY, generation);
@@ -123,7 +128,7 @@ export const endSessionInEveryTab = (): void => {
   stopWatching?.();
   const local = window.localStorage;
   // A browser that refuses the new id still lets the old one go, which ends the others too.
-  if (!write(local, SESSION_GENERATION_KEY, newGeneration())) {
+  if (!write(local, SESSION_GENERATION_KEY, `${LOCKED_PREFIX}${newGeneration()}`)) {
     try {
       local.removeItem(SESSION_GENERATION_KEY);
     } catch {
@@ -141,14 +146,21 @@ export const endSessionInEveryTab = (): void => {
  * Watches this window's session and calls `onEnd` once when it is over, after it stopped
  * watching. Returns null, and calls nothing, when the session is already over: a reload or a
  * restored tab after the period, after Lock Maroni, or after a change of the stored session.
- * Calling it again while it watches returns the same stop function and adds nothing.
+ * Calling it again while it watches returns the same stop function and adds nothing; the options
+ * of that second call are ignored.
+ *
+ * `periodMs` is the time without use after which the session ends. `holdsKey` says whether this
+ * window still holds the key of the open wallet; nothing is written once it does not. The web
+ * app's key is in sessionStorage under `NONCE_NAME`, which is the default.
  */
 export const watchIdleLock = ({
   onEnd,
   periodMs = IDLE_LOCK_MS,
+  holdsKey,
 }: {
   onEnd: (why: SessionEnd) => void;
   periodMs?: number;
+  holdsKey?: () => boolean;
 }): (() => void) | null => {
   if (stopWatching !== null) {
     return stopWatching;
@@ -157,6 +169,7 @@ export const watchIdleLock = ({
   const doc = win.document;
   const local = win.localStorage;
   const session = win.sessionStorage;
+  const hasKey = holdsKey ?? (() => read(session, NONCE_NAME) !== null);
 
   const startedAt = Date.now();
   const own = read(session, TAB_SESSION_KEY);
@@ -180,37 +193,50 @@ export const watchIdleLock = ({
 
   // Reads the shared values now; a number kept from before is not enough.
   const check = (now: number): SessionEnd | null => {
+    const raw = read(local, LAST_USE_KEY);
+    const time = usableTime(raw, now, periodMs);
+    known = Math.min(time === null ? known : Math.max(known, time), now);
     const stored = read(local, SESSION_GENERATION_KEY);
     if (stored === null || stored !== read(session, TAB_SESSION_KEY)) {
-      // Another window started a session or locked. If this one's time was up before that, it
-      // ended by itself.
-      return now - Math.min(known, now) >= periodMs ? "idle" : "lockedElsewhere";
+      // Lock Maroni, or the wallet removed: locked elsewhere, unless nothing had been used in any
+      // window for the period before. A new session another window started is one it found over.
+      if (stored === null || stored.startsWith(LOCKED_PREFIX)) {
+        return now - known >= periodMs ? "idle" : "lockedElsewhere";
+      }
+      return "idle";
     }
-    const raw = read(local, LAST_USE_KEY);
     if (raw === null) {
       return "idle";
     }
-    const time = usableTime(raw, now, periodMs);
-    known = Math.min(time === null ? known : Math.max(known, time), now);
     return now - known >= periodMs ? "idle" : null;
   };
 
   const arm = (now: number) => {
     clearTimeout(deadline);
-    deadline = setTimeout(onDeadline, Math.max(0, known + periodMs - now));
+    deadline = setTimeout(
+      onDeadline,
+      Math.min(MAX_TIMER_DELAY_MS, Math.max(0, known + periodMs - now))
+    );
   };
 
   // Never while idle, never once this window's session is over or its key is gone, and never
-  // backwards.
+  // backwards. A write that finds the session over ends it, as every check does.
   const writeLastUse = () => {
     clearTimeout(pendingWrite);
     pendingWrite = undefined;
+    if (isOver || !hasKey()) {
+      return;
+    }
     const now = Date.now();
-    if (isOver || read(session, NONCE_NAME) === null || check(now) !== null) {
+    const why = check(now);
+    if (why !== null) {
+      end(why);
       return;
     }
     lastWriteAt = now;
-    const stored = parseTime(read(local, LAST_USE_KEY));
+    // A stored time that cannot be used (garbage, or ahead after the clock moved back) is
+    // replaced, so that the other windows and the next unlock see this use.
+    const stored = usableTime(read(local, LAST_USE_KEY), now, periodMs);
     if (stored === null || stored < known) {
       write(local, LAST_USE_KEY, String(known));
     }
@@ -279,7 +305,8 @@ export const watchIdleLock = ({
       return;
     }
     const wait = lastWriteAt + WRITE_INTERVAL_MS - now;
-    if (wait <= 0) {
+    // Longer than the interval only when the clock moved back since the last write.
+    if (wait <= 0 || wait > WRITE_INTERVAL_MS) {
       writeLastUse();
     } else {
       pendingWrite = setTimeout(writeLastUse, wait);

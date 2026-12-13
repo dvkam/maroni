@@ -57,7 +57,7 @@ describe("<SessionLogin /> on a locked wallet", () => {
     ],
     [{ ended: "idle" }, "Maroni locked after 15 minutes without use."],
     [{ ended: "lockedElsewhere" }, "Maroni was locked in another tab."],
-  ])("says once why a tab locked itself: %o", async (reason, said) => {
+  ])("says once why a tab locked itself: %o", (reason, said) => {
     localStorage.setItem(
       "maroni:persist:v1:accounts",
       JSON.stringify({ defaultAccount: JSON.stringify(mockMnemonicAccount(0)), seedPhrases: "{}" })
@@ -66,19 +66,15 @@ describe("<SessionLogin /> on a locked wallet", () => {
     sessionStorage.setItem(LOCK_REASON_KEY, JSON.stringify(reason));
 
     const { unmount } = render(<SessionLogin />);
-    expect(screen.getByTestId("lock-screen-reason")).toHaveTextContent(said);
-    // Heard once, from a status filled after the screen is there; the copy on screen is not
-    // read a second time.
-    expect(await screen.findByRole("status")).toHaveTextContent(said);
-    expect(screen.getByTestId("lock-screen-reason")).toHaveAttribute("aria-hidden", "true");
+    // Ordinary text on the page, for every reader.
+    expect(screen.getByText(said)).toBe(screen.getByTestId("lock-screen-reason"));
+    expect(screen.getByTestId("lock-screen-reason")).not.toHaveAttribute("aria-hidden");
     unmount();
 
     render(<SessionLogin />);
     expect(screen.getByTestId("lock-screen-reason")).toHaveTextContent(
       "You need to sign back in to use your wallet."
     );
-    expect(screen.getByTestId("lock-screen-reason")).not.toHaveAttribute("aria-hidden");
-    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 });
 

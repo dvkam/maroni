@@ -5,7 +5,7 @@ import { type ReactNode } from "react";
 
 import { RemoveSocialAccountWithoutBackup } from "./RemoveSocialAccountWithoutBackup";
 import { persistor } from "../../utils/persistor";
-import { endTabSessionForSignOut } from "../../utils/sessionExpiry";
+import { signOutOfTab } from "../../utils/sessionExpiry";
 import { ConfirmationModal } from "../ConfirmationModal";
 import { needsKeyBackup, useLatestAccount } from "../SocialKeyBackup";
 
@@ -14,13 +14,14 @@ type RemoveAccountModalProps = {
 };
 
 /**
- * Signs out: removes the wallet from this browser and reloads. This tab's session ends first, so
- * nothing of it is written after the wallet is gone; a session that is already ending is left to
- * end.
+ * Signs out: removes the wallet from this browser and leaves for the welcome screen. This tab's
+ * session ends first, so nothing of it is written after the wallet is gone, and the page leaves
+ * also when removing the wallet fails or hangs; a session that is already ending is left to end.
  */
 export const handleRemoveDefaultAccount = async () => {
-  if (persistor && endTabSessionForSignOut()) {
-    await logout(persistor);
+  const opened = persistor;
+  if (opened) {
+    await signOutOfTab(async () => logout(opened));
   }
 };
 

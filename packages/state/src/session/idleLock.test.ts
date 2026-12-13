@@ -53,6 +53,8 @@ const createBrowser = () => {
   const tabs: Tab[] = [];
   const browser = { values, tabs, refusesWrites: false };
 
+  // Synchronously, within the write, where a browser queues the `storage` event for later. The
+  // idle lock reads storage when it handles the event, so the order is the same either way.
   const tell = (
     from: Tab,
     key: string | null,
@@ -872,5 +874,182 @@ describe("no write once this tab's session is over", () => {
 
     expect(writesAfter(b)).toEqual([]);
     expect(lastUse()).toBe(before);
+  });
+
+  it("ends the session when its pending write finds it over, as after sleep", async () => {
+    const tab = await browser.openTab("A");
+    unlock(tab);
+    advance(MINUTE);
+    personUses(tab);
+    advance(5 * SECOND);
+    personUses(tab);
+    const before = lastUse();
+
+    // Asleep for 20 minutes; on waking, the pending write is the first thing to run.
+    sleep(20 * MINUTE);
+    advance(25 * SECOND);
+
+    expect(tab.ended).toEqual(["idle"]);
+    expect(lastUse()).toBe(before);
+  });
+});
+
+describe("the reason a tab under an old session gives", () => {
+  it("reads the last use of the other tabs before it says idle", async () => {
+    const a = await browser.openTab("A");
+    const b = await browser.openTab("B");
+    unlock(a);
+    unlock(b);
+    // B hears nothing and runs nothing: a hidden, frozen tab.
+    b.frozen = true;
+    advance(10 * MINUTE);
+    personUses(a);
+    sleep(6 * MINUTE);
+    lockMaroni(a);
+
+    resume(b);
+
+    // A was in use 6 minutes ago, so B did not lock for want of use.
+    expect(b.ended).toEqual(["lockedElsewhere"]);
+  });
+
+  it("says idle under a session that another tab started after this one was over", async () => {
+    const a = await browser.openTab("A");
+    const b = await browser.openTab("B");
+    unlock(a);
+    a.frozen = true;
+    sleep(20 * MINUTE);
+    unlock(b);
+
+    resume(a);
+
+    expect(a.ended).toEqual(["idle"]);
+  });
+
+  it("marks the session Lock Maroni leaves as locked", async () => {
+    const a = await browser.openTab("A");
+    unlock(a);
+
+    lockMaroni(a);
+
+    expect(browser.values.get(SESSION_GENERATION_KEY)).toMatch(/^locked-[0-9a-f]{32}$/);
+  });
+});
+
+describe("a clock moved back by more than the period", () => {
+  it("keeps a tab in use open, and lets an unlock elsewhere join it", async () => {
+    const a = await browser.openTab("A");
+    unlock(a);
+    advance(MINUTE);
+    personUses(a);
+    const generation = browser.values.get(SESSION_GENERATION_KEY);
+
+    // The stored last use is now two hours ahead, which nobody can use.
+    vi.setSystemTime(Date.now() - 2 * 60 * MINUTE);
+    for (let minute = 0; minute < 30; minute += 5) {
+      personUses(a, "keydown");
+      advance(5 * MINUTE);
+    }
+    expect(a.ended).toEqual([]);
+    expect(lastUse()).toBe(String(Date.now() - 5 * MINUTE));
+
+    const b = await browser.openTab("B");
+    unlock(b);
+
+    expect(browser.values.get(SESSION_GENERATION_KEY)).toBe(generation);
+    expect(b.window.sessionStorage.getItem(TAB_SESSION_KEY)).toBe(generation);
+    expect(a.ended).toEqual([]);
+  });
+});
+
+describe("the options of another app", () => {
+  it("ends after its own period", async () => {
+    const tab = await browser.openTab("A");
+    inTab(tab, () => {
+      tab.window.sessionStorage.setItem(NONCE_NAME, "the tab's key");
+      tab.idle.startSession(5 * MINUTE);
+      tab.stop = tab.idle.watchIdleLock({
+        onEnd: why => {
+          tab.ended.push(why);
+        },
+        periodMs: 5 * MINUTE,
+      });
+    });
+
+    advance(5 * MINUTE - 1);
+    expect(tab.ended).toEqual([]);
+    advance(1);
+    expect(tab.ended).toEqual(["idle"]);
+  });
+
+  it("starts a new session after its own period", async () => {
+    const a = await browser.openTab("A");
+    unlock(a);
+    const generation = browser.values.get(SESSION_GENERATION_KEY);
+    advance(2 * MINUTE);
+
+    const b = await browser.openTab("B");
+    inTab(b, () => {
+      b.idle.startSession(MINUTE);
+    });
+
+    expect(browser.values.get(SESSION_GENERATION_KEY)).not.toBe(generation);
+  });
+
+  it("writes nothing while the window does not hold its key, by the app's own test", async () => {
+    const tab = await browser.openTab("A");
+    let holdsKey = false;
+    inTab(tab, () => {
+      tab.idle.startSession();
+      tab.stop = tab.idle.watchIdleLock({
+        onEnd: why => {
+          tab.ended.push(why);
+        },
+        // No key in sessionStorage: the app keeps it elsewhere.
+        holdsKey: () => holdsKey,
+      });
+    });
+
+    advance(MINUTE);
+    personUses(tab);
+    expect(lastUse()).toBe(at(0));
+
+    holdsKey = true;
+    advance(MINUTE);
+    personUses(tab);
+    expect(lastUse()).toBe(at(2));
+  });
+
+  it("keeps a period longer than a timer can wait", async () => {
+    const tab = await browser.openTab("A");
+    const month = 30 * 24 * 60 * MINUTE;
+    inTab(tab, () => {
+      tab.window.sessionStorage.setItem(NONCE_NAME, "the tab's key");
+      tab.idle.startSession(month);
+      tab.stop = tab.idle.watchIdleLock({
+        onEnd: why => {
+          tab.ended.push(why);
+        },
+        periodMs: month,
+      });
+    });
+
+    advance(MINUTE);
+    expect(tab.ended).toEqual([]);
+    advance(month);
+    expect(tab.ended).toEqual(["idle"]);
+  });
+
+  it("ignores the options of a second call while it watches", async () => {
+    const tab = await browser.openTab("A");
+    const stop = unlock(tab);
+
+    const again = inTab(tab, () => tab.idle.watchIdleLock({ onEnd: () => {}, periodMs: MINUTE }));
+
+    expect(again).toBe(stop);
+    advance(2 * MINUTE);
+    expect(tab.ended).toEqual([]);
+    advance(13 * MINUTE);
+    expect(tab.ended).toEqual(["idle"]);
   });
 });

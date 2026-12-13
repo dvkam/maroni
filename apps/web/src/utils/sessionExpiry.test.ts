@@ -10,6 +10,8 @@ import { mockWindowLocation, restoreOriginalWindowLocation } from "@maroni/test-
 import { dispatchTrustedEvent } from "@maroni/test-utils/trustedEvent";
 import { act, renderHook } from "@testing-library/react";
 
+import type * as State from "@maroni/state";
+
 import type * as SessionExpiryModule from "./sessionExpiry";
 
 type SessionExpiry = typeof SessionExpiryModule;
@@ -25,12 +27,30 @@ const { clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet } = vi.hoist
   clearQueryCacheOfLockedWallet: vi.fn(),
 }));
 
+// The parts of @maroni/state that an end of a session calls and a test can make fail.
+const state = vi.hoisted(() => ({
+  endSessionInEveryTab: vi.fn<() => void>(),
+  removePasskeyUnlock: vi.fn<() => void>(),
+  startSession: vi.fn<() => void>(),
+}));
+
+vi.mock("@maroni/state", async () => {
+  const actual = await vi.importActual<typeof State>("@maroni/state");
+  state.endSessionInEveryTab.mockImplementation(actual.endSessionInEveryTab);
+  state.removePasskeyUnlock.mockImplementation(actual.removePasskeyUnlock);
+  state.startSession.mockImplementation(() => {
+    actual.startSession();
+  });
+  return { ...actual, ...state };
+});
 vi.mock("./persistor", () => ({ persistor: opened }));
 vi.mock("./queryCache", () => ({ clearQueryCacheBeforeLeaving, clearQueryCacheOfLockedWallet }));
 
 const MINUTE = 60_000;
 const START = Date.parse("2026-12-13T10:00:00Z");
 const ACCOUNTS_KEY = "maroni:persist:v1:accounts";
+// The session id Lock Maroni stores in another tab (packages/state/src/session/idleLock.ts).
+const LOCKED_ELSEWHERE = "locked-0123456789abcdef0123456789abcdef";
 const STORED_ACCOUNTS = JSON.stringify({ seedPhrases: '{"a":1}', secretKeys: "{}" });
 
 // The module afresh, as on a page load: a session ends once per page.
@@ -149,7 +169,7 @@ describe("a tab's session", () => {
   it("ends with 'locked in another tab' when Maroni is locked there", async () => {
     unlockTab();
 
-    otherTabWrites(SESSION_GENERATION_KEY, "a new session");
+    otherTabWrites(SESSION_GENERATION_KEY, LOCKED_ELSEWHERE);
     await settle();
 
     expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
@@ -227,7 +247,7 @@ describe("one way to end, once, with the reason that matters most", () => {
     opened.checkStoredSecrets.mockResolvedValue("superseded");
     opened.getState.mockReturnValue({ superseded: false, lostChanges: true });
 
-    otherTabWrites(SESSION_GENERATION_KEY, "a new session");
+    otherTabWrites(SESSION_GENERATION_KEY, LOCKED_ELSEWHERE);
     await settle();
 
     expect(readReason()).toEqual({ change: "passwordChanged", lostChanges: true });
@@ -248,7 +268,7 @@ describe("one way to end, once, with the reason that matters most", () => {
     await vi.advanceTimersByTimeAsync(10 * MINUTE);
 
     // Locked elsewhere while this tab's time was not up.
-    otherTabWrites(SESSION_GENERATION_KEY, "a new session");
+    otherTabWrites(SESSION_GENERATION_KEY, LOCKED_ELSEWHERE);
     await vi.advanceTimersByTimeAsync(10 * MINUTE);
 
     expect(readReason()).toEqual({ ended: "lockedElsewhere" });
@@ -267,25 +287,122 @@ describe("one way to end, once, with the reason that matters most", () => {
     expect(readReason()).toEqual({ ended: "idle" });
   });
 
-  it("is not interrupted by the idle lock while signing out", async () => {
+  it.each([
+    ["Lock Maroni here fails to end the other tabs' session", state.endSessionInEveryTab],
+    ["turning passkey unlock off fails", state.removePasskeyUnlock],
+  ])("still locks this tab when %s", async (_, failing) => {
     unlockTab();
+    const { result } = renderHook(() => session.useIsSessionEnding());
+    failing.mockImplementationOnce(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
 
-    expect(session.endTabSessionForSignOut()).toBe(true);
+    const locking = session.endTabSession({ cause: "lockedHere" });
+
     expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
-    await vi.advanceTimersByTimeAsync(60 * MINUTE);
-
-    expect(window.location.replace).not.toHaveBeenCalled();
-    expect(clearQueryCacheBeforeLeaving).not.toHaveBeenCalled();
-    // A second press of the button may still go ahead.
-    expect(session.endTabSessionForSignOut()).toBe(true);
+    await act(async () => locking);
+    expect(result.current).toBe(true);
+    expect(window.location.reload).toHaveBeenCalledTimes(1);
   });
 
-  it("does not sign out while the session ends for the lock screen", async () => {
+  it("still leaves when the reason cannot be kept", async () => {
+    unlockTab();
+    vi.mocked(sessionStorage.setItem).mockImplementationOnce(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+
+    await vi.advanceTimersByTimeAsync(15 * MINUTE);
+
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
+});
+
+describe("signing out", () => {
+  it("removes the wallet, after taking it off the screen with the key gone", async () => {
+    unlockTab();
+    const { result } = renderHook(() => session.useIsSessionEnding());
+    const keyAtLogout: unknown[] = [];
+    const logout = vi.fn(async () => {
+      keyAtLogout.push(sessionStorage.getItem(NONCE_NAME));
+      await Promise.resolve();
+    });
+
+    await act(async () => session.signOutOfTab(logout));
+
+    expect(keyAtLogout).toEqual([null]);
+    expect(result.current).toBe(true);
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("leaves for the lock screen when removing the wallet fails", async () => {
+    unlockTab();
+    const logout = vi.fn(async () => Promise.reject(new Error("Quota exceeded")));
+
+    await session.signOutOfTab(logout);
+
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(window.location.replace).toHaveBeenCalledWith("/");
+  });
+
+  it("leaves for the lock screen when removing the wallet never finishes", async () => {
+    unlockTab();
+    const pageSaw = vi.fn();
+    button().addEventListener("click", pageSaw);
+
+    const signingOut = session.signOutOfTab(async () => new Promise<void>(() => {}));
+    // Meanwhile nothing of the wallet can be used.
+    dispatchTrustedEvent(button(), "click");
+    await vi.advanceTimersByTimeAsync(10_000 - 1);
+    expect(window.location.replace).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await signingOut;
+
+    expect(pageSaw).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(window.location.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("is the one end of the session: the idle lock and a second sign-out change nothing", async () => {
+    unlockTab();
+    const logout = vi.fn(async () => new Promise<void>(() => {}));
+
+    const signingOut = session.signOutOfTab(logout);
+    void session.signOutOfTab(logout);
+    await vi.advanceTimersByTimeAsync(15 * MINUTE);
+    await signingOut;
+
+    expect(logout).toHaveBeenCalledTimes(1);
+    expect(clearQueryCacheBeforeLeaving).not.toHaveBeenCalled();
+    expect(window.location.replace).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not run while the session ends for the lock screen", async () => {
     unlockTab();
     const ending = session.endTabSession({ cause: "idle" });
+    const logout = vi.fn(async () => {});
 
-    expect(session.endTabSessionForSignOut()).toBe(false);
+    await session.signOutOfTab(logout);
     await ending;
+
+    expect(logout).not.toHaveBeenCalled();
+  });
+});
+
+describe("unlocking", () => {
+  it("joins the session another tab stored at the same moment", () => {
+    // The other tab's id is stored right after this tab's own.
+    state.startSession.mockImplementationOnce(() => {
+      localStorage.setItem(SESSION_GENERATION_KEY, "mine");
+      sessionStorage.setItem(TAB_SESSION_KEY, "mine");
+      localStorage.setItem(LAST_USE_KEY, String(START));
+      localStorage.setItem(SESSION_GENERATION_KEY, "the other tab's");
+    });
+
+    unlockTab();
+
+    expect(state.startSession).toHaveBeenCalledTimes(2);
+    expect(sessionStorage.getItem(TAB_SESSION_KEY)).toBe("the other tab's");
   });
 });
 
@@ -325,6 +442,7 @@ describe("a reload", () => {
 
     expect(session.resumeTabSession()).toBe(false);
     expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+    expect(sessionStorage.getItem("sessionExpiresAt")).toBeNull();
   });
 });
 
