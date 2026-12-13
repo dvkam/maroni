@@ -9,7 +9,7 @@ import {
   guardDesktopAccountsWrites,
   readStoredDesktopWallet,
 } from "./desktopLayout";
-import { type KeyValueStorage } from "./persistor";
+import { type KeyValueStorage, type PersistedRecordName } from "./persistor";
 import { type WrappedStorageKey, createStorageKey, wrapStorageKey } from "./storageKey";
 import { accountsActions } from "../slices/accounts/accounts";
 import { contactsActions } from "../slices/contacts";
@@ -54,14 +54,18 @@ const openWallet = async (
   entries: Map<string, string>,
   {
     store = makeStore(),
-    withStorageKey = true,
     storage = memoryStorage(entries),
-  }: { store?: MaroniStore; withStorageKey?: boolean; storage?: KeyValueStorage } = {}
+    withKey = key,
+    onRestoreError,
+  }: {
+    store?: MaroniStore;
+    storage?: KeyValueStorage;
+    withKey?: string;
+    onRestoreError?: (error: unknown, record: PersistedRecordName) => void;
+  } = {}
 ) => {
-  if (withStorageKey) {
-    store.dispatch(accountsActions.setStorageKey(wrappedKey));
-  }
-  const persistor = openDesktopPersistence(store, key, { storage });
+  store.dispatch(accountsActions.setStorageKey(wrappedKey));
+  const persistor = openDesktopPersistence(store, withKey, { storage, onRestoreError });
   await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
   return { store, persistor };
 };
@@ -103,7 +107,7 @@ describe("the desktop layout", () => {
     await first.persistor.flush();
     first.persistor.pause();
 
-    const { store, persistor } = await openWallet(entries, { withStorageKey: false });
+    const { store, persistor } = await openWallet(entries);
     persistor.pause();
 
     expect(persistor.getState().failed).toBe(false);
@@ -156,26 +160,57 @@ describe("the desktop layout", () => {
     }
   });
 
-  it("opens nothing with another key and writes nothing over what it could not read", async () => {
+  it("opens nothing with another key, and leaves the accounts record exactly as it was", async () => {
     const entries = new Map<string, string>();
     const first = await openWallet(entries);
     addWallet(first.store);
     await first.persistor.flush();
     first.persistor.pause();
-    const sealed = entries.get(DESKTOP_ACCOUNTS_KEY);
+    const sealedAccounts = entries.get(DESKTOP_ACCOUNTS_KEY);
+    const sealedRoot = entries.get(DESKTOP_ROOT_KEY);
+    const onRestoreError = vi.fn<(error: unknown, record: PersistedRecordName) => void>();
 
-    const store = makeStore();
-    store.dispatch(accountsActions.setStorageKey(wrappedKey));
-    const persistor = openDesktopPersistence(store, createStorageKey(), {
-      storage: memoryStorage(entries),
+    const { store, persistor } = await openWallet(entries, {
+      withKey: createStorageKey(),
+      onRestoreError,
     });
-    await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+    store.dispatch(accountsActions.addAccount(mockMnemonicAccount(7)));
     await persistor.flush();
     persistor.pause();
 
-    expect(persistor.getState().failed).toBe(true);
-    expect(store.getState().accounts.items).toEqual([]);
-    expect(entries.get(`${DESKTOP_ACCOUNTS_KEY}:unreadable`)).toBe(sealed);
+    expect(persistor.getState()).toMatchObject({
+      failed: true,
+      failedRecords: ["root", "accounts"],
+    });
+    expect(onRestoreError.mock.calls.map(([, record]) => record)).toEqual(["root", "accounts"]);
+    expect(store.getState().accounts.items).toEqual([mockMnemonicAccount(7)]);
+    // The accounts record: not copied, never written over.
+    expect(entries.get(DESKTOP_ACCOUNTS_KEY)).toBe(sealedAccounts);
+    expect(entries.has(`${DESKTOP_ACCOUNTS_KEY}:unreadable`)).toBe(false);
+    // The root record, as before: copied aside, then written from the store.
+    expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable`)).toBe(sealedRoot);
+    expect(entries.get(DESKTOP_ROOT_KEY)).not.toBe(sealedRoot);
+  });
+
+  it("leaves an accounts record with one damaged field as it is, and still opens the root", async () => {
+    const entries = new Map<string, string>();
+    const first = await openWallet(entries);
+    addWallet(first.store);
+    await first.persistor.flush();
+    first.persistor.pause();
+    const fields = fieldsOf(entries.get(DESKTOP_ACCOUNTS_KEY));
+    // One sealed field in the place of another does not open under that name.
+    const damaged = JSON.stringify({ ...fields, items: fields["alerts"] });
+    entries.set(DESKTOP_ACCOUNTS_KEY, damaged);
+
+    const { store, persistor } = await openWallet(entries);
+    await persistor.flush();
+    persistor.pause();
+
+    expect(persistor.getState().failedRecords).toEqual(["accounts"]);
+    expect(entries.get(DESKTOP_ACCOUNTS_KEY)).toBe(damaged);
+    expect(entries.has(`${DESKTOP_ACCOUNTS_KEY}:unreadable`)).toBe(false);
+    expect(store.getState().contacts).toEqual(first.store.getState().contacts);
   });
 
   it("never reads or removes the plain records of an earlier version", async () => {
@@ -245,34 +280,16 @@ describe("the write guard", () => {
     expect(guarded.synchronous).toBe(true);
   });
 
-  it("keeps a store without the wrapped key from writing the accounts record", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("is never reached by a store without the wrapped key: opening one throws", () => {
     const entries = new Map<string, string>();
-    try {
-      const { store, persistor } = await openWallet(entries, { withStorageKey: false });
-      addWallet(store);
-      await persistor.flush();
+    const storage = memoryStorage(entries);
+    const getItem = vi.spyOn(storage, "getItem");
 
-      expect(entries.has(DESKTOP_ACCOUNTS_KEY)).toBe(false);
-      expect(entries.has(DESKTOP_ROOT_KEY)).toBe(true);
-      const logged: unknown[][] = error.mock.calls;
-      const refusal = logged.find(
-        ([message]) => message === `Failed to save ${DESKTOP_ACCOUNTS_KEY}:`
-      )?.[1];
-      expect(refusal instanceof Error ? refusal.message : refusal).toContain(
-        "without its wrapped storage key"
-      );
-
-      // Once the store holds it, the record is written with it.
-      store.dispatch(accountsActions.setStorageKey(wrappedKey));
-      await persistor.flush();
-      persistor.pause();
-      expect(JSON.parse(fieldsOf(entries.get(DESKTOP_ACCOUNTS_KEY))["storageKey"]!)).toEqual(
-        wrappedKey
-      );
-    } finally {
-      error.mockRestore();
-    }
+    expect(() => openDesktopPersistence(makeStore(), key, { storage })).toThrow(
+      "before the store holds its wrapped storage key"
+    );
+    expect(getItem).not.toHaveBeenCalled();
+    expect(entries.size).toBe(0);
   });
 });
 
@@ -347,17 +364,79 @@ describe("readStoredDesktopWallet", () => {
       expected: () => ({ kind: "unfinished", wrappedKey }),
     },
     {
-      name: "a desktop accounts record without a wrapped key",
+      name: "a desktop accounts record without a wrapped key, and a plain wallet beside it",
       entries: () => [
         [DESKTOP_ACCOUNTS_KEY, JSON.stringify({ items: "sealed" })],
         ["persist:accounts", earlierWithSecret()],
       ],
+      expected: () => ({ kind: "earlier", passwordCheck: SECRET }),
+    },
+    {
+      name: "a desktop accounts record without a wrapped key alone",
+      entries: () => [[DESKTOP_ACCOUNTS_KEY, JSON.stringify({ items: "sealed" })]],
       expected: () => ({ kind: "unreadable" }),
     },
     {
       name: "a desktop accounts record whose wrapped key is damaged",
       entries: () => [[DESKTOP_ACCOUNTS_KEY, desktopAccounts({ ...wrappedKey, data: "not hex" })]],
       expected: () => ({ kind: "unreadable" }),
+    },
+    {
+      name: "a wrapped key with fewer iterations than any wrap is made with",
+      entries: () => [[DESKTOP_ACCOUNTS_KEY, desktopAccounts({ ...wrappedKey, iterations: 1000 })]],
+      expected: () => ({ kind: "unreadable" }),
+    },
+    {
+      name: "a wrapped key with more iterations than are ever derived",
+      entries: () => [
+        [DESKTOP_ACCOUNTS_KEY, desktopAccounts({ ...wrappedKey, iterations: 10_000_001 })],
+      ],
+      expected: () => ({ kind: "unreadable" }),
+    },
+    {
+      name: "a wrapped key with an IV of the wrong size",
+      entries: () => [
+        [DESKTOP_ACCOUNTS_KEY, desktopAccounts({ ...wrappedKey, iv: "00".repeat(16) })],
+      ],
+      expected: () => ({ kind: "unreadable" }),
+    },
+    {
+      name: "a wrapped key with a salt of the wrong size",
+      entries: () => [
+        [DESKTOP_ACCOUNTS_KEY, desktopAccounts({ ...wrappedKey, salt: "00".repeat(16) })],
+      ],
+      expected: () => ({ kind: "unreadable" }),
+    },
+    {
+      name: "a wrapped key too short to hold the tag",
+      entries: () => [
+        [DESKTOP_ACCOUNTS_KEY, desktopAccounts({ ...wrappedKey, data: "00".repeat(16) })],
+      ],
+      expected: () => ({ kind: "unreadable" }),
+    },
+    {
+      name: "an earlier wallet whose first secret is malformed",
+      entries: () => [
+        [
+          "persist:accounts",
+          plainEarlierAccounts(
+            [MNEMONIC_ACCOUNT],
+            { [FINGERPRINT]: SECRET },
+            { tz1broken: { iv: "not hex", salt: "", data: "" }, tz1partial: { iv: "0a" } }
+          ),
+        ],
+      ],
+      expected: () => ({ kind: "earlier", passwordCheck: SECRET }),
+    },
+    {
+      name: "an earlier wallet whose only secret is malformed",
+      entries: () => [
+        [
+          "persist:accounts",
+          plainEarlierAccounts([MNEMONIC_ACCOUNT], { [FINGERPRINT]: { iv: 1 } }),
+        ],
+      ],
+      expected: () => ({ kind: "earlier", passwordCheck: null }),
     },
     {
       name: "a desktop accounts record that is not JSON",

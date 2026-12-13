@@ -1,5 +1,7 @@
 import {
   type IteratedEncryptedData,
+  MAX_KEY_DERIVATION_ITERATIONS,
+  MIN_KEY_DERIVATION_ITERATIONS,
   decryptWithAssociatedData,
   encryptWithAssociatedData,
 } from "@maroni/crypto";
@@ -45,18 +47,34 @@ export const unwrapStorageKey = async (
   password: string
 ): Promise<string> => decryptWithAssociatedData(wrapped, password, STORAGE_KEY_ASSOCIATED_DATA);
 
-const isHex = (value: unknown): value is string =>
-  typeof value === "string" && /^(?:[0-9a-f]{2})+$/i.test(value);
+// The sizes `decryptWithAssociatedData` requires (packages/crypto/src/aesParameters.ts, which the
+// package does not export), in bytes.
+const SALT_BYTES = 32;
+const IV_BYTES = 12;
+const TAG_BYTES = 16;
 
-/** Whether a value has the form of a wrap. Whether it opens is known only with the password. */
+// Hex of exactly `bytes` bytes, or of more than `bytes` when `atLeast` is set.
+const isHexOf = (value: unknown, bytes: number, atLeast = false): value is string =>
+  typeof value === "string" &&
+  /^(?:[0-9a-f]{2})+$/i.test(value) &&
+  (atLeast ? value.length > bytes * 2 : value.length === bytes * 2);
+
+/**
+ * Whether a value has the form of a wrap that `unwrapStorageKey` would try to open: iterations
+ * within the bounds it accepts, and a salt, an IV and a ciphertext of the sizes it requires.
+ * Whether it opens is known only with the password. It never throws.
+ */
 export const isWrappedStorageKey = (value: unknown): value is WrappedStorageKey =>
   typeof value === "object" &&
   value !== null &&
   "iterations" in value &&
+  typeof value.iterations === "number" &&
   Number.isSafeInteger(value.iterations) &&
+  value.iterations >= MIN_KEY_DERIVATION_ITERATIONS &&
+  value.iterations <= MAX_KEY_DERIVATION_ITERATIONS &&
   "iv" in value &&
-  isHex(value.iv) &&
+  isHexOf(value.iv, IV_BYTES) &&
   "salt" in value &&
-  isHex(value.salt) &&
+  isHexOf(value.salt, SALT_BYTES) &&
   "data" in value &&
-  isHex(value.data);
+  isHexOf(value.data, TAG_BYTES, true);

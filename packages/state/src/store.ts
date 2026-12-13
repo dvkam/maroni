@@ -4,11 +4,13 @@ import { VERSION, accountsMigrations, mainStoreMigrations } from "./migrations";
 import {
   type KeyValueStorage,
   type PersistableStore,
+  type PersistedRecordName,
   type StorePersistor,
   createPersistor,
 } from "./persistence/persistor";
 import {
   CONVERSION_MARKER_FIELD,
+  STORAGE_KEY_FIELD,
   desktopLayout,
   guardDesktopAccountsWrites,
 } from "./persistence/desktopLayout";
@@ -109,18 +111,29 @@ const localStorageAdapter: KeyValueStorage = {
 // storage once the user has logged in and the key to the stored state is known.
 export const makeStore = (): MaroniStore => createStore();
 
+type RestoreErrorHandler = (error: unknown, record: PersistedRecordName) => void;
+
 type PersistenceOptions = {
   storage: KeyValueStorage;
-  onRestoreError: ((error: unknown) => void) | undefined;
+  onRestoreError: RestoreErrorHandler | undefined;
 };
 
 const persistenceOptions = new WeakMap<object, PersistenceOptions>();
+
+// Fields of the accounts slice that the plain and the web layouts neither store nor take from a
+// stored record or a backup file: the password, and the desktop's wrapped storage key, which only
+// the desktop's encrypted storage keeps. Neither app ever has the latter in its state, so what
+// they store is the same with or without it in this list.
+const ACCOUNTS_FIELDS_NOT_IN_PLAIN_OR_WEB_STORAGE: readonly string[] = [
+  ...ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+  STORAGE_KEY_FIELD,
+];
 
 // Store for the clients without a login step (desktop, mobile): its state is kept as plain
 // JSON in storage, in the layout desktop v2.3.8 shipped. `persistStore` starts reading it.
 export const makePersistedStore = (
   storage: KeyValueStorage = localStorageAdapter,
-  onRestoreError?: (error: unknown) => void
+  onRestoreError?: RestoreErrorHandler
 ): MaroniStore => {
   const store = createStore();
   persistenceOptions.set(store, { storage, onRestoreError });
@@ -137,7 +150,7 @@ export const persistStore = (store: MaroniStore): StorePersistor => {
     storage: options.storage,
     version: VERSION,
     rootSlices: PERSISTED_ROOT_SLICES,
-    accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+    accountsOmit: ACCOUNTS_FIELDS_NOT_IN_PLAIN_OR_WEB_STORAGE,
     migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
     onRestoreError: options.onRestoreError,
   });
@@ -149,21 +162,28 @@ export const persistStore = (store: MaroniStore): StorePersistor => {
  * the desktop records only: the plain `persist:*` records of an earlier version are converted
  * before this by `convertEarlierWallet` and are never read or removed here.
  *
- * The store must hold the wrapped key (`accountsActions.setStorageKey`) before this is called:
- * the accounts record is written whole from the store, and a write without the wrapped key is
- * refused (`guardDesktopAccountsWrites`). One window writes these records, so there is no check
- * against other tabs.
+ * The store must hold the wrapped key (`accountsActions.setStorageKey`) before this is called,
+ * or this throws: the accounts record is written whole from the store, and a write without the
+ * wrapped key is refused (`guardDesktopAccountsWrites`). An accounts record that cannot be read
+ * is left exactly as it is and never written over (`leaveUnreadableAccounts`); the persistor's
+ * state then names "accounts" in `failedRecords`, and the caller must not go on as if the wallet
+ * had opened. One window writes these records, so there is no check against other tabs.
  */
 export const openDesktopPersistence = (
   store: MaroniStore,
   key: string,
   options: {
     storage?: KeyValueStorage | undefined;
-    onRestoreError?: ((error: unknown) => void) | undefined;
+    onRestoreError?: RestoreErrorHandler | undefined;
   } = {}
 ): StorePersistor => {
   if (!key) {
     throw new Error("The desktop wallet cannot be opened without its storage key.");
+  }
+  if (store.getState().accounts.storageKey === undefined) {
+    throw new Error(
+      "The desktop wallet cannot be opened before the store holds its wrapped storage key."
+    );
   }
   return createPersistor(persistable(store), {
     storage: guardDesktopAccountsWrites(options.storage ?? localStorageAdapter),
@@ -173,6 +193,7 @@ export const openDesktopPersistence = (
     accountsOmit: [...ACCOUNTS_FIELDS_KEPT_IN_MEMORY, CONVERSION_MARKER_FIELD],
     migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
     layout: desktopLayout(key),
+    leaveUnreadableAccounts: true,
     onRestoreError: options.onRestoreError,
   });
 };
@@ -185,7 +206,7 @@ export const initializePersistence = (
   store: MaroniStore,
   nonce: string,
   storage: KeyValueStorage = localStorageAdapter,
-  onRestoreError?: (error: unknown) => void
+  onRestoreError?: RestoreErrorHandler
 ): { persistor: StorePersistor } => {
   if (!nonce) {
     throw new Error("Failed to create persistence configuration");
@@ -195,7 +216,7 @@ export const initializePersistence = (
       storage,
       version: VERSION,
       rootSlices: WEB_PERSISTED_ROOT_SLICES,
-      accountsOmit: ACCOUNTS_FIELDS_KEPT_IN_MEMORY,
+      accountsOmit: ACCOUNTS_FIELDS_NOT_IN_PLAIN_OR_WEB_STORAGE,
       migrations: { root: mainStoreMigrations, accounts: accountsMigrations },
       // Every tab of the browser writes the same records. A storage that is not synchronous is
       // never shared between tabs: it is the in-memory one a backup is checked in.

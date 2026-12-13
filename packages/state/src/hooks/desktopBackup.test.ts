@@ -2,12 +2,12 @@ import { mockImplicitContact, mockLedgerAccount, mockMnemonicAccount } from "@ma
 import { DECRYPTION_ERROR, type EncryptedData, encrypt } from "@maroni/crypto";
 import MockDate from "mockdate";
 
+import { prepareDesktopBackup } from "./backup";
 import {
-  prepareDesktopBackup,
   sealDesktopWallet,
   serializeStoreBackup,
   useDownloadStoreBackupFile,
-} from "./backup";
+} from "./desktopBackup";
 import { decryptBackupFile, readBackupFile } from "./encryptedBackupFile";
 import { readStoredDesktopWallet } from "../persistence/desktopLayout";
 import { type KeyValueStorage } from "../persistence/persistor";
@@ -213,5 +213,44 @@ describe("sealDesktopWallet", () => {
 
     const state = await openSealed(sealed, "a chosen password");
     expect(state.accounts.items).toEqual([LEDGER_ACCOUNT]);
+  });
+
+  it("checks the password against the first well-formed secret, past a malformed one", async () => {
+    const { store } = await plainWallet();
+    store.dispatch(
+      accountsActions.addSecretKey({
+        pkh: "tz1malformed",
+        encryptedSecretKey: { iv: "not hex", salt: "", data: "" },
+      })
+    );
+    const staged = await prepareDesktopBackup(serializeStoreBackup(store.getState()));
+
+    await expect(sealDesktopWallet(staged, "another password")).rejects.toThrow(DECRYPTION_ERROR);
+    const state = await openSealed(await sealDesktopWallet(staged, PASSWORD), PASSWORD);
+    expect(state.accounts.seedPhrases).toEqual({ [FINGERPRINT]: secret });
+  });
+});
+
+describe("a wrapped storage key in a backup file", () => {
+  it("is never staged, so it never reaches the restored store or storage", async () => {
+    const { entries } = await plainWallet();
+    const wrap = await wrapStorageKey(createStorageKey(), PASSWORD);
+    const accounts = entries.get("persist:accounts") ?? "";
+    // The plain accounts record with one more field, as a file could carry it.
+    const withWrap = accounts.replace(
+      /}$/,
+      `,"storageKey":${JSON.stringify(JSON.stringify(wrap))}}`
+    );
+    expect(withWrap).toContain("storageKey");
+
+    const staged = await prepareDesktopBackup(
+      JSON.stringify({
+        "persist:accounts": withWrap,
+        "persist:root": entries.get("persist:root"),
+        user_requirements_nonce: null,
+      })
+    );
+
+    expect(staged["persist:accounts"]).toBe(accounts);
   });
 });

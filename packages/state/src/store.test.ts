@@ -2,7 +2,8 @@ import { mockMnemonicAccount } from "@maroni/core";
 import { CustomError, type ErrorContext, getErrorContext } from "@maroni/utils";
 
 import { VERSION } from "./migrations";
-import { type KeyValueStorage as WebStorage } from "./persistence/persistor";
+import { type KeyValueStorage as WebStorage, plainLayout } from "./persistence/persistor";
+import { webLayout } from "./persistence/webLayout";
 import { accountsSlice } from "./slices/accounts/accounts";
 import { errorsActions } from "./slices/errors";
 import { initializePersistence, makePersistedStore, makeStore, persistStore } from "./store";
@@ -90,13 +91,43 @@ describe.each([
     platform: "mobile (plain layout)",
     accountsKey: "persist:accounts",
     start: startPersistedStore,
+    encodeField: plainLayout.accounts.encodeField,
   },
   {
     platform: "web",
     accountsKey: "maroni:persist:v1:accounts",
     start: startInitializedWebStore,
+    encodeField: webLayout("test password").accounts.encodeField,
   },
-])("the accounts record on $platform", ({ accountsKey, start }) => {
+])("the accounts record on $platform", ({ accountsKey, start, encodeField }) => {
+  test("drops a storageKey found in a stored record, and never writes one", async () => {
+    const entries = new Map<string, string>();
+    const first = await start(makeStorage(entries));
+    first.store.dispatch(accountsSlice.actions.addAccount(mockMnemonicAccount(0)));
+    await first.persistor.flush();
+    first.persistor.pause();
+    const record: unknown = JSON.parse(entries.get(accountsKey) ?? "null");
+    if (typeof record !== "object" || record === null) {
+      throw new Error("Expected the stored accounts record");
+    }
+    const wrap = { iterations: 600_000, iv: "01", salt: "02", data: "03" };
+    entries.set(
+      accountsKey,
+      JSON.stringify({ ...record, storageKey: await encodeField("storageKey", wrap) })
+    );
+
+    const next = await start(makeStorage(entries));
+    next.store.dispatch(accountsSlice.actions.addAccount(mockMnemonicAccount(1)));
+    await next.persistor.flush();
+    next.persistor.pause();
+
+    expect(next.persistor.getState().failed).toBe(false);
+    expect(next.store.getState().accounts).not.toHaveProperty("storageKey");
+    expect(next.store.getState().accounts.items).toHaveLength(2);
+    const rewritten: unknown = JSON.parse(entries.get(accountsKey) ?? "null");
+    expect(rewritten).not.toHaveProperty("storageKey");
+  });
+
   test("has the fields it always had, and no storageKey, through secrets changes and resets", async () => {
     const entries = new Map<string, string>();
     const { store, persistor } = await start(makeStorage(entries));

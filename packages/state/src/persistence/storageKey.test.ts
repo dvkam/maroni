@@ -19,6 +19,13 @@ import {
 vi.setConfig({ testTimeout: 30_000 });
 
 const PASSWORD = "storage key password";
+// The form of a wrap: the sizes and bounds `decryptWithAssociatedData` reads.
+const WELL_FORMED = {
+  iterations: 600_000,
+  iv: "00".repeat(12),
+  salt: "00".repeat(32),
+  data: "00".repeat(48),
+};
 
 describe("createStorageKey", () => {
   it("is 32 random bytes as hex, a new one each time", () => {
@@ -95,8 +102,21 @@ describe("isWrappedStorageKey", () => {
     { name: "null", value: null },
     { name: "a string", value: "wrapped" },
     { name: "no iterations", value: { iv: "00", salt: "00", data: "00" } },
-    { name: "a field that is not hex", value: { iterations: 1, iv: "zz", salt: "00", data: "00" } },
-  ])("is false for $name", ({ value }) => {
+    { name: "a field that is not hex", value: { ...WELL_FORMED, iv: "zz".repeat(12) } },
+    { name: "too few iterations", value: { ...WELL_FORMED, iterations: 599_999 } },
+    { name: "too many iterations", value: { ...WELL_FORMED, iterations: 10_000_001 } },
+    { name: "iterations that are not whole", value: { ...WELL_FORMED, iterations: 600_000.5 } },
+    { name: "an IV of the wrong size", value: { ...WELL_FORMED, iv: "00".repeat(11) } },
+    { name: "a salt of the wrong size", value: { ...WELL_FORMED, salt: "00".repeat(16) } },
+    {
+      name: "a ciphertext no longer than the tag",
+      value: { ...WELL_FORMED, data: "00".repeat(16) },
+    },
+  ])("is false for $name, and does not throw", ({ value }) => {
     expect(isWrappedStorageKey(value)).toBe(false);
+  });
+
+  it("is true for the form a wrap has", () => {
+    expect(isWrappedStorageKey(WELL_FORMED)).toBe(true);
   });
 });

@@ -10,11 +10,16 @@ export type KeyValueStorage = {
   readonly synchronous?: boolean;
 };
 
+/** The two records a persistor keeps: the root slices, and the accounts slice. */
+export type PersistedRecordName = "root" | "accounts";
+
 export type PersistorState = {
   /** Reading from storage has finished, successfully or not. */
   readonly bootstrapped: boolean;
   /** Some stored data existed but could not be read. */
   readonly failed: boolean;
+  /** Which records could not be read, or whose storage failed to answer. */
+  readonly failedRecords: readonly PersistedRecordName[];
   /**
    * Storage holds secrets (`PersistorConfig.accountsSecretFields`) other than the ones this
    * persistor read, wrote or holds: another tab replaced them, with a password change for
@@ -101,7 +106,16 @@ export type PersistorConfig = {
   now?: (() => number) | undefined;
   /** Defaults to `plainLayout`. */
   layout?: { root: RecordLayout; accounts: RecordLayout } | undefined;
-  onRestoreError?: ((error: unknown) => void) | undefined;
+  /**
+   * When the accounts record cannot be read, leave it exactly as it is: no copy is set aside and
+   * nothing is ever written to its key, so the record stays for a reader that can open it.
+   * Without it, such a record is set aside like any other and replaced by the store's state. Off
+   * by default; the desktop's encrypted storage sets it, where the accounts record carries the
+   * only key to the wallet.
+   */
+  leaveUnreadableAccounts?: boolean | undefined;
+  /** Called once for each record that could not be read, with the record's name. */
+  onRestoreError?: ((error: unknown, record: PersistedRecordName) => void) | undefined;
 };
 
 const plainField: Pick<RecordFormat, "encodeField" | "decodeField"> = {
@@ -126,6 +140,7 @@ export const METADATA_FIELD = "_persist";
 const UNREADABLE_SUFFIX = ":unreadable";
 
 type StoredRecord = {
+  readonly name: PersistedRecordName;
   readonly format: RecordLayout;
   readonly migrations: MigrationManifest;
   /** The part of the store's state this record holds. */
@@ -283,6 +298,7 @@ export const createPersistor = (
   }
 
   const accountsRecord: StoredRecord = {
+    name: "accounts",
     format: layout.accounts,
     migrations: migrations.accounts,
     select: state => {
@@ -293,6 +309,7 @@ export const createPersistor = (
   };
   const records: readonly StoredRecord[] = [
     {
+      name: "root",
       format: layout.root,
       migrations: migrations.root,
       select: state => Object.fromEntries(rootSlices.map(slice => [slice, state[slice]] as const)),
@@ -325,6 +342,7 @@ export const createPersistor = (
   let state: PersistorState = {
     bootstrapped: false,
     failed: false,
+    failedRecords: [],
     superseded: false,
     lostChanges: false,
   };
@@ -561,7 +579,7 @@ export const createPersistor = (
   };
 
   const start = async (): Promise<void> => {
-    const errors: unknown[] = [];
+    const errors: { readonly error: unknown; readonly record: PersistedRecordName }[] = [];
     let stored: HydratePayload | undefined;
 
     for (const record of records) {
@@ -574,8 +592,11 @@ export const createPersistor = (
           upgrading.add(record);
         }
       } else if (result.kind === "unreadable") {
-        errors.push(result.error);
-        if (result.fromLegacy) {
+        errors.push({ error: result.error, record: record.name });
+        if (record === accountsRecord && config.leaveUnreadableAccounts === true) {
+          // Left exactly as it is: no copy, and never written over.
+          blocked.add(record);
+        } else if (result.fromLegacy) {
           // Saving under the current key would hide the legacy copy from every later start,
           // so the record is not saved at all and the next start tries the legacy copy again.
           blocked.add(record);
@@ -583,7 +604,7 @@ export const createPersistor = (
           blocked.add(record);
         }
       } else if (result.kind === "unavailable") {
-        errors.push(result.error);
+        errors.push({ error: result.error, record: record.name });
         blocked.add(record);
       }
     }
@@ -598,8 +619,13 @@ export const createPersistor = (
       markChangedRecords();
       scheduleWrite();
     });
-    setState({ ...state, bootstrapped: true, failed: errors.length > 0 });
-    errors.forEach(error => onRestoreError?.(error));
+    setState({
+      ...state,
+      bootstrapped: true,
+      failed: errors.length > 0,
+      failedRecords: errors.map(({ record }) => record),
+    });
+    errors.forEach(({ error, record }) => onRestoreError?.(error, record));
     scheduleWrite();
   };
 

@@ -88,6 +88,15 @@ const syncView = (entries: Map<string, string>) => ({
   getItem: (storageKey: string) => entries.get(storageKey) ?? null,
 });
 
+// The text of a stored record with some of its stored fields replaced or added.
+const recordWith = (text: string | undefined, changes: Record<string, unknown>): string => {
+  const fields: unknown = JSON.parse(text ?? "{}");
+  if (typeof fields !== "object" || fields === null) {
+    throw new Error("Expected a stored record");
+  }
+  return JSON.stringify({ ...fields, ...changes });
+};
+
 /**
  * What the desktop vault does at an unlock: finds what is stored and, for an earlier or
  * unfinished wallet, runs the conversion with the key it has. For an earlier wallet the key is a
@@ -195,7 +204,12 @@ describe("convertEarlierWallet", () => {
       order.push(`${operation} ${storageKey}`);
     });
 
-    await expect(unlock(entries, storage)).resolves.toBe("converted");
+    await expect(unlock(entries, storage)).resolves.toEqual({
+      kind: "converted",
+      plainRootLeft: null,
+      droppedAccountsFields: [],
+      setAside: [],
+    });
 
     // It reads what is stored; writes accounts first, then root; reads both back; and removes the
     // plain root before the plain accounts.
@@ -222,7 +236,7 @@ describe("convertEarlierWallet", () => {
       passwordCheck: null,
     });
 
-    await expect(unlock(entries)).resolves.toBe("converted");
+    await expect(unlock(entries)).resolves.toMatchObject({ kind: "converted" });
 
     const state = await openWithPassword(entries);
     expect(state.accounts.items).toEqual([LEDGER_ACCOUNT]);
@@ -232,9 +246,9 @@ describe("convertEarlierWallet", () => {
   it("does nothing where no plain wallet is stored", async () => {
     const entries = new Map([[PLAIN_ROOT, earlier.get(PLAIN_ROOT) ?? ""]]);
 
-    await expect(convertEarlierWallet(memoryStorage(entries), key, wrappedKey)).resolves.toBe(
-      "nothingToConvert"
-    );
+    await expect(convertEarlierWallet(memoryStorage(entries), key, wrappedKey)).resolves.toEqual({
+      kind: "nothingToConvert",
+    });
     expect([...entries.keys()]).toEqual([PLAIN_ROOT]);
   });
 
@@ -242,10 +256,228 @@ describe("convertEarlierWallet", () => {
     const stray = JSON.stringify({ contacts: "sealed with a key that is gone" });
     const entries = new Map([...earlier, [DESKTOP_ROOT_KEY, stray]]);
 
-    await expect(unlock(entries)).resolves.toBe("converted");
+    await expect(unlock(entries)).resolves.toMatchObject({
+      kind: "converted",
+      setAside: [`${DESKTOP_ROOT_KEY}:unreadable`],
+    });
 
     expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable`)).toBe(stray);
     await expectEarlierWalletOpens(entries);
+  });
+
+  describe("plain records that cannot be read", () => {
+    it.each([
+      { name: "is not JSON", root: () => "{cut sho" },
+      {
+        name: "has a field that is not a string of JSON",
+        root: () => recordWith(earlier.get(PLAIN_ROOT), { contacts: { [CONTACT.pkh]: CONTACT } }),
+      },
+      {
+        name: "has a field that is broken JSON",
+        root: () => recordWith(earlier.get(PLAIN_ROOT), { contacts: "{" }),
+      },
+    ])("converts the accounts and leaves a plain root that $name where it is", async ({ root }) => {
+      const damaged = root();
+      const entries = new Map([...earlier, [PLAIN_ROOT, damaged]]);
+
+      await expect(unlock(entries)).resolves.toEqual({
+        kind: "converted",
+        plainRootLeft: "unreadable",
+        droppedAccountsFields: [],
+        setAside: [],
+      });
+
+      expect(entries.get(PLAIN_ROOT)).toBe(damaged);
+      expect(entries.has(PLAIN_ACCOUNTS)).toBe(false);
+      expect(entries.has(DESKTOP_ROOT_KEY)).toBe(false);
+      expect(readStoredDesktopWallet(syncView(entries)).kind).toBe("locked");
+      const state = await openWithPassword(entries);
+      expect(state.accounts.items).toEqual([MNEMONIC_ACCOUNT, LEDGER_ACCOUNT]);
+      expect(state.accounts.seedPhrases).toEqual({ [FINGERPRINT]: secret });
+      expect(state.contacts).toEqual({});
+    });
+
+    it("leaves out an accounts field the wallet can do without, and says which", async () => {
+      const entries = new Map([
+        ...earlier,
+        [PLAIN_ACCOUNTS, recordWith(earlier.get(PLAIN_ACCOUNTS), { alerts: "{broken" })],
+      ]);
+
+      await expect(unlock(entries)).resolves.toEqual({
+        kind: "converted",
+        plainRootLeft: null,
+        droppedAccountsFields: ["alerts"],
+        setAside: [],
+      });
+
+      const state = await openWithPassword(entries);
+      expect(state.accounts.items).toEqual([MNEMONIC_ACCOUNT, LEDGER_ACCOUNT]);
+      expect(state.accounts.alerts).toEqual({
+        isSocialLoginWarningShown: false,
+        isExtensionsWarningShown: false,
+      });
+    });
+
+    it.each([
+      { field: "seedPhrases", stored: "{broken" },
+      { field: "secretKeys", stored: JSON.stringify(["not", "a", "record"]) },
+      { field: "_persist", stored: "{broken" },
+    ])(
+      "converts nothing when the essential field $field cannot be read",
+      async ({ field, stored }) => {
+        const entries = new Map([
+          ...earlier,
+          [PLAIN_ACCOUNTS, recordWith(earlier.get(PLAIN_ACCOUNTS), { [field]: stored })],
+        ]);
+        const before = new Map(entries);
+
+        await expect(unlock(entries)).rejects.toMatchObject({ step: "seal" });
+
+        expect(entries).toEqual(before);
+      }
+    );
+  });
+
+  describe("desktop records that nothing opens", () => {
+    it("sets aside a desktop accounts record without a usable wrap beside a plain wallet", async () => {
+      const damagedAccounts = JSON.stringify({ items: "sealed", storageKey: "{cut" });
+      const damagedRoot = JSON.stringify({ contacts: "sealed" });
+      const entries = new Map([
+        ...earlier,
+        [DESKTOP_ACCOUNTS_KEY, damagedAccounts],
+        [DESKTOP_ROOT_KEY, damagedRoot],
+      ]);
+      expect(readStoredDesktopWallet(syncView(entries)).kind).toBe("earlier");
+
+      await expect(unlock(entries)).resolves.toMatchObject({
+        kind: "converted",
+        setAside: [`${DESKTOP_ACCOUNTS_KEY}:unreadable`, `${DESKTOP_ROOT_KEY}:unreadable`],
+      });
+
+      expect(entries.get(`${DESKTOP_ACCOUNTS_KEY}:unreadable`)).toBe(damagedAccounts);
+      expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable`)).toBe(damagedRoot);
+      await expectEarlierWalletOpens(entries);
+    });
+
+    it("uses the next free key when the first one holds another copy", async () => {
+      const damagedAccounts = JSON.stringify({ items: "sealed" });
+      const stray = JSON.stringify({ contacts: "sealed with a key that is gone" });
+      const entries = new Map([
+        ...earlier,
+        [DESKTOP_ACCOUNTS_KEY, damagedAccounts],
+        [DESKTOP_ROOT_KEY, stray],
+        [`${DESKTOP_ACCOUNTS_KEY}:unreadable`, "an older copy"],
+        [`${DESKTOP_ROOT_KEY}:unreadable`, "an older copy"],
+        [`${DESKTOP_ROOT_KEY}:unreadable:2`, "another older copy"],
+      ]);
+
+      await expect(unlock(entries)).resolves.toMatchObject({
+        kind: "converted",
+        setAside: [`${DESKTOP_ACCOUNTS_KEY}:unreadable:2`, `${DESKTOP_ROOT_KEY}:unreadable:3`],
+      });
+
+      expect(entries.get(`${DESKTOP_ACCOUNTS_KEY}:unreadable`)).toBe("an older copy");
+      expect(entries.get(`${DESKTOP_ACCOUNTS_KEY}:unreadable:2`)).toBe(damagedAccounts);
+      expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable:2`)).toBe("another older copy");
+      expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable:3`)).toBe(stray);
+      await expectEarlierWalletOpens(entries);
+    });
+
+    it("removes a stray desktop root once its copy is kept, where there is no plain root", async () => {
+      const stray = JSON.stringify({ contacts: "sealed with a key that is gone" });
+      const entries = new Map([...earlier, [DESKTOP_ROOT_KEY, stray]]);
+      entries.delete(PLAIN_ROOT);
+
+      await expect(unlock(entries)).resolves.toMatchObject({
+        kind: "converted",
+        plainRootLeft: null,
+      });
+
+      expect(entries.has(DESKTOP_ROOT_KEY)).toBe(false);
+      expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable`)).toBe(stray);
+      const state = await openWithPassword(entries);
+      expect(state.accounts.items).toEqual([MNEMONIC_ACCOUNT, LEDGER_ACCOUNT]);
+    });
+
+    it.each([
+      {
+        name: "the copy fails to be written",
+        stopAt: "setItem" as const,
+        storageKey: `${DESKTOP_ROOT_KEY}:unreadable`,
+      },
+      {
+        name: "the stray is about to be removed",
+        stopAt: "removeItem" as const,
+        storageKey: DESKTOP_ROOT_KEY,
+      },
+    ])("converges after a stop while setting aside, when $name", async ({ stopAt, storageKey }) => {
+      const stray = JSON.stringify({ contacts: "sealed with a key that is gone" });
+      const entries = new Map([...earlier, [DESKTOP_ROOT_KEY, stray]]);
+
+      await expect(
+        unlock(entries, stoppingStorage(entries, { operation: stopAt, storageKey }))
+      ).rejects.toBeInstanceOf(DesktopConversionError);
+      expect(entries.get(PLAIN_ACCOUNTS)).toBe(earlier.get(PLAIN_ACCOUNTS));
+      expect(entries.get(DESKTOP_ROOT_KEY)).toBe(stray);
+      expect(entries.has(DESKTOP_ACCOUNTS_KEY)).toBe(false);
+
+      await expect(unlock(entries)).resolves.toMatchObject({
+        kind: "converted",
+        setAside: [`${DESKTOP_ROOT_KEY}:unreadable`],
+      });
+
+      // One copy, however often the step ran.
+      expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable`)).toBe(stray);
+      expect(entries.has(`${DESKTOP_ROOT_KEY}:unreadable:2`)).toBe(false);
+      await expectEarlierWalletOpens(entries);
+    });
+  });
+
+  it("keeps the converted root when an earlier version stored a new plain root after a stop", async () => {
+    const entries = new Map(earlier);
+    // The conversion stopped after removing the plain root, before the plain accounts.
+    await expect(
+      unlock(
+        entries,
+        stoppingStorage(entries, { operation: "removeItem", storageKey: PLAIN_ACCOUNTS })
+      )
+    ).rejects.toBeInstanceOf(DesktopConversionError);
+    // A downgrade: the earlier version reads the plain accounts and stores a root of defaults.
+    const defaultRoot = (await storeEarlierWallet({ mnemonic: false })).get(PLAIN_ROOT) ?? "";
+    const withoutContacts = recordWith(defaultRoot, { contacts: "{}" });
+    entries.set(PLAIN_ROOT, withoutContacts);
+    expect(readStoredDesktopWallet(syncView(entries)).kind).toBe("unfinished");
+
+    await expect(unlock(entries)).resolves.toEqual({
+      kind: "converted",
+      plainRootLeft: "differs",
+      droppedAccountsFields: [],
+      setAside: [],
+    });
+
+    expect(entries.get(PLAIN_ROOT)).toBe(withoutContacts);
+    expect(entries.has(PLAIN_ACCOUNTS)).toBe(false);
+    await expectEarlierWalletOpens(entries);
+  });
+
+  it("converts records of an older version, which the migrations bring up to date on open", async () => {
+    const unverified = { ...MNEMONIC_ACCOUNT, isVerified: false };
+    const entries = new Map([
+      ...earlier,
+      [
+        PLAIN_ACCOUNTS,
+        recordWith(earlier.get(PLAIN_ACCOUNTS), {
+          items: JSON.stringify([unverified, LEDGER_ACCOUNT]),
+          _persist: JSON.stringify({ version: 7, rehydrated: true }),
+        }),
+      ],
+    ]);
+
+    await expect(unlock(entries)).resolves.toMatchObject({ kind: "converted" });
+
+    // Migration 8 of the accounts marks seed phrase accounts as verified.
+    const state = await openWithPassword(entries);
+    expect(state.accounts.items).toEqual([{ ...unverified, isVerified: true }, LEDGER_ACCOUNT]);
   });
 
   describe("stopped or failing at any point, converges once run again", () => {
@@ -308,7 +540,7 @@ describe("convertEarlierWallet", () => {
       expect(entries.get(PLAIN_ROOT)).toBe(plainRootKept ? earlier.get(PLAIN_ROOT) : undefined);
       expect(readStoredDesktopWallet(syncView(entries)).kind).toBe(foundAfter);
 
-      await expect(unlock(entries)).resolves.toBe("converted");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "converted" });
 
       expect(entries.has(PLAIN_ACCOUNTS)).toBe(false);
       expect(entries.has(PLAIN_ROOT)).toBe(false);
@@ -341,7 +573,7 @@ describe("convertEarlierWallet", () => {
 
       expect(entries.get(PLAIN_ACCOUNTS)).toBe(earlier.get(PLAIN_ACCOUNTS));
       expect(entries.get(PLAIN_ROOT)).toBe(earlier.get(PLAIN_ROOT));
-      await expect(unlock(entries)).resolves.toBe("converted");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "converted" });
       await expectEarlierWalletOpens(entries);
     });
   });
@@ -349,7 +581,7 @@ describe("convertEarlierWallet", () => {
   describe("a plain wallet next to a finished desktop wallet", () => {
     it("is never removed when an earlier version stored it after the conversion", async () => {
       const entries = new Map(earlier);
-      await expect(unlock(entries)).resolves.toBe("converted");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "converted" });
       await openWithPassword(entries);
       // After a downgrade, the earlier version stored a wallet of its own, then came the upgrade.
       const other = await storeEarlierWallet({ mnemonic: false, label: "Made after a downgrade" });
@@ -358,10 +590,10 @@ describe("convertEarlierWallet", () => {
       }
       expect(readStoredDesktopWallet(syncView(entries)).kind).toBe("unfinished");
 
-      await expect(unlock(entries)).resolves.toBe("keptBeside");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "keptBeside" });
       // Opening and writing the desktop wallet does not touch it either.
       await openWithPassword(entries);
-      await expect(unlock(entries)).resolves.toBe("keptBeside");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "keptBeside" });
 
       expect(entries.get(PLAIN_ACCOUNTS)).toBe(other.get(PLAIN_ACCOUNTS));
       expect(entries.get(PLAIN_ROOT)).toBe(other.get(PLAIN_ROOT));
@@ -369,13 +601,13 @@ describe("convertEarlierWallet", () => {
 
     it("is never removed when it is the converted wallet stored again after the wallet was opened", async () => {
       const entries = new Map(earlier);
-      await expect(unlock(entries)).resolves.toBe("converted");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "converted" });
       // The first write of the opened wallet drops the conversion marker.
       await openWithPassword(entries);
       entries.set(PLAIN_ACCOUNTS, earlier.get(PLAIN_ACCOUNTS) ?? "");
       entries.set(PLAIN_ROOT, earlier.get(PLAIN_ROOT) ?? "");
 
-      await expect(unlock(entries)).resolves.toBe("keptBeside");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "keptBeside" });
 
       expect(entries.get(PLAIN_ACCOUNTS)).toBe(earlier.get(PLAIN_ACCOUNTS));
       expect(entries.get(PLAIN_ROOT)).toBe(earlier.get(PLAIN_ROOT));
@@ -383,7 +615,7 @@ describe("convertEarlierWallet", () => {
 
     it("is left alone when the stored wallet has another wrapped key", async () => {
       const entries = new Map(earlier);
-      await expect(unlock(entries)).resolves.toBe("converted");
+      await expect(unlock(entries)).resolves.toMatchObject({ kind: "converted" });
       entries.set(PLAIN_ACCOUNTS, earlier.get(PLAIN_ACCOUNTS) ?? "");
       const otherWrap = { ...wrappedKey, iv: "00".repeat(12) };
 
