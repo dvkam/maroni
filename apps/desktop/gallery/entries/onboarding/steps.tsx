@@ -6,6 +6,7 @@ import { DEFAULT_DERIVATION_PATH_TEMPLATE } from "@maroni/tezos";
 import { type ReactElement } from "react";
 
 import { ModalBackButton } from "../../../src/components/ModalBackButton";
+import { ChoosePassword } from "../../../src/components/Onboarding/choosePassword/ChoosePassword";
 import { ConnectOptions } from "../../../src/components/Onboarding/connectOptions/ConnectOptions";
 import { ConnectOrCreate } from "../../../src/components/Onboarding/connectOrCreate/ConnectOrCreate";
 import { DerivationPath } from "../../../src/components/Onboarding/derivationPath/DerivationPath";
@@ -108,6 +109,18 @@ export default defineEntry({
             }}
             onClose={stay}
           />
+        </Step>
+      ),
+    },
+    // Before the Ledger and social paths of a new wallet: every desktop wallet has a password.
+    "choose-password": {
+      texts: [
+        "Choose a Password",
+        "Maroni asks for this password each time it opens. Your Ledger or social account still signs on the device or with a sign-in.",
+      ],
+      render: () => (
+        <Step>
+          <ChoosePassword closeModal={stay} goToStep={stay} next={{ type: "ledger" }} />
         </Step>
       ),
     },

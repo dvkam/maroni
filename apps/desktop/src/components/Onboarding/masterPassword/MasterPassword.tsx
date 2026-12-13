@@ -9,6 +9,7 @@ import {
 } from "@maroni/state";
 import { CustomError } from "@maroni/utils";
 
+import { vault } from "../../../vault/appVault";
 import { type MasterPasswordStep } from "../OnboardingStep";
 import { EnterAndConfirmPassword, type NewPasswordCopy } from "./password/EnterAndConfirmPassword";
 import { EnterPassword } from "./password/EnterPassword";
@@ -40,6 +41,11 @@ export const MasterPassword = ({
   const handleSubmit = (password: string, checkPassword: CheckPassword = uncheckedPassword) =>
     handleAsyncAction(async () => {
       await checkPassword(async () => validateMasterPassword?.(password));
+      if (!passwordHasBeenSet) {
+        // A new wallet's password: its key is made now, and the first account added below, or on
+        // the step this leads to, starts storing the wallet encrypted (../../../vault/vault.ts).
+        await vault.create(password);
+      }
 
       if (onVerify) {
         return onVerify(password);

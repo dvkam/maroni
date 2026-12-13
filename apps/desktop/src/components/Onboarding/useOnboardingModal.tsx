@@ -9,6 +9,7 @@ import { useStepHistory } from "@maroni/components";
 import { useImplicitAccounts } from "@maroni/state";
 
 import { ModalBackButton } from "../ModalBackButton";
+import { ChoosePassword } from "./choosePassword/ChoosePassword";
 import { ConnectOptions } from "./connectOptions/ConnectOptions";
 import { ConnectOrCreate } from "./connectOrCreate/ConnectOrCreate";
 import { DerivationPath } from "./derivationPath/DerivationPath";
@@ -70,6 +71,10 @@ export const useOnboardingModal = (onModalClose?: () => void) => {
         return <RestoreLedger closeModal={closeModal} {...currentStep} />;
       case "masterPassword":
         return <MasterPassword onClose={closeModal} {...currentStep} />;
+      case "choosePassword":
+        return (
+          <ChoosePassword closeModal={closeModal} goToStep={goToStep} next={currentStep.next} />
+        );
       case "fakeAccount":
         return <FakeAccount onClose={onClose} />;
       case "restoreSecretKey":

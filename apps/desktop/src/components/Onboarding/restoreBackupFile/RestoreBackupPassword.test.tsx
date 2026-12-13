@@ -1,13 +1,15 @@
 import { PASSWORD_ATTEMPTS_STORAGE_KEY, encryptWithAssociatedData } from "@maroni/crypto";
 import {
   type EncryptedBackupFile,
+  accountsActions,
   decryptBackupFile,
-  makePersistedStore,
   makeStore,
   mockToast,
-  persistStore,
+  openDesktopPersistence,
   prepareDesktopBackup,
   readBackupFile,
+  readStoredDesktopWallet,
+  unwrapStorageKey,
 } from "@maroni/state";
 import type * as MaroniState from "@maroni/state";
 import { fileUploadMock } from "@maroni/test-utils";
@@ -15,11 +17,17 @@ import encryptedFixture from "@maroni/test-utils/backups/EncryptedBackupV1.json"
 
 import { RestoreBackupPassword } from "./RestoreBackupPassword";
 import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
-import { persistor } from "../../../utils/persistor";
+import { vault as persistor } from "../../../vault/appVault";
 import { useOnboardingModal } from "../useOnboardingModal";
 
-vi.mock("../../../utils/persistor", () => ({
-  persistor: { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() },
+vi.mock("../../../vault/appVault", () => ({
+  vault: {
+    pause: vi.fn(),
+    flush: vi.fn().mockResolvedValue(undefined),
+    resume: vi.fn(),
+    lock: vi.fn().mockResolvedValue(undefined),
+    getState: () => ({ status: "empty", passwordChosen: false }),
+  },
 }));
 
 // The real functions, watched, so that a test can hold a decryption and see what ran after it.
@@ -73,6 +81,16 @@ afterAll(() => {
 // The fixture file an earlier version of this code encrypted, and the password it was saved with.
 const file = encryptedFixture as EncryptedBackupFile;
 const FIXTURE_PASSWORD = "fixture backup password";
+// The password of the seed phrases inside it, the unit tests' "123123123". A file this version
+// saves is encrypted with the wallet's password: the same file, encrypted with that one.
+const WALLET_PASSWORD = "123123123";
+let matchingFile: EncryptedBackupFile;
+beforeAll(async () => {
+  matchingFile = await encryptedFileHolding(
+    await decryptBackupFile(file, FIXTURE_PASSWORD),
+    WALLET_PASSWORD
+  );
+});
 
 const submitPassword = async (password: string) => {
   const user = userEvent.setup();
@@ -95,23 +113,62 @@ describe("<RestoreBackupPassword />", () => {
   });
 
   it("restores the wallet in the file with its password, on Enter", async () => {
-    render(<RestoreBackupPassword file={file} />);
+    render(<RestoreBackupPassword file={matchingFile} />);
 
-    await submitPassword(FIXTURE_PASSWORD);
+    await submitPassword(WALLET_PASSWORD);
 
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    expect(persistor.pause).toHaveBeenCalledBefore(vi.mocked(persistor.flush));
-    const nextStore = makePersistedStore();
-    const nextPersistor = persistStore(nextStore);
+    // Written as the desktop's encrypted records, then locked for the lock screen to say so.
+    await waitFor(() => expect(persistor.lock).toHaveBeenCalledWith("restored"));
+    expect(persistor.pause).toHaveBeenCalledBefore(vi.mocked(persistor.lock));
+    expect(reload).not.toHaveBeenCalled();
+    expect(localStorage.getItem("persist:accounts")).toBeNull();
+    expect(localStorage.getItem("persist:root")).toBeNull();
+    const stored = Array.from({ length: localStorage.length }, (_, index) =>
+      localStorage.getItem(localStorage.key(index) ?? "")
+    ).join("\n");
+    expect(stored).not.toContain("Restored account 0");
+    expect(stored).not.toContain("Bahador");
+    // The restored wallet opens with the file's password.
+    const found = readStoredDesktopWallet(localStorage);
+    if (found.kind !== "locked") {
+      throw new Error(`Expected a locked wallet, found ${found.kind}`);
+    }
+    const restored = makeStore();
+    restored.dispatch(accountsActions.setStorageKey(found.wrappedKey));
+    const restoredPersistor = openDesktopPersistence(
+      restored,
+      await unwrapStorageKey(found.wrappedKey, WALLET_PASSWORD)
+    );
     try {
-      await waitFor(() => expect(nextPersistor.getState().bootstrapped).toBe(true));
-      expect(nextStore.getState().accounts.items.map(account => account.label)).toEqual([
+      await waitFor(() => expect(restoredPersistor.getState().bootstrapped).toBe(true));
+      expect(restored.getState().accounts.items.map(account => account.label)).toEqual([
         "Restored account 0",
         "Bahador",
       ]);
     } finally {
-      nextPersistor.pause();
+      restoredPersistor.pause();
     }
+  });
+
+  it("restores nothing from a file whose seed phrases need another password than the file's", async () => {
+    localStorage.setItem("persist:accounts", "original accounts");
+    render(<RestoreBackupPassword file={file} />);
+
+    await submitPassword(FIXTURE_PASSWORD);
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: "error",
+          description:
+            "The seed phrases in this file are encrypted with another password, so Maroni can't restore it.",
+        })
+      )
+    );
+    expect(persistor.pause).not.toHaveBeenCalled();
+    expect(persistor.lock).not.toHaveBeenCalled();
+    expect(localStorage.getItem("persist:accounts")).toBe("original accounts");
+    expect(localStorage.getItem("maroni:desktop:v1:accounts")).toBeNull();
   });
 
   it("says at the field that the password is wrong or the file damaged, changing nothing and counting nothing", async () => {
@@ -141,11 +198,11 @@ describe("<RestoreBackupPassword />", () => {
   it("is checked while a wallet stored here waits after wrong passwords", async () => {
     const wait = JSON.stringify({ failedCount: 3, lockedUntilMs: Date.now() + 60_000 });
     localStorage.setItem(PASSWORD_ATTEMPTS_STORAGE_KEY, wait);
-    render(<RestoreBackupPassword file={file} />);
+    render(<RestoreBackupPassword file={matchingFile} />);
 
-    await submitPassword(FIXTURE_PASSWORD);
+    await submitPassword(WALLET_PASSWORD);
 
-    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(persistor.lock).toHaveBeenCalledWith("restored"));
     expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(wait);
   });
 

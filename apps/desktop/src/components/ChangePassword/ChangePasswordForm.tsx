@@ -8,14 +8,10 @@ import {
   ModalHeader,
   useToast,
 } from "@maroni/components/ui";
-import {
-  changeMnemonicPassword,
-  useAppDispatch,
-  useAsyncActionHandler,
-  usePasswordCheck,
-} from "@maroni/state";
+import { useAsyncActionHandler, usePasswordCheck } from "@maroni/state";
 
 import colors from "../../style/colors";
+import { vault } from "../../vault/appVault";
 import { FieldErrorMessage, FormFieldControl } from "../FormFields";
 import {
   PasswordField,
@@ -34,10 +30,13 @@ type ChangePasswordFormValues = {
 const validateCurrentPassword = ({ value }: { value: string }): string | undefined =>
   validatePassword(value, { required: "Current password is required" });
 
+// The change reported a failure after storage had taken the new copy (vault.ts, S14 of plan 4).
+const NEW_PASSWORD_IN_EFFECT =
+  "Your password changed, though Maroni could not confirm it in time. Use your new password from now on.";
+
 export const ChangePasswordForm = () => {
   const { onClose } = useDynamicModalContext();
   const toast = useToast();
-  const dispatch = useAppDispatch();
   const { handleAsyncAction, isLoading } = useAsyncActionHandler();
   const currentPasswordCheck = usePasswordCheck();
 
@@ -51,10 +50,14 @@ export const ChangePasswordForm = () => {
     }
 
     return handleAsyncAction(async () => {
-      await currentPasswordCheck.run(async () =>
-        dispatch(changeMnemonicPassword({ currentPassword, newPassword }))
+      // Done only once storage holds the new password's copy (../../vault/vault.ts).
+      const outcome = await currentPasswordCheck.run(async () =>
+        vault.changePassword(currentPassword, newPassword)
       );
-      toast({ description: "Password updated", status: "success" });
+      toast({
+        description: outcome === "changed" ? "Password updated" : NEW_PASSWORD_IN_EFFECT,
+        status: "success",
+      });
       onClose();
     });
   };

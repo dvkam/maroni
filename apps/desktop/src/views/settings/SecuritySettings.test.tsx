@@ -68,19 +68,38 @@ describe("<SecuritySettings />", () => {
     await renderSettings();
 
     expect(section("How your wallet is stored on this computer")).toBeVisible();
-    expect(statement("Everything else is stored unencrypted")).toHaveTextContent(
-      "saved as plain text in Maroni's data folder on this computer"
+    expect(statement("The rest of your wallet is encrypted too")).toHaveTextContent(
+      "That key is stored locked with your password, so they can be read only after you unlock Maroni."
     );
+    expect(statement("A few things stay readable")).toHaveTextContent(
+      "the fingerprints of your seed phrases and the addresses of your secret key accounts"
+    );
+    expect(statement("A few things stay readable")).not.toHaveTextContent(/how long|waits before/);
+    expect(statement("Balances and history are cached encrypted")).toHaveTextContent(
+      "encrypted with the same key"
+    );
+    expect(
+      statement("A wallet from an earlier version is encrypted at the first unlock")
+    ).toHaveTextContent("settings an earlier version saved without any account");
+    expect(screen.queryByText("Everything else is stored unencrypted")).not.toBeInTheDocument();
     expect(
       statement("Seed phrases and secret keys are encrypted with your password")
     ).toHaveTextContent(
       `${PASSWORD_KEY_DERIVATION.iterations.toLocaleString("en-US")} rounds of hashing`
     );
-
-    // No lock screen, unlike the web app's idle lock.
-    expect(statement("Maroni on this computer never locks")).toHaveTextContent(
-      "see your accounts, balances, history and contacts without the password"
+    expect(statement("Every wallet has a password")).toHaveTextContent(
+      "also one with only Ledger or social accounts"
     );
+    expect(statement("The key to the rest of your wallet changes with it")).toBeVisible();
+
+    // It opens locked; this version has no lock control and no time limit yet.
+    expect(statement("Maroni opens locked")).toHaveTextContent(
+      "Each time you start Maroni or open its window again, it asks for your password before it shows your wallet."
+    );
+    expect(statement("The key stays in memory only")).toHaveTextContent(
+      "Maroni never writes it to disk"
+    );
+    expect(screen.queryByText("Maroni on this computer never locks")).not.toBeInTheDocument();
     expect(screen.queryByText(/without use/)).not.toBeInTheDocument();
     expect(screen.queryByText(/locks every tab/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\btab\b/)).not.toBeInTheDocument();
@@ -99,11 +118,13 @@ describe("<SecuritySettings />", () => {
       "The account names, addresses, contacts, networks and everything else in it are encrypted"
     );
     expect(statement("Restoring it asks for that password")).toHaveTextContent(
-      "Restore from Backup asks for the password the file was saved with."
+      "Restore from Backup asks for the password the file was saved with. Maroni then opens the restored wallet with it."
     );
     expect(
       statement("Backup files from earlier versions are not encrypted as a whole")
-    ).toHaveTextContent("They restore without a password.");
+    ).toHaveTextContent(
+      "They restore after you enter the password the wallet had, or choose one if it had none."
+    );
     expect(statement("Backup file passwords are not counted")).toHaveTextContent(
       "A wrong password for a backup file you restore starts no wait."
     );

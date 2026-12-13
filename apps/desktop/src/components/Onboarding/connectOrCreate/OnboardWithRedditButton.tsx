@@ -1,10 +1,10 @@
 import { IconButton } from "@maroni/components/ui";
 
-import { useOnboardWithSocial } from "./useOnboardWithSocial";
+import { type SocialButtonProps, useOnboardWithSocial } from "./useOnboardWithSocial";
 import { RedditIcon } from "../../../assets/icons";
 
-export const OnboardWithRedditButton = ({ onAuth }: { onAuth: () => void }) => {
-  const { isLoading, onboard } = useOnboardWithSocial("reddit", onAuth);
+export const OnboardWithRedditButton = ({ onAuth, onPasswordNeeded }: SocialButtonProps) => {
+  const { isLoading, onboard } = useOnboardWithSocial("reddit", onAuth, onPasswordNeeded);
 
   return (
     <IconButton

@@ -4,10 +4,16 @@ import { useEffect } from "react";
 import { FAILED_AGAIN_TEXT, INCOMPLETE_TEXT, INCOMPLETE_TITLE } from "./IncompleteWipe";
 import { useOffboardingModal } from "./useOffboardingModal";
 import { act, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
-import { persistor } from "../../utils/persistor";
+import { vault as persistor } from "../../vault/appVault";
 
-vi.mock("../../utils/persistor", () => ({
-  persistor: { pause: vi.fn(), flush: vi.fn().mockResolvedValue(undefined), persist: vi.fn() },
+vi.mock("../../vault/appVault", () => ({
+  vault: {
+    pause: vi.fn(),
+    flush: vi.fn().mockResolvedValue(undefined),
+    resume: vi.fn(),
+    lock: vi.fn().mockResolvedValue(undefined),
+    getState: () => ({ status: "empty", passwordChosen: false }),
+  },
 }));
 
 type WipeAnswer = { status: "wiped" } | { status: "incomplete" };
@@ -63,7 +69,7 @@ const submitOffboarding = async () => {
 const expectNothingPersisted = () => {
   expect(localStorage.length).toBe(0);
   expect(persistor.pause).toHaveBeenCalledTimes(1);
-  expect(persistor.persist).not.toHaveBeenCalled();
+  expect(persistor.resume).not.toHaveBeenCalled();
 };
 
 beforeEach(() => {

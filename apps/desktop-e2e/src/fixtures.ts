@@ -3,6 +3,7 @@ import {
   type AccountsState,
   makeSecretKeyAccount,
   makeStore,
+  networksActions,
   VERSION as stateVersion,
 } from "@maroni/state";
 import { getOperationsByHash } from "@maroni/tzkt";
@@ -81,19 +82,55 @@ export class WalletApp {
     return this.page.locator('div[role="dialog"][id^="chakra-modal"]');
   }
 
+  // Seeds the wallet as an earlier version stored it, in plain `persist:*` records, once per tab:
+  // the lock screen converts them at the first unlock and removes them, and a reload must not put
+  // them back next to the converted wallet.
   private async seedStorageAndOpen(predefinedAccounts?: AccountsState): Promise<void> {
     const persisted = buildPersistedStorage(predefinedAccounts);
     await this.page.addInitScript(({ root, accounts }) => {
-      if (window.localStorage.getItem("persist:root") === null) {
-        window.localStorage.setItem("persist:root", root);
-        window.localStorage.setItem("persist:accounts", accounts);
+      if (window.sessionStorage.getItem("maroni-e2e-seeded") !== null) {
+        return;
       }
+      window.sessionStorage.setItem("maroni-e2e-seeded", "true");
+      window.localStorage.setItem("persist:root", root);
+      window.localStorage.setItem("persist:accounts", accounts);
     }, persisted);
     await this.page.goto(`${BASE_URL}/`);
   }
 
+  // A wallet with no account yet. A new wallet reads no plain records, so the test network is put
+  // into the app's store before onboarding starts; the wallet set up then stores it with the rest.
   async openWelcome(): Promise<void> {
-    await this.seedStorageAndOpen();
+    await this.page.goto(`${BASE_URL}/`);
+    await expect(this.page.getByRole("heading", { name: "Welcome to Maroni" })).toBeVisible();
+    const actions = [
+      networksActions.upsertNetwork(TEST_NETWORK),
+      networksActions.setCurrent(TEST_NETWORK),
+    ];
+    await this.page.evaluate(toDispatch => {
+      // The app's store, which src/index.tsx exposes for these tests.
+      const store: unknown = Reflect.get(window, "reduxStore");
+      const dispatch: unknown =
+        typeof store === "object" && store !== null ? Reflect.get(store, "dispatch") : undefined;
+      if (typeof dispatch !== "function") {
+        throw new Error("The app's store is not exposed.");
+      }
+      for (const action of toDispatch) {
+        Reflect.apply(dispatch, store, [action]);
+      }
+    }, actions);
+  }
+
+  /**
+   * Opens the wallet on the lock screen with its password: the one the seeded accounts were
+   * encrypted with, or the one a restored file's wallet had. The first unlock of seeded records
+   * also encrypts them, which takes a moment longer.
+   */
+  async unlock(password: string): Promise<void> {
+    await expect(this.page.getByTestId("lock-screen")).toBeVisible();
+    await this.page.getByLabel("Password", { exact: true }).fill(password);
+    await this.page.keyboard.press("Enter");
+    await expect(this.page.getByTestId("lock-screen")).toBeHidden({ timeout: 30_000 });
   }
 
   async openWithAccounts(inputs: SecretKeyAccountInput[]): Promise<void> {
@@ -119,6 +156,11 @@ export class WalletApp {
 
     this.seededAccounts = accounts;
     await this.seedStorageAndOpen(accounts);
+    // Every seeded account is encrypted with its own input's password; the first opens the wallet.
+    const first = inputs[0];
+    if (first !== undefined) {
+      await this.unlock(first.password);
+    }
   }
 
   async clickButton(buttonName: string): Promise<void> {

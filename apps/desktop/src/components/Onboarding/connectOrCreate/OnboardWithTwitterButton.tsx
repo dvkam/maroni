@@ -1,10 +1,10 @@
 import { IconButton } from "@maroni/components/ui";
 
-import { useOnboardWithSocial } from "./useOnboardWithSocial";
+import { type SocialButtonProps, useOnboardWithSocial } from "./useOnboardWithSocial";
 import { TwitterIcon } from "../../../assets/icons";
 
-export const OnboardWithTwitterButton = ({ onAuth }: { onAuth: () => void }) => {
-  const { isLoading, onboard } = useOnboardWithSocial("twitter", onAuth);
+export const OnboardWithTwitterButton = ({ onAuth, onPasswordNeeded }: SocialButtonProps) => {
+  const { isLoading, onboard } = useOnboardWithSocial("twitter", onAuth, onPasswordNeeded);
 
   return (
     <IconButton

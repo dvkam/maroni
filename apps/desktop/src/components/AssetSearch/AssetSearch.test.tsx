@@ -20,7 +20,8 @@ import { type ReactElement } from "react";
 
 import { AssetSearchButton } from "./AssetSearchButton";
 import { useOpenAssetSearch } from "./useOpenAssetSearch";
-import { CommandBus, useCommandModalPort } from "../../commands/CommandBus";
+import { useCommandModalPort } from "../../commands/CommandBus";
+import { TestCommandBus } from "../../mocks/TestCommandBus";
 // Loaded with this file, so the dispatch below does not wait for the command's first import.
 import "../../commands/send";
 import {
@@ -107,10 +108,10 @@ describe("the asset search of the desktop app", () => {
   it("is a dialog that commands open nothing over, and report as open", async () => {
     const user = userEvent.setup();
     render(
-      <CommandBus>
+      <TestCommandBus>
         <ModalPort />
         <AssetSearchButton />
-      </CommandBus>,
+      </TestCommandBus>,
       { store, queryClient }
     );
     await user.click(screen.getByRole("button", { name: "Search tokens and NFTs" }));

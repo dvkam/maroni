@@ -19,7 +19,8 @@ const navigation = (id: string, description: string, to: DesktopNavRoute) =>
  * they are a drawer, rather than as further `nav.*` commands, so that a name means the same in
  * both apps.
  *
- * The desktop app has no lock, so it has no `wallet.lock`; and no `onboarding.openImport`,
+ * The desktop app locks only when it starts or its window opens again, so it has no
+ * `wallet.lock` yet; and no `onboarding.openImport`,
  * because its import starts only after the person has accepted the terms of use in the
  * onboarding dialog.
  */

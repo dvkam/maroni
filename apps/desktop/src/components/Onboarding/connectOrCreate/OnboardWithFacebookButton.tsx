@@ -1,10 +1,10 @@
 import { IconButton } from "@maroni/components/ui";
 
-import { useOnboardWithSocial } from "./useOnboardWithSocial";
+import { type SocialButtonProps, useOnboardWithSocial } from "./useOnboardWithSocial";
 import { FacebookIcon } from "../../../assets/icons";
 
-export const OnboardWithFacebookButton = ({ onAuth }: { onAuth: () => void }) => {
-  const { isLoading, onboard } = useOnboardWithSocial("facebook", onAuth);
+export const OnboardWithFacebookButton = ({ onAuth, onPasswordNeeded }: SocialButtonProps) => {
+  const { isLoading, onboard } = useOnboardWithSocial("facebook", onAuth, onPasswordNeeded);
 
   return (
     <IconButton

@@ -28,7 +28,7 @@ import {
 import { isEtherlinkMichelson } from "@maroni/tezos";
 import { Suspense, lazy, useEffect, useLayoutEffect } from "react";
 
-import { CommandBus, useCommandModalPort } from "./commands/CommandBus";
+import { useCommandModalPort } from "./commands/CommandBus";
 import { useOpenAssetSearch } from "./components/AssetSearch/useOpenAssetSearch";
 import { SocialLoginWarningModal } from "./components/SocialLoginWarningModal/SocialLoginWarningModal";
 import { parseDesktopSearch, stringifyDesktopSearch, validateAccountsSearch } from "./searchParams";
@@ -124,14 +124,9 @@ const DefaultRedirect = () => {
   return <Navigate replace to={isLoggedIn ? "/home" : "/welcome"} />;
 };
 
-const RootLayout = () => (
-  <CommandBus>
-    <Outlet />
-  </CommandBus>
-);
-
+// The command bus sits above the vault's gate, outside the router (../index.tsx).
 const rootRoute = createRootRoute({
-  component: RootLayout,
+  component: Outlet,
   validateSearch: validateAccountsSearch,
 });
 

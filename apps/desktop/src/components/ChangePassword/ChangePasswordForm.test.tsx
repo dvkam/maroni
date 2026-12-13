@@ -1,11 +1,33 @@
 import { Modal } from "@maroni/components/ui";
 import { mockMnemonicAccount } from "@maroni/core";
 import { PASSWORD_ATTEMPTS_STORAGE_KEY } from "@maroni/crypto";
-import { type MaroniStore, accountsActions, makeStore, mockToast } from "@maroni/state";
+import {
+  type MaroniStore,
+  accountsActions,
+  changeMnemonicPassword,
+  makeStore,
+  mockToast,
+} from "@maroni/state";
 import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { act, fireEvent, render, screen, userEvent, waitFor } from "../../mocks/testUtils";
+import { type PasswordChangeOutcome } from "../../vault/vault";
+
+// The vault changes the password of the open wallet: here, the test's store, with the thunk the
+// vault runs (its storage checks are tested in ../../vault/vault.test.ts).
+const opened = vi.hoisted(() => ({
+  store: null as MaroniStore | null,
+  outcome: "changed" as PasswordChangeOutcome,
+}));
+vi.mock("../../vault/appVault", () => ({
+  vault: {
+    changePassword: async (currentPassword: string, newPassword: string) => {
+      await opened.store?.dispatch(changeMnemonicPassword({ currentPassword, newPassword }));
+      return opened.outcome;
+    },
+  },
+}));
 const fixture = () => (
   <Modal isOpen={true} onClose={() => {}}>
     <ChangePasswordForm />
@@ -134,6 +156,7 @@ describe("ChangePassword Form", () => {
 
     const submit = async (store: MaroniStore, currentPassword: string) => {
       const user = userEvent.setup();
+      opened.store = store;
       render(fixture(), { store });
       const field = screen.getByLabelText("Current Password");
 
@@ -178,6 +201,23 @@ describe("ChangePassword Form", () => {
       await waitFor(() => expect(field).toHaveAccessibleDescription(waitMessage));
       expect(field).toBeInvalid();
       expect(mockToast).not.toHaveBeenCalled();
+    });
+
+    it("says the new password is in effect when storage kept it though the change failed", async () => {
+      opened.outcome = "newInEffect";
+      try {
+        await submit(walletStore(), "123123123");
+
+        await waitFor(() =>
+          expect(mockToast).toHaveBeenCalledWith({
+            description:
+              "Your password changed, though Maroni could not confirm it in time. Use your new password from now on.",
+            status: "success",
+          })
+        );
+      } finally {
+        opened.outcome = "changed";
+      }
     });
 
     it("shows any other failure as a notice", async () => {

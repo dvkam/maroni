@@ -12,8 +12,14 @@ import { RestoreBackupFile } from "./components/Onboarding/restoreBackupFile/Res
 import { act, render, screen, waitFor } from "./mocks/testUtils";
 import { HomeView } from "./views/home/HomeView";
 
-vi.mock("./utils/persistor", () => ({
-  persistor: { pause: vi.fn(), flush: vi.fn().mockResolvedValue([]), persist: vi.fn() },
+vi.mock("./vault/appVault", () => ({
+  vault: {
+    pause: vi.fn(),
+    flush: vi.fn().mockResolvedValue(undefined),
+    resume: vi.fn(),
+    lock: vi.fn().mockResolvedValue(undefined),
+    getState: () => ({ status: "empty", passwordChosen: false }),
+  },
 }));
 
 vi.mock("@maroni/tzkt", async () => ({

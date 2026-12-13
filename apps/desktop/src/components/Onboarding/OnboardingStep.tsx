@@ -1,3 +1,4 @@
+import { type IDP } from "@maroni/social-auth";
 import { type EncryptedBackupFile } from "@maroni/state";
 
 export type OnboardingStep =
@@ -15,6 +16,7 @@ export type OnboardingStep =
   | RestoreBackupStep
   | RestoreBackupPasswordStep
   | MasterPasswordStep
+  | ChoosePasswordStep
   | FakeAccountStep;
 
 type EulaStep = { type: "eula" };
@@ -68,3 +70,11 @@ export type MasterPasswordStep = {
     | { type: "secret_key"; secretKey: string; label: string };
 };
 type FakeAccountStep = { type: "fakeAccount" };
+/**
+ * The password of a new wallet, chosen before a path that asks for none: every desktop wallet
+ * opens with a password. `next` is the path it leads on to.
+ */
+export type ChoosePasswordStep = {
+  type: "choosePassword";
+  next: { type: "ledger" } | { type: "social"; idp: IDP } | { type: "fakeAccount" };
+};
