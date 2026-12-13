@@ -1,6 +1,7 @@
 import { FormSubmitButton, useAppForm } from "@maroni/components";
 import { Box, Button, Center, Flex, Heading, Text, VStack } from "@maroni/components/ui";
 import { useAsyncActionHandler, usePasswordCheck } from "@maroni/state";
+import { useEffect, useRef } from "react";
 
 import { type VaultForm, type VaultState } from "./vault";
 import BackgroundImage from "../assets/onboarding/background_image.png";
@@ -92,14 +93,45 @@ const formView = (state: LockScreenState): FormView | null => {
       }
       return {
         form: state.form,
-        line: state.form === "choose" ? CHOOSE_LINE : UNLOCK_LINE,
-        busyText: state.form === "choose" ? ENCRYPTING : UNLOCKING,
+        // A failed encryption of an earlier wallet is tried again as that: same line, same busy text.
+        line: state.form === "choose" ? CHOOSE_LINE : state.encrypting ? EARLIER_LINE : UNLOCK_LINE,
+        busyText: state.form === "choose" || state.encrypting ? ENCRYPTING : UNLOCKING,
         busy: false,
         failure: state.reason === "conversion" ? CONVERSION_FAILED : WRITE_FAILED,
       };
     case "unreadable":
       return null;
   }
+};
+
+// The height of the password control with a two-line message under it.
+const PASSWORD_CONTROL_HEIGHT = "128px";
+
+// The password field, the first of the form.
+const focusPasswordField = (form: HTMLFormElement | null) => {
+  form?.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+};
+
+/**
+ * Puts the focus back on the password field once the form can be used again: after the vault's
+ * opening, during which the field is disabled and loses the focus, ended in a failure; and after
+ * a wrong password (`said` is what the field says).
+ */
+const useRefocus = (busy: boolean, said: string | null) => {
+  const formRef = useRef<HTMLFormElement>(null);
+  const wasBusy = useRef(busy);
+  useEffect(() => {
+    if (wasBusy.current && !busy) {
+      focusPasswordField(formRef.current);
+    }
+    wasBusy.current = busy;
+  }, [busy]);
+  useEffect(() => {
+    if (said !== null) {
+      focusPasswordField(formRef.current);
+    }
+  }, [said]);
+  return formRef;
 };
 
 const validateRequiredPassword = ({ value }: { value: string }): string | undefined =>
@@ -116,6 +148,7 @@ const UnlockForm = ({
   onUnlock: (p: string) => Promise<void>;
 }) => {
   const passwordCheck = usePasswordCheck();
+  const formRef = useRefocus(view.busy, passwordCheck.error);
   const { handleAsyncAction } = useAsyncActionHandler();
   const form = useAppForm({
     defaultValues: { password: "" },
@@ -127,6 +160,7 @@ const UnlockForm = ({
   return (
     <form.AppForm>
       <form
+        ref={formRef}
         onSubmit={event => {
           event.preventDefault();
           void form.handleSubmit();
@@ -142,6 +176,9 @@ const UnlockForm = ({
               // The screen is about this field alone: it has the focus when the screen appears.
               autoFocus
               check={passwordCheck}
+              // Room for the two lines of a wait after wrong passwords, so the card does not grow
+              // and move when the field says one.
+              controlProps={{ minHeight: PASSWORD_CONTROL_HEIGHT }}
               data-testid="lock-screen-password"
               isDisabled={view.busy}
             />
@@ -169,6 +206,7 @@ const ChooseForm = ({
   view: FormView;
   onChoose: (p: string) => Promise<void>;
 }) => {
+  const formRef = useRefocus(view.busy, null);
   const { handleAsyncAction } = useAsyncActionHandler();
   const form = useAppForm({
     defaultValues: { password: "", confirm: "" },
@@ -189,6 +227,7 @@ const ChooseForm = ({
   return (
     <form.AppForm>
       <form
+        ref={formRef}
         onSubmit={event => {
           event.preventDefault();
           void form.handleSubmit();
@@ -280,6 +319,7 @@ export const LockScreen = ({
     >
       <Box
         width="480px"
+        data-testid="lock-screen-card"
         maxWidth="100%"
         background={colors.gray[800]}
         borderRadius="30px"

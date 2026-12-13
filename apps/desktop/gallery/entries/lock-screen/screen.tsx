@@ -90,19 +90,28 @@ export default defineEntry({
       ],
       render: screenOf({ status: "earlier", hasPassword: false }),
     },
+    // The encryption of an earlier wallet failed: the retry says it goes on encrypting.
     "failed-conversion": {
-      texts: ["Maroni couldn't encrypt your wallet. Nothing was removed. Try again."],
-      render: screenOf({ status: "failed", reason: "conversion", form: "unlock" }),
+      texts: [
+        "Maroni couldn't encrypt your wallet. Nothing was removed. Try again.",
+        "Maroni now encrypts your whole wallet on this computer. Enter your password to encrypt it and open it.",
+      ],
+      render: screenOf({
+        status: "failed",
+        reason: "conversion",
+        form: "unlock",
+        encrypting: true,
+      }),
     },
     "failed-storage": {
       texts: [
         "Maroni couldn't write your wallet to this computer's storage. Nothing was removed. Try again.",
       ],
-      render: screenOf({ status: "failed", reason: "storage", form: "unlock" }),
+      render: screenOf({ status: "failed", reason: "storage", form: "unlock", encrypting: false }),
     },
     "failed-storage-unread": {
       texts: ["Maroni can't read this wallet right now", "Try again"],
-      render: screenOf({ status: "failed", reason: "storage", form: null }),
+      render: screenOf({ status: "failed", reason: "storage", form: null, encrypting: false }),
     },
     "failed-unreadable-record": {
       texts: ["Maroni can't open this wallet"],

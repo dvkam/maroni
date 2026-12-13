@@ -3,6 +3,7 @@ import {
   type AccountsState,
   makeSecretKeyAccount,
   makeStore,
+  networksActions,
   VERSION as stateVersion,
 } from "@maroni/state";
 import { getOperationsByHash } from "@maroni/tzkt";
@@ -97,11 +98,27 @@ export class WalletApp {
     await this.page.goto(`${BASE_URL}/`);
   }
 
-  // A wallet with no account: the plain records hold only the settings (the test network), which
-  // a new wallet does not read. The welcome screen shows, and the wallet set up there starts on
-  // the default networks.
+  // A wallet with no account yet. A new wallet reads no plain records, so the test network is put
+  // into the app's store before onboarding starts; the wallet set up then stores it with the rest.
   async openWelcome(): Promise<void> {
-    await this.seedStorageAndOpen();
+    await this.page.goto(`${BASE_URL}/`);
+    await expect(this.page.getByRole("heading", { name: "Welcome to Maroni" })).toBeVisible();
+    const actions = [
+      networksActions.upsertNetwork(TEST_NETWORK),
+      networksActions.setCurrent(TEST_NETWORK),
+    ];
+    await this.page.evaluate(toDispatch => {
+      // The app's store, which src/index.tsx exposes for these tests.
+      const store: unknown = Reflect.get(window, "reduxStore");
+      const dispatch: unknown =
+        typeof store === "object" && store !== null ? Reflect.get(store, "dispatch") : undefined;
+      if (typeof dispatch !== "function") {
+        throw new Error("The app's store is not exposed.");
+      }
+      for (const action of toDispatch) {
+        Reflect.apply(dispatch, store, [action]);
+      }
+    }, actions);
   }
 
   /**

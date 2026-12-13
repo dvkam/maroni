@@ -251,7 +251,7 @@ describe("<CommandBus />", () => {
     });
   });
 
-  it("reports the change when the vault opens", async () => {
+  it("tells its watchers when the vault opens, with nothing else changing", async () => {
     let state: VaultState = { status: "locked", restored: false };
     const listeners = new Set<() => void>();
     const vault = {
@@ -261,17 +261,20 @@ describe("<CommandBus />", () => {
         return () => listeners.delete(listener);
       },
     };
-    const store = makeStore();
-    render(<TestCommandBus vault={vault} />, { store });
+    // The store already holds the wallet: only the vault's state changes below.
+    render(<TestCommandBus vault={vault} />, { store: walletStore() });
     expect(getApi().state().vaultLocked).toBe(true);
+    const watcher = vi.fn();
+    const stop = getApi().subscribe(watcher);
 
     act(() => {
-      addTestAccount(store, account);
       state = { status: "open" };
       listeners.forEach(listener => listener());
     });
+    stop();
 
-    expect(getApi().state()).toMatchObject({ vaultLocked: false, isOnboarded: true });
+    expect(watcher).toHaveBeenCalledTimes(1);
+    expect(watcher).toHaveBeenCalledWith(expect.objectContaining({ vaultLocked: false }));
     expect(await dispatch("app.status")).toMatchObject({ data: { isLocked: false } });
   });
 

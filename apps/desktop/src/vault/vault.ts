@@ -72,12 +72,15 @@ export type VaultState =
   | { readonly status: "unreadable" }
   /**
    * The conversion failed, or storage would not take or give what was asked. Nothing was removed.
-   * `form` is what to try again with; null when storage could not even be read.
+   * `form` is what to try again with; null when storage could not even be read. `encrypting`
+   * when what failed was the encryption of an earlier version's wallet, which the next try goes on
+   * with.
    */
   | {
       readonly status: "failed";
       readonly reason: "conversion" | "storage";
       readonly form: VaultForm | null;
+      readonly encrypting: boolean;
     }
   /** The accounts record could not be read. The wallet stays closed, and nothing was written. */
   | { readonly status: "failed"; readonly reason: "unreadableRecord" };
@@ -140,6 +143,11 @@ export type VaultDependencies = {
   readonly report: (message: string, error?: unknown) => void;
   /** Adds a page listener; returns its removal. The app's is `window.addEventListener`. */
   readonly onPageHide?: (listener: () => void) => () => void;
+  /**
+   * How long an open waits for the cached balances and history before it opens without them.
+   * Defaults to `QUERY_CACHE_WAIT_MS`.
+   */
+  readonly queryCacheWaitMs?: number;
 };
 
 /** Where `lock` leaves its reason for the next page. */
@@ -147,6 +155,14 @@ export const LOCK_REASON_KEY = "maroni:desktop:lock-reason";
 
 // How long `lock` waits for pending writes before it reloads all the same.
 const LOCK_FLUSH_LIMIT_MS = 3000;
+
+/** How long an open waits for the cache to be read; a stalled IndexedDB does not hold it up. */
+export const QUERY_CACHE_WAIT_MS = 3000;
+
+// How long an open waits for the persistor to read storage. Its start runs unobserved
+// (`void start()` in packages/state/src/persistence/persistor.ts): a store listener that throws
+// during the hydration would reject it without a word, and the open would wait for ever.
+const STORAGE_READ_LIMIT_MS = 15_000;
 
 const NOT_SAVED = "The new password could not be saved. Your password has not changed.";
 const NEW_PASSWORD_UNCONFIRMED =
@@ -217,6 +233,8 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
   let stopWaitingForAccount: (() => void) | null = null;
   let persistor: StorePersistor | null = null;
   let queryPersistence: QueryPersistenceHandle | null = null;
+  // Whether the opening under way is the encryption of an earlier version's wallet.
+  let encrypting = false;
 
   const setState = (next: VaultState) => {
     state = next;
@@ -247,7 +265,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     }
     const wallet = readStorage();
     if (wallet === null) {
-      return { status: "failed", reason: "storage", form: null };
+      return { status: "failed", reason: "storage", form: null, encrypting: false };
     }
     switch (wallet.kind) {
       case "none":
@@ -305,6 +323,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
         status: "failed",
         reason: isQuotaError(error) ? "storage" : "conversion",
         form: after === null ? null : formOf(after),
+        encrypting,
       });
       return false;
     }
@@ -318,7 +337,15 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     dependencies.onPageHide?.(() => {
       void queryPersistence?.persistNow();
     });
-    await queryPersistence.hydrate().catch(() => false);
+    // Bounded: an IndexedDB that never answers opens the wallet without its cached data.
+    const reading = queryPersistence.hydrate();
+    await withTimeout(
+      async () => reading,
+      dependencies.queryCacheWaitMs ?? QUERY_CACHE_WAIT_MS
+    ).catch((error: unknown) => {
+      dependencies.report("The cached balances and history were not read in time.", error);
+      return false;
+    });
   };
 
   // Starts persistence with the key; resolves to whether the wallet opened.
@@ -333,7 +360,8 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
         dependencies.report(`The stored ${record} record could not be read.`, error);
       },
     });
-    const failed = await whenRead(persistor);
+    const reading = persistor;
+    const failed = await withTimeout(async () => whenRead(reading), STORAGE_READ_LIMIT_MS);
     if (failed.includes("accounts")) {
       key = null;
       setState({ status: "failed", reason: "unreadableRecord" });
@@ -360,7 +388,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       open(chosen.key, chosen.wrapped).catch((error: unknown) => {
         dependencies.report("The new wallet could not be saved.", error);
         key = null;
-        setState({ status: "failed", reason: "storage", form: null });
+        setState({ status: "failed", reason: "storage", form: null, encrypting: false });
       });
     });
     stopWaitingForAccount = () => subscription.unsubscribe();
@@ -379,6 +407,12 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       default:
         return null;
     }
+  };
+
+  // Whether the state is a failure of the encryption of an earlier wallet.
+  const wasEncrypting = () => {
+    const now = current();
+    return now.status === "failed" && now.reason !== "unreadableRecord" && now.encrypting;
   };
 
   const isRestored = () => {
@@ -400,6 +434,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
         status: "failed",
         reason: "storage",
         form: after === null ? null : formOf(after),
+        encrypting,
       });
     }
   };
@@ -420,15 +455,17 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     // What storage holds now: a failed conversion may have left it unfinished.
     const wallet = readStorage();
     if (wallet === null) {
-      setState({ status: "failed", reason: "storage", form: null });
+      setState({ status: "failed", reason: "storage", form: null, encrypting: false });
       return;
     }
     if (wallet.kind === "locked" || wallet.kind === "unfinished") {
       const openKey = await withPasswordAttempt(async () =>
         unwrapStorageKey(wallet.wrappedKey, password)
       );
-      // A conversion that stopped half way is finished without a word: the screen stays as it is.
-      setState({ status: "opening", form: "unlock", encrypting: false, restored: isRestored() });
+      // A conversion that stopped half way is finished without a word, unless it is the encryption
+      // of an earlier wallet that failed just before: that one goes on saying what it does.
+      encrypting = wallet.kind === "unfinished" && wasEncrypting();
+      setState({ status: "opening", form: "unlock", encrypting, restored: isRestored() });
       await settled(async () => {
         if (wallet.kind === "unfinished" && !(await convert(openKey, wallet.wrappedKey))) {
           return;
@@ -440,7 +477,8 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     if (wallet.kind === "earlier" && wallet.passwordCheck !== null) {
       const { passwordCheck } = wallet;
       await withPasswordAttempt(async () => decrypt(passwordCheck, password));
-      setState({ status: "opening", form: "unlock", encrypting: true, restored: false });
+      encrypting = true;
+      setState({ status: "opening", form: "unlock", encrypting, restored: false });
       await settled(async () => convertAndOpen(password));
       return;
     }
@@ -459,7 +497,8 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     if (formNow() !== "choose") {
       throw new CustomError("This wallet already has a password.");
     }
-    setState({ status: "opening", form: "choose", encrypting: true, restored: false });
+    encrypting = true;
+    setState({ status: "opening", form: "choose", encrypting, restored: false });
     await settled(async () => convertAndOpen(newPassword));
   };
 
@@ -473,7 +512,13 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     } catch (error) {
       dependencies.report("Changes made just before locking may not have been saved.", error);
     }
-    session.setItem(LOCK_REASON_KEY, reason);
+    try {
+      session.setItem(LOCK_REASON_KEY, reason);
+    } catch (error) {
+      // The lock screen then says what it always says; the reload must happen all the same, for
+      // a restore has already written the wallet it opens.
+      dependencies.report("The reason for locking could not be kept.", error);
+    }
     dependencies.reload();
   };
 

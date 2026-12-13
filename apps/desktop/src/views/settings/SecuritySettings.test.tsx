@@ -79,8 +79,8 @@ describe("<SecuritySettings />", () => {
       "encrypted with the same key"
     );
     expect(
-      statement("Data from earlier versions is encrypted at the first unlock")
-    ).toHaveTextContent("then deletes the plain copy");
+      statement("A wallet from an earlier version is encrypted at the first unlock")
+    ).toHaveTextContent("settings an earlier version saved without any account");
     expect(screen.queryByText("Everything else is stored unencrypted")).not.toBeInTheDocument();
     expect(
       statement("Seed phrases and secret keys are encrypted with your password")
@@ -97,7 +97,7 @@ describe("<SecuritySettings />", () => {
       "Each time you start Maroni or open its window again, it asks for your password before it shows your wallet."
     );
     expect(statement("The key stays in memory only")).toHaveTextContent(
-      "see your accounts, balances, history and contacts without the password"
+      "Maroni never writes it to disk"
     );
     expect(screen.queryByText("Maroni on this computer never locks")).not.toBeInTheDocument();
     expect(screen.queryByText(/minutes without use/)).not.toBeInTheDocument();

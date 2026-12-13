@@ -45,7 +45,7 @@ export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
   SECRETS_ENCRYPTED,
   {
     title: "The rest of your wallet is encrypted too",
-    text: "Your account addresses and names, contacts, networks, multisig accounts, batches, batch templates and app connections are encrypted with a random key. That key is stored locked with your password, so they can be read only after you unlock Maroni.",
+    text: "Your account addresses and names, contacts, networks, multisig accounts, batches, batch templates and Maroni's own list of the apps you connected are encrypted with a random key. That key is stored locked with your password, so they can be read only after you unlock Maroni.",
     detail: `${AES_MODE} for each field, with a 256-bit key derived from the random key by HKDF-SHA256. The random key is locked with ${AES_MODE} and a ${keyBits}-bit key from ${algorithm}-${hash}, ${iterations.toLocaleString("en-US")} iterations.`,
   },
   {
@@ -57,8 +57,8 @@ export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
     text: "Maroni caches balances, tokens and history in the same folder, encrypted with the same key.",
   },
   {
-    title: "Data from earlier versions is encrypted at the first unlock",
-    text: "Maroni encrypts what an earlier version saved in plain text the first time you unlock it, then deletes the plain copy. Parts of it can remain in Maroni's data folder until those files are rewritten. Off-board Wallet deletes them.",
+    title: "A wallet from an earlier version is encrypted at the first unlock",
+    text: "Maroni encrypts the wallet an earlier version saved in plain text the first time you unlock it, then deletes the plain copy. Some things stay as they were until you off-board: settings an earlier version saved without any account, settings Maroni could not read or that differ from the ones it encrypted, and a plain wallet found next to an encrypted one. Parts of the plain copies can also remain in Maroni's data folder until those files are rewritten. Off-board Wallet deletes them.",
   },
   {
     title: "Off-board Wallet deletes it from this computer",
@@ -93,7 +93,7 @@ export const DESKTOP_LOCKING_FACTS: readonly SecurityFact[] = [
   },
   {
     title: "The key stays in memory only",
-    text: "While Maroni is unlocked, the key is in its memory and nowhere on disk. Anyone using your computer while Maroni is unlocked can see your accounts, balances, history and contacts without the password.",
+    text: "While Maroni is unlocked, the key is in its memory, and Maroni never writes it to disk; your system can still copy that memory to disk when it swaps or hibernates. Anyone using your computer while Maroni is unlocked can see your accounts, balances, history and contacts without the password.",
   },
   SIGNING_ASKS,
   {

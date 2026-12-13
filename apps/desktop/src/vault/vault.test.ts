@@ -7,6 +7,7 @@ import {
   encrypt,
 } from "@maroni/crypto";
 import {
+  type AsyncQueryStorage,
   DESKTOP_ACCOUNTS_KEY,
   DESKTOP_ROOT_KEY,
   accountsActions,
@@ -81,12 +82,18 @@ const quotaError = () => new DOMException("The quota has been exceeded.", "Quota
 const makeVault = ({
   entries = new Map<string, string>(),
   session = new Map<string, string>(),
-}: { entries?: Map<string, string>; session?: Map<string, string> } = {}) => {
+  queryStorage = createMemoryQueryStorage(),
+  queryCacheWaitMs,
+}: {
+  entries?: Map<string, string>;
+  session?: Map<string, string>;
+  queryStorage?: AsyncQueryStorage;
+  queryCacheWaitMs?: number;
+} = {}) => {
   const local = memoryStorage(entries);
   const sessionStorage = memoryStorage(session);
   const store = makeStore();
   const queryClient = makeQueryClient();
-  const queryStorage = createMemoryQueryStorage();
   const reports: string[] = [];
   const reload = vi.fn();
   const dependencies: VaultDependencies = {
@@ -99,6 +106,7 @@ const makeVault = ({
     report: message => {
       reports.push(message);
     },
+    ...(queryCacheWaitMs === undefined ? {} : { queryCacheWaitMs }),
   };
   return {
     vault: createVault(dependencies),
@@ -109,6 +117,7 @@ const makeVault = ({
     reload,
     ...local,
     session,
+    sessionFailures: sessionStorage.failures,
   };
 };
 
@@ -202,6 +211,31 @@ describe("the vault of a new wallet", () => {
     );
   });
 
+  it("keeps the first account through the hydration of what earlier records were left", async () => {
+    // Left behind: a desktop root record whose key is gone, and an earlier version's settings
+    // without any account, which a new wallet does not read.
+    const strayRoot = JSON.stringify({ contacts: "sealed with a key that is gone" });
+    const plainRoot = JSON.stringify({ contacts: JSON.stringify({ [CONTACT.pkh]: CONTACT }) });
+    const entries = new Map([
+      [DESKTOP_ROOT_KEY, strayRoot],
+      ["persist:root", plainRoot],
+    ]);
+    const { vault, store } = makeVault({ entries });
+    expect(vault.getState()).toEqual({ status: "empty", passwordChosen: false });
+
+    await vault.create(PASSWORD);
+    store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
+    await vi.waitFor(() => expect(vault.getState()).toEqual({ status: "open" }));
+    await vault.flush();
+
+    expect(store.getState().accounts.items).toEqual([LEDGER_ACCOUNT]);
+    expect(entries.get(`${DESKTOP_ROOT_KEY}:unreadable`)).toBe(strayRoot);
+    expect(entries.get("persist:root")).toBe(plainRoot);
+    const next = makeVault({ entries });
+    await next.vault.unlock(PASSWORD);
+    expect(next.store.getState().accounts.items).toEqual([LEDGER_ACCOUNT]);
+  });
+
   it("leaves nothing in storage when onboarding is abandoned after the password", async () => {
     const { vault, entries, session } = makeVault();
 
@@ -228,12 +262,16 @@ describe("opening a stored wallet", () => {
 
   it("opens with the password, with the wrapped key in the store before anything is written", async () => {
     const entries = await storeDesktopWallet();
-    const { vault, store } = makeVault({ entries });
-    const firstWrite: unknown[] = [];
-    store.subscribe(state => {
-      if (firstWrite.length === 0 && state.accounts.items.length > 0) {
-        firstWrite.push(state.accounts.storageKey);
+    const { vault, store, failures } = makeVault({ entries });
+    // At each read of the accounts record: whether the store already holds a wrapped key. The
+    // last read is the persistor's, before it hydrates anything: only the vault's own dispatch
+    // can have put the key into the store by then.
+    const keyInStoreAtRead: boolean[] = [];
+    failures.push((operation, key) => {
+      if (operation === "getItem" && key === DESKTOP_ACCOUNTS_KEY) {
+        keyInStoreAtRead.push(store.getState().accounts.storageKey !== undefined);
       }
+      return undefined;
     });
 
     await vault.unlock(PASSWORD);
@@ -241,8 +279,10 @@ describe("opening a stored wallet", () => {
     expect(vault.getState()).toEqual({ status: "open" });
     expect(store.getState().accounts.items).toEqual([LEDGER_ACCOUNT]);
     expect(store.getState().contacts).toEqual({ [CONTACT.pkh]: CONTACT });
-    // When the stored accounts reached the store, the wrapped key was already there.
-    expect(firstWrite[0]).toBeDefined();
+    // The vault read storage without the key, then the persistor read it with the key in place.
+    expect(keyInStoreAtRead[0]).toBe(false);
+    expect(keyInStoreAtRead.at(-1)).toBe(true);
+    expect(keyInStoreAtRead).toHaveLength(3);
   });
 
   it("keeps the key out of localStorage, sessionStorage and the query cache, after unlock and writes", async () => {
@@ -375,7 +415,12 @@ describe("an earlier version's wallet", () => {
 
     await vault.unlock(PASSWORD);
 
-    expect(vault.getState()).toEqual({ status: "failed", reason: "conversion", form: "unlock" });
+    expect(vault.getState()).toEqual({
+      status: "failed",
+      reason: "conversion",
+      form: "unlock",
+      encrypting: true,
+    });
     expect(entries).toEqual(before);
     expect(reports).toContain("The wallet could not be encrypted. Nothing was removed.");
 
@@ -396,7 +441,12 @@ describe("an earlier version's wallet", () => {
     await vault.unlock(PASSWORD);
 
     // The accounts record was written before the root, so the next try unlocks it: same form.
-    expect(vault.getState()).toEqual({ status: "failed", reason: "storage", form: "unlock" });
+    expect(vault.getState()).toEqual({
+      status: "failed",
+      reason: "storage",
+      form: "unlock",
+      encrypting: true,
+    });
     expect(entries.get("persist:accounts")).toBe(before.get("persist:accounts"));
     expect(entries.get("persist:root")).toBe(before.get("persist:root"));
 
@@ -555,6 +605,46 @@ describe("storage that cannot be read", () => {
     const { vault, failures } = makeVault();
     failures.push(() => new Error("storage is down"));
 
-    expect(vault.getState()).toEqual({ status: "failed", reason: "storage", form: null });
+    expect(vault.getState()).toEqual({
+      status: "failed",
+      reason: "storage",
+      form: null,
+      encrypting: false,
+    });
+  });
+});
+
+describe("what must not hold up the vault", () => {
+  it("reloads after a restore even when the reason cannot be kept", async () => {
+    const { vault, reload, sessionFailures, reports } = makeVault();
+    sessionFailures.push(operation =>
+      operation === "setItem" ? new Error("sessionStorage refused the write") : undefined
+    );
+
+    await vault.lock("restored");
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(reports).toContain("The reason for locking could not be kept.");
+  });
+
+  it("opens without the cached balances when the cache does not answer", async () => {
+    const entries = await storeDesktopWallet();
+    // An IndexedDB that never answers.
+    const stalled: AsyncQueryStorage = {
+      getItem: () => new Promise<string | null>(() => {}),
+      setItem: () => Promise.resolve(),
+      removeItem: () => Promise.resolve(),
+    };
+    const { vault, store, reports } = makeVault({
+      entries,
+      queryStorage: stalled,
+      queryCacheWaitMs: 50,
+    });
+
+    await vault.unlock(PASSWORD);
+
+    expect(vault.getState()).toEqual({ status: "open" });
+    expect(store.getState().accounts.items).toEqual([LEDGER_ACCOUNT]);
+    expect(reports).toContain("The cached balances and history were not read in time.");
   });
 });

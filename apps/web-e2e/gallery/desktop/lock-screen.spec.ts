@@ -71,6 +71,8 @@ test("during a wait after wrong passwords, a password is refused at the field wi
 }) => {
   await openState(page, galleryApp, shotOf("wrong-password-wait"), [TITLE]);
   const field = passwordField(page);
+  const card = page.getByTestId("lock-screen-card");
+  const before = await card.boundingBox();
 
   await field.fill("the password");
   await page.keyboard.press("Enter");
@@ -79,6 +81,9 @@ test("during a wait after wrong passwords, a password is refused at the field wi
     /^Too many attempts\. Try again in .+\. The password was not checked\.$/
   );
   await expect(page.getByRole("alert")).toContainText("The password was not checked.");
+  // The two lines of the message have their room: the card neither grows nor moves.
+  expect(await card.boundingBox()).toEqual(before);
+  await expect(field).toBeFocused();
   await screenshot(page, { ...shotOf("wrong-password-wait"), size: gallerySize });
 });
 
@@ -141,6 +146,12 @@ test("a failed conversion is said above the form, which stays usable", async ({
   galleryApp,
 }) => {
   await openState(page, galleryApp, shotOf("failed-conversion"), [TITLE]);
+  // The encryption of an earlier wallet is tried again as that.
+  await expect(
+    page.getByText(
+      "Maroni now encrypts your whole wallet on this computer. Enter your password to encrypt it and open it."
+    )
+  ).toBeVisible();
 
   await expect(page.getByRole("alert")).toHaveText(
     "Maroni couldn't encrypt your wallet. Nothing was removed. Try again."

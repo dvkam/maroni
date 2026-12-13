@@ -14,11 +14,66 @@ const renderScreen = (state: LockScreenState, handlers: Partial<LockScreenProps>
     onTryAgain: vi.fn(),
     ...handlers,
   };
-  render(<LockScreen {...props} />);
-  return props;
+  const view = render(<LockScreen {...props} />);
+  const show = (next: LockScreenState) => view.rerender(<LockScreen {...props} state={next} />);
+  return { ...props, show };
 };
 
 describe("<LockScreen />", () => {
+  it("puts the focus back on the field when the opening ends in a failure", () => {
+    const { show } = renderScreen({
+      status: "opening",
+      form: "unlock",
+      encrypting: true,
+      restored: false,
+    });
+    const field = screen.getByLabelText("Password");
+    expect(field).toBeDisabled();
+    expect(field).not.toHaveFocus();
+
+    show({ status: "failed", reason: "conversion", form: "unlock", encrypting: true });
+
+    expect(field).toBeEnabled();
+    expect(field).toHaveFocus();
+  });
+
+  it("puts the focus back on the field after a wrong password sent with the button", async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      { status: "locked", restored: false },
+      { onUnlock: () => Promise.reject(new WrongPasswordError(null, Date.now())) }
+    );
+    const field = screen.getByLabelText("Password");
+    await act(() => user.type(field, "not the password"));
+
+    await act(() => user.click(screen.getByRole("button", { name: "Unlock" })));
+
+    await waitFor(() => expect(field).toHaveAccessibleDescription("Wrong password."));
+    expect(field).toHaveFocus();
+  });
+
+  it("tries a failed encryption of an earlier wallet again as that, saying so", async () => {
+    const user = userEvent.setup();
+    // The try runs until the test ends.
+    renderScreen(
+      { status: "failed", reason: "conversion", form: "unlock", encrypting: true },
+      { onUnlock: () => new Promise<void>(() => {}) }
+    );
+
+    expect(
+      screen.getByText(
+        "Maroni now encrypts your whole wallet on this computer. Enter your password to encrypt it and open it."
+      )
+    ).toBeVisible();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Maroni couldn't encrypt your wallet. Nothing was removed. Try again."
+    );
+
+    await act(() => user.type(screen.getByLabelText("Password"), "the password{Enter}"));
+
+    expect(await screen.findByRole("button", { name: /Encrypting your wallet…/ })).toBeDisabled();
+  });
+
   it("asks for the password of a locked wallet, in a field that has the focus", () => {
     renderScreen({ status: "locked", restored: false });
 
@@ -118,7 +173,7 @@ describe("<LockScreen />", () => {
       "Maroni couldn't write your wallet to this computer's storage. Nothing was removed. Try again.",
     ],
   ] as const)("says that the %s failed, and lets the person try again", (reason, message) => {
-    renderScreen({ status: "failed", reason, form: "unlock" });
+    renderScreen({ status: "failed", reason, form: "unlock", encrypting: false });
 
     expect(screen.getByRole("alert")).toHaveTextContent(message);
     expect(screen.getByLabelText("Password")).toBeEnabled();
@@ -131,6 +186,7 @@ describe("<LockScreen />", () => {
       status: "failed",
       reason: "storage",
       form: null,
+      encrypting: false,
     });
 
     expect(
