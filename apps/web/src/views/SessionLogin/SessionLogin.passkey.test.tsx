@@ -1,10 +1,9 @@
-import { createRequire } from "node:module";
-
 import { type MaroniApi, installMaroniUi } from "@maroni/components";
 import { mockMnemonicAccount } from "@maroni/core";
 import { PASSWORD_ATTEMPTS_STORAGE_KEY, createPasskeyUnlock } from "@maroni/crypto";
 import { NONCE_NAME, PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY } from "@maroni/state";
 import { type FakePasskeyAuthenticator, encryptedMnemonic1 } from "@maroni/test-utils";
+import { dispatchTrustedEvent } from "@maroni/test-utils/trustedEvent";
 
 import { SessionLogin } from "./SessionLogin";
 import { act, render, screen, userEvent, waitFor } from "../../testUtils";
@@ -78,29 +77,10 @@ const supportPasskeys = () => {
   Object.defineProperty(navigator, "credentials", { value: {}, configurable: true });
 };
 
-const hasFunction = <TName extends string>(
-  value: unknown,
-  name: TName
-): value is Record<TName, (...args: unknown[]) => unknown> =>
-  typeof value === "object" && value !== null && typeof Reflect.get(value, name) === "function";
-
-/**
- * A click the browser itself dispatches, as it does for a person's pointer or key press. jsdom,
- * like a browser, marks every event a script creates as untrusted, user-event's included; its own
- * helper for the events it fires stands in for the person here.
- */
+/** A click the browser itself dispatches, as it does for a person's pointer or key press. */
 const clickAsPerson = (element: Element) => {
-  const load = createRequire(import.meta.url);
-  const events: unknown = load("jsdom/lib/jsdom/living/helpers/events.js");
-  const utils: unknown = load("jsdom/lib/jsdom/living/generated/utils.js");
-  if (!hasFunction(events, "fireAnEvent") || !hasFunction(utils, "implForWrapper")) {
-    throw new Error("jsdom no longer has the helpers this test fires a trusted click with.");
-  }
   act(() => {
-    events.fireAnEvent("click", utils.implForWrapper(element), undefined, {
-      bubbles: true,
-      cancelable: true,
-    });
+    dispatchTrustedEvent(element, "click");
   });
 };
 

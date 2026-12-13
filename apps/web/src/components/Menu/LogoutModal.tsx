@@ -1,14 +1,14 @@
-import { logout } from "@maroni/state";
-
-import { persistor } from "../../utils/persistor";
-import { getRemoveDefaultAccountDescription } from "../AccountSelectorModal/RemoveAccountModal";
+import {
+  getRemoveDefaultAccountDescription,
+  handleRemoveDefaultAccount,
+} from "../AccountSelectorModal/RemoveAccountModal";
 import { ConfirmationModal } from "../ConfirmationModal";
 
 export const LogoutModal = () => (
   <ConfirmationModal
     buttonLabel="Log out"
     description={getRemoveDefaultAccountDescription("seedphrase")}
-    onSubmit={() => persistor && logout(persistor)}
+    onSubmit={handleRemoveDefaultAccount}
     title="Log out"
   />
 );

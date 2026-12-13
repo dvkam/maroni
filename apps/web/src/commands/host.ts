@@ -47,6 +47,9 @@ export type WebCommandHost = {
   readonly openModal: (content: ReactElement, options: OpenModalOptions) => Promise<void>;
   /** The dialogs of the unlocked wallet; null while it is not shown. */
   readonly walletDialogs: () => WalletDialogs | null;
-  /** Locks the tab as "Lock Maroni" in the menu does. The page reloads to the lock screen. */
+  /**
+   * Locks every tab as "Lock Maroni" in the menu does. The page reloads to the lock screen, and
+   * every other tab goes to it too.
+   */
   readonly lock: () => Promise<void>;
 };

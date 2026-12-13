@@ -7,8 +7,8 @@ import { type WebCommandHost } from "./host";
 const output = z.object({ locked: z.literal(true) });
 
 /**
- * Locks the tab as "Lock Maroni" in the menu does, and on the same condition: the menu offers it
- * once an account is verified. Locking reloads the page, so it starts after this command has
+ * Locks every tab as "Lock Maroni" in the menu does, and on the same condition: the menu offers
+ * it once an account is verified. Locking reloads the page, so it starts after this command has
  * answered.
  */
 export const lockCommand = (

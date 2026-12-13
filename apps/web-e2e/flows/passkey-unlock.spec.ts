@@ -30,8 +30,9 @@ test.use({ baseURL: PASSKEY_ORIGIN });
 const PASSKEY_UNLOCK_KEY = "maroni:passkey-unlock:v1";
 const COLOR_MODE_KEY = "maroni-color-mode";
 
-// The session of a tab, and a minute more (apps/web/src/utils/sessionExpiry.ts).
-const PAST_THE_SESSION = "31:00";
+// The time without use after which Maroni locks, and a minute more
+// (packages/state/src/session/idleLock.ts).
+const PAST_THE_SESSION = "16:00";
 
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };

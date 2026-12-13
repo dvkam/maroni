@@ -240,6 +240,8 @@ export const SessionLogin = () => {
               marginTop="6px"
               color={color("600")}
               textAlign="center"
+              // On screen from the first paint, so it moves nothing; even lines on a phone.
+              style={{ textWrap: "balance" }}
               data-testid="lock-screen-reason"
               size={{ base: "md", md: "lg" }}
             >

@@ -1,6 +1,14 @@
 import { mockMnemonicAccount } from "@maroni/core";
 import { PASSWORD_ATTEMPTS_STORAGE_KEY, encrypt } from "@maroni/crypto";
-import { NONCE_NAME, WRAPPED_NONCE_KEY, mockToast, unlockOrCreateUserNonce } from "@maroni/state";
+import {
+  LAST_USE_KEY,
+  NONCE_NAME,
+  SESSION_GENERATION_KEY,
+  TAB_SESSION_KEY,
+  WRAPPED_NONCE_KEY,
+  mockToast,
+  unlockOrCreateUserNonce,
+} from "@maroni/state";
 import { backup, fileUploadMock } from "@maroni/test-utils";
 
 import { ImportBackupTab } from "./ImportBackupTab";
@@ -142,7 +150,9 @@ describe("<ImportBackupTab />", () => {
       localStorage.setItem("persist:root", "existing settings");
       localStorage.setItem(NONCE_NAME, "existing nonce");
       sessionStorage.setItem(NONCE_NAME, "current session");
-      sessionStorage.setItem("sessionExpiresAt", "current deadline");
+      sessionStorage.setItem(TAB_SESSION_KEY, "current session id");
+      localStorage.setItem(SESSION_GENERATION_KEY, "current session id");
+      localStorage.setItem(LAST_USE_KEY, "1765620000000");
       render(<ImportBackupTab />);
 
       await act(() => user.upload(screen.getByTestId("file-input"), file));
@@ -160,7 +170,10 @@ describe("<ImportBackupTab />", () => {
       expect(localStorage.getItem("persist:root")).toBe("existing settings");
       expect(localStorage.getItem(NONCE_NAME)).toBe("existing nonce");
       expect(sessionStorage.getItem(NONCE_NAME)).toBe("current session");
-      expect(sessionStorage.getItem("sessionExpiresAt")).toBe("current deadline");
+      // The session of this tab and of the others is left as it was.
+      expect(sessionStorage.getItem(TAB_SESSION_KEY)).toBe("current session id");
+      expect(localStorage.getItem(SESSION_GENERATION_KEY)).toBe("current session id");
+      expect(localStorage.getItem(LAST_USE_KEY)).toBe("1765620000000");
     }
   );
 

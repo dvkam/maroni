@@ -100,7 +100,8 @@ describe("<SecuritySettings />", () => {
       "Maroni never writes it to disk"
     );
     expect(screen.queryByText("Maroni on this computer never locks")).not.toBeInTheDocument();
-    expect(screen.queryByText(/minutes without use/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/without use/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/locks every tab/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\btab\b/)).not.toBeInTheDocument();
     expect(screen.queryByText("Lock Maroni")).not.toBeInTheDocument();
 

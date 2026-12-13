@@ -117,13 +117,13 @@ describe("Passkey unlock in the Security menu", () => {
       "Sending, signing and changing your password ask for it as before."
     );
     expect(statement("Lock Maroni turns it off")).toHaveTextContent(
-      "Closing the tab and the lock after 30 minutes don't."
+      "Closing the tab and the lock after 15 minutes without use don't."
     );
     expect(within(passkey).getByRole("button", { name: "Turn on passkey unlock" })).toBeVisible();
     // The statements elsewhere in the panel, as they are with it off.
     expect(screen.getByText("No fingerprint, face or passkey unlock here")).toBeVisible();
     expect(statement("The rest of your wallet is encrypted too")).not.toHaveTextContent("passkey");
-    expect(statement("Lock Maroni locks this tab now")).not.toHaveTextContent("passkey");
+    expect(statement("Lock Maroni locks every tab now")).not.toHaveTextContent("passkey");
   });
 
   it("turns on only with the right password, which it checks first", async () => {
@@ -187,7 +187,7 @@ describe("Passkey unlock in the Security menu", () => {
       "a second copy is stored locked with your passkey"
     );
     expect(statement("A few things stay readable")).toHaveTextContent("your passkey's ID");
-    expect(statement("Lock Maroni locks this tab now")).toHaveTextContent(
+    expect(statement("Lock Maroni locks every tab now")).toHaveTextContent(
       "turns off passkey unlock"
     );
     expect(statement("A backup file is a copy of this browser's wallet")).toHaveTextContent(

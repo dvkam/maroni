@@ -13,6 +13,7 @@ import { lazy } from "react";
 import { CommandBus } from "./commands/CommandBus";
 import { App } from "./components/App";
 import { loadActivity, loadEarn, loadNFTs, loadTokens } from "./routePreloaders";
+import { useIsSessionEnding } from "./utils/sessionExpiry";
 
 const Tokens = lazy(loadTokens);
 const Activity = lazy(loadActivity);
@@ -35,13 +36,21 @@ export const validateWebRootSearch = (search: Record<string, unknown>): WebRootS
   return { importWalletTab: parsed };
 };
 
-const RootLayout = () => (
-  <DynamicDisclosureProvider>
-    <CommandBus>
-      <App />
-    </CommandBus>
-  </DynamicDisclosureProvider>
-);
+const RootLayout = () => {
+  // A session that ended takes the wallet, its dialogs and drawers off the screen at once; the
+  // lock screen comes with the page load that follows (utils/sessionExpiry.ts).
+  const isSessionEnding = useIsSessionEnding();
+  if (isSessionEnding) {
+    return null;
+  }
+  return (
+    <DynamicDisclosureProvider>
+      <CommandBus>
+        <App />
+      </CommandBus>
+    </DynamicDisclosureProvider>
+  );
+};
 
 const rootRoute = createRootRoute({
   component: RootLayout,

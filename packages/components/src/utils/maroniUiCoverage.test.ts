@@ -109,6 +109,14 @@ const imperativeInteractions: Record<string, keyof MaroniUi | { harness: string 
   "apps/web/src/components/AccountSelectorModal/AccountSelectorModal.tsx IntersectionObserver":
     "scroll",
   "apps/web/src/components/Header/Header.tsx IntersectionObserver": "scroll",
+  // Once a tab's session has ended, every input is refused until the page leaves for the lock
+  // screen. maroniApi's events reach the refusal as a person's do, and do nothing either.
+  "apps/web/src/utils/sessionExpiry.ts click": "invoke",
+  "apps/web/src/utils/sessionExpiry.ts input": "setValue",
+  "apps/web/src/utils/sessionExpiry.ts keydown": "pressKey",
+  "apps/web/src/utils/sessionExpiry.ts mousedown": "press",
+  "apps/web/src/utils/sessionExpiry.ts pointerdown": "press",
+  "apps/web/src/utils/sessionExpiry.ts submit": "invoke",
   // Unlock with passkey reacts only to a trusted click: the operating system's passkey prompt
   // opens only when the person asks for it. `invoke` reaches the button and is ignored on purpose.
   "apps/web/src/views/SessionLogin/SessionLogin.tsx click": {
@@ -141,6 +149,29 @@ const imperativeInteractions: Record<string, keyof MaroniUi | { harness: string 
     harness: "the viewport size belongs to the browser window",
   },
   "packages/data-polling/src/useGetOperations.tsx IntersectionObserver": "scroll",
+  // The idle lock of the web wallet. Only the person's own click, key press, text, tap or wheel
+  // counts as use and keeps the wallet open. maroniApi's events are untrusted: they reach these
+  // listeners, never count as use, and are refused once the session is over, as any input is.
+  "packages/state/src/session/idleLock.ts click": {
+    harness: "only the person's own click counts as use of the wallet",
+  },
+  "packages/state/src/session/idleLock.ts input": {
+    harness: "only the person's own typing counts as use of the wallet",
+  },
+  "packages/state/src/session/idleLock.ts keydown": {
+    harness: "only the person's own key press counts as use of the wallet",
+  },
+  "packages/state/src/session/idleLock.ts pointerdown": {
+    harness: "only the person's own tap or click counts as use of the wallet",
+  },
+  "packages/state/src/session/idleLock.ts wheel": {
+    harness: "only the person's own wheel counts as use; maroniApi.scroll sends no wheel event",
+  },
+  // Pointer movement and the window coming into focus only check whether the session is over.
+  "packages/state/src/session/idleLock.ts pointermove": "hover",
+  "packages/state/src/session/idleLock.ts focus": {
+    harness: "the focus of the browser window belongs to the browser",
+  },
 };
 /** Library elements that react to hover without a JSX handler; they must be cataloged. */
 const hoverTriggers: Record<string, string> = {

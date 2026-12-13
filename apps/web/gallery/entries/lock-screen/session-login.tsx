@@ -1,7 +1,7 @@
 import { mockSocialAccount } from "@maroni/core";
 import { PASSKEY_UNLOCK_KEY, WRAPPED_NONCE_KEY, accountsActions } from "@maroni/state";
 
-import { LOCK_REASON_KEY } from "../../../src/utils/lockWallet";
+import { LOCK_REASON_KEY, type LockReason } from "../../../src/utils/sessionExpiry";
 import { SessionLogin } from "../../../src/views/SessionLogin/SessionLogin";
 import { type GalleryFixture, defineEntry } from "../../entry";
 import { addFixtureWallet } from "../../fixtures";
@@ -57,6 +57,12 @@ const storedSocialAccount = ({ store }: GalleryFixture): Promise<void> => {
   return Promise.resolve();
 };
 
+// The fixture wallet in a tab that locked itself, with the reason it keeps for its lock screen.
+const lockedBecause = (reason: LockReason) => async (fixture: GalleryFixture) => {
+  await storedWallet(fixture);
+  sessionStorage.setItem(LOCK_REASON_KEY, JSON.stringify(reason));
+};
+
 export default defineEntry({
   opens: "page",
   cataloged: true,
@@ -76,28 +82,28 @@ export default defineEntry({
       setup: withPasskeyUnlock,
       render: () => <SessionLogin />,
     },
+    // Nothing was used in any tab for 15 minutes.
+    idle: {
+      texts: ["Welcome back!", "Maroni locked after 15 minutes without use."],
+      setup: lockedBecause({ ended: "idle" }),
+      render: () => <SessionLogin />,
+    },
+    // Lock Maroni was pressed in another tab.
+    "locked-elsewhere": {
+      texts: ["Welcome back!", "Maroni was locked in another tab."],
+      setup: lockedBecause({ ended: "lockedElsewhere" }),
+      render: () => <SessionLogin />,
+    },
     // A tab that locked itself because the password was changed in another tab.
     "password-changed-elsewhere": {
       texts: ["Welcome back!", "Your password was changed in another tab."],
-      setup: async fixture => {
-        await storedWallet(fixture);
-        sessionStorage.setItem(
-          LOCK_REASON_KEY,
-          JSON.stringify({ change: "passwordChanged", lostChanges: false })
-        );
-      },
+      setup: lockedBecause({ change: "passwordChanged", lostChanges: false }),
       render: () => <SessionLogin />,
     },
     // The longest reason: the wallet changed in another tab while this one had unsaved changes.
     "wallet-changed-elsewhere": {
       texts: ["Welcome back!", "Changes you made in this tab just before may not have been saved."],
-      setup: async fixture => {
-        await storedWallet(fixture);
-        sessionStorage.setItem(
-          LOCK_REASON_KEY,
-          JSON.stringify({ change: "walletChanged", lostChanges: true })
-        );
-      },
+      setup: lockedBecause({ change: "walletChanged", lostChanges: true }),
       render: () => <SessionLogin />,
     },
   },
