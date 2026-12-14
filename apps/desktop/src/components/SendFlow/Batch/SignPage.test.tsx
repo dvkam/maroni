@@ -8,14 +8,18 @@ import {
   mockMnemonicAccount,
   mockMultisigAccount,
   mockNFTBalance,
+  operationsToWalletParams,
 } from "@maroni/core";
 import {
   type MaroniStore,
+  type TokensMap,
   addTestAccount,
   batchesActions,
+  makeQueryClient,
   makeStore,
   mockToast,
   networksActions,
+  queryKeys,
   useGetSecretKey,
 } from "@maroni/state";
 import { executeParams } from "@maroni/test-utils";
@@ -24,15 +28,18 @@ import {
   type Network,
   SHADOWNET,
   TEZ,
+  formatPkh,
   makeToolkit,
+  mockContractAddress,
   mockImplicitAddress,
   parseContractPkh,
 } from "@maroni/tezos";
+import { OpKind } from "@taquito/rpc";
 import { TezosToolkit } from "@taquito/taquito";
 import type { BatchWalletOperation } from "@taquito/taquito/dist/types/wallet/batch-operation";
 
 import { SignPage } from "./SignPage";
-import { act, render, screen, userEvent, waitFor } from "../../../mocks/testUtils";
+import { act, render, screen, userEvent, waitFor, within } from "../../../mocks/testUtils";
 
 vi.mock("@maroni/core", async () => ({
   ...(await vi.importActual<Record<string, unknown>>("@maroni/core")),
@@ -98,6 +105,187 @@ describe("<SignPage />", () => {
       render(<SignPage initialOperations={operation} />, { store });
 
       await waitFor(() => expect(screen.getByTestId("transaction-length")).toHaveTextContent("2"));
+    });
+  });
+
+  describe("transaction review", () => {
+    it("lists amounts and whole unknown recipient addresses in their signing order", () => {
+      const first = mockImplicitAddress(5);
+      const second = mockImplicitAddress(6);
+      const contract = mockContractAddress(3);
+      render(
+        <SignPage
+          initialOperations={{
+            ...operation,
+            operations: [
+              { type: "tez", amount: "1250000", recipient: first },
+              { type: "tez", amount: "2500000", recipient: second },
+              {
+                type: "fa2",
+                amount: "5",
+                sender: account.address,
+                recipient: first,
+                contract,
+                tokenId: "9",
+              },
+              {
+                type: "contract_call",
+                contract,
+                amount: "3000000",
+                entrypoint: "deposit",
+                args: { prim: "Unit" },
+              },
+            ],
+          }}
+        />,
+        { store }
+      );
+      const rows = within(
+        screen.getByRole("list", { name: "Operations, in this order" })
+      ).getAllByRole("listitem");
+      expect(rows.map(row => row.textContent)).toEqual([
+        `Send 1.250000 ${TEZ} to ${first.pkh}`,
+        `Send 2.500000 ${TEZ} to ${second.pkh}`,
+        `Send 5 raw units of token 9 at ${formatPkh(contract.pkh)} to ${first.pkh}`,
+        `Call deposit on ${contract.pkh} with 3.000000 ${TEZ}`,
+      ]);
+      expect(screen.queryByText("Signed by")).not.toBeInTheDocument();
+    });
+
+    it("shows a proposal in the order returned by its emitted lambda without changing the proposal", () => {
+      const proposer = mockMnemonicAccount(0);
+      const sender = mockMultisigAccount(1, [proposer.address]);
+      const first = mockImplicitAddress(5);
+      const second = mockImplicitAddress(6);
+      const prepared = {
+        ...makeAccountOperations(sender, proposer, [
+          { type: "tez", amount: "1250000", recipient: first },
+          { type: "tez", amount: "2500000", recipient: second },
+        ]),
+        network: MAINNET,
+        estimates: operation.estimates,
+      };
+      const emitted = operationsToWalletParams(prepared);
+      const proposal = emitted[0];
+      if (proposal?.kind !== OpKind.TRANSACTION || !Array.isArray(proposal.parameter?.value)) {
+        throw new Error("Expected a proposal lambda");
+      }
+      const executionAmounts: string[] = [];
+      let amount = "";
+      for (const step of proposal.parameter.value) {
+        if (Array.isArray(step) || !("prim" in step)) {
+          continue;
+        }
+        if (step.prim === "PUSH") {
+          const [type, value] = step.args ?? [];
+          if (
+            type &&
+            !Array.isArray(type) &&
+            "prim" in type &&
+            type.prim === "mutez" &&
+            value &&
+            !Array.isArray(value) &&
+            "int" in value
+          ) {
+            amount = value.int;
+          }
+        }
+        if (step.prim === "CONS") {
+          executionAmounts.unshift(amount);
+        }
+      }
+      expect(executionAmounts).toEqual(["2500000", "1250000"]);
+      render(<SignPage initialOperations={prepared} />, { store });
+      expect(screen.getByRole("heading", { name: "Execution order" })).toBeVisible();
+      const rows = within(
+        screen.getByRole("list", { name: "Operations, in this order" })
+      ).getAllByRole("listitem");
+      expect(rows.map(row => row.textContent)).toEqual([
+        `Send 2.500000 ${TEZ} to ${second.pkh}`,
+        `Send 1.250000 ${TEZ} to ${first.pkh}`,
+      ]);
+      expect(operationsToWalletParams(prepared)).toEqual(emitted);
+      expect(prepared.operations.map(item => (item.type === "tez" ? item.amount : ""))).toEqual([
+        "1250000",
+        "2500000",
+      ]);
+    });
+
+    it("keeps every unit of high-precision token transfers in the signing review", () => {
+      const contract = mockContractAddress(3);
+      const recipient = mockImplicitAddress(5);
+      const queryClient = makeQueryClient();
+      queryClient.setQueryData<TokensMap>(queryKeys.tokens(MAINNET), {
+        [contract.pkh]: {
+          "0": {
+            type: "fa2",
+            contract: contract.pkh,
+            tokenId: "0",
+            metadata: { symbol: "EXACT", decimals: "18" },
+          },
+          "1": {
+            type: "fa2",
+            contract: contract.pkh,
+            tokenId: "1",
+            metadata: { symbol: "TINY", decimals: "30" },
+          },
+        },
+      });
+      render(
+        <SignPage
+          initialOperations={{
+            ...operation,
+            operations: [
+              {
+                type: "fa2",
+                sender: account.address,
+                recipient,
+                contract,
+                tokenId: "0",
+                amount: "1234567890123456789",
+              },
+              {
+                type: "fa2",
+                sender: account.address,
+                recipient,
+                contract,
+                tokenId: "1",
+                amount: "1",
+              },
+            ],
+          }}
+        />,
+        { store, queryClient }
+      );
+      expect(screen.getByTestId("batch-operations")).toHaveTextContent(
+        `Send 1.234567890123456789 EXACT to ${recipient.pkh}`
+      );
+      expect(screen.getByTestId("batch-operations")).toHaveTextContent(
+        `Send 0.000000000000000000000000000001 TINY to ${recipient.pkh}`
+      );
+    });
+
+    it("shows the sending multisig separately from the account signing its proposal", () => {
+      const proposer = mockMnemonicAccount(0);
+      const sender = mockMultisigAccount(1, [proposer.address]);
+      render(
+        <SignPage
+          initialOperations={{
+            ...makeAccountOperations(sender, proposer, [
+              { type: "tez", amount: "1000000", recipient: mockImplicitAddress(5) },
+            ]),
+            network: MAINNET,
+            estimates: operation.estimates,
+          }}
+        />,
+        { store }
+      );
+      const tiles = screen.getAllByTestId("address-tile");
+      expect(tiles[0]).toHaveTextContent(sender.address.pkh);
+      expect(tiles[1]).toHaveTextContent(proposer.label);
+      expect(screen.getByText("Signed by")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Propose Batch" })).toBeVisible();
+      expect(screen.getByTestId("sign-network")).toHaveTextContent("Mainnet");
     });
   });
 
