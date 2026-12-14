@@ -50,7 +50,6 @@ export const RestoreLedger = ({
         const derivationPath = account.derivationPathTemplate
           ? makeDerivationPath(account.derivationPathTemplate, 0)
           : account.derivationPath!;
-        // TODO: add support for other curves
         const curve = "ed25519";
         const { pk, pkh } = await withTimeout(
           () => getLedgerPublicKeyPair(derivationPath, curve),
