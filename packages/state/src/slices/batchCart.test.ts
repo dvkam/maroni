@@ -4,6 +4,7 @@ import {
   mockContractCall,
   mockContractOrigination,
   mockDelegationOperation,
+  mockFA12Operation,
   mockImplicitAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
@@ -23,9 +24,6 @@ import {
   batchTemplatesActions,
   batchTemplatesInitialState,
 } from "./batchTemplates";
-import { makeQueryClient, queryKeys } from "../queries";
-import { loadTemplateIntoBatch } from "../thunks/loadTemplateIntoBatch";
-
 import { batchesActions } from "./batches";
 import { contactsActions } from "./contacts";
 import {
@@ -41,6 +39,7 @@ import { networksActions } from "./networks";
 import { VERSION } from "../migrations";
 import { type KeyValueStorage } from "../persistence/persistor";
 import { WEB_ROOT_KEY } from "../persistence/webLayout";
+import { makeQueryClient, queryKeys } from "../queries";
 import {
   type MaroniStore,
   initializePersistence,
@@ -220,100 +219,41 @@ describe("batch templates", () => {
     operations: [mockTezOperation(1), mockNftOperation(2), mockDelegationOperation(3)],
   };
 
-  const nft = mockNftOperation(2);
-  const queryClientWithNft = () => {
+  // A template keeps amounts in the token's smallest unit, so loading one converts nothing and
+  // does not depend on what the wallet knows about the token.
+  const fa12 = { ...mockFA12Operation(2), amount: "123456789012345678901234567890" };
+  const queryClientWithToken = (metadata: { decimals?: string } | undefined) => {
     const queryClient = makeQueryClient();
     queryClient.setQueryData(queryKeys.tokens(network), {
-      [nft.contract.pkh]: {
-        [nft.tokenId]: {
-          type: "nft",
-          id: 2,
-          contract: nft.contract.pkh,
-          tokenId: nft.tokenId,
-          metadata: {},
-          displayUri: "",
-          totalSupply: "1",
-        },
+      [fa12.contract.pkh]: {
+        [fa12.tokenId]: { type: "fa1.2", contract: fa12.contract.pkh, tokenId: "0", metadata },
       },
     });
     return queryClient;
   };
 
-  it.each([undefined, {}, { decimals: "" }, { decimals: "1.5" }, { decimals: "100" }])(
-    "refuses a token template with unusable precision %j without changing the batch",
-    metadata => {
-      const store = storeWithBatch();
-      store.dispatch(
-        batchTemplatesActions.saveTemplate({
-          template: { ...template, operations: [mockTezOperation(1), nft] },
-          network,
-        })
-      );
-      const before = store.getState().batches;
-      expect(() =>
-        store.dispatch(
-          loadTemplateIntoBatch({
-            id: template.id,
-            sender: owner,
-            signer: owner,
-            network,
-            getToken: () => ({
-              type: "fa2",
-              contract: nft.contract.pkh,
-              tokenId: nft.tokenId,
-              metadata,
-            }),
-          })
-        )
-      ).toThrow(
-        "Maroni could not verify the token amount. Try again after the token details load."
-      );
-      expect(store.getState().batches).toBe(before);
-    }
-  );
-
-  it("refuses an unknown token template without changing the batch", () => {
-    const store = storeWithBatch();
-    store.dispatch(batchTemplatesActions.saveTemplate({ template, network }));
-    const before = store.getState().batches;
-    expect(() =>
-      store.dispatch(
-        loadTemplateIntoBatch({
-          id: template.id,
-          sender: owner,
-          signer: owner,
-          network,
-          getToken: () => undefined,
-        })
-      )
-    ).toThrow("Maroni could not verify the token amount");
-    expect(store.getState().batches).toBe(before);
-  });
-
-  it.each(["0", "6", "18"])("keeps template base units with %s declared decimals", decimals => {
+  it.each([
+    ["no metadata", queryClientWithToken(undefined)],
+    ["no declared decimals", queryClientWithToken({})],
+    ["0 declared decimals", queryClientWithToken({ decimals: "0" })],
+    ["6 declared decimals", queryClientWithToken({ decimals: "6" })],
+    ["18 declared decimals", queryClientWithToken({ decimals: "18" })],
+    ["no record of the token", makeQueryClient()],
+  ])("keeps template base units for a token with %s", (_name, queryClient) => {
     const store = makeStore();
-    const transfer = { ...nft, amount: "123456789012345678901234567890" };
     store.dispatch(
       batchTemplatesActions.saveTemplate({
-        template: { ...template, operations: [transfer] },
+        template: { ...template, operations: [mockTezOperation(1), fa12] },
         network,
       })
     );
-    store.dispatch(
-      loadTemplateIntoBatch({
-        id: template.id,
-        sender: owner,
-        signer: owner,
-        network,
-        getToken: () => ({
-          type: "fa2",
-          contract: nft.contract.pkh,
-          tokenId: nft.tokenId,
-          metadata: { decimals },
-        }),
-      })
-    );
-    expect(batchOf(store)).toEqual([{ ...transfer, sender: owner.address }]);
+    const { result } = renderHook(() => useLoadTemplateIntoBatch(), { store, queryClient });
+
+    act(() => {
+      result.current(template.id, owner, owner);
+    });
+
+    expect(batchOf(store)).toEqual([mockTezOperation(1), { ...fa12, sender: owner.address }]);
   });
 
   it("keeps templates per network, replaces one saved again under its id, and deletes", () => {
@@ -374,7 +314,7 @@ describe("batch templates", () => {
         save: useSaveBatchTemplate(),
         load: useLoadTemplateIntoBatch(),
       }),
-      { store, queryClient: queryClientWithNft() }
+      { store }
     );
 
     expect(() => hooks.result.current.save("   ", template.operations)).toThrow(
@@ -410,10 +350,7 @@ describe("batch templates", () => {
     const store = makeStore();
     store.dispatch(batchTemplatesActions.saveTemplate({ template, network }));
     const multisig = mockMultisigAccount(0);
-    const { result } = renderHook(() => useLoadTemplateIntoBatch(), {
-      store,
-      queryClient: queryClientWithNft(),
-    });
+    const { result } = renderHook(() => useLoadTemplateIntoBatch(), { store });
 
     act(() => {
       result.current(template.id, multisig, owner);

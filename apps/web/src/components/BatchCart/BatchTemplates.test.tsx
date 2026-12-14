@@ -1,5 +1,6 @@
 import { batchCartTexts } from "@maroni/components";
 import {
+  type FA12Transfer,
   type Operation,
   type TezTransfer,
   makeAccountOperations,
@@ -11,8 +12,10 @@ import {
   addTestAccount,
   batchTemplatesActions,
   batchesActions,
+  makeQueryClient,
   makeStore,
   mockToast,
+  queryKeys,
 } from "@maroni/state";
 import { MAINNET, mockContractAddress, mockImplicitAddress } from "@maroni/tezos";
 
@@ -75,25 +78,38 @@ describe("<BatchCart /> templates", () => {
     addTestAccount(store, otherAccount);
   });
 
-  it("refuses an unknown token template and leaves the batch empty", async () => {
+  // A template keeps token amounts in the token's smallest unit, so they load exactly as saved.
+  it.each([
+    ["a known token that declares no decimals", { metadata: {} }],
+    ["a token this wallet has no record of", undefined],
+  ])("loads a template with %s, its amount unchanged", async (_name, known) => {
     const user = userEvent.setup();
-    const transfer: Operation = {
-      type: "fa2",
+    const transfer: FA12Transfer = {
+      type: "fa1.2",
       sender: account.address,
       recipient: stranger,
       contract: mockContractAddress(0),
       tokenId: "0",
       amount: "12000000",
     };
-    keep(store, template("unknown", "Unknown token", [tez(1), transfer]));
-    await renderInDrawer(<BatchCart />, store);
-    await user.click(section().getByRole("button", { name: "Load template Unknown token" }));
-    expect(
-      screen.getByText(
-        "Maroni could not verify the token amount. Try again after the token details load."
-      )
-    ).toBeVisible();
-    expect(store.getState().batches[MAINNET.name] ?? []).toEqual([]);
+    const queryClient = makeQueryClient();
+    if (known !== undefined) {
+      queryClient.setQueryData(queryKeys.tokens(MAINNET), {
+        [transfer.contract.pkh]: {
+          "0": { type: "fa1.2", contract: transfer.contract.pkh, tokenId: "0", ...known },
+        },
+      });
+    }
+    keep(store, template("token", "Token", [tez(1), transfer]));
+    await renderInDrawer(<BatchCart />, store, queryClient);
+
+    await user.click(section().getByRole("button", { name: "Load template Token" }));
+
+    expect(batchOf(store)?.operations).toEqual([tez(1), transfer]);
+    expect(mockToast).toHaveBeenCalledWith({
+      description: `Added 2 operations from “Token” to ${account.label}.`,
+      status: "success",
+    });
   });
 
   it("says in one line that there are none yet", async () => {

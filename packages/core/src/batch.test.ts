@@ -188,7 +188,12 @@ describe("parseBatchCsvRows", () => {
     expect(outcomes).toEqual(
       unusable.map(() => ({
         operations: [],
-        errors: [{ rowNumber: 1, error: `Unusable decimals for token ${contract.pkh} 0` }],
+        errors: [
+          {
+            rowNumber: 1,
+            error: `Token ${contract.pkh} 0 does not declare a usable number of decimals, so its amount cannot be converted and this row has to be removed`,
+          },
+        ],
       }))
     );
     expect(parse([[recipient.pkh, "1", contract.pkh]], [withDecimals("18")]).operations).toEqual([
@@ -197,7 +202,12 @@ describe("parseBatchCsvRows", () => {
     for (const metadata of [undefined, {}]) {
       expect(parse([[recipient.pkh, "5", contract.pkh]], [{ ...fa12, metadata }])).toEqual({
         operations: [],
-        errors: [{ rowNumber: 1, error: `Unusable decimals for token ${contract.pkh} 0` }],
+        errors: [
+          {
+            rowNumber: 1,
+            error: `Token ${contract.pkh} 0 does not declare a usable number of decimals, so its amount cannot be converted and this row has to be removed`,
+          },
+        ],
       });
     }
     expect(parse([[recipient.pkh, "5", contract.pkh]], [withDecimals("0")])).toEqual({
@@ -222,7 +232,12 @@ describe("parseBatchCsvRows", () => {
     expect(
       parse([[recipient.pkh, "1", contract.pkh, "7"]], [{ ...nft, metadata: { decimals: "bad" } }])
         .errors
-    ).toEqual([{ rowNumber: 1, error: `Unusable decimals for token ${contract.pkh} 7` }]);
+    ).toEqual([
+      {
+        rowNumber: 1,
+        error: `Token ${contract.pkh} 7 does not declare a usable number of decimals, so its amount cannot be converted and this row has to be removed`,
+      },
+    ]);
   });
 
   it("reports anything that throws while a row is read as that row's error", () => {

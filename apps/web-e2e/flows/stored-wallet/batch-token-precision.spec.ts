@@ -62,7 +62,10 @@ for (const decimals of [undefined, "0", "12"]) {
     const rows = cart.getByTestId("batch-row-description");
     if (decimals === undefined) {
       await expect(
-        cart.getByText(`Unusable decimals for token ${contract} 0`, { exact: false })
+        cart.getByText(
+          `Token ${contract} 0 does not declare a usable number of decimals, so its amount cannot be converted and this row has to be removed`,
+          { exact: false }
+        )
       ).toBeVisible();
       await expect(rows).toHaveCount(0);
       await expect(cart.getByText("Your batch is empty", { exact: true })).toBeVisible();

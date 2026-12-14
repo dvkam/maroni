@@ -71,7 +71,7 @@ const parseRow = (row: readonly string[], context: ParseContext): Operation | st
     !hasUsableTokenDecimals(token) &&
     !(token.type === "nft" && token.metadata.decimals === undefined)
   ) {
-    return `Unusable decimals for token ${contractPkh} ${tokenId}`;
+    return `Token ${contractPkh} ${tokenId} does not declare a usable number of decimals, so its amount cannot be converted and this row has to be removed`;
   }
   const amount = getRealAmount(token, prettyAmount);
   if (!isWhole(amount)) {

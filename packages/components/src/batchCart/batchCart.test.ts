@@ -275,7 +275,12 @@ describe("importing a CSV file", () => {
     expect(outcome).toEqual({
       ok: false,
       problem: texts.csvRowsFailed(1),
-      rows: [{ rowNumber: 2, error: `Unusable decimals for token ${contract.pkh} 0` }],
+      rows: [
+        {
+          rowNumber: 2,
+          error: `Token ${contract.pkh} 0 does not declare a usable number of decimals, so its amount cannot be converted and this row has to be removed`,
+        },
+      ],
       moreRows: 0,
     });
   });
