@@ -246,9 +246,26 @@ describe("<GenericConnections />", () => {
           `${mockMnemonicAccount(1).label} ${formatPkh(mockMnemonicAccount(1).address.pkh)}`
         );
         expect(within(peerRows[1]!).getByTestId("dapp-grant-scopes")).toHaveTextContent(
-          "Can ask you to approve operations and sign messages"
+          "Can't ask you to approve operations or sign messages"
         );
         expect(within(peerRows[1]!).queryByTestId("dapp-grant-connected")).not.toBeInTheDocument();
+      });
+
+      it.each([
+        [[PermissionScope.SIGN], "Can ask you to sign messages"],
+        [[PermissionScope.OPERATION_REQUEST], "Can ask you to approve operations"],
+      ])("shows only the recorded scopes %j", async (scopes, text) => {
+        store.dispatch(
+          beaconActions.addConnection({
+            dAppId: peersData[1].senderId,
+            accountPkh: mockMnemonicAccount(1).address.pkh,
+            networkType: NetworkType.MAINNET,
+            scopes,
+          })
+        );
+        render(<GenericConnections />, { store });
+        const peerRows = await screen.findAllByTestId("peer-row");
+        expect(within(peerRows[1]!).getByTestId("dapp-grant-scopes")).toHaveTextContent(text);
       });
 
       it("shows the shortened address of an account the wallet no longer has", async () => {

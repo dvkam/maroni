@@ -6,6 +6,8 @@ import { type ActionLike, createEmptyAction, createPayloadAction } from "./actio
 export type DAppBeaconConnectionInfo = {
   accountPkh: RawPkh;
   networkType: NetworkType;
+  /** Absent in older records, which cannot authorize requests without an SDK permission. */
+  scopes?: readonly string[];
 };
 
 type State = Record<string, DAppBeaconConnectionInfo>;
@@ -18,6 +20,7 @@ export const beaconActions = {
     dAppId: string;
     accountPkh: RawPkh;
     networkType: NetworkType;
+    scopes?: readonly string[];
   }>("beacon/addConnection"),
   removeConnection: createPayloadAction<string>("beacon/removeConnection"),
   removeConnections: createPayloadAction<RawPkh[]>("beacon/removeConnections"),
@@ -34,10 +37,14 @@ const beaconReducer = (state: State = beaconInitialState, action: ActionLike): S
   }
 
   if (beaconActions.addConnection.match(action)) {
-    const { dAppId, accountPkh, networkType } = action.payload;
+    const { dAppId, accountPkh, networkType, scopes } = action.payload;
     return {
       ...state,
-      [dAppId]: { accountPkh, networkType },
+      [dAppId]: {
+        accountPkh,
+        networkType,
+        ...(scopes === undefined ? {} : { scopes: [...scopes] }),
+      },
     };
   }
 

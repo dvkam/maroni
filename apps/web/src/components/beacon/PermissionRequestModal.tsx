@@ -55,10 +55,11 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
   const grant = () =>
     handleAsyncAction(async () => {
       const account = getAccount(form.getFieldValue("address"));
+      const approvedScopes = [...request.scopes];
       const response: BeaconResponseInputMessage = {
         type: BeaconMessageType.PermissionResponse,
         network: request.network,
-        scopes: request.scopes,
+        scopes: approvedScopes,
         id: request.id,
         publicKey: account.pk,
         // TODO: update when we start supporting abstracted accounts
@@ -67,7 +68,12 @@ export const PermissionRequestModal = ({ request }: { request: PermissionRequest
 
       await WalletClient.respond(response);
 
-      addConnectionToBeaconSlice(request.senderId, account.address.pkh, request.network.type);
+      addConnectionToBeaconSlice(
+        request.senderId,
+        account.address.pkh,
+        request.network.type,
+        approvedScopes
+      );
     }).finally(goBack);
 
   return (

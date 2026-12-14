@@ -121,8 +121,62 @@ describe("useRemoveBeaconGrant", () => {
     expect(WalletClient.removePermission).toHaveBeenCalledWith("earlier", dAppId1);
     expect(WalletClient.removePeer).not.toHaveBeenCalled();
     expect(store.getState().beacon).toEqual({
-      [dAppId1]: connectionInfo(pkh1, NetworkType.MAINNET),
+      [dAppId1]: { ...connectionInfo(pkh1, NetworkType.MAINNET), scopes: [PermissionScope.SIGN] },
     });
+  });
+
+  it("keeps the recorded grant when permission removal fails", async () => {
+    store.dispatch(
+      beaconActions.addConnection({
+        dAppId: dAppId1,
+        accountPkh: pkh1,
+        networkType: NetworkType.MAINNET,
+        scopes: [PermissionScope.SIGN],
+      })
+    );
+    const before = store.getState().beacon;
+    vi.mocked(WalletClient.removePermission).mockRejectedValueOnce(new Error("Removal failed"));
+    const { result } = renderHook(() => useRemoveBeaconGrant(), { store });
+    await act(async () => {
+      await expect(
+        result.current({ peerId: dAppId1, accountIdentifier: "current" })
+      ).rejects.toThrow("Removal failed");
+    });
+    expect(store.getState().beacon).toBe(before);
+  });
+
+  it("invalidates the fallback if the SDK list cannot be read after removal", async () => {
+    store.dispatch(
+      beaconActions.addConnection({
+        dAppId: dAppId1,
+        accountPkh: pkh1,
+        networkType: NetworkType.MAINNET,
+        scopes: [PermissionScope.SIGN],
+      })
+    );
+    vi.mocked(WalletClient.getPermissions).mockRejectedValueOnce(new Error("SDK list unavailable"));
+    const { result } = renderHook(() => useRemoveBeaconGrant(), { store });
+    await act(async () => {
+      await expect(
+        result.current({ peerId: dAppId1, accountIdentifier: "current" })
+      ).rejects.toThrow("SDK list unavailable");
+    });
+    expect(store.getState().beacon).not.toHaveProperty(dAppId1);
+  });
+
+  it("does not revive a removed grant from the recorded fallback", async () => {
+    store.dispatch(
+      beaconActions.addConnection({
+        dAppId: dAppId1,
+        accountPkh: pkh1,
+        networkType: NetworkType.MAINNET,
+        scopes: [PermissionScope.SIGN],
+      })
+    );
+    vi.mocked(WalletClient.getPermissions).mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useRemoveBeaconGrant(), { store });
+    await act(async () => result.current({ peerId: dAppId1, accountIdentifier: "current" }));
+    expect(store.getState().beacon).not.toHaveProperty(dAppId1);
   });
 
   it("moves Maroni's record of the dApp to a grant that remains", async () => {
@@ -135,7 +189,7 @@ describe("useRemoveBeaconGrant", () => {
     await act(async () => removeGrant({ peerId: dAppId1, accountIdentifier: "current" }));
 
     expect(store.getState().beacon).toEqual({
-      [dAppId1]: connectionInfo(pkh2, NetworkType.MAINNET),
+      [dAppId1]: { ...connectionInfo(pkh2, NetworkType.MAINNET), scopes: [PermissionScope.SIGN] },
     });
   });
 });

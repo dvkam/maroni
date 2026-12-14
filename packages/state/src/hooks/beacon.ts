@@ -49,8 +49,20 @@ export const useResetBeaconConnections = () => {
  */
 export const useAddBeaconConnection = () => {
   const dispatch = useAppDispatch();
-  return (dAppId: string, accountPkh: RawPkh, networkType: NetworkType) =>
-    dispatch(beaconActions.addConnection({ dAppId, accountPkh, networkType }));
+  return (
+    dAppId: string,
+    accountPkh: RawPkh,
+    networkType: NetworkType,
+    scopes?: readonly string[]
+  ) =>
+    dispatch(
+      beaconActions.addConnection({
+        dAppId,
+        accountPkh,
+        networkType,
+        ...(scopes === undefined ? {} : { scopes }),
+      })
+    );
 };
 
 /**
@@ -113,10 +125,13 @@ export const useRemoveBeaconGrant = () => {
   const queryClient = useQueryClient();
   const beaconConnections = useAppSelector(s => s.beacon);
   const addConnection = useAddBeaconConnection();
+  const removeConnection = useRemoveBeaconConnection();
 
   return async ({ peerId, accountIdentifier }: { peerId: string; accountIdentifier: string }) => {
+    let removed = false;
     try {
       await WalletClient.removePermission(accountIdentifier, peerId);
+      removed = true;
       // Maroni's own record of the dApp names its latest account: keep it on a grant that
       // remains, so that it never brings back the removed one.
       const remaining = (await WalletClient.getPermissions())
@@ -124,14 +139,23 @@ export const useRemoveBeaconGrant = () => {
         .toSorted((a, b) => b.connectedAt - a.connectedAt);
       const recorded = beaconConnections[peerId];
       const [latest] = remaining;
-      const recordRemains = remaining.some(
+      const matching = remaining.find(
         permission =>
           permission.address === recorded?.accountPkh &&
           permission.network.type === recorded.networkType
       );
-      if (recorded && latest && !recordRemains) {
-        addConnection(peerId, latest.address, latest.network.type);
+      const kept = matching ?? latest;
+      if (recorded && kept) {
+        addConnection(peerId, kept.address, kept.network.type, kept.scopes);
+      } else if (recorded) {
+        removeConnection(peerId);
       }
+    } catch (error) {
+      // Once removal succeeds, an unreadable SDK list cannot prove that the saved grant remains.
+      if (removed) {
+        removeConnection(peerId);
+      }
+      throw error;
     } finally {
       void queryClient.invalidateQueries({ queryKey: BEACON_PERMISSIONS_QUERY_KEY });
     }

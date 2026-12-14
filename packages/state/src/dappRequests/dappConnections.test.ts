@@ -121,6 +121,7 @@ describe("summarizeDappConnection", () => {
     const connection = beaconDappConnection(peer, [permission({ senderId: "another" })], {
       accountPkh: current,
       networkType: NetworkType.MAINNET,
+      scopes: [PermissionScope.OPERATION_REQUEST, PermissionScope.SIGN],
     });
 
     expect(summarizeDappConnection(connection, options).grants).toEqual([
@@ -133,6 +134,20 @@ describe("summarizeDappConnection", () => {
         scopes: "Can ask you to approve operations and sign messages",
       },
     ]);
+  });
+
+  it.each([
+    [[PermissionScope.SIGN], "Can ask you to sign messages"],
+    [[PermissionScope.OPERATION_REQUEST], "Can ask you to approve operations"],
+    [undefined, "Can't ask you to approve operations or sign messages"],
+    [["unknown"], "Can't ask you to approve operations or sign messages"],
+  ])("shows only the recorded scopes %j when the SDK entry is gone", (scopes, text) => {
+    const connection = beaconDappConnection(peer, [], {
+      accountPkh: current,
+      networkType: NetworkType.MAINNET,
+      ...(scopes === undefined ? {} : { scopes }),
+    });
+    expect(summarizeDappConnection(connection, options).grants[0]?.scopes).toBe(text);
   });
 
   it("shows a dApp without any record with no grants", () => {
