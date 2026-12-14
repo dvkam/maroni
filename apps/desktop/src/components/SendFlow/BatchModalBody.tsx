@@ -29,7 +29,13 @@ export const BatchModalBody = ({
       </FormPageHeader>
       <ModalBody>
         <FormLabel>From</FormLabel>
-        <AddressTile address={operation.signer.address} />
+        <AddressTile address={operation.sender.address} />
+        {operation.sender.address.pkh !== operation.signer.address.pkh && (
+          <>
+            <FormLabel marginTop="16px">Signed by</FormLabel>
+            <AddressTile address={operation.signer.address} />
+          </>
+        )}
         <Flex alignItems="center" justifyContent="space-between" marginY="12px" paddingX="4px">
           <Flex>
             <Text marginRight="4px" color={colors.gray[450]} size="sm">

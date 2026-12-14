@@ -1,5 +1,6 @@
-import { ModalContent, ModalFooter } from "@maroni/components/ui";
+import { ListItem, ModalContent, ModalFooter, OrderedList } from "@maroni/components/ui";
 import { type EstimatedAccountOperations } from "@maroni/core";
+import { useDescribeOperation } from "@maroni/state";
 
 import { BatchModalBody } from "../BatchModalBody";
 import { OperationSignerSelector } from "../OperationSignerSelector";
@@ -15,6 +16,7 @@ export const SignPage = ({
   const { operations, estimationFailed, isLoading, signer, form, reEstimate, onSign } =
     useSignPageHelpers(initialOperations, "batch");
   const title = headerText(operations.type, "batch");
+  const describe = useDescribeOperation({ fullAddresses: true });
   return (
     <form.AppForm>
       <ModalContent>
@@ -23,7 +25,26 @@ export const SignPage = ({
             operation={operations}
             title={title}
             transactionCount={operations.operations.length}
-          />
+          >
+            <OrderedList
+              aria-label="Operations, in this order"
+              data-testid="batch-operations"
+              margin="0"
+              maxHeight="min(40vh, 320px)"
+              overflowY="auto"
+              paddingLeft="24px"
+              paddingRight="8px"
+              spacing="12px"
+              tabIndex={0}
+            >
+              {operations.operations.map((operation, index) => (
+                // The prepared batch keeps its order until the modal closes.
+                <ListItem key={index} overflowWrap="anywhere">
+                  {describe(operation)}
+                </ListItem>
+              ))}
+            </OrderedList>
+          </BatchModalBody>
 
           <OperationSignerSelector
             isLoading={isLoading}
