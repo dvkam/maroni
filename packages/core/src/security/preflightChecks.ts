@@ -5,6 +5,7 @@ import { inspectApprovals } from "./approvalInspection";
 import { collectAddresses, isUnnamedEntrypointCall } from "./micheline";
 import { hostOf, inspectOrigin, shownHost } from "./originChecks";
 import { classifyPayload } from "./payloadClassifier";
+import { simulateOperations } from "./simulateOperations";
 import { bundledThreatList } from "./threatList";
 import { readTokenTransfers } from "./tokenTransfers";
 import {
@@ -226,8 +227,7 @@ export const runOperationPreflight = async (
     );
   } else {
     try {
-      const simulate =
-        context.simulateFn ?? (await import("./simulateOperations")).simulateOperations;
+      const simulate = context.simulateFn ?? simulateOperations;
       const changes = await withTimeout(
         async () => simulate(operations, context.network),
         SIMULATION_TIMEOUT_MS

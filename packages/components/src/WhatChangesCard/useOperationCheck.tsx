@@ -37,7 +37,7 @@ import {
 } from "./cardParts";
 import { type OperationToCheck } from "./checkOperationToSign";
 import { checkOperationLocally } from "./checkOperationLocally";
-import { type WhatChangesCardProps, WhatChangesCard } from "./WhatChangesCard";
+import { WhatChangesCard, type WhatChangesCardProps } from "./WhatChangesCard";
 import { type WhatChangesCheck, isSigningGated } from "./whatChangesCheck";
 import { Box } from "../ui";
 

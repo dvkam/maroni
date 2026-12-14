@@ -329,7 +329,7 @@ describe("useOperationCheck", () => {
     await act(async () => user.click(screen.getByRole("button", { name: "Sign" })));
     expect(onSign).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
-    await act(() => {
+    act(() => {
       held.answer(applied());
     });
     await screen.findByRole("region", { name: "No problems found" });
@@ -366,7 +366,7 @@ describe("useOperationCheck", () => {
     expect(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "Sign" })).toBeDisabled();
     await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
-    await act(() => {
+    act(() => {
       held.answer(applied());
     });
   });
