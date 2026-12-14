@@ -154,8 +154,6 @@ describe("the idle lock of an open wallet", () => {
     "locks after inactivity when %s storage refuses unlock writes",
     failing => {
       vi.useFakeTimers();
-      // jsdom queues storage events from the test setup before the idle timer starts.
-      vi.advanceTimersByTime(1);
       const storages =
         failing === "local"
           ? [localStorage]
@@ -182,13 +180,14 @@ describe("the idle lock of an open wallet", () => {
         watch(vault, { lockRequests: undefined, report });
         vault.set(OPEN);
         vault.set(OPEN);
-        expect(vi.getTimerCount()).toBe(1);
+        expect(watchIdleLock).toHaveBeenCalledTimes(1);
         vi.advanceTimersByTime(IDLE_LOCK_MS - 1);
         expect(vault.lock).not.toHaveBeenCalled();
         vi.advanceTimersByTime(1);
         expect(vault.lock.mock.calls).toEqual([["idle"]]);
         expect(report).not.toHaveBeenCalled();
-        expect(vi.getTimerCount()).toBe(0);
+        vi.advanceTimersByTime(IDLE_LOCK_MS * 2);
+        expect(vault.lock).toHaveBeenCalledExactlyOnceWith("idle");
       } finally {
         restores.forEach(restore => restore());
       }
