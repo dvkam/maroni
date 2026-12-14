@@ -2,8 +2,8 @@ import { retryAccountSave } from "@maroni/components";
 import {
   NONCE_NAME,
   PASSWORD_CHANGE_KEY,
-  WRAPPED_NONCE_KEY,
   type StorePersistor,
+  WRAPPED_NONCE_KEY,
   accountsActions,
   describeSecretsChange,
   initializePersistence,
