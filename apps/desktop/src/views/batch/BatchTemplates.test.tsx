@@ -75,7 +75,8 @@ describe("<BatchPage /> templates", () => {
     render(<BatchPage />, { store });
     await user.click(section().getByRole("button", { name: "Load template Unknown token" }));
     const load = await dialog("Load template Unknown token");
-    await user.click(load.getByRole("button", { name: "Load", exact: true }));
+    await user.selectOptions(load.getByLabelText("Account"), account.address.pkh);
+    await user.click(load.getByRole("button", { name: "Load" }));
     expect(
       screen.getByText(
         "Maroni could not verify the token amount. Try again after the token details load."
