@@ -134,3 +134,35 @@ it("rejects a web backup with a missing non-first seed without changing stored d
   );
   expect(snapshot()).toEqual(before);
 });
+
+it("still refuses a web backup whose removed default account cannot unlock it", async () => {
+  const nonce = await unlockOrCreateUserNonce("synthetic backup key");
+  const store = makeStore();
+  store.dispatch(accountsActions.addAccount(key));
+  store.dispatch(
+    accountsActions.addSecretKey({ pkh: key.address.pkh, encryptedSecretKey: encryptedMnemonic1 })
+  );
+  store.dispatch(accountsActions.setDefaultAccount());
+  store.dispatch(
+    accountsActions.addMnemonicAccounts({
+      seedFingerprint: "first",
+      accounts: [first],
+      encryptedMnemonic: encryptedMnemonic1,
+    })
+  );
+  store.dispatch(accountsActions.removeAccount(key));
+  expect(store.getState().accounts.defaultAccount?.address.pkh).toBe(key.address.pkh);
+  expect(store.getState().accounts.items).toEqual([first]);
+  const { persistor } = initializePersistence(store, nonce);
+  await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
+  await persistor.flush();
+  persistor.pause();
+  const backup = {
+    "maroni:persist:v1:accounts": localStorage.getItem("maroni:persist:v1:accounts"),
+    "maroni:persist:v1:root": localStorage.getItem("maroni:persist:v1:root"),
+    [WRAPPED_NONCE_KEY]: localStorage.getItem(WRAPPED_NONCE_KEY),
+  };
+  await expect(prepareWebBackup(backup, "synthetic backup key")).rejects.toThrow(
+    "Invalid backup file."
+  );
+});

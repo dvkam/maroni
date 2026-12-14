@@ -280,7 +280,9 @@ const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
       !items.every(isRestorableAccount) ||
       (hasDefaultAccount && !isRestorableAccount(defaultAccount)) ||
       (nonce !== undefined && !hasDefaultAccount) ||
-      !hasBackupAccountSecrets(accounts)
+      // Web unlock needs the default's secret. Desktop removal can leave an obsolete default;
+      // only its actual items need credentials, and its wrapped key controls unlock.
+      !hasBackupAccountSecrets(accounts, nonce !== undefined)
     ) {
       throw invalidBackup();
     }

@@ -14,7 +14,10 @@ const hasSecret = (secrets: unknown, key: unknown): boolean => {
 };
 
 /** Checks migrated backup accounts, never the older schemas still stored in a desktop profile. */
-export const hasBackupAccountSecrets = (accounts: Record<string, unknown>): boolean => {
+export const hasBackupAccountSecrets = (
+  accounts: Record<string, unknown>,
+  requireDefaultAccount = true
+): boolean => {
   const items = accounts["items"];
   if (!Array.isArray(items) || items.length === 0) {
     return false;
@@ -36,6 +39,9 @@ export const hasBackupAccountSecrets = (accounts: Record<string, unknown>): bool
   const defaultAccount = accounts["defaultAccount"];
   return (
     items.every(hasAccountSecret) &&
-    (defaultAccount === null || defaultAccount === undefined || hasAccountSecret(defaultAccount))
+    (!requireDefaultAccount ||
+      defaultAccount === null ||
+      defaultAccount === undefined ||
+      hasAccountSecret(defaultAccount))
   );
 };
