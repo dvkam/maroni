@@ -10,7 +10,7 @@ export const checkPendingLocalRisk = async (
   galleryApp: GalleryApp,
   testInfo: TestInfo
 ) => {
-  let release = () => {};
+  let release!: () => void;
   const held = new Promise<void>(resolve => {
     release = resolve;
   });

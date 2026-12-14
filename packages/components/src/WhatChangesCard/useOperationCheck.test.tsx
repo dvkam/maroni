@@ -373,7 +373,7 @@ describe("useOperationCheck", () => {
 
   it("gates at submit immediately and rejects a handler for a replaced request", async () => {
     mockNode(async () => Promise.resolve(applied()));
-    let guard = vi.fn<() => boolean>();
+    let guard: () => boolean = vi.fn<() => boolean>();
     const operations = request(grantOperator(stranger));
     const { rerender } = render(
       <SignPage
@@ -424,7 +424,7 @@ describe("useOperationCheck", () => {
     mockNode(async () => Promise.resolve(applied()));
     const user = userEvent.setup();
     const operations = request(grantOperator(stranger));
-    let guard = vi.fn<() => boolean>();
+    let guard: () => boolean = vi.fn<() => boolean>();
     const { rerender } = render(
       <SignPage
         operations={operations}
