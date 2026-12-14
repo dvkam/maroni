@@ -17,25 +17,57 @@ type Lookups = {
   /** What a person knows the address by: an account, contact or baker name, or the address. */
   nameOf: (pkh: RawPkh) => string;
   getToken: (contract: RawPkh, tokenId: string) => Token | undefined;
+  /** Keep every token unit in a signing review, without changing ordinary formatting. */
+  exactAmounts?: boolean;
+};
+
+// Bound untrusted metadata so a precision cannot create an unbounded string.
+const MAX_EXACT_TOKEN_DECIMALS = 1000;
+
+const exactTokenAmount = (amount: string, token: Token): string | undefined => {
+  const decimals = token.metadata?.decimals;
+  if (decimals === undefined || !/^\d+$/.test(decimals) || !/^\d+$/.test(amount)) {
+    return undefined;
+  }
+  const precision = Number(decimals);
+  if (!Number.isSafeInteger(precision) || precision > MAX_EXACT_TOKEN_DECIMALS) {
+    return undefined;
+  }
+  return BigNumber(amount).shiftedBy(-precision).toFormat(precision, {
+    decimalSeparator: ".",
+    groupSeparator: ",",
+    groupSize: 3,
+  });
 };
 
 // Token metadata comes from the indexer, and decimals that cannot be applied make the amount
 // unreadable rather than the row.
-const tokenAmount = (amount: string, token: Token | undefined): string | undefined => {
+const tokenAmount = (
+  amount: string,
+  token: Token | undefined,
+  exactAmounts: boolean
+): string | undefined => {
   if (token === undefined) {
     return undefined;
   }
   try {
-    return token.type === "nft"
-      ? `${amount} × ${tokenNameSafe(token)}`
-      : `${tokenPrettyAmount(amount, token)} ${tokenSymbolSafe(token)}`;
+    if (token.type === "nft") {
+      return `${amount} × ${tokenNameSafe(token)}`;
+    }
+    const quantity = exactAmounts
+      ? exactTokenAmount(amount, token)
+      : tokenPrettyAmount(amount, token);
+    return quantity === undefined ? undefined : `${quantity} ${tokenSymbolSafe(token)}`;
   } catch {
     return undefined;
   }
 };
 
 /** Says in plain words what an operation of a batch does. */
-export const describeOperation = (operation: Operation, { nameOf, getToken }: Lookups): string => {
+export const describeOperation = (
+  operation: Operation,
+  { nameOf, getToken, exactAmounts = false }: Lookups
+): string => {
   switch (operation.type) {
     case "tez":
       return `Send ${prettyTezAmount(operation.amount)} to ${nameOf(operation.recipient.pkh)}`;
@@ -43,8 +75,8 @@ export const describeOperation = (operation: Operation, { nameOf, getToken }: Lo
     case "fa2": {
       const { contract, tokenId, amount, recipient } = operation;
       const asset =
-        tokenAmount(amount, getToken(contract.pkh, tokenId)) ??
-        `${amount} of token ${tokenId} at ${formatPkh(contract.pkh)}`;
+        tokenAmount(amount, getToken(contract.pkh, tokenId), exactAmounts) ??
+        `${amount}${exactAmounts ? " raw units" : ""} of token ${tokenId} at ${formatPkh(contract.pkh)}`;
       return `Send ${asset} to ${nameOf(recipient.pkh)}`;
     }
     case "delegation":
@@ -76,7 +108,8 @@ export const describeOperation = (operation: Operation, { nameOf, getToken }: Lo
  */
 export const useDescribeOperation = ({
   fullAddresses = false,
-}: { fullAddresses?: boolean } = {}) => {
+  exactAmounts = false,
+}: { fullAddresses?: boolean; exactAmounts?: boolean } = {}) => {
   const getAccount = useGetOwnedAccountSafe();
   const getContactName = useGetContactName();
   const getBaker = useGetBaker();
@@ -88,5 +121,5 @@ export const useDescribeOperation = ({
     getBaker(pkh)?.name ??
     (fullAddresses ? pkh : formatPkh(pkh));
 
-  return (operation: Operation) => describeOperation(operation, { nameOf, getToken });
+  return (operation: Operation) => describeOperation(operation, { nameOf, getToken, exactAmounts });
 };

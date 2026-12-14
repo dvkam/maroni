@@ -41,6 +41,7 @@ test("reviews a long batch and reaches its signing controls in a short window", 
 });
 
 test("distinguishes a multisig sender from its signer", async ({ page, galleryApp }) => {
+  await page.setViewportSize({ width: 900, height: 600 });
   await openState(
     page,
     galleryApp,
@@ -53,5 +54,36 @@ test("distinguishes a multisig sender from its signer", async ({ page, galleryAp
   await expect(
     page.getByRole("list", { name: "Operations, in this order" }).getByRole("listitem")
   ).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Execution order" })).toBeVisible();
+  const rows = page.getByRole("list", { name: "Operations, in this order" }).getByRole("listitem");
+  await expect(rows.first()).toHaveText(/^Send 3\.000000 XTZ to /);
+  await expect(rows.last()).toHaveText(/^Send 1\.000000 XTZ to /);
   await expect(page.getByTestId("sign-network")).toContainText("Mainnet");
+  await page.getByLabel("Password", { exact: true }).fill("123123123");
+  const sign = page.getByRole("button", { name: "Propose Batch", exact: true });
+  await sign.scrollIntoViewIfNeeded();
+  await expect(sign).toBeInViewport();
+  await expect(sign).toBeEnabled();
+});
+
+test("shows every unit of high-precision token transfers", async ({
+  page,
+  galleryApp,
+}, testInfo) => {
+  await page.setViewportSize({ width: 900, height: 600 });
+  await openState(
+    page,
+    galleryApp,
+    { entry: "batch/review", state: "precise-tokens", theme: "desktop" },
+    ["Submit Batch", "1.234567890123456789 EXACT"]
+  );
+  const rows = page.getByRole("list", { name: "Operations, in this order" }).getByRole("listitem");
+  await expect(rows.first()).toHaveText(/^Send 1\.234567890123456789 EXACT to /);
+  await expect(rows.last()).toHaveText(/^Send 0\.000000000000000000000000000001 TINY to /);
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport();
+  await page.screenshot({
+    path: testInfo.outputPath("batch-review-precision.png"),
+    fullPage: true,
+  });
 });

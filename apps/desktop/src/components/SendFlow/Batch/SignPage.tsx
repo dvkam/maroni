@@ -1,4 +1,4 @@
-import { ListItem, ModalContent, ModalFooter, OrderedList } from "@maroni/components/ui";
+import { Heading, ListItem, ModalContent, ModalFooter, OrderedList } from "@maroni/components/ui";
 import { type EstimatedAccountOperations } from "@maroni/core";
 import { useDescribeOperation } from "@maroni/state";
 
@@ -16,7 +16,10 @@ export const SignPage = ({
   const { operations, estimationFailed, isLoading, signer, form, reEstimate, onSign } =
     useSignPageHelpers(initialOperations, "batch");
   const title = headerText(operations.type, "batch");
-  const describe = useDescribeOperation({ fullAddresses: true });
+  const describe = useDescribeOperation({ fullAddresses: true, exactAmounts: true });
+  // Each multisig lambda operation is prepended with CONS. Only the review is reversed.
+  const reviewedOperations =
+    operations.type === "proposal" ? operations.operations.toReversed() : operations.operations;
   return (
     <form.AppForm>
       <ModalContent>
@@ -26,6 +29,11 @@ export const SignPage = ({
             title={title}
             transactionCount={operations.operations.length}
           >
+            {operations.type === "proposal" && (
+              <Heading as="h3" marginBottom="12px" size="sm">
+                Execution order
+              </Heading>
+            )}
             <OrderedList
               aria-label="Operations, in this order"
               data-testid="batch-operations"
@@ -37,8 +45,8 @@ export const SignPage = ({
               spacing="12px"
               tabIndex={0}
             >
-              {operations.operations.map((operation, index) => (
-                // The prepared batch keeps its order until the modal closes.
+              {reviewedOperations.map((operation, index) => (
+                // Re-estimating the signer does not change this list.
                 <ListItem key={index} overflowWrap="anywhere">
                   {describe(operation)}
                 </ListItem>
