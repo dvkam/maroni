@@ -78,6 +78,7 @@ export * from "./security";
 // When an open wallet counts as idle, shared by every window of a browser.
 export {
   IDLE_LOCK_MS,
+  type IdleLockStorage,
   LAST_USE_KEY,
   SESSION_GENERATION_KEY,
   type SessionEnd,

@@ -1,4 +1,4 @@
-import { startSession, watchIdleLock } from "@maroni/state";
+import { type IdleLockStorage, startSession, watchIdleLock } from "@maroni/state";
 
 import { type Vault } from "./vault";
 
@@ -7,6 +7,17 @@ type LockingVault = Pick<Vault, "getState" | "subscribe" | "lock" | "isPaused">;
 /** The part of the preload bridge that says the computer went to sleep or its screen locked. */
 export type LockRequests = {
   readonly onLockRequested?: (callback: () => void) => void;
+};
+
+// One desktop window needs no browser storage to share its last use or session id.
+const memoryIdleStorage = (): IdleLockStorage["local"] => {
+  const entries = new Map<string, string>();
+  return {
+    getItem: key => entries.get(key) ?? null,
+    setItem: (key, value) => {
+      entries.set(key, value);
+    },
+  };
 };
 
 /**
@@ -40,6 +51,7 @@ export const watchLockTriggers = (
     report: (message: string) => void;
   }
 ): (() => void) => {
+  const storage = { local: memoryIdleStorage(), session: memoryIdleStorage() };
   // The wallet is open and its storage is not being replaced or wiped.
   const isActive = () => vault.getState().status === "open" && !vault.isPaused();
   // Whether the idle lock was started since the vault last became active, and how to stop it
@@ -52,16 +64,18 @@ export const watchLockTriggers = (
     if (active && !started) {
       started = true;
       // Opening counts as use; the session is new unless one was used within the period.
-      startSession();
+      startSession(undefined, storage);
       stopIdleLock = watchIdleLock({
         onEnd: () => {
           stopIdleLock = null;
           void vault.lock("idle");
         },
         holdsKey: isActive,
+        storage,
       });
       if (stopIdleLock === null) {
-        report("Maroni could not store when it was last used, so it will not lock by itself.");
+        report("Maroni could not start its idle lock.");
+        void vault.lock("idle");
       }
     } else if (!active && started) {
       started = false;

@@ -963,6 +963,45 @@ describe("a clock moved back by more than the period", () => {
 });
 
 describe("the options of another app", () => {
+  it("uses supplied session records without accessing browser storage", async () => {
+    const tab = await browser.openTab("A");
+    const entries = new Map<string, string>();
+    const memory = {
+      getItem: (key: string) => entries.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        entries.set(key, value);
+      },
+    };
+    const storage = { local: memory, session: memory };
+    for (const name of ["localStorage", "sessionStorage"] as const) {
+      Object.defineProperty(tab.window, name, {
+        configurable: true,
+        get: () => {
+          throw new DOMException("Storage is unavailable.", "SecurityError");
+        },
+      });
+    }
+    inTab(tab, () => {
+      tab.idle.startSession(IDLE_LOCK_MS, storage);
+      tab.stop = tab.idle.watchIdleLock({
+        storage,
+        holdsKey: () => true,
+        onEnd: why => {
+          tab.ended.push(why);
+        },
+      });
+    });
+    expect(tab.stop).toEqual(expect.any(Function));
+    expect(vi.getTimerCount()).toBe(1);
+    advance(14 * MINUTE);
+    personUses(tab, "keydown");
+    advance(2 * MINUTE);
+    expect(tab.ended).toEqual([]);
+    advance(13 * MINUTE);
+    expect(tab.ended).toEqual(["idle"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("ends after its own period", async () => {
     const tab = await browser.openTab("A");
     inTab(tab, () => {
