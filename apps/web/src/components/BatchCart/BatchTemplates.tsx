@@ -27,6 +27,7 @@ import {
   useBatchTemplates,
   useDeleteBatchTemplate,
   useGetBestSignerForAccount,
+  useGetToken,
   useSelectedNetwork,
 } from "@maroni/state";
 import { networkDisplayName } from "@maroni/tezos";
@@ -139,6 +140,7 @@ export const BatchTemplates = ({ account }: { account: Account }) => {
   const dispatch = useAppDispatch();
   const remove = useDeleteBatchTemplate();
   const getSigner = useGetBestSignerForAccount();
+  const getToken = useGetToken();
   const toast = useCustomToast();
   const { openWith } = useDynamicModalContext();
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -185,6 +187,7 @@ export const BatchTemplates = ({ account }: { account: Account }) => {
           sender: account,
           signer: getSigner(account),
           network,
+          getToken,
         })
       );
       setRefusal(null);

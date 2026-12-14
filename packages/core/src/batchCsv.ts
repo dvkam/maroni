@@ -10,7 +10,7 @@ import {
 import { BigNumber } from "bignumber.js";
 
 import { type Operation } from "./Operation";
-import { type Token, getRealAmount, tokenDecimals } from "./Token";
+import { type Token, getRealAmount, hasUsableTokenDecimals } from "./Token";
 
 export type BatchCsvRowError = { readonly rowNumber: number; readonly error: string };
 
@@ -23,9 +23,6 @@ type ParseContext = {
 // file that moves money they are far more likely a mistake than an amount.
 const DECIMAL = /^\d+(?:\.\d+)?$/;
 const WHOLE_NUMBER = /^\d+$/;
-// A token's metadata is whatever its contract publishes. Scaling by a fractional or negative
-// exponent is not defined, and one with hundreds of digits builds an amount nobody meant.
-const USABLE_DECIMALS = /^\d{1,2}$/;
 
 // An amount finer than the asset's smallest unit cannot be sent.
 const isWhole = (amount: string) => BigNumber(amount).isInteger();
@@ -70,7 +67,10 @@ const parseRow = (row: readonly string[], context: ParseContext): Operation | st
   if (token === undefined) {
     return `Unknown token ${contractPkh} ${tokenId}`;
   }
-  if (!USABLE_DECIMALS.test(tokenDecimals(token))) {
+  if (
+    !hasUsableTokenDecimals(token) &&
+    !(token.type === "nft" && token.metadata.decimals === undefined)
+  ) {
     return `Unusable decimals for token ${contractPkh} ${tokenId}`;
   }
   const amount = getRealAmount(token, prettyAmount);

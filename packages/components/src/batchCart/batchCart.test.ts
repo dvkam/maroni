@@ -262,6 +262,24 @@ describe("importing a CSV file", () => {
     });
   });
 
+  it("adds nothing when one token row has no declared precision", () => {
+    const outcome = importBatchCsvRows(
+      [
+        [alice.pkh, "1"],
+        [bob.pkh, "12", contract.pkh, "0"],
+      ],
+      [],
+      { sender, getToken: () => ({ ...usdt, metadata: {} }) }
+    );
+
+    expect(outcome).toEqual({
+      ok: false,
+      problem: texts.csvRowsFailed(1),
+      rows: [{ rowNumber: 2, error: `Unusable decimals for token ${contract.pkh} 0` }],
+      moreRows: 0,
+    });
+  });
+
   it("lists the first ten failing rows and counts the rest", () => {
     const outcome = read(Array.from({ length: 12 }, () => [alice.pkh, "x"]));
 

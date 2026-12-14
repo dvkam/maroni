@@ -135,6 +135,13 @@ export const tokenSymbol = (token: Token): string | undefined => token.metadata?
 export const tokenDecimals = (asset: Token): string =>
   asset.metadata?.decimals ?? DEFAULT_TOKEN_DECIMALS;
 
+// Transfers need declared precision. A missing value cannot distinguish a whole token
+// from one of its smallest units. Keep the display fallback separate from this check.
+export const hasUsableTokenDecimals = (token: Token): boolean => {
+  const decimals = token.metadata?.decimals;
+  return decimals !== undefined && /^\d{1,2}$/.test(decimals);
+};
+
 export const getRealAmount = (token: Token, prettyAmount: string): string => {
   const amount = new BigNumber(prettyAmount);
 

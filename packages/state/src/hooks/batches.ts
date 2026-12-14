@@ -7,6 +7,7 @@ import {
 import { CustomError } from "@maroni/utils";
 
 import { useSelectedNetwork } from "./network";
+import { useGetToken } from "./tokens";
 import { useAppDispatch } from "./useAppDispatch";
 import { useAppSelector } from "./useAppSelector";
 import { type BatchTemplate, batchTemplatesActions, batchesActions } from "../slices";
@@ -98,11 +99,12 @@ export const useDeleteBatchTemplate = () => {
 };
 
 export const useLoadTemplateIntoBatch = () => {
+  const getToken = useGetToken();
   const dispatch = useAppDispatch();
   const network = useSelectedNetwork();
 
   return (id: string, sender: Account, signer: ImplicitAccount) =>
-    dispatch(loadTemplateIntoBatch({ id, sender, signer, network }));
+    dispatch(loadTemplateIntoBatch({ id, sender, signer, network, getToken }));
 };
 
 /** "1 operation", "3 operations". */

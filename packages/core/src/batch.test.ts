@@ -39,6 +39,7 @@ const fa12: Token = {
   tokenId: "0",
   metadata: { decimals: "2" },
 };
+const withDecimals = (decimals: string): Token => ({ ...fa12, metadata: { decimals } });
 const fa2: Token = {
   type: "fa2",
   contract: contract.pkh,
@@ -178,7 +179,6 @@ describe("parseBatchCsvRows", () => {
   });
 
   it("uses a token only if its decimals are a short whole number", () => {
-    const withDecimals = (decimals: string): Token => ({ ...fa12, metadata: { decimals } });
     const unusable = ["1.5", "-1", "abc", "", " 2", "1e2", "100", "1000000"];
 
     const outcomes = unusable.map(decimals =>
@@ -194,11 +194,35 @@ describe("parseBatchCsvRows", () => {
     expect(parse([[recipient.pkh, "1", contract.pkh]], [withDecimals("18")]).operations).toEqual([
       { type: "fa1.2", sender, recipient, contract, tokenId: "0", amount: "1" + "0".repeat(18) },
     ]);
-    // Without decimals in its metadata, a token's amount is counted in its smallest unit.
-    expect(parse([[recipient.pkh, "5", contract.pkh]], [{ ...fa12, metadata: {} }])).toEqual({
+    for (const metadata of [undefined, {}]) {
+      expect(parse([[recipient.pkh, "5", contract.pkh]], [{ ...fa12, metadata }])).toEqual({
+        operations: [],
+        errors: [{ rowNumber: 1, error: `Unusable decimals for token ${contract.pkh} 0` }],
+      });
+    }
+    expect(parse([[recipient.pkh, "5", contract.pkh]], [withDecimals("0")])).toEqual({
       operations: [{ type: "fa1.2", sender, recipient, contract, tokenId: "0", amount: "5" }],
       errors: [],
     });
+  });
+
+  it("keeps NFT quantity normalization when metadata has no decimals", () => {
+    const nft: Token = {
+      ...fa2,
+      type: "nft",
+      id: 1,
+      metadata: {},
+      displayUri: "",
+      totalSupply: "1",
+    };
+    expect(parse([[recipient.pkh, "001.0", contract.pkh, "7"]], [nft])).toEqual({
+      operations: [{ type: "fa2", sender, recipient, contract, tokenId: "7", amount: "1" }],
+      errors: [],
+    });
+    expect(
+      parse([[recipient.pkh, "1", contract.pkh, "7"]], [{ ...nft, metadata: { decimals: "bad" } }])
+        .errors
+    ).toEqual([{ rowNumber: 1, error: `Unusable decimals for token ${contract.pkh} 7` }]);
   });
 
   it("reports anything that throws while a row is read as that row's error", () => {

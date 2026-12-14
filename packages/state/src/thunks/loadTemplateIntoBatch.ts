@@ -2,12 +2,14 @@ import {
   type Account,
   type ImplicitAccount,
   type Operation,
+  hasUsableTokenDecimals,
   makeAccountOperations,
   toLambda,
 } from "@maroni/core";
 import { type Address, type Network } from "@maroni/tezos";
 import { CustomError } from "@maroni/utils";
 
+import { type TokenLookup } from "../hooks/tokens";
 import { batchesActions } from "../slices/batches";
 import { type MaroniThunk } from "../store";
 
@@ -44,11 +46,13 @@ export const loadTemplateIntoBatch =
     sender,
     signer,
     network,
+    getToken,
   }: {
     id: string;
     sender: Account;
     signer: ImplicitAccount;
     network: Network;
+    getToken: TokenLookup;
   }): MaroniThunk<void> =>
   (dispatch, getState) => {
     const template = getState().batchTemplates[network.name]?.find(saved => saved.id === id);
@@ -70,6 +74,17 @@ export const loadTemplateIntoBatch =
       throw new CustomError(
         "A multisig account cannot propose some of the operations in this template. Load it into a regular account instead."
       );
+    }
+    for (const operation of operations) {
+      if (operation.type !== "fa1.2" && operation.type !== "fa2") {
+        continue;
+      }
+      const token = getToken(operation.contract.pkh, operation.tokenId);
+      if (token === undefined || (token.type !== "nft" && !hasUsableTokenDecimals(token))) {
+        throw new CustomError(
+          "Maroni could not verify the token amount. Try again after the token details load."
+        );
+      }
     }
     dispatch(
       batchesActions.add({ operations: makeAccountOperations(sender, signer, operations), network })

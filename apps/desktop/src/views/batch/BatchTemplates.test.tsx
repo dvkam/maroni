@@ -61,6 +61,29 @@ beforeEach(() => {
 });
 
 describe("<BatchPage /> templates", () => {
+  it("refuses an unknown token template and leaves the batch empty", async () => {
+    const user = userEvent.setup();
+    const transfer: Operation = {
+      type: "fa2",
+      sender: account.address,
+      recipient: stranger,
+      contract: mockContractAddress(0),
+      tokenId: "0",
+      amount: "12000000",
+    };
+    keep(store, template("unknown", "Unknown token", [tez(1), transfer]));
+    render(<BatchPage />, { store });
+    await user.click(section().getByRole("button", { name: "Load template Unknown token" }));
+    const load = await dialog("Load template Unknown token");
+    await user.click(load.getByRole("button", { name: "Load", exact: true }));
+    expect(
+      screen.getByText(
+        "Maroni could not verify the token amount. Try again after the token details load."
+      )
+    ).toBeVisible();
+    expect(store.getState().batches[MAINNET.name] ?? []).toEqual([]);
+  });
+
   it("says in one line that there are none yet", () => {
     render(<BatchPage />, { store });
 

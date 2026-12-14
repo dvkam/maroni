@@ -23,6 +23,9 @@ import {
   batchTemplatesActions,
   batchTemplatesInitialState,
 } from "./batchTemplates";
+import { makeQueryClient, queryKeys } from "../queries";
+import { loadTemplateIntoBatch } from "../thunks/loadTemplateIntoBatch";
+
 import { batchesActions } from "./batches";
 import { contactsActions } from "./contacts";
 import {
@@ -217,6 +220,102 @@ describe("batch templates", () => {
     operations: [mockTezOperation(1), mockNftOperation(2), mockDelegationOperation(3)],
   };
 
+  const nft = mockNftOperation(2);
+  const queryClientWithNft = () => {
+    const queryClient = makeQueryClient();
+    queryClient.setQueryData(queryKeys.tokens(network), {
+      [nft.contract.pkh]: {
+        [nft.tokenId]: {
+          type: "nft",
+          id: 2,
+          contract: nft.contract.pkh,
+          tokenId: nft.tokenId,
+          metadata: {},
+          displayUri: "",
+          totalSupply: "1",
+        },
+      },
+    });
+    return queryClient;
+  };
+
+  it.each([undefined, {}, { decimals: "" }, { decimals: "1.5" }, { decimals: "100" }])(
+    "refuses a token template with unusable precision %j without changing the batch",
+    metadata => {
+      const store = storeWithBatch();
+      store.dispatch(
+        batchTemplatesActions.saveTemplate({
+          template: { ...template, operations: [mockTezOperation(1), nft] },
+          network,
+        })
+      );
+      const before = store.getState().batches;
+      expect(() =>
+        store.dispatch(
+          loadTemplateIntoBatch({
+            id: template.id,
+            sender: owner,
+            signer: owner,
+            network,
+            getToken: () => ({
+              type: "fa2",
+              contract: nft.contract.pkh,
+              tokenId: nft.tokenId,
+              metadata,
+            }),
+          })
+        )
+      ).toThrow(
+        "Maroni could not verify the token amount. Try again after the token details load."
+      );
+      expect(store.getState().batches).toBe(before);
+    }
+  );
+
+  it("refuses an unknown token template without changing the batch", () => {
+    const store = storeWithBatch();
+    store.dispatch(batchTemplatesActions.saveTemplate({ template, network }));
+    const before = store.getState().batches;
+    expect(() =>
+      store.dispatch(
+        loadTemplateIntoBatch({
+          id: template.id,
+          sender: owner,
+          signer: owner,
+          network,
+          getToken: () => undefined,
+        })
+      )
+    ).toThrow("Maroni could not verify the token amount");
+    expect(store.getState().batches).toBe(before);
+  });
+
+  it.each(["0", "6", "18"])("keeps template base units with %s declared decimals", decimals => {
+    const store = makeStore();
+    const transfer = { ...nft, amount: "123456789012345678901234567890" };
+    store.dispatch(
+      batchTemplatesActions.saveTemplate({
+        template: { ...template, operations: [transfer] },
+        network,
+      })
+    );
+    store.dispatch(
+      loadTemplateIntoBatch({
+        id: template.id,
+        sender: owner,
+        signer: owner,
+        network,
+        getToken: () => ({
+          type: "fa2",
+          contract: nft.contract.pkh,
+          tokenId: nft.tokenId,
+          metadata: { decimals },
+        }),
+      })
+    );
+    expect(batchOf(store)).toEqual([{ ...transfer, sender: owner.address }]);
+  });
+
   it("keeps templates per network, replaces one saved again under its id, and deletes", () => {
     const store = makeStore();
     const [first, second] = DefaultNetworks;
@@ -275,7 +374,7 @@ describe("batch templates", () => {
         save: useSaveBatchTemplate(),
         load: useLoadTemplateIntoBatch(),
       }),
-      { store }
+      { store, queryClient: queryClientWithNft() }
     );
 
     expect(() => hooks.result.current.save("   ", template.operations)).toThrow(
@@ -311,7 +410,10 @@ describe("batch templates", () => {
     const store = makeStore();
     store.dispatch(batchTemplatesActions.saveTemplate({ template, network }));
     const multisig = mockMultisigAccount(0);
-    const { result } = renderHook(() => useLoadTemplateIntoBatch(), { store });
+    const { result } = renderHook(() => useLoadTemplateIntoBatch(), {
+      store,
+      queryClient: queryClientWithNft(),
+    });
 
     act(() => {
       result.current(template.id, multisig, owner);
