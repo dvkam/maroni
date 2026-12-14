@@ -17,7 +17,7 @@ import { decryptSecretKey, defaultDerivationPathTemplate } from "@maroni/tezos";
 
 import { type FormFields, type Mode } from "./types";
 import { trackAccountEvent, trackOnboardingEvent } from "../../../utils/analytics";
-import { setupPersistence } from "../../../utils/store";
+import { confirmAccountSave, setupPersistence } from "../../../utils/store";
 import { ImportantNoticeModal } from "../VerificationFlow/ImportantNoticeModal";
 
 const useGetSecretKeyHandler = () => {
@@ -123,6 +123,7 @@ export const useGetSetupPasswordSubmitHandler = (mode: Mode) => {
           }
         }
 
+        await confirmAccountSave();
         onClose();
       }),
     isLoading,

@@ -1,3 +1,4 @@
+import { confirmAccountSave } from "../../../utils/store";
 import { type Curves } from "@taquito/signer";
 import { useDynamicModalContext } from "@maroni/components";
 import { DEFAULT_ACCOUNT_LABEL, type MnemonicAccount } from "@maroni/core";
@@ -50,6 +51,7 @@ export const DeriveMnemonicAccountModal = ({ account }: DeriveMnemonicAccountMod
             })
           );
 
+          await confirmAccountSave();
           dispatch(accountsActions.setCurrent(newAccount.address.pkh));
           toast({
             description: `New account created! Successfully derived account from ${account.seedFingerPrint}`,

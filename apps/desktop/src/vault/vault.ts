@@ -130,6 +130,8 @@ export type Vault = {
   lock: (reason: LockReason) => Promise<void>;
   /** Whether a lock is under way: the page is about to reload. */
   isLocking: () => boolean;
+  /** Includes an unsaved first account held during setup. */
+  isLockable: () => boolean;
   /**
    * Stops writing to storage, for a restore or off-boarding that replaces it. Until `resume`,
    * only a restored backup locks. Listeners are told.
@@ -139,6 +141,8 @@ export type Vault = {
   isPaused: () => boolean;
   /** Writes what is pending now. */
   flush: () => Promise<void>;
+  /** Confirms the account is durable, including a new wallet's first account. */
+  confirmAccountSave: () => Promise<void>;
   /** Writes again after `pause`, when what replaced storage failed. Listeners are told. */
   resume: () => void;
   /**
@@ -258,6 +262,7 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
   let stopWaitingForAccount: (() => void) | null = null;
   let persistor: StorePersistor | null = null;
   let queryPersistence: QueryPersistenceHandle | null = null;
+  let firstAccountOpening: Promise<boolean> | null = null;
   // Whether the opening under way is the encryption of an earlier version's wallet.
   let encrypting = false;
   // The lock under way, until the page reloads, and the reason it keeps.
@@ -382,7 +387,11 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
   };
 
   // Starts persistence with the key; resolves to whether the wallet opened.
-  const open = async (openKey: string, wrapped: WrappedStorageKey): Promise<boolean> => {
+  const open = async (
+    openKey: string,
+    wrapped: WrappedStorageKey,
+    firstAccount = false
+  ): Promise<boolean> => {
     key = openKey;
     // Before persistence starts, on every open: the accounts record is written whole from the
     // store, and only with its wrapped key.
@@ -401,6 +410,17 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       return false;
     }
     await attachQueryCache();
+    if (firstAccount) {
+      try {
+        await persistor.flush({ requireAccounts: true });
+      } catch (error) {
+        dependencies.report(
+          "The new account has not been saved. Retry saving before closing.",
+          error
+        );
+        return true;
+      }
+    }
     setState({ status: "open" });
     return true;
   };
@@ -418,7 +438,9 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       pending = null;
       stopWaitingForAccount?.();
       stopWaitingForAccount = null;
-      open(chosen.key, chosen.wrapped).catch((error: unknown) => {
+      firstAccountOpening = open(chosen.key, chosen.wrapped, true);
+      notify();
+      firstAccountOpening.catch((error: unknown) => {
         dependencies.report("The new wallet could not be saved.", error);
         key = null;
         setState({ status: "failed", reason: "storage", form: null, encrypting: false });
@@ -535,6 +557,8 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     await settled(async () => convertAndOpen(newPassword));
   };
 
+  const lockInProgress = () => locking !== null;
+
   const lockNow = async () => {
     try {
       await withTimeout(
@@ -566,7 +590,9 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     // A wallet being set up, or one the lock screen shows, has nothing to lock; nor has one whose
     // storage is being replaced or wiped, which reloads when that is done. A restored backup has
     // replaced what was stored, in onboarding as in the settings, and opens on the lock screen.
-    if (reason !== "restored" && (paused || current().status !== "open")) {
+    const hasPendingAccount =
+      firstAccountOpening !== null && store.getState().accounts.items.length > 0;
+    if (reason !== "restored" && (paused || (current().status !== "open" && !hasPendingAccount))) {
       return;
     }
     lockReason = reason;
@@ -668,6 +694,9 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     create,
     lock,
     isLocking: () => locking !== null,
+    isLockable: () =>
+      current().status === "open" ||
+      (firstAccountOpening !== null && store.getState().accounts.items.length > 0),
     pause: () => {
       persistor?.pause();
       paused = true;
@@ -676,6 +705,21 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
     isPaused: () => paused,
     flush: async () => {
       await persistor?.flush();
+    },
+    confirmAccountSave: async () => {
+      if (firstAccountOpening !== null && !(await firstAccountOpening)) {
+        throw new CustomError("The new wallet could not be opened.");
+      }
+      if (persistor === null || paused || locking !== null) {
+        throw new CustomError("The wallet is not open for saving.");
+      }
+      await persistor.flush({ requireAccounts: true });
+      if (lockInProgress()) {
+        throw new CustomError("The wallet is locking.");
+      }
+      if (current().status === "empty") {
+        setState({ status: "open" });
+      }
     },
     resume: () => {
       persistor?.persist();

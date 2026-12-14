@@ -1,3 +1,4 @@
+import { confirmAccountSave } from "../../../vault/saveAccount";
 import { Button, ListItem, OrderedList, VStack, useToast } from "@maroni/components/ui";
 import { withTimeout } from "@maroni/core";
 import { useAsyncActionHandler, useRestoreLedger } from "@maroni/state";
@@ -40,32 +41,35 @@ export const RestoreLedger = ({
 
   const connectLedger = () =>
     handleAsyncAction(
-      () =>
-        withTimeout(async () => {
-          const toastId = toast({
-            description: "Please open the Tezos app on your Ledger and approve the operation",
-            status: "info",
-          });
+      async () => {
+        const toastId = toast({
+          description: "Please open the Tezos app on your Ledger and approve the operation",
+          status: "info",
+        });
 
-          const derivationPath = account.derivationPathTemplate
-            ? makeDerivationPath(account.derivationPathTemplate, 0)
-            : account.derivationPath!;
-          // TODO: add support for other curves
-          const curve = "ed25519";
-          const { pk, pkh } = await getLedgerPublicKeyPair(derivationPath, curve);
-          restoreLedger({
-            type: "ledger",
-            derivationPath,
-            pk,
-            address: parseImplicitPkh(pkh),
-            curve,
-            label: account.label,
-            derivationPathTemplate: account.derivationPathTemplate,
-          });
-          toast.close(toastId);
-          toast({ description: "Account successfully created!", status: "success" });
-          closeModal();
-        }, LEDGER_TIMEOUT),
+        const derivationPath = account.derivationPathTemplate
+          ? makeDerivationPath(account.derivationPathTemplate, 0)
+          : account.derivationPath!;
+        // TODO: add support for other curves
+        const curve = "ed25519";
+        const { pk, pkh } = await withTimeout(
+          () => getLedgerPublicKeyPair(derivationPath, curve),
+          LEDGER_TIMEOUT
+        );
+        restoreLedger({
+          type: "ledger",
+          derivationPath,
+          pk,
+          address: parseImplicitPkh(pkh),
+          curve,
+          label: account.label,
+          derivationPathTemplate: account.derivationPathTemplate,
+        });
+        await confirmAccountSave();
+        toast.close(toastId);
+        toast({ description: "Account successfully created!", status: "success" });
+        closeModal();
+      },
       error => {
         if (error.name === "PublicKeyRetrievalError") {
           return {

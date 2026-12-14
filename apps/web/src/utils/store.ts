@@ -1,6 +1,8 @@
+import { retryAccountSave } from "@maroni/components";
 import {
   NONCE_NAME,
   PASSWORD_CHANGE_KEY,
+  WRAPPED_NONCE_KEY,
   type StorePersistor,
   accountsActions,
   describeSecretsChange,
@@ -12,12 +14,14 @@ import {
 } from "@maroni/state";
 import { getLogger } from "@maroni/utils";
 
+import { discardUnsavedNonce } from "./discardUnsavedNonce";
 import { lockChangedTab } from "./lockWallet";
 import { persistor, setupPersistor } from "./persistor";
 import { startTabSession, stopWithSession } from "./sessionExpiry";
 
 // Start with in-memory store without persistence
 export const store = makeStore();
+let createdNonceWrap: string | null = null;
 
 /** Records a stored record that could not be read in the error log. */
 export const reportRestoreError = (error: unknown) => {
@@ -82,10 +86,41 @@ export const setupPersistence = async (key: string): Promise<void> => {
     return;
   }
   try {
-    openUnlockedWallet(await unlockOrCreateUserNonce(key));
+    const createsNonce =
+      localStorage.getItem(WRAPPED_NONCE_KEY) === null &&
+      localStorage.getItem(NONCE_NAME) === null &&
+      sessionStorage.getItem(NONCE_NAME) === null;
+    const nonce = await unlockOrCreateUserNonce(key);
+    if (createsNonce) {
+      createdNonceWrap = localStorage.getItem(WRAPPED_NONCE_KEY);
+    }
+    openUnlockedWallet(nonce);
   } catch (error) {
     console.error("Failed to initialize persistence:", error);
     store.dispatch({ type: "RESET_ALL" });
     throw error;
   }
+};
+
+/** Holds the submission open until its existing account has been saved. */
+export const confirmAccountSave = () =>
+  retryAccountSave(
+    async () => {
+      if (persistor === null) {
+        throw new Error("The wallet is not open for saving.");
+      }
+      await persistor.flush({ requireAccounts: true });
+    },
+    () => persistor !== null && !persistor.getState().superseded
+  );
+
+/** Leaves a failed account submission without keeping a new, unusable nonce wrapper. */
+export const leaveUnsavedAccount = (): void => {
+  persistor?.pause();
+  try {
+    discardUnsavedNonce(createdNonceWrap);
+  } catch (error) {
+    getLogger().error("The unsaved wallet setup could not be cleared.", { error });
+  }
+  window.location.reload();
 };

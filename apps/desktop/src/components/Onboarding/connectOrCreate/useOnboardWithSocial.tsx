@@ -1,3 +1,4 @@
+import { confirmAccountSave } from "../../../vault/saveAccount";
 import { useToast } from "@maroni/components/ui";
 import { withTimeout } from "@maroni/core";
 import * as Auth from "@maroni/social-auth";
@@ -50,6 +51,7 @@ export const useOnboardWithSocial = (
         );
         const { pk, pkh } = await getPublicKeyPairFromSk(secretKey);
         restoreSocial(pk, pkh, email || name || id, idp);
+        await confirmAccountSave();
         toast({ description: `Successfully added ${name || id} account`, status: "success" });
         onAuth();
       },

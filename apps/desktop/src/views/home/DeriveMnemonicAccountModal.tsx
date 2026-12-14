@@ -1,3 +1,4 @@
+import { confirmAccountSave } from "../../vault/saveAccount";
 import { ModalCloseButton, ModalContent, useToast } from "@maroni/components/ui";
 import { DEFAULT_ACCOUNT_LABEL } from "@maroni/core";
 import { type CheckPassword, useAsyncActionHandler, useDeriveMnemonicAccount } from "@maroni/state";
@@ -31,6 +32,7 @@ export const DeriveMnemonicAccountModal = ({
             label: name.trim() || DEFAULT_ACCOUNT_LABEL,
           })
         );
+        await confirmAccountSave();
         onDone();
 
         toast({
