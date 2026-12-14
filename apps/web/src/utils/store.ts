@@ -9,10 +9,10 @@ import {
   initializePersistence,
   makeStore,
   readStoredAccountsRecord,
-  unlockOrCreateUserNonce,
+  unlockOrCreateUserNonceWithWrap,
   watchStoredSecrets,
 } from "@maroni/state";
-import { getLogger } from "@maroni/utils";
+import { CustomError, getLogger } from "@maroni/utils";
 
 import { discardUnsavedNonce } from "./discardUnsavedNonce";
 import { lockChangedTab } from "./lockWallet";
@@ -22,6 +22,34 @@ import { startTabSession, stopWithSession } from "./sessionExpiry";
 // Start with in-memory store without persistence
 export const store = makeStore();
 let createdNonceWrap: string | null = null;
+let initialNonceWrap: string | null = null;
+const ACCOUNTS_KEYS = ["maroni:persist:v1:accounts", "persist:accounts"];
+const accountsAbsent = () => ACCOUNTS_KEYS.every(key => localStorage.getItem(key) === null);
+const NONCE_NOT_SAVED =
+  "The wallet could not be saved. Allow this browser to store data and retry.";
+
+// A first save must still have the wrap verified at setup, including one another tab created.
+const ensureInitialNonceWrap = (restoreMissing = false) => {
+  if (initialNonceWrap === null) {
+    return;
+  }
+  const stored = localStorage.getItem(WRAPPED_NONCE_KEY);
+  if (
+    restoreMissing &&
+    stored === null &&
+    accountsAbsent() &&
+    localStorage.getItem(NONCE_NAME) === null &&
+    localStorage.getItem(WRAPPED_NONCE_KEY) === null
+  ) {
+    localStorage.setItem(WRAPPED_NONCE_KEY, initialNonceWrap);
+    if (localStorage.getItem(WRAPPED_NONCE_KEY) === initialNonceWrap) {
+      createdNonceWrap = initialNonceWrap;
+    }
+  }
+  if (localStorage.getItem(WRAPPED_NONCE_KEY) !== initialNonceWrap) {
+    throw new CustomError(NONCE_NOT_SAVED);
+  }
+};
 
 /** Records a stored record that could not be read in the error log. */
 export const reportRestoreError = (error: unknown) => {
@@ -86,16 +114,27 @@ export const setupPersistence = async (key: string): Promise<void> => {
     return;
   }
   try {
+    const firstSave = accountsAbsent();
     const createsNonce =
-      localStorage.getItem(WRAPPED_NONCE_KEY) === null &&
-      localStorage.getItem(NONCE_NAME) === null &&
-      sessionStorage.getItem(NONCE_NAME) === null;
-    const nonce = await unlockOrCreateUserNonce(key);
+      localStorage.getItem(WRAPPED_NONCE_KEY) === null && localStorage.getItem(NONCE_NAME) === null;
+    const { nonce, wrappedNonce: wrapped } = await unlockOrCreateUserNonceWithWrap(key);
+    if (firstSave) {
+      if (localStorage.getItem(WRAPPED_NONCE_KEY) !== wrapped) {
+        throw new CustomError(NONCE_NOT_SAVED);
+      }
+      initialNonceWrap = wrapped;
+    }
     if (createsNonce) {
-      createdNonceWrap = localStorage.getItem(WRAPPED_NONCE_KEY);
+      createdNonceWrap = wrapped;
     }
     openUnlockedWallet(nonce);
   } catch (error) {
+    try {
+      sessionStorage.removeItem(NONCE_NAME);
+    } catch {
+      // Denied session storage must not keep the failed account in memory.
+    }
+    initialNonceWrap = null;
     console.error("Failed to initialize persistence:", error);
     store.dispatch({ type: "RESET_ALL" });
     throw error;
@@ -109,7 +148,10 @@ export const confirmAccountSave = () =>
       if (persistor === null) {
         throw new Error("The wallet is not open for saving.");
       }
+      ensureInitialNonceWrap(true);
       await persistor.flush({ requireAccounts: true });
+      ensureInitialNonceWrap();
+      initialNonceWrap = null;
     },
     () => persistor !== null && !persistor.getState().superseded
   );

@@ -46,14 +46,20 @@ const createNonce = (): string =>
     .join("");
 
 // Stores the nonce wrapped with the secret, after checking that it can be unwrapped again.
-const storeWrapped = async (nonce: string, secret: string): Promise<void> => {
+const storeWrapped = async (nonce: string, secret: string): Promise<string> => {
   const wrapped = await wrapNonce(nonce, secret);
   if ((await unwrapNonce(wrapped, secret)) !== nonce) {
     throw new Error("The wrapped nonce does not unwrap to the nonce.");
   }
   localStorage.setItem(WRAPPED_NONCE_KEY, wrapped);
+  if (localStorage.getItem(WRAPPED_NONCE_KEY) !== wrapped) {
+    throw new CustomError(
+      "The wallet could not be saved. Allow this browser to store data and retry."
+    );
+  }
   // A passkey unlock left from before belongs to another key; it would never open again.
   removePasskeyUnlock();
+  return wrapped;
 };
 
 /**
@@ -68,29 +74,37 @@ export const unlockOrCreateUserNonce = async (secret: string): Promise<string> =
   if (unlocked) {
     return unlocked;
   }
+  return (await unlockOrCreateUserNonceWithWrap(secret)).nonce;
+};
 
+/** Returns the stored wrapper verified by this unlock, without decrypting it a second time. */
+export const unlockOrCreateUserNonceWithWrap = async (
+  secret: string
+): Promise<{ nonce: string; wrappedNonce: string }> => {
   const wrapped = localStorage.getItem(WRAPPED_NONCE_KEY);
   const legacy = localStorage.getItem(NONCE_NAME);
   let nonce: string;
+  let wrappedNonce: string;
   if (wrapped) {
     try {
       nonce = await unwrapNonce(wrapped, secret);
     } catch {
       throw new CustomError(WRONG_SECRET);
     }
+    wrappedNonce = wrapped;
   } else if (legacy) {
     const decrypted = await decryptLegacyAes(legacy, secret);
     if (decrypted === null) {
       throw new CustomError(WRONG_SECRET);
     }
     nonce = decrypted;
-    await storeWrapped(nonce, secret);
+    wrappedNonce = await storeWrapped(nonce, secret);
     localStorage.removeItem(NONCE_NAME);
   } else {
     nonce = createNonce();
-    await storeWrapped(nonce, secret);
+    wrappedNonce = await storeWrapped(nonce, secret);
   }
 
   sessionStorage.setItem(NONCE_NAME, nonce);
-  return nonce;
+  return { nonce, wrappedNonce };
 };
