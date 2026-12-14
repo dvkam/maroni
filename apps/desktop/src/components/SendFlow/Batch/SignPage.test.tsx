@@ -107,7 +107,7 @@ describe("<SignPage />", () => {
     it("lists amounts and whole unknown recipient addresses in their signing order", () => {
       const first = mockImplicitAddress(5);
       const second = mockImplicitAddress(6);
-      const contract = mockContractAddress(7);
+      const contract = mockContractAddress(3);
       render(
         <SignPage
           initialOperations={{
