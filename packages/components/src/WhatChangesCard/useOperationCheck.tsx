@@ -17,7 +17,15 @@ import {
 } from "@maroni/state";
 import { type Network, isValidImplicitPkh } from "@maroni/tezos";
 import { type TzktCombinedOperation } from "@maroni/tzkt";
-import { type CSSProperties, type ComponentType, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  type ComponentType,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   CheckFailed,
@@ -27,12 +35,13 @@ import {
   OPERATION_CHECK_HEIGHT,
   PENDING_HEADLINE,
 } from "./cardParts";
-import type { OperationToCheck } from "./checkOperationToSign";
-import type { WhatChangesCardProps } from "./WhatChangesCard";
+import { type OperationToCheck } from "./checkOperationToSign";
+import { checkOperationLocally } from "./checkOperationLocally";
+import { type WhatChangesCardProps, WhatChangesCard } from "./WhatChangesCard";
 import { type WhatChangesCheck, isSigningGated } from "./whatChangesCheck";
 import { Box } from "../ui";
 
-// The check and the card that shows its result are only downloaded when a page asks for them.
+// Only the network preview is loaded later. Local findings are ready during rendering.
 const loadCheck = async () => import("./checkOperationToSign");
 
 const PENDING: WhatChangesCheck = { state: "pending" };
@@ -40,7 +49,6 @@ const FAILED: WhatChangesCheck = { state: "failed" };
 
 type Outcome = {
   readonly check: WhatChangesCheck;
-  readonly Card?: ComponentType<WhatChangesCardProps>;
 };
 
 type Known = Omit<OperationToCheck, "operations" | "verifiedOrigin">;
@@ -144,18 +152,19 @@ const knownTo = (
 /** A check of one request, and how many mounted pages wait for it. */
 type Run = {
   readonly operations: EstimatedAccountOperations;
+  readonly verifiedOrigin: string | undefined;
   outcome: Promise<Outcome>;
   watchers: number;
 };
 
 const runCheck = async (input: OperationToCheck, run: Run): Promise<Outcome> => {
   try {
-    const { checkOperationToSign, WhatChangesCard } = await loadCheck();
+    const { checkOperationToSign } = await loadCheck();
     if (run.watchers === 0) {
       // The page closed while the check was loading: the network is not asked at all.
       return { check: PENDING };
     }
-    return { check: await checkOperationToSign(input), Card: WhatChangesCard };
+    return { check: await checkOperationToSign(input) };
   } catch {
     // The check could not even be loaded.
     return { check: FAILED };
@@ -179,19 +188,58 @@ export type OperationCheck = {
 
 type State = {
   readonly operations: EstimatedAccountOperations;
+  readonly verifiedOrigin: string | undefined;
   readonly outcome: Outcome;
+  readonly sourceOutcome?: Outcome | undefined;
   readonly acknowledged: boolean;
 };
 
-const initialState = (operations: EstimatedAccountOperations): State => ({
+const initialState = (
+  operations: EstimatedAccountOperations,
+  verifiedOrigin: string | undefined,
+  check: WhatChangesCheck
+): State => ({
   operations,
-  outcome: { check: PENDING },
+  verifiedOrigin,
+  outcome: { check },
   acknowledged: false,
 });
 
+const riskOf = (check: WhatChangesCheck): string =>
+  JSON.stringify(check.display?.notices.filter(finding => finding.severity === "critical") ?? []);
+
+// Local findings can change when saved contacts change. The preview contributes only balances
+// and its own availability notice, so an older network response cannot restore an older risk.
+const withLocalFindings = (check: WhatChangesCheck, local: WhatChangesCheck): WhatChangesCheck => {
+  if (check.state === "failed") {
+    return { ...local, state: "failed" };
+  }
+  if (local.state !== "pending" || local.display === undefined || check.state !== "done") {
+    return local;
+  }
+  const simulationNotices = check.display.notices.filter(
+    finding => finding.code === "SIMULATION_UNAVAILABLE"
+  );
+  return {
+    state: "done",
+    siteNote: local.siteNote ?? "",
+    display: {
+      ...check.display,
+      ...local.display,
+      verdict:
+        local.display.verdict === "clear" && simulationNotices.length > 0
+          ? "warn"
+          : local.display.verdict,
+      rows: check.display.rows,
+      simulationUnavailable: check.display.simulationUnavailable,
+      notices: [...local.display.notices, ...simulationNotices],
+    },
+  };
+};
+
 /**
  * Checks the operations a dApp asks the user to sign, from the moment the page opens and without
- * holding anything up: until the result arrives the check is pending and signing is possible.
+ * waiting for the network. Local risks gate signing before the preview arrives.
  * Asks the network once per request, whatever the page does meanwhile. When the page closes, the
  * result is dropped, and the network is not asked at all if the check had not started yet; a
  * simulation already sent runs to its end, as the check offers no way to cancel it.
@@ -210,26 +258,54 @@ export const useOperationCheck = ({
   const multisigLabels = useAppSelector(s => s.multisigs.labelsMap);
   const contacts = useAllContacts();
 
-  const [state, setState] = useState(() => initialState(operations));
-  const current = state.operations === operations ? state : initialState(operations);
-  // What the latest result and tick are; a click on Sign reads it after the render it came from.
-  const latest = useRef(current);
-  // The check of the request on the page, started once even when the effect runs again.
-  const started = useRef<Run>(undefined);
-
-  useEffect(() => {
-    let run = started.current;
-    if (run?.operations !== operations) {
-      const known = knownTo(
+  const input = useMemo(
+    () => ({
+      operations,
+      verifiedOrigin,
+      ...knownTo(
         queryClient,
         operations.network,
         operations.sender.address.pkh,
         implicitAccounts,
         multisigLabels,
         contacts
-      );
-      const fresh: Run = { operations, outcome: Promise.resolve({ check: PENDING }), watchers: 0 };
-      fresh.outcome = runCheck({ operations, verifiedOrigin, ...known }, fresh);
+      ),
+    }),
+    [operations, verifiedOrigin, queryClient, implicitAccounts, multisigLabels, contacts]
+  );
+  const local = useMemo(() => checkOperationLocally(input), [input]);
+  const [state, setState] = useState(() => initialState(operations, verifiedOrigin, local));
+  const sameRequest = state.operations === operations && state.verifiedOrigin === verifiedOrigin;
+  const check = withLocalFindings(sameRequest ? state.outcome.check : PENDING, local);
+  const current: State = {
+    operations,
+    verifiedOrigin,
+    outcome: { check },
+    sourceOutcome: sameRequest ? state.sourceOutcome : undefined,
+    acknowledged:
+      sameRequest && riskOf(state.outcome.check) === riskOf(check) && state.acknowledged,
+  };
+  if (!sameRequest || riskOf(state.outcome.check) !== riskOf(check)) {
+    setState(current);
+  }
+  // What the latest result and tick are; a click on Sign reads it after the render it came from.
+  const latest = useRef(current);
+  useLayoutEffect(() => {
+    latest.current = current;
+  });
+  // The check of the request on the page, started once even when the effect runs again.
+  const started = useRef<Run>(undefined);
+
+  useEffect(() => {
+    let run = started.current;
+    if (run?.operations !== operations || run.verifiedOrigin !== verifiedOrigin) {
+      const fresh: Run = {
+        operations,
+        verifiedOrigin,
+        outcome: Promise.resolve({ check: PENDING }),
+        watchers: 0,
+      };
+      fresh.outcome = runCheck(input, fresh);
       started.current = fresh;
       run = fresh;
     }
@@ -239,13 +315,23 @@ export const useOperationCheck = ({
     void watched.outcome.then(outcome => {
       const previous = latest.current;
       // Dropped when the page has closed, and not set again when the effect runs again.
-      if (!isOpen || (previous.operations === operations && previous.outcome === outcome)) {
+      if (!isOpen || (previous.operations === operations && previous.sourceOutcome === outcome)) {
         return;
       }
+      const nextCheck = withLocalFindings(
+        outcome.check,
+        previous.outcome.check.state === "pending" ? previous.outcome.check : local
+      );
       const next: State = {
         operations,
-        outcome,
-        acknowledged: previous.operations === operations && previous.acknowledged,
+        verifiedOrigin,
+        outcome: { ...outcome, check: nextCheck },
+        sourceOutcome: outcome,
+        acknowledged:
+          previous.operations === operations &&
+          previous.verifiedOrigin === verifiedOrigin &&
+          riskOf(previous.outcome.check) === riskOf(nextCheck) &&
+          previous.acknowledged,
       };
       latest.current = next;
       setState(next);
@@ -254,21 +340,25 @@ export const useOperationCheck = ({
       isOpen = false;
       watched.watchers -= 1;
     };
-  }, [operations, verifiedOrigin, queryClient, implicitAccounts, multisigLabels, contacts]);
+  }, [operations, verifiedOrigin, input, local]);
 
   const onAcknowledgedChange = (acknowledged: boolean) => {
     const previous = latest.current;
     const next: State =
-      previous.operations === operations
+      previous.operations === operations && previous.verifiedOrigin === verifiedOrigin
         ? { ...previous, acknowledged }
-        : { ...initialState(operations), acknowledged };
+        : { ...initialState(operations, verifiedOrigin, local), acknowledged };
     latest.current = next;
     setState(next);
   };
 
   const isSigningGatedNow = () => {
     const now = latest.current;
-    return now.operations === operations && isSigningGated(now.outcome.check, now.acknowledged);
+    return (
+      now.operations !== operations ||
+      now.verifiedOrigin !== verifiedOrigin ||
+      isSigningGated(now.outcome.check, now.acknowledged)
+    );
   };
 
   return {
@@ -277,7 +367,7 @@ export const useOperationCheck = ({
     onAcknowledgedChange,
     isSigningGated: isSigningGated(current.outcome.check, current.acknowledged),
     isSigningGatedNow,
-    Card: current.outcome.Card,
+    Card: WhatChangesCard,
   };
 };
 
@@ -292,6 +382,9 @@ const VISUALLY_HIDDEN: CSSProperties = {
 };
 
 const announcementOf = (check: WhatChangesCheck): string => {
+  if (check.display !== undefined && check.display.verdict !== "clear") {
+    return HEADLINE[check.display.verdict];
+  }
   if (check.state === "done") {
     return HEADLINE[check.display.verdict];
   }

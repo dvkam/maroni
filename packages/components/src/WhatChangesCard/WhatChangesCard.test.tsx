@@ -134,6 +134,17 @@ describe("<WhatChangesCard />", () => {
     expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
   });
 
+  it("keeps the local risk gate and shows the preview failure", () => {
+    const risk = checkOf(RAW_OPERATION);
+    if (risk.state !== "done") {
+      throw new Error("Expected a local risk");
+    }
+    render(<SignWithCard check={{ ...risk, state: "failed" }} />);
+    expect(screen.getByText("The balance preview could not finish.")).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Sign" })).toBeDisabled();
+  });
+
   it("checks a sign-in message against the verified site that asked for it", () => {
     render(<SignWithCard check={checkOf(SIGN_IN, "evil.example")} />);
 

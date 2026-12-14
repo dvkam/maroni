@@ -8,14 +8,7 @@ import {
 
 import { type WhatChangesCheck } from "./whatChangesCheck";
 
-// Loaded together with the check, so that the card is ready when the result is.
-export { WhatChangesCard } from "./WhatChangesCard";
-
-const VERIFIED_SITE_NOTE =
-  "The site that sent this request is verified, so Maroni also checked that its name does not imitate another site.";
-
-const UNKNOWN_SITE_NOTE =
-  "Maroni can't confirm which site sent this request, so it can't check the site's name.";
+import { UNKNOWN_SITE_NOTE, VERIFIED_SITE_NOTE } from "./checkOperationLocally";
 
 export type OperationToCheck = {
   readonly operations: EstimatedAccountOperations;

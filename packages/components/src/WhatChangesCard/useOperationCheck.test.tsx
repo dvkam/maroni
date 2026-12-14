@@ -23,7 +23,7 @@ import {
 } from "@maroni/tezos";
 import { type TzktCombinedOperation } from "@maroni/tzkt";
 
-import { OperationCheckCard, useOperationCheck } from "./useOperationCheck";
+import { type OperationCheck, OperationCheckCard, useOperationCheck } from "./useOperationCheck";
 import { act, render, screen, userEvent, waitFor } from "../testUtils";
 
 vi.mock("@maroni/tezos", async () => ({
@@ -121,11 +121,16 @@ const mockNode = (answer: () => Promise<unknown>) => {
 const SignPage = ({
   operations,
   onSign,
+  onCheck,
+  verifiedOrigin,
 }: {
   operations: EstimatedAccountOperations;
   onSign: () => void;
+  onCheck?: (check: OperationCheck) => void;
+  verifiedOrigin?: string;
 }) => {
-  const operationCheck = useOperationCheck({ operations });
+  const operationCheck = useOperationCheck({ operations, verifiedOrigin });
+  onCheck?.(operationCheck);
   return (
     <>
       <OperationCheckCard operationCheck={operationCheck} />
@@ -293,30 +298,162 @@ describe("useOperationCheck", () => {
     expect(screen.getByRole("button", { name: "Sign" })).toBeDisabled();
   });
 
-  it("is pending while the network answers, lets the user sign meanwhile, and gates from the result on", async () => {
+  it("gates a local risk before simulation and preserves its acknowledgement when the preview arrives", async () => {
     const user = userEvent.setup();
     const { held, simulateOperation } = heldAnswer();
     const { onSign } = renderPage(request(grantOperator(stranger)));
 
-    const pending = screen.getByRole("region", { name: "Checking what this operation does" });
-    expect(pending).toHaveAttribute("aria-busy", "true");
-    expect(pending).not.toHaveTextContent(/risk|Caution/);
-    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Signing this is not recommended" })).toBeVisible();
+    expect(screen.getByText("Previewing balance changes")).toBeVisible();
     const sign = screen.getByRole("button", { name: "Sign" });
-    expect(sign).toBeEnabled();
+    expect(sign).toBeDisabled();
     await act(async () => user.click(sign));
-    expect(onSign).toHaveBeenCalledTimes(1);
-
+    expect(onSign).not.toHaveBeenCalled();
+    await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));
+    expect(sign).toBeEnabled();
     await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
-    act(() => {
+    act(() => held.answer(applied()));
+    await waitFor(() =>
+      expect(screen.queryByText("Previewing balance changes")).not.toBeInTheDocument()
+    );
+    expect(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })).toBeChecked();
+    expect(sign).toBeEnabled();
+  });
+
+  it("allows an ordinary transfer while the preview is pending", async () => {
+    const user = userEvent.setup();
+    const { held, simulateOperation } = heldAnswer();
+    const { onSign } = renderPage(request(sendTo(friend)));
+    expect(screen.getByRole("region", { name: "Checking what this operation does" })).toBeVisible();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await act(async () => user.click(screen.getByRole("button", { name: "Sign" })));
+    expect(onSign).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
+    await act(() => {
       held.answer(applied());
     });
-    expect(
-      await screen.findByRole("region", { name: "Signing this is not recommended" })
-    ).toBeVisible();
-    expect(sign).toBeDisabled();
-    // Announced, as the result changes what Sign does.
-    expect(screen.getByRole("status")).toHaveTextContent("Signing this is not recommended");
+    await screen.findByRole("region", { name: "No problems found" });
+  });
+
+  it("resets acknowledgement immediately for a different request", async () => {
+    const user = userEvent.setup();
+    mockNode(async () => Promise.resolve(applied()));
+    const { rerender } = renderPage(request(grantOperator(stranger)));
+    await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));
+    expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
+    rerender(
+      <SignPage
+        operations={request(grantOperator(mockImplicitAddress(6).pkh))}
+        onSign={vi.fn<() => void>()}
+      />
+    );
+    expect(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Sign" })).toBeDisabled();
+  });
+
+  it("does not restore an acknowledgement after the local risk changes", async () => {
+    const user = userEvent.setup();
+    const { held, simulateOperation } = heldAnswer();
+    const { store } = renderPage(request(grantOperator(stranger)));
+    await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));
+    act(() => {
+      store.dispatch(contactsActions.upsert({ name: "Bob", pkh: stranger, network: undefined }));
+    });
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    act(() => {
+      store.dispatch(contactsActions.remove(stranger));
+    });
+    expect(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Sign" })).toBeDisabled();
+    await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
+    await act(() => {
+      held.answer(applied());
+    });
+  });
+
+  it("gates at submit immediately and rejects a handler for a replaced request", async () => {
+    mockNode(async () => Promise.resolve(applied()));
+    let guard = vi.fn<() => boolean>();
+    const operations = request(grantOperator(stranger));
+    const { rerender } = render(
+      <SignPage
+        operations={operations}
+        onSign={vi.fn<() => void>()}
+        onCheck={check => {
+          guard = check.isSigningGatedNow;
+        }}
+      />
+    );
+    expect(guard()).toBe(true);
+    const stale = guard;
+    rerender(
+      <SignPage
+        operations={request(sendTo(friend))}
+        onSign={vi.fn<() => void>()}
+        onCheck={check => {
+          guard = check.isSigningGatedNow;
+        }}
+      />
+    );
+    expect(guard()).toBe(false);
+    expect(stale()).toBe(true);
+    await screen.findByRole("region", { name: "No problems found" });
+  });
+
+  it("keeps the local risk gate and acknowledgement when loading the preview fails", async () => {
+    const user = userEvent.setup();
+    const preview = await import("./checkOperationToSign");
+    const failed = vi
+      .spyOn(preview, "checkOperationToSign")
+      .mockRejectedValueOnce(new Error("preview unavailable"));
+    try {
+      renderPage(request(grantOperator(stranger)));
+      await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));
+      expect(await screen.findByText("The balance preview could not finish.")).toBeVisible();
+      expect(screen.queryByText("Previewing balance changes")).not.toBeInTheDocument();
+      expect(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })).toBeChecked();
+      expect(screen.getByRole("button", { name: "Sign" })).toBeEnabled();
+      await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));
+      expect(screen.getByRole("button", { name: "Sign" })).toBeDisabled();
+    } finally {
+      failed.mockRestore();
+    }
+  });
+
+  it("resets acknowledgement and rejects an old submit handler when the verified origin changes", async () => {
+    mockNode(async () => Promise.resolve(applied()));
+    const user = userEvent.setup();
+    const operations = request(grantOperator(stranger));
+    let guard = vi.fn<() => boolean>();
+    const { rerender } = render(
+      <SignPage
+        operations={operations}
+        verifiedOrigin="https://first.example"
+        onSign={vi.fn<() => void>()}
+        onCheck={check => {
+          guard = check.isSigningGatedNow;
+        }}
+      />
+    );
+    await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));
+    const stale = guard;
+    expect(stale()).toBe(false);
+    rerender(
+      <SignPage
+        operations={operations}
+        verifiedOrigin="https://second.example"
+        onSign={vi.fn<() => void>()}
+        onCheck={check => {
+          guard = check.isSigningGatedNow;
+        }}
+      />
+    );
+    expect(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })).not.toBeChecked();
+    expect(guard()).toBe(true);
+    expect(stale()).toBe(true);
+    await waitFor(() =>
+      expect(screen.queryByText("Previewing balance changes")).not.toBeInTheDocument()
+    );
   });
 
   it("asks the network once per request, however often the page renders", async () => {
@@ -328,7 +465,9 @@ describe("useOperationCheck", () => {
     await screen.findByRole("region", { name: "Signing this is not recommended" });
     rerender(<SignPage onSign={vi.fn<() => void>()} operations={operations} />);
     act(() => {
-      store.dispatch(contactsActions.upsert({ name: "Bob", pkh: stranger, network: undefined }));
+      store.dispatch(
+        contactsActions.upsert({ name: "Bob", pkh: mockImplicitAddress(8).pkh, network: undefined })
+      );
     });
     await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));
     await act(async () => user.click(screen.getByRole("checkbox", { name: ACKNOWLEDGEMENT })));

@@ -5,7 +5,6 @@ import { inspectApprovals } from "./approvalInspection";
 import { collectAddresses, isUnnamedEntrypointCall } from "./micheline";
 import { hostOf, inspectOrigin, shownHost } from "./originChecks";
 import { classifyPayload } from "./payloadClassifier";
-import { simulateOperations } from "./simulateOperations";
 import { bundledThreatList } from "./threatList";
 import { readTokenTransfers } from "./tokenTransfers";
 import {
@@ -188,6 +187,21 @@ const named = (
   };
 };
 
+/** Checks operations using only data already held by the app. Never waits for the network. */
+export const runLocalOperationPreflight = (
+  operations: AccountOperations,
+  context: PreflightContext
+): PreflightReport => {
+  let findings: SecurityFinding[];
+  try {
+    findings = inspectOperations(operations, context, context.threatList ?? bundledThreatList);
+  } catch {
+    findings = [uncheckedOperation];
+  }
+
+  return { verdict: verdictOf(findings), balanceChanges: [], findings: mostSevereFirst(findings) };
+};
+
 /**
  * Checks operations before they are signed: what they would change for the sender, and
  * whether anything about them matches a known way of taking a user's funds.
@@ -200,12 +214,7 @@ export const runOperationPreflight = async (
   operations: AccountOperations,
   context: PreflightContext
 ): Promise<PreflightReport> => {
-  let findings: SecurityFinding[];
-  try {
-    findings = inspectOperations(operations, context, context.threatList ?? bundledThreatList);
-  } catch {
-    findings = [uncheckedOperation];
-  }
+  const findings = [...runLocalOperationPreflight(operations, context).findings];
 
   let balanceChanges: SimulatedBalanceDelta[] = [];
   if (operations.type === "proposal") {
@@ -217,7 +226,8 @@ export const runOperationPreflight = async (
     );
   } else {
     try {
-      const simulate = context.simulateFn ?? simulateOperations;
+      const simulate =
+        context.simulateFn ?? (await import("./simulateOperations")).simulateOperations;
       const changes = await withTimeout(
         async () => simulate(operations, context.network),
         SIMULATION_TIMEOUT_MS

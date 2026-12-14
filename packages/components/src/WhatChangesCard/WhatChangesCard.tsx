@@ -73,14 +73,23 @@ export const WhatChangesCard = ({
 }: WhatChangesCardProps) => {
   const titleId = useId();
 
-  if (check.state === "failed") {
+  if (
+    check.state === "failed" &&
+    (check.display === undefined || check.display.verdict === "clear")
+  ) {
     return <CheckFailed />;
   }
-  if (check.state === "pending") {
+  if (
+    check.state === "pending" &&
+    (check.display === undefined || check.display.verdict === "clear")
+  ) {
     return <CheckPending />;
   }
 
   const { display, siteNote } = check;
+  if (display === undefined) {
+    return <CheckPending />;
+  }
   const headline = HEADLINE[display.verdict];
   // The limits of the check, said in every state: a clean result is not a guarantee.
   const finePrint = `${display.disclosure} ${siteNote}`;
@@ -116,6 +125,8 @@ export const WhatChangesCard = ({
             {headline}
           </Title>
           <Notices notices={display.notices} />
+          {check.state === "pending" && <FinePrint>Previewing balance changes</FinePrint>}
+          {check.state === "failed" && <FinePrint>The balance preview could not finish.</FinePrint>}
           {display.rows.length > 0 && <BalanceChanges rows={display.rows} />}
           {display.requiresAcknowledgement && (
             <Checkbox

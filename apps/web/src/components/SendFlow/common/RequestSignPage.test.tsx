@@ -566,10 +566,10 @@ describe("the checks before a dApp's operation is signed", () => {
     vi.mocked(makeToolkit).mockReset();
   });
 
-  it("opens with the check pending and signs without waiting for it", async () => {
+  it("signs an ordinary transfer without waiting for its preview", async () => {
     heldNode();
     vi.mocked(useGetSecretKey).mockImplementation(() => () => Promise.resolve("secretKey"));
-    await renderInModal(<SingleSignPage {...dAppRequest([operatorGrant()])} />, store);
+    await renderInModal(<SingleSignPage {...dAppRequest([mockTezOperation(0)])} />, store);
 
     const pending = screen.getByRole("region", { name: "Checking what this operation does" });
     expect(pending).toHaveAttribute("aria-busy", "true");
@@ -587,7 +587,7 @@ describe("the checks before a dApp's operation is signed", () => {
     );
   });
 
-  it("stops a signature that a result arriving after the click holds back, before anything is sent", async () => {
+  it("stops a signature when the risk acknowledgement is withdrawn during unlock", async () => {
     const { held, simulateOperation } = heldNode();
     const key: { unlock: (secretKey: string) => void } = { unlock: () => undefined };
     vi.mocked(useGetSecretKey).mockImplementation(
@@ -599,11 +599,17 @@ describe("the checks before a dApp's operation is signed", () => {
     await renderInModal(<SingleSignPage {...dAppRequest([operatorGrant()])} />, store);
     await act(() => user.type(screen.getByLabelText("Password"), "ThisIsAPassword"));
     const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+    await act(() =>
+      user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
+    );
     await waitFor(() => expect(signButton).toBeEnabled());
 
-    // Clicked while the check runs; the key is still being unlocked when the result arrives.
+    // Withdraw the acknowledgement while the key is still being unlocked.
     await act(() => user.click(signButton));
     await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
+    await act(() =>
+      user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
+    );
     act(() => {
       held.answer(applied());
     });
@@ -648,11 +654,17 @@ describe("the checks before a dApp's operation is signed", () => {
     };
     await renderInModal(<SingleSignPage {...dAppRequest([])} operation={ledgerOperation} />, store);
     const signButton = screen.getByRole("button", { name: "Confirm transaction" });
+    await act(() =>
+      user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
+    );
     await waitFor(() => expect(signButton).toBeEnabled());
 
-    // Clicked while the check runs; the Ledger is still connecting when the result arrives.
+    // Withdraw the acknowledgement while the Ledger is still connecting.
     await act(() => user.click(signButton));
     await waitFor(() => expect(simulateOperation).toHaveBeenCalledTimes(1));
+    await act(() =>
+      user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
+    );
     act(() => {
       held.answer(applied());
     });
