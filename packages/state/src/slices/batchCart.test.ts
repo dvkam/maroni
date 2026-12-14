@@ -4,6 +4,7 @@ import {
   mockContractCall,
   mockContractOrigination,
   mockDelegationOperation,
+  mockFA12Operation,
   mockImplicitAccount,
   mockMnemonicAccount,
   mockMultisigAccount,
@@ -38,6 +39,7 @@ import { networksActions } from "./networks";
 import { VERSION } from "../migrations";
 import { type KeyValueStorage } from "../persistence/persistor";
 import { WEB_ROOT_KEY } from "../persistence/webLayout";
+import { makeQueryClient, queryKeys } from "../queries";
 import {
   type MaroniStore,
   initializePersistence,
@@ -216,6 +218,43 @@ describe("batch templates", () => {
     createdAt: "2026-01-01T10:00:00.000Z",
     operations: [mockTezOperation(1), mockNftOperation(2), mockDelegationOperation(3)],
   };
+
+  // A template keeps amounts in the token's smallest unit, so loading one converts nothing and
+  // does not depend on what the wallet knows about the token.
+  const fa12 = { ...mockFA12Operation(2), amount: "123456789012345678901234567890" };
+  const queryClientWithToken = (metadata: { decimals?: string } | undefined) => {
+    const queryClient = makeQueryClient();
+    queryClient.setQueryData(queryKeys.tokens(network), {
+      [fa12.contract.pkh]: {
+        [fa12.tokenId]: { type: "fa1.2", contract: fa12.contract.pkh, tokenId: "0", metadata },
+      },
+    });
+    return queryClient;
+  };
+
+  it.each([
+    ["no metadata", queryClientWithToken(undefined)],
+    ["no declared decimals", queryClientWithToken({})],
+    ["0 declared decimals", queryClientWithToken({ decimals: "0" })],
+    ["6 declared decimals", queryClientWithToken({ decimals: "6" })],
+    ["18 declared decimals", queryClientWithToken({ decimals: "18" })],
+    ["no record of the token", makeQueryClient()],
+  ])("keeps template base units for a token with %s", (_name, queryClient) => {
+    const store = makeStore();
+    store.dispatch(
+      batchTemplatesActions.saveTemplate({
+        template: { ...template, operations: [mockTezOperation(1), fa12] },
+        network,
+      })
+    );
+    const { result } = renderHook(() => useLoadTemplateIntoBatch(), { store, queryClient });
+
+    act(() => {
+      result.current(template.id, owner, owner);
+    });
+
+    expect(batchOf(store)).toEqual([mockTezOperation(1), { ...fa12, sender: owner.address }]);
+  });
 
   it("keeps templates per network, replaces one saved again under its id, and deletes", () => {
     const store = makeStore();
