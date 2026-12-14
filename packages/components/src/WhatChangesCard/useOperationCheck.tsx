@@ -35,8 +35,7 @@ import {
   OPERATION_CHECK_HEIGHT,
   PENDING_HEADLINE,
 } from "./cardParts";
-import { type OperationToCheck } from "./checkOperationToSign";
-import { checkOperationLocally } from "./checkOperationLocally";
+import { type OperationToCheck, checkOperationLocally } from "./checkOperationLocally";
 import { WhatChangesCard, type WhatChangesCardProps } from "./WhatChangesCard";
 import { type WhatChangesCheck, isSigningGated } from "./whatChangesCheck";
 import { Box } from "../ui";

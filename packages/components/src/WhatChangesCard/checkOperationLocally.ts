@@ -1,5 +1,26 @@
-import { formatPreflightDisplay, runLocalOperationPreflight } from "@maroni/core";
-import { type OperationToCheck } from "./checkOperationToSign";
+import {
+  type EstimatedAccountOperations,
+  type KnownAddress,
+  type PreflightContext,
+  formatPreflightDisplay,
+  runLocalOperationPreflight,
+} from "@maroni/core";
+
+export type OperationToCheck = {
+  readonly operations: EstimatedAccountOperations;
+  /**
+   * The requesting site's address, only when the protocol vouches for it. An address the dApp
+   * declares for itself must not be passed: a scam site can declare the one it imitates.
+   */
+  readonly verifiedOrigin?: string | undefined;
+  /** The user's own accounts and saved contacts, and nothing else. */
+  readonly trustedAddresses: readonly KnownAddress[];
+  /** Recipients of the user's past transfers that the app already knows of. */
+  readonly recentOutgoingAddresses: readonly KnownAddress[];
+  readonly tokenLookup: PreflightContext["tokenLookup"];
+  /** The sender's token balances the app already knows of, by `${contract}:${tokenId}`. */
+  readonly tokenBalances: ReadonlyMap<string, string>;
+};
 
 export const VERIFIED_SITE_NOTE =
   "The site that sent this request is verified, so Maroni also checked that its name does not imitate another site.";
