@@ -1,4 +1,4 @@
-import { signedInLayout, signPage, unlock } from "../../src/app";
+import { signPage, signedInLayout, unlock } from "../../src/app";
 import { MAINNET_RPC_HOST, MAINNET_TZKT_HOST } from "../../src/mainnet";
 import { NODE_ANSWERS, nodePreparingTransfers } from "../../src/mainnetNode";
 import { type Responder, json } from "../../src/network";
