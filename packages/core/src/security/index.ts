@@ -1,5 +1,9 @@
 export { formatPreflightDisplay } from "./formatPreflight";
-export { runOperationPreflight, runPayloadPreflight } from "./preflightChecks";
+export {
+  runLocalOperationPreflight,
+  runOperationPreflight,
+  runPayloadPreflight,
+} from "./preflightChecks";
 export type {
   KnownAddress,
   PayloadClassification,
