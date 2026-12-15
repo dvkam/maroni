@@ -94,7 +94,7 @@ describe("describeOperation", () => {
   );
 
   it.each([undefined, "", "bad", "-1", "1.5", "1001"])(
-    "labels raw units in a signing description when precision is %s",
+    "labels smallest units in a signing description when precision is %s",
     decimals => {
       const token = {
         ...fungible,
@@ -107,10 +107,19 @@ describe("describeOperation", () => {
           true
         )
       ).toBe(
-        `Send 1234567890123456789 raw units of token 0 at ${formatPkh(contract.pkh)} to Alice`
+        `Send 1234567890123456789 smallest units of token 0 at ${formatPkh(contract.pkh)} to Alice`
       );
     }
   );
+
+  it("keeps the token contract whole in a signing description that asks for full addresses", () => {
+    expect(
+      describeOperation(
+        { type: "fa2", sender, recipient, contract, tokenId: "4", amount: "1000" },
+        { nameOf, getToken: () => undefined, exactAmounts: true, fullAddresses: true }
+      )
+    ).toBe(`Send 1000 smallest units of token 4 at ${contract.pkh} to Alice`);
+  });
 
   it("keeps ordinary token formatting unchanged outside an exact signing review", () => {
     const token = { ...fungible, metadata: { symbol: "EXACT", decimals: "18" } };

@@ -19,6 +19,8 @@ type Lookups = {
   getToken: (contract: RawPkh, tokenId: string) => Token | undefined;
   /** Keep every token unit in a signing review, without changing ordinary formatting. */
   exactAmounts?: boolean;
+  /** Keep a token contract's address whole, as on a page that signs it. */
+  fullAddresses?: boolean;
 };
 
 // Bound untrusted metadata so a precision cannot create an unbounded string.
@@ -66,7 +68,7 @@ const tokenAmount = (
 /** Says in plain words what an operation of a batch does. */
 export const describeOperation = (
   operation: Operation,
-  { nameOf, getToken, exactAmounts = false }: Lookups
+  { nameOf, getToken, exactAmounts = false, fullAddresses = false }: Lookups
 ): string => {
   switch (operation.type) {
     case "tez":
@@ -74,9 +76,10 @@ export const describeOperation = (
     case "fa1.2":
     case "fa2": {
       const { contract, tokenId, amount, recipient } = operation;
+      const at = fullAddresses ? contract.pkh : formatPkh(contract.pkh);
       const asset =
         tokenAmount(amount, getToken(contract.pkh, tokenId), exactAmounts) ??
-        `${amount}${exactAmounts ? " raw units" : ""} of token ${tokenId} at ${formatPkh(contract.pkh)}`;
+        `${amount}${exactAmounts ? " smallest units" : ""} of token ${tokenId} at ${at}`;
       return `Send ${asset} to ${nameOf(recipient.pkh)}`;
     }
     case "delegation":
@@ -121,5 +124,6 @@ export const useDescribeOperation = ({
     getBaker(pkh)?.name ??
     (fullAddresses ? pkh : formatPkh(pkh));
 
-  return (operation: Operation) => describeOperation(operation, { nameOf, getToken, exactAmounts });
+  return (operation: Operation) =>
+    describeOperation(operation, { nameOf, getToken, exactAmounts, fullAddresses });
 };

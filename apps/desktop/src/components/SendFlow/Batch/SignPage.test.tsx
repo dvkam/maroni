@@ -28,7 +28,6 @@ import {
   type Network,
   SHADOWNET,
   TEZ,
-  formatPkh,
   makeToolkit,
   mockContractAddress,
   mockImplicitAddress,
@@ -146,7 +145,7 @@ describe("<SignPage />", () => {
       expect(rows.map(row => row.textContent)).toEqual([
         `Send 1.250000 ${TEZ} to ${first.pkh}`,
         `Send 2.500000 ${TEZ} to ${second.pkh}`,
-        `Send 5 raw units of token 9 at ${formatPkh(contract.pkh)} to ${first.pkh}`,
+        `Send 5 smallest units of token 9 at ${contract.pkh} to ${first.pkh}`,
         `Call deposit on ${contract.pkh} with 3.000000 ${TEZ}`,
       ]);
       expect(screen.queryByText("Signed by")).not.toBeInTheDocument();

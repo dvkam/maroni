@@ -25,6 +25,8 @@ export const BatchModalBody = ({
   const color = useColor();
   const count = operation.operations.length;
   const isProposal = operation.sender.address.pkh !== operation.signer.address.pkh;
+  // A proposal's operations are listed as the multisig will run them, which is not queue order.
+  const order = operation.type === "proposal" ? "in execution order" : "in this order";
 
   return (
     <>
@@ -43,7 +45,7 @@ export const BatchModalBody = ({
         <FormControl>
           <Flex alignItems="center" justifyContent="space-between" marginBottom="12px">
             <FormLabel marginBottom="0">
-              {count === 1 ? "1 operation" : `${count} operations`}, in this order
+              {count === 1 ? "1 operation" : `${count} operations`}, {order}
             </FormLabel>
             <SignPageFee fee={fee} />
           </Flex>

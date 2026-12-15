@@ -25,9 +25,13 @@ export const SignPage = ({
   const { fee, operations, estimationFailed, isValid, isLoading, form, signer, onSign } =
     useSignPageHelpers(initialOperations);
   const dispatch = useAppDispatch();
-  // Unknown addresses are shown whole on the page that signs them.
-  const describe = useDescribeOperation({ fullAddresses: true });
+  // Unknown addresses are shown whole on the page that signs them, and amounts unrounded.
+  const describe = useDescribeOperation({ fullAddresses: true, exactAmounts: true });
   const hideBalance = useBreakpointValue({ base: true, md: false });
+  // A proposal's lambda puts each operation at the front of the list it returns (CONS), so the
+  // multisig runs them in reverse. Only what the page shows is reversed, never what is signed.
+  const reviewedOperations =
+    operations.type === "proposal" ? operations.operations.toReversed() : operations.operations;
 
   const onSignBatch = async (tezosToolkit: TezosToolkit) => {
     const submitted = await onSign(tezosToolkit);
@@ -49,7 +53,7 @@ export const SignPage = ({
         <form>
           <BatchModalBody fee={fee} hideBalance={hideBalance} operation={operations}>
             <OrderedList margin="0" paddingLeft="20px" spacing="8px" data-testid="batch-operations">
-              {operations.operations.map((operation, index) => (
+              {reviewedOperations.map((operation, index) => (
                 // The list does not change while the page is open, so the position is the row.
                 <ListItem key={index} overflowWrap="anywhere">
                   {describe(operation)}
