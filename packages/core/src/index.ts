@@ -42,6 +42,7 @@ export {
   type SimulatedBalanceDelta,
   type ThreatListAdapter,
   formatPreflightDisplay,
+  runLocalOperationPreflight,
   runOperationPreflight,
   runPayloadPreflight,
 } from "./security";
