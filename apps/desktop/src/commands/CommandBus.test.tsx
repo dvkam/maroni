@@ -292,9 +292,17 @@ describe("<CommandBus />", () => {
     const vault = { ...fixedVault(), lock: vi.fn(() => Promise.resolve()) };
     render(<TestCommandBus vault={vault} />, { store: walletStore() });
 
-    expect(await dispatch("wallet.lock")).toEqual({ ok: true, data: { locked: true } });
-    expect(vault.lock).not.toHaveBeenCalled();
+    let answer: unknown;
+    let locksWhenAnswered = -1;
+    await act(async () => {
+      answer = await getApi().dispatch("wallet.lock");
+      // Read as the answer arrives: the lock follows on a later task, which on a slow machine
+      // can run before `act` returns.
+      locksWhenAnswered = vault.lock.mock.calls.length;
+    });
 
+    expect(answer).toEqual({ ok: true, data: { locked: true } });
+    expect(locksWhenAnswered).toBe(0);
     await waitFor(() => expect(vault.lock).toHaveBeenCalledWith("manual"));
     expect(vault.lock).toHaveBeenCalledTimes(1);
   });
