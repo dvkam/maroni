@@ -765,6 +765,7 @@ describe("confirming account saves", () => {
     store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
     await expect(vault.confirmAccountSave()).rejects.toThrow("The account could not be saved.");
     expect(vault.getState()).toEqual({ status: "empty", passwordChosen: true });
+    expect(vault.mayRetryAccountSave()).toBe(true);
     expect(entries.has(DESKTOP_ACCOUNTS_KEY)).toBe(false);
     failures.length = 0;
     await vault.confirmAccountSave();
@@ -789,6 +790,22 @@ describe("confirming account saves", () => {
     const reopened = makeVault({ entries });
     await reopened.vault.unlock(PASSWORD);
     expect(reopened.store.getState().accounts.items).toEqual([LEDGER_ACCOUNT, second]);
+  });
+
+  it("offers no retry once the first account's opening has failed for good", async () => {
+    const { vault, store, failures } = makeVault();
+    await vault.create(PASSWORD);
+    failures.push((operation, key) =>
+      operation === "getItem" && key === DESKTOP_ACCOUNTS_KEY
+        ? new Error("The storage did not answer.")
+        : undefined
+    );
+    store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
+    await expect(vault.confirmAccountSave()).rejects.toThrow("The new wallet could not be opened.");
+    expect(vault.getState()).toMatchObject({ status: "failed" });
+    expect(vault.mayRetryAccountSave()).toBe(false);
+    // A retry would only await the same failed opening.
+    await expect(vault.confirmAccountSave()).rejects.toThrow("The new wallet could not be opened.");
   });
 });
 

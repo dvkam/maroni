@@ -230,6 +230,7 @@ describe("the asset search of the web app", () => {
   it("leaves Ctrl+K alone on the lock screen", () => {
     // A wallet is stored in the browser, and this tab has not unlocked it.
     localStorage.setItem("maroni:nonce:v1", "wrapped nonce");
+    localStorage.setItem("maroni:persist:v1:accounts", "{}");
     render(<App />);
     expect(screen.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
 

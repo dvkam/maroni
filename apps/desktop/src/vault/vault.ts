@@ -143,6 +143,11 @@ export type Vault = {
   flush: () => Promise<void>;
   /** Confirms the account is durable, including a new wallet's first account. */
   confirmAccountSave: () => Promise<void>;
+  /**
+   * Whether `confirmAccountSave` could still succeed on a retry: not while storage is paused or a
+   * lock is under way, nor once a new wallet's first opening has failed for good.
+   */
+  mayRetryAccountSave: () => boolean;
   /** Writes again after `pause`, when what replaced storage failed. Listeners are told. */
   resume: () => void;
   /**
@@ -721,6 +726,9 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
         setState({ status: "open" });
       }
     },
+    // An opening that resolved false or rejected left the state failed; every retry would await
+    // that same result.
+    mayRetryAccountSave: () => !paused && locking === null && current().status !== "failed",
     resume: () => {
       persistor?.persist();
       paused = false;

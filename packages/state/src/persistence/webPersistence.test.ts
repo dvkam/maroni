@@ -15,6 +15,7 @@ import {
   decryptBackupNonce,
   hasStoredNonce,
   unlockOrCreateUserNonce,
+  unlockOrCreateUserNonceWithWrap,
 } from "../utils/localEncryptionKey";
 
 /**
@@ -368,6 +369,37 @@ describe("the nonce", () => {
 
     expect(localStorage.getItem(WRAPPED_NONCE_KEY)).toBe(wrapped);
     expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+  });
+
+  it("replaces a nonce the secret does not open only when asked, with the root record it encrypted", async () => {
+    const earlier = await unlockOrCreateUserNonce("a seed phrase whose first save failed");
+    const leftover = localStorage.getItem(WRAPPED_NONCE_KEY);
+    localStorage.setItem("maroni:persist:v1:root", "root record of the leftover nonce");
+    localStorage.setItem("maroni:passkey-unlock:v1", "passkey entry of the leftover nonce");
+    sessionStorage.clear();
+
+    // The same secret opens it, so it is kept.
+    await expect(
+      unlockOrCreateUserNonceWithWrap("a seed phrase whose first save failed", {
+        replaceUnopenable: true,
+      })
+    ).resolves.toEqual({ nonce: earlier, wrappedNonce: leftover });
+    expect(localStorage.getItem("maroni:persist:v1:root")).toBe(
+      "root record of the leftover nonce"
+    );
+    sessionStorage.clear();
+
+    const { nonce, wrappedNonce } = await unlockOrCreateUserNonceWithWrap("another seed phrase", {
+      replaceUnopenable: true,
+    });
+
+    expect(nonce).not.toBe(earlier);
+    expect(wrappedNonce).not.toBe(leftover);
+    expect(localStorage.getItem(WRAPPED_NONCE_KEY)).toBe(wrappedNonce);
+    await expect(decryptBackupNonce(wrappedNonce, "another seed phrase")).resolves.toBe(nonce);
+    expect(sessionStorage.getItem(NONCE_NAME)).toBe(nonce);
+    expect(localStorage.getItem("maroni:persist:v1:root")).toBeNull();
+    expect(localStorage.getItem("maroni:passkey-unlock:v1")).toBeNull();
   });
 
   it("takes over a nonce wrapped by the previous code", async () => {

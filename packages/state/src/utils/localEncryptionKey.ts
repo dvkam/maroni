@@ -3,6 +3,7 @@ import { CustomError } from "@maroni/utils";
 import { isEnvelope, unwrapNonce, wrapNonce } from "../persistence/cryptoEnvelope";
 import { removePasskeyUnlock } from "./passkeyUnlockStorage";
 import { decryptLegacyAes } from "../persistence/legacyUmamiBackup";
+import { WEB_ROOT_KEY } from "../persistence/webLayout";
 
 /**
  * The "nonce" is the random key the web client's stored state is encrypted with.
@@ -77,32 +78,40 @@ export const unlockOrCreateUserNonce = async (secret: string): Promise<string> =
   return (await unlockOrCreateUserNonceWithWrap(secret)).nonce;
 };
 
-/** Returns the stored wrapper verified by this unlock, without decrypting it a second time. */
+/**
+ * Returns the stored wrapper verified by this unlock, without decrypting it a second time.
+ *
+ * With `replaceUnopenable`, for a browser that stores no accounts record, a stored nonce that
+ * `secret` does not open is replaced by a new one, and the root record encrypted with it goes.
+ */
 export const unlockOrCreateUserNonceWithWrap = async (
-  secret: string
+  secret: string,
+  { replaceUnopenable = false }: { replaceUnopenable?: boolean } = {}
 ): Promise<{ nonce: string; wrappedNonce: string }> => {
   const wrapped = localStorage.getItem(WRAPPED_NONCE_KEY);
   const legacy = localStorage.getItem(NONCE_NAME);
+  // The stored nonce, as this secret opens it: null when it does not, undefined when none is stored.
+  let opened: string | null | undefined;
+  if (wrapped) {
+    opened = await unwrapNonce(wrapped, secret).catch(() => null);
+  } else if (legacy) {
+    opened = await decryptLegacyAes(legacy, secret);
+  }
+  if (opened === null && !replaceUnopenable) {
+    throw new CustomError(WRONG_SECRET);
+  }
   let nonce: string;
   let wrappedNonce: string;
-  if (wrapped) {
-    try {
-      nonce = await unwrapNonce(wrapped, secret);
-    } catch {
-      throw new CustomError(WRONG_SECRET);
-    }
+  if (wrapped && opened) {
+    nonce = opened;
     wrappedNonce = wrapped;
-  } else if (legacy) {
-    const decrypted = await decryptLegacyAes(legacy, secret);
-    if (decrypted === null) {
-      throw new CustomError(WRONG_SECRET);
-    }
-    nonce = decrypted;
+  } else {
+    nonce = opened ?? createNonce();
     wrappedNonce = await storeWrapped(nonce, secret);
     localStorage.removeItem(NONCE_NAME);
-  } else {
-    nonce = createNonce();
-    wrappedNonce = await storeWrapped(nonce, secret);
+    if (opened === null) {
+      localStorage.removeItem(WEB_ROOT_KEY);
+    }
   }
 
   sessionStorage.setItem(NONCE_NAME, nonce);

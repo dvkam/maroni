@@ -43,7 +43,12 @@ const parseEncryptedRecord = (raw: string): Record<string, EncryptedData> => {
   return result;
 };
 
-const isOnboarded = () => hasStoredNonce();
+// A stored key without an accounts record is what a first save that failed leaves behind. Nothing
+// on the lock screen can open it, so such a browser starts at the welcome screen, and the next
+// setup replaces the key (unlockOrCreateUserNonceWithWrap).
+const isOnboarded = () =>
+  hasStoredNonce() &&
+  [WEB_ACCOUNTS_KEY, LEGACY_ACCOUNTS_KEY].some(key => localStorage.getItem(key) !== null);
 
 /**
  * The stored accounts record of the web client, as text, for the screens that run before the

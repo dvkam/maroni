@@ -6,6 +6,7 @@ import {
   notifications,
   signedInLayout,
   unlock,
+  welcomeHeading,
 } from "../src/app";
 import { catalogControl } from "../src/maroniApi";
 import { expect, test } from "../src/test";
@@ -76,6 +77,10 @@ for (const failure of ["quota", "dropped"] as const) {
 const accountSaveWarning = (tab: Page) =>
   tab.getByRole("dialog").filter({ hasText: "Account not saved" });
 
+// What leaving without saving does to a wallet whose first account was not saved.
+const FIRST_ACCOUNT_LEFT =
+  "Maroni reloads and goes back to the welcome screen. You will need to add this account again.";
+
 const prepareSeedImport = async (page: Page) => {
   await page.goto("/");
   await page.getByRole("button", { name: "I already have a wallet", exact: true }).click();
@@ -106,7 +111,7 @@ const blockAccounts = async (page: Page) =>
 
 test("a second first-save tab recovers the shared wrapper discarded by its creator", async ({
   page,
-}) => {
+}, testInfo) => {
   const second = await page.context().newPage();
   await blockAccounts(page);
   await blockAccounts(second);
@@ -123,6 +128,13 @@ test("a second first-save tab recovers the shared wrapper discarded by its creat
   await accountSaveWarning(page)
     .getByRole("button", { name: "Leave without saving", exact: true })
     .click();
+  await expect(
+    accountSaveWarning(page).getByText(FIRST_ACCOUNT_LEFT, { exact: true })
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("account-not-saved-leave.png"),
+    animations: "disabled",
+  });
   await accountSaveWarning(page)
     .getByRole("button", { name: "Reload without saving", exact: true })
     .click();
@@ -191,4 +203,40 @@ test("a silently dropped initial wrapper cannot finish an import", async ({ page
   await fresh.goto("/");
   await unlock(fresh);
   await expect(signedInLayout(fresh)).toBeVisible();
+});
+
+test("a first save left unresolved by closing the tab starts again at the welcome screen", async ({
+  page,
+}, testInfo) => {
+  const context = page.context();
+  await blockAccounts(page);
+  await prepareSeedImport(page);
+  await page.getByRole("button", { name: "Import wallet", exact: true }).click();
+  await expect(
+    accountSaveWarning(page).getByRole("button", { name: "Retry saving account" })
+  ).toBeEnabled();
+  await page.screenshot({
+    path: testInfo.outputPath("account-not-saved-first.png"),
+    animations: "disabled",
+  });
+  // Closed without leaving: the key stays behind, with no accounts record next to it.
+  await page.close();
+
+  const next = await context.newPage();
+  await next.goto("/");
+  await expect(welcomeHeading(next)).toBeVisible();
+  await expect(lockScreenHeading(next)).toBeHidden();
+  expect(
+    await next.evaluate(() => [
+      localStorage.getItem("maroni:nonce:v1") === null,
+      localStorage.getItem("maroni:persist:v1:accounts"),
+    ])
+  ).toEqual([false, null]);
+
+  await importSeedPhrase(next);
+  const reopened = await context.newPage();
+  await reopened.goto("/");
+  await expect(lockScreenHeading(reopened)).toBeVisible();
+  await unlock(reopened);
+  await expect(signedInLayout(reopened)).toBeVisible();
 });

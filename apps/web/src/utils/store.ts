@@ -115,16 +115,20 @@ export const setupPersistence = async (key: string): Promise<void> => {
   }
   try {
     const firstSave = accountsAbsent();
-    const createsNonce =
-      localStorage.getItem(WRAPPED_NONCE_KEY) === null && localStorage.getItem(NONCE_NAME) === null;
-    const { nonce, wrappedNonce: wrapped } = await unlockOrCreateUserNonceWithWrap(key);
+    const wrapBefore = localStorage.getItem(WRAPPED_NONCE_KEY);
+    const createsNonce = wrapBefore === null && localStorage.getItem(NONCE_NAME) === null;
+    // Without an accounts record, a stored key this secret does not open is what a first save
+    // that failed left behind: nothing can open it, and this setup replaces it.
+    const { nonce, wrappedNonce: wrapped } = await unlockOrCreateUserNonceWithWrap(key, {
+      replaceUnopenable: firstSave,
+    });
     if (firstSave) {
       if (localStorage.getItem(WRAPPED_NONCE_KEY) !== wrapped) {
         throw new CustomError(NONCE_NOT_SAVED);
       }
       initialNonceWrap = wrapped;
     }
-    if (createsNonce) {
+    if (createsNonce || (firstSave && wrapped !== wrapBefore)) {
       createdNonceWrap = wrapped;
     }
     openUnlockedWallet(nonce);
@@ -153,7 +157,17 @@ export const confirmAccountSave = () =>
       ensureInitialNonceWrap();
       initialNonceWrap = null;
     },
-    () => persistor !== null && !persistor.getState().superseded
+    {
+      // An accounts record this tab could not read is never written over, so no retry saves it.
+      mayRetry: () =>
+        persistor !== null &&
+        !persistor.getState().superseded &&
+        !persistor.getState().failedRecords.includes("accounts"),
+      leaveOutcome:
+        initialNonceWrap === null
+          ? "Maroni reloads and locks. Your other accounts are still saved; unlock to use them."
+          : "Maroni reloads and goes back to the welcome screen. You will need to add this account again.",
+    }
   );
 
 /** Leaves a failed account submission without keeping a new, unusable nonce wrapper. */

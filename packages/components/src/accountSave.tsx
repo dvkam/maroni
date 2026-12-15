@@ -14,6 +14,8 @@ import {
 const listeners = new Set<() => void>();
 let retry: (() => void) | null = null;
 let retrying = false;
+// What leaving without saving does, as the failed save's caller said.
+let leaveOutcome = "";
 let pendingSaves = 0;
 const notify = () => listeners.forEach(listener => listener());
 const subscribe = (listener: () => void) => {
@@ -24,10 +26,17 @@ const subscribe = (listener: () => void) => {
 };
 let queue: Promise<void> = Promise.resolve();
 
-/** Keeps the original submission pending. A retry only saves its existing account. */
+/**
+ * Keeps the original submission pending. A retry only saves its existing account. When
+ * `mayRetry` says a retry cannot succeed, the error goes to the submission instead.
+ * `leaveOutcome` tells the person what leaving without saving does in this case.
+ */
 export const retryAccountSave = async (
   save: () => Promise<void>,
-  mayRetry: () => boolean = () => true
+  {
+    mayRetry = () => true,
+    leaveOutcome: outcome,
+  }: { mayRetry?: () => boolean; leaveOutcome: string }
 ): Promise<void> => {
   pendingSaves += 1;
   notify();
@@ -48,6 +57,7 @@ export const retryAccountSave = async (
         }
         await new Promise<void>(resolve => {
           retrying = false;
+          leaveOutcome = outcome;
           retry = () => {
             if (retrying) {
               return;
@@ -78,6 +88,7 @@ export const AccountSaveRecovery = ({ onLeave }: { onLeave: () => void }) => {
   const status = useSyncExternalStore(subscribe, () =>
     retry === null ? "idle" : retrying ? "saving" : "failed"
   );
+  const outcome = useSyncExternalStore(subscribe, () => leaveOutcome);
   const [leaving, setLeaving] = useState(false);
   return (
     <Modal
@@ -89,15 +100,19 @@ export const AccountSaveRecovery = ({ onLeave }: { onLeave: () => void }) => {
       <ModalOverlay />
       <ModalContent>
         <ModalHeader>Account not saved</ModalHeader>
-        <ModalBody>
-          <Text>Free storage space or allow this app to store data, then retry saving.</Text>
-          <Text>Keep this window open. Locking, reloading or closing can lose this account.</Text>
-          {leaving && <Text>Reload now and discard any account data that has not been saved?</Text>}
+        <ModalBody gap="12px">
+          <Text>
+            Maroni could not save this account on this device, so it would be gone the next time you
+            open Maroni. Try saving again. If it keeps failing, leave without saving and add the
+            account again later.
+          </Text>
+          {leaving && <Text>{outcome}</Text>}
         </ModalBody>
         <ModalFooter gap="12px" flexWrap="wrap">
           <Button
             isDisabled={status === "saving"}
             onClick={() => (leaving ? onLeave() : setLeaving(true))}
+            variant="tertiary"
           >
             {leaving ? "Reload without saving" : "Leave without saving"}
           </Button>
@@ -107,6 +122,7 @@ export const AccountSaveRecovery = ({ onLeave }: { onLeave: () => void }) => {
               setLeaving(false);
               retry?.();
             }}
+            variant="primary"
           >
             Retry saving account
           </Button>

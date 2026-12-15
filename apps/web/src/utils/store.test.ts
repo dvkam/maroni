@@ -1,10 +1,24 @@
+type RetryOptions = { mayRetry?: () => boolean; leaveOutcome: string };
 const mocks = vi.hoisted(() => ({
   flush: vi.fn<() => Promise<void>>(),
-  unlock: vi.fn<() => Promise<{ nonce: string; wrappedNonce: string }>>(),
+  unlock:
+    vi.fn<
+      (
+        key: string,
+        options?: { replaceUnopenable?: boolean }
+      ) => Promise<{ nonce: string; wrappedNonce: string }>
+    >(),
   initialize: vi.fn(),
   dispatch: vi.fn(),
+  failedRecords: [] as string[],
+  retries: [] as RetryOptions[],
 }));
-vi.mock("@maroni/components", () => ({ retryAccountSave: (save: () => Promise<void>) => save() }));
+vi.mock("@maroni/components", () => ({
+  retryAccountSave: (save: () => Promise<void>, options: RetryOptions) => {
+    mocks.retries.push(options);
+    return save();
+  },
+}));
 vi.mock("@maroni/state", () => ({
   NONCE_NAME: "user_requirements_nonce",
   WRAPPED_NONCE_KEY: "maroni:nonce:v1",
@@ -31,6 +45,8 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   mocks.dispatch.mockClear();
+  mocks.failedRecords = [];
+  mocks.retries = [];
   mocks.flush.mockReset().mockImplementation(() => {
     localStorage.setItem(ACCOUNTS, "saved accounts");
     return Promise.resolve();
@@ -40,7 +56,7 @@ beforeEach(() => {
     persistor: {
       flush: mocks.flush,
       pause: vi.fn(),
-      getState: () => ({ superseded: false }),
+      getState: () => ({ superseded: false, failedRecords: mocks.failedRecords }),
     },
   });
 });
@@ -216,4 +232,59 @@ it("allows additional accounts in a normally unlocked wallet", async () => {
   await wallet.confirmAccountSave();
   expect(mocks.unlock).not.toHaveBeenCalled();
   expect(mocks.flush).toHaveBeenCalledExactlyOnceWith({ requireAccounts: true });
+});
+
+it("names what leaving does: the welcome screen for a first account, the lock for another", async () => {
+  const wallet = await setup();
+  await wallet.confirmAccountSave();
+  await wallet.confirmAccountSave();
+  expect(mocks.retries.map(({ leaveOutcome }) => leaveOutcome)).toEqual([
+    "Maroni reloads and goes back to the welcome screen. You will need to add this account again.",
+    "Maroni reloads and locks. Your other accounts are still saved; unlock to use them.",
+  ]);
+});
+
+it("offers no retry while the accounts record is blocked for the session", async () => {
+  const wallet = await setup();
+  mocks.flush.mockRejectedValue(new Error("The account could not be saved."));
+  await expect(wallet.confirmAccountSave()).rejects.toThrow("The account could not be saved.");
+  const mayRetry = mocks.retries[0]?.mayRetry;
+  expect(mayRetry?.()).toBe(true);
+  mocks.failedRecords = ["accounts"];
+  expect(mayRetry?.()).toBe(false);
+  mocks.failedRecords = ["root"];
+  expect(mayRetry?.()).toBe(true);
+});
+
+it("replaces a key left without accounts only during a first setup, and discards it on leave", async () => {
+  localStorage.setItem(WRAP, "key left by a failed first save");
+  mocks.unlock.mockImplementation(() => {
+    localStorage.setItem(WRAP, "this setup's key");
+    return Promise.resolve({ nonce: "nonce", wrappedNonce: "this setup's key" });
+  });
+  const wallet = await import("./store");
+  await wallet.setupPersistence("another seed");
+  expect(mocks.unlock).toHaveBeenCalledExactlyOnceWith("another seed", {
+    replaceUnopenable: true,
+  });
+  mocks.flush.mockRejectedValueOnce(new Error("Full"));
+  await expect(wallet.confirmAccountSave()).rejects.toThrow("Full");
+  const reload = vi.fn();
+  vi.stubGlobal("window", { location: { reload } });
+  try {
+    wallet.leaveUnsavedAccount();
+    expect(localStorage.getItem(WRAP)).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("never replaces the key of a wallet that has an accounts record", async () => {
+  localStorage.setItem(WRAP, verified);
+  localStorage.setItem(ACCOUNTS, "existing accounts");
+  const wallet = await import("./store");
+  await wallet.setupPersistence("synthetic seed");
+  expect(mocks.unlock).toHaveBeenCalledExactlyOnceWith("synthetic seed", {
+    replaceUnopenable: false,
+  });
 });
