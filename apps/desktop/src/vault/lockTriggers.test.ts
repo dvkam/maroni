@@ -370,7 +370,7 @@ describe("while storage is replaced or wiped", () => {
     expect(startSession).toHaveBeenCalledTimes(1);
 
     vault.setPaused(true);
-    // As logout does: the idle lock's records go with the rest of the page's storage.
+    // As logout does. The idle lock's records are in memory, which this does not touch.
     localStorage.clear();
     sessionStorage.clear();
     const reached = vi.fn();

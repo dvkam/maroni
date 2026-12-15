@@ -31,10 +31,11 @@ const memoryIdleStorage = (): IdleLockStorage["local"] => {
  *   the preload bridge (public/electron.js, public/preload.js). It does so again when the computer
  *   wakes, for a page that could not act before it slept.
  *
- * While the vault's storage is paused, for a restore or for off-boarding, which clears the idle
- * lock's own records, the idle lock is stopped: no event is held back, and nothing locks before
- * that work is done (the vault ignores a lock then too). A resume, when the replacement failed,
- * starts the session again.
+ * While the vault's storage is paused, for a restore or for off-boarding, the idle lock is
+ * stopped: nothing should lock while storage is being replaced or wiped (the vault ignores a lock
+ * then too), and a stopped idle lock holds back no event. Its records are in this window's memory,
+ * which neither a restore nor off-boarding touches. A resume, when the replacement failed, starts
+ * the session again.
  *
  * The vault ignores a lock while the wallet is not open, and a second one while it locks.
  * Returns what stops watching the vault and the idle lock; the bridge has no way to remove its
