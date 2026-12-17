@@ -1,4 +1,4 @@
-import { startSession, watchIdleLock } from "@maroni/state";
+import { type IdleLockStorage, startSession, watchIdleLock } from "@maroni/state";
 
 import { type Vault } from "./vault";
 
@@ -7,6 +7,17 @@ type LockingVault = Pick<Vault, "getState" | "subscribe" | "lock" | "isPaused">;
 /** The part of the preload bridge that says the computer went to sleep or its screen locked. */
 export type LockRequests = {
   readonly onLockRequested?: (callback: () => void) => void;
+};
+
+// One desktop window needs no browser storage to share its last use or session id.
+const memoryIdleStorage = (): IdleLockStorage["local"] => {
+  const entries = new Map<string, string>();
+  return {
+    getItem: key => entries.get(key) ?? null,
+    setItem: (key, value) => {
+      entries.set(key, value);
+    },
+  };
 };
 
 /**
@@ -20,10 +31,11 @@ export type LockRequests = {
  *   the preload bridge (public/electron.js, public/preload.js). It does so again when the computer
  *   wakes, for a page that could not act before it slept.
  *
- * While the vault's storage is paused, for a restore or for off-boarding, which clears the idle
- * lock's own records, the idle lock is stopped: no event is held back, and nothing locks before
- * that work is done (the vault ignores a lock then too). A resume, when the replacement failed,
- * starts the session again.
+ * While the vault's storage is paused, for a restore or for off-boarding, the idle lock is
+ * stopped: nothing should lock while storage is being replaced or wiped (the vault ignores a lock
+ * then too), and a stopped idle lock holds back no event. Its records are in this window's memory,
+ * which neither a restore nor off-boarding touches. A resume, when the replacement failed, starts
+ * the session again.
  *
  * The vault ignores a lock while the wallet is not open, and a second one while it locks.
  * Returns what stops watching the vault and the idle lock; the bridge has no way to remove its
@@ -40,6 +52,7 @@ export const watchLockTriggers = (
     report: (message: string) => void;
   }
 ): (() => void) => {
+  const storage = { local: memoryIdleStorage(), session: memoryIdleStorage() };
   // The wallet is open and its storage is not being replaced or wiped.
   const isActive = () => vault.getState().status === "open" && !vault.isPaused();
   // Whether the idle lock was started since the vault last became active, and how to stop it
@@ -52,16 +65,18 @@ export const watchLockTriggers = (
     if (active && !started) {
       started = true;
       // Opening counts as use; the session is new unless one was used within the period.
-      startSession();
+      startSession(undefined, storage);
       stopIdleLock = watchIdleLock({
         onEnd: () => {
           stopIdleLock = null;
           void vault.lock("idle");
         },
         holdsKey: isActive,
+        storage,
       });
       if (stopIdleLock === null) {
-        report("Maroni could not store when it was last used, so it will not lock by itself.");
+        report("Maroni could not start its idle lock.");
+        void vault.lock("idle");
       }
     } else if (!active && started) {
       started = false;

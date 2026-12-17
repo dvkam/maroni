@@ -1,4 +1,5 @@
 import { mockLedgerAccount } from "@maroni/core";
+import { dispatchTrustedEvent } from "@maroni/test-utils/trustedEvent";
 import {
   IDLE_LOCK_MS,
   accountsActions,
@@ -149,33 +150,79 @@ describe("the idle lock of an open wallet", () => {
     expect(vault.lock).not.toHaveBeenCalled();
   });
 
-  it("says so in the error log when it cannot keep the time of the last use", () => {
-    // The test storages' setItem is a mock already: its own writing is put back afterwards.
-    const restores = [localStorage, sessionStorage].map(storage => {
-      const setItem = vi.spyOn(storage, "setItem");
-      const original = setItem.getMockImplementation();
-      setItem.mockImplementation(() => {
-        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+  it.each(["local", "session", "both"])(
+    "locks after inactivity when %s storage refuses unlock writes",
+    failing => {
+      vi.useFakeTimers();
+      const storages =
+        failing === "local"
+          ? [localStorage]
+          : failing === "session"
+            ? [sessionStorage]
+            : [localStorage, sessionStorage];
+      const restores = storages.map(storage => {
+        const setItem = vi.spyOn(storage, "setItem");
+        const original = setItem.getMockImplementation();
+        setItem.mockImplementation(() => {
+          throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+        });
+        return () => {
+          if (original === undefined) {
+            setItem.mockRestore();
+          } else {
+            setItem.mockImplementation(original);
+          }
+        };
       });
-      return () => {
-        if (original === undefined) {
-          setItem.mockRestore();
-        } else {
-          setItem.mockImplementation(original);
-        }
-      };
-    });
-    try {
-      const report = vi.fn();
-      const vault = settableVault(OPEN);
-      watch(vault, { lockRequests: undefined, report });
-
-      expect(report).toHaveBeenCalledWith(
-        "Maroni could not store when it was last used, so it will not lock by itself."
-      );
-    } finally {
-      restores.forEach(restore => restore());
+      try {
+        const report = vi.fn();
+        const vault = settableVault(LOCKED);
+        watch(vault, { lockRequests: undefined, report });
+        vault.set(OPEN);
+        vault.set(OPEN);
+        expect(watchIdleLock).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(IDLE_LOCK_MS - 1);
+        expect(vault.lock).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(vault.lock.mock.calls).toEqual([["idle"]]);
+        expect(report).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(IDLE_LOCK_MS * 2);
+        expect(vault.lock).toHaveBeenCalledExactlyOnceWith("idle");
+      } finally {
+        restores.forEach(restore => restore());
+      }
     }
+  );
+
+  it("uses recent input as the deadline and clears every timer when stopped", () => {
+    vi.useFakeTimers();
+    // The idle watcher must not even open browser storage in the single-window app.
+    for (const name of ["localStorage", "sessionStorage"] as const) {
+      vi.spyOn(window, name, "get").mockImplementation(() => {
+        throw new DOMException("Storage is unavailable.", "SecurityError");
+      });
+    }
+    const vault = settableVault(OPEN);
+    const stop = watch(vault, { lockRequests: undefined, report: vi.fn() });
+    vi.advanceTimersByTime(14 * 60_000);
+    dispatchTrustedEvent(document.body, "keydown", { bubbles: true, cancelable: true });
+    vi.advanceTimersByTime(2 * 60_000);
+    expect(vault.lock).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(13 * 60_000);
+    expect(vault.lock.mock.calls).toEqual([["idle"]]);
+    expect(vi.getTimerCount()).toBe(0);
+
+    vault.set(LOCKED);
+    vault.set(OPEN);
+    expect(vi.getTimerCount()).toBe(1);
+    dispatchTrustedEvent(document.body, "keydown", { bubbles: true, cancelable: true });
+    vi.advanceTimersByTime(1000);
+    dispatchTrustedEvent(document.body, "keydown", { bubbles: true, cancelable: true });
+    expect(vi.getTimerCount()).toBe(2);
+    stop();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(IDLE_LOCK_MS * 2);
+    expect(vault.lock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -323,7 +370,7 @@ describe("while storage is replaced or wiped", () => {
     expect(startSession).toHaveBeenCalledTimes(1);
 
     vault.setPaused(true);
-    // As logout does: the idle lock's records go with the rest of the page's storage.
+    // As logout does. The idle lock's records are in memory, which this does not touch.
     localStorage.clear();
     sessionStorage.clear();
     const reached = vi.fn();

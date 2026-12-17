@@ -155,7 +155,7 @@ const tryToLock = () => {
 describe("off-boarding with the idle lock and the computer's lock requests watching", () => {
   it("locks nothing and holds back no event while the main process wipes", async () => {
     await submitOffboarding();
-    // Logout has cleared the page's storage, the idle lock's own records with it.
+    // Logout has cleared the page's storage; the idle lock keeps its records in memory.
     expect(localStorage.length).toBe(0);
 
     expect(tryToLock()).toEqual([

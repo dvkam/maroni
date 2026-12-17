@@ -43,6 +43,14 @@ export const TAB_SESSION_KEY = "maroni:tab-session:v1";
 /** Why a session ended by itself: nothing was used, or Maroni was locked in another window. */
 export type SessionEnd = "idle" | "lockedElsewhere";
 
+type IdleStorage = Pick<Storage, "getItem" | "setItem">;
+
+/** Desktop keeps idle records in memory; browser windows share their records by default. */
+export type IdleLockStorage = {
+  readonly local: IdleStorage;
+  readonly session: IdleStorage;
+};
+
 const WRITE_INTERVAL_MS = 30_000;
 const MOVE_CHECK_INTERVAL_MS = 1000;
 // The longest delay a browser keeps as given; a longer one fires at once.
@@ -51,7 +59,7 @@ const MAX_TIMER_DELAY_MS = 2_147_483_647;
 // no live session, which tells a window still under the old id that its time was already up.
 const LOCKED_PREFIX = "locked-";
 
-const read = (storage: Storage, key: string): string | null => {
+const read = (storage: IdleStorage, key: string): string | null => {
   try {
     return storage.getItem(key);
   } catch {
@@ -60,7 +68,7 @@ const read = (storage: Storage, key: string): string | null => {
 };
 
 /** Writes and says whether it did; storage that refuses a write is no write. */
-const write = (storage: Storage, key: string, value: string): boolean => {
+const write = (storage: IdleStorage, key: string, value: string): boolean => {
   try {
     storage.setItem(key, value);
     return true;
@@ -100,8 +108,8 @@ let stopWatching: (() => void) | null = null;
  * stored, or nothing used for `periodMs`), and counts as use in every window. Called by every
  * unlock and by a restored backup before its reload, once this window holds its key.
  */
-export const startSession = (periodMs: number = IDLE_LOCK_MS): void => {
-  const local = window.localStorage;
+export const startSession = (periodMs: number = IDLE_LOCK_MS, storage?: IdleLockStorage): void => {
+  const local = storage?.local ?? window.localStorage;
   const now = Date.now();
   const stored = read(local, SESSION_GENERATION_KEY);
   const last = usableTime(read(local, LAST_USE_KEY), now, periodMs);
@@ -110,7 +118,7 @@ export const startSession = (periodMs: number = IDLE_LOCK_MS): void => {
   if (!isLive) {
     write(local, SESSION_GENERATION_KEY, generation);
   }
-  write(window.sessionStorage, TAB_SESSION_KEY, generation);
+  write(storage?.session ?? window.sessionStorage, TAB_SESSION_KEY, generation);
   if (last === null || last < now) {
     write(local, LAST_USE_KEY, String(now));
   }
@@ -153,18 +161,20 @@ export const watchIdleLock = ({
   onEnd,
   periodMs = IDLE_LOCK_MS,
   holdsKey,
+  storage,
 }: {
   onEnd: (why: SessionEnd) => void;
   periodMs?: number;
   holdsKey?: () => boolean;
+  storage?: IdleLockStorage;
 }): (() => void) | null => {
   if (stopWatching !== null) {
     return stopWatching;
   }
   const win = window;
   const doc = win.document;
-  const local = win.localStorage;
-  const session = win.sessionStorage;
+  const local = storage?.local ?? win.localStorage;
+  const session = storage?.session ?? win.sessionStorage;
   const hasKey = holdsKey ?? (() => read(session, NONCE_NAME) !== null);
 
   const startedAt = Date.now();

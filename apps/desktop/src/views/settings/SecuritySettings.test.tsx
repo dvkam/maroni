@@ -75,10 +75,10 @@ describe("<SecuritySettings />", () => {
     expect(statement("A few things stay readable")).toHaveTextContent(
       "the fingerprints of your seed phrases and the addresses of your secret key accounts"
     );
-    expect(statement("A few things stay readable")).toHaveTextContent(
-      "So do the time Maroni was last used and a random ID of its current session, which the lock after 15 minutes without use reads."
+    // The idle lock keeps its records in memory, so they are not among what is stored.
+    expect(statement("A few things stay readable")).not.toHaveTextContent(
+      /how long|waits before|last used|session/
     );
-    expect(statement("A few things stay readable")).not.toHaveTextContent(/how long|waits before/);
     expect(statement("Balances and history are cached encrypted")).toHaveTextContent(
       "encrypted with the same key"
     );

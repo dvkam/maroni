@@ -57,7 +57,7 @@ export const DESKTOP_STORAGE_FACTS: readonly SecurityFact[] = [
   },
   {
     title: "A few things stay readable",
-    text: `The count of wrong passwords and your display settings stay readable, so the lock screen works before you unlock. So do the time Maroni was last used and a random ID of its current session, which the lock after ${IDLE} without use reads. So do the fingerprints of your seed phrases and the addresses of your secret key accounts, next to the encrypted seed phrases and secret keys. Beacon keeps its records of your connected apps, including the account each may use, in Maroni's data folder without this encryption.`,
+    text: `The count of wrong passwords and your display settings stay readable, so the lock screen works before you unlock. So do the fingerprints of your seed phrases and the addresses of your secret key accounts, next to the encrypted seed phrases and secret keys. Beacon keeps its records of your connected apps, including the account each may use, in Maroni's data folder without this encryption.`,
   },
   {
     title: "Balances and history are cached encrypted",
