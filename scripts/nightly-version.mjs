@@ -37,6 +37,16 @@ const newest = (pattern, tags) =>
     .filter(({ parts }) => parts !== undefined)
     .reduce((best, entry) => (best && compare(best.parts, entry.parts) >= 0 ? best : entry), null);
 
+/** Whether a tag is a nightly tag, `v<base>-nightly.<YYYYMMDD>.<run number>`. */
+export const isNightlyTag = tag => nightlyTagPattern.test(tag);
+
+/** Orders two nightly tags by version: negative when `a` is older than `b`. */
+export const compareNightlyTags = (a, b) =>
+  compare(parse(nightlyTagPattern, a), parse(nightlyTagPattern, b));
+
+/** The newest nightly tag among `tags`, by version, or null when there is none. */
+export const newestNightlyTag = tags => newest(nightlyTagPattern, tags)?.tag ?? null;
+
 /**
  * @param {{ packageVersion: string, tags: string[], date: string, runNumber: number }} input
  * @returns {{ version: string, tag: string, previousTag: string | null }}
