@@ -1,10 +1,8 @@
 import { PrefixV2, b58Encode } from "@taquito/utils";
 import CustomAuth from "@toruslabs/customauth";
 
+import { socialAuthConfig } from "./config";
 import { type IDP } from "./types";
-
-const WEB3_AUTH_CLIENT_ID =
-  "BBQoFIabI50S1-0QsGHGTM4qID_FDjja0ZxIxKPyFqc0El--M-EG0c2giaBYVTVVE6RC9WCUzCJyW24aJrR_Lzc";
 
 type SocialLoginUserInfo = {
   email?: string | undefined;
@@ -30,9 +28,10 @@ export abstract class Auth {
 
   /* istanbul ignore next */
   protected async withTorusClient<T>(login: (torus: CustomAuth) => Promise<T>): Promise<T> {
+    const { baseUrl, web3AuthClientId } = socialAuthConfig();
     const torusArgs: ConstructorParameters<typeof CustomAuth>[0] = {
-      web3AuthClientId: WEB3_AUTH_CLIENT_ID,
-      baseUrl: "https://auth.umamiwallet.com/",
+      web3AuthClientId,
+      baseUrl,
       redirectPathName: "redirect.html",
       uxMode: "popup",
       network: "mainnet",
