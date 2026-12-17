@@ -30,6 +30,50 @@ const sealed: SealedDesktopWallet = {
 };
 
 describe("restoring an encrypted backup file", () => {
+  it("frees replacement settings before putting larger accounts back after a failed reload", async () => {
+    const before = new Map([
+      [DESKTOP_ACCOUNTS_KEY, "large original accounts"],
+      [DESKTOP_ROOT_KEY, "old"],
+    ]);
+    const entries = new Map(before);
+    const storage = storageFailingOn(entries);
+    const vault = vaultMock();
+    vault.lock.mockRejectedValueOnce(new Error("Cannot reload"));
+    const quota = 30;
+    vi.spyOn(storage, "setItem").mockImplementation((key, value) => {
+      const next = new Map(entries).set(key, value);
+      if ([...next.values()].join("").length > quota) {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      }
+      entries.set(key, value);
+    });
+
+    await expect(
+      restoreSealedWallet(
+        { [DESKTOP_ACCOUNTS_KEY]: "new", [DESKTOP_ROOT_KEY]: "large replacement settings" },
+        vault,
+        storage
+      )
+    ).rejects.toThrow("Cannot reload");
+    expect(entries).toEqual(before);
+    expect(vault.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it("resumes and reports the original error even when rollback cannot remove a record", async () => {
+    const entries = new Map([[DESKTOP_ACCOUNTS_KEY, "original"]]);
+    const storage = storageFailingOn(entries, DESKTOP_ROOT_KEY);
+    const vault = vaultMock();
+    vi.spyOn(storage, "removeItem").mockImplementationOnce(() => {
+      throw new Error("Cannot remove record");
+    });
+
+    await expect(restoreSealedWallet(sealed, vault, storage)).rejects.toThrow(
+      "The quota has been exceeded."
+    );
+    expect(vault.resume).toHaveBeenCalledTimes(1);
+    expect(entries.get(DESKTOP_ACCOUNTS_KEY)).toBe("original");
+  });
+
   it("writes the sealed records over the stored ones, keeps copies set aside, and locks", async () => {
     const entries = new Map([
       [DESKTOP_ACCOUNTS_KEY, "the empty wallet's accounts"],
@@ -64,7 +108,7 @@ describe("restoring an encrypted backup file", () => {
 
     // The failing write is the root's; the accounts were written and taken back.
     expect(entries.get(DESKTOP_ACCOUNTS_KEY)).toBe("the stored accounts");
-    expect(entries.get(DESKTOP_ROOT_KEY)).toBeUndefined();
+    expect(entries).toEqual(before);
     expect(vault.resume).toHaveBeenCalledTimes(1);
     expect(vault.lock).not.toHaveBeenCalled();
   });

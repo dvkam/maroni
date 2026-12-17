@@ -18,12 +18,10 @@ type RestoreVault = Pick<Vault, "pause" | "flush" | "resume" | "lock">;
 
 const DESKTOP_KEYS = [DESKTOP_ACCOUNTS_KEY, DESKTOP_ROOT_KEY] as const;
 
-// Puts back what the keys held before, a missing one as missing; each key on its own, so that
-// one that cannot be written does not keep the others from being put back.
-const putBack = (
-  storage: VaultStorage,
-  previous: readonly (readonly [string, string | null])[]
-) => {
+type Snapshot = readonly (readonly [string, string | null])[];
+
+// Restore each key independently so one failed write does not prevent the others.
+const putBack = (storage: VaultStorage, previous: Snapshot) => {
   for (const [key, value] of previous) {
     try {
       if (value === null) {
@@ -37,37 +35,55 @@ const putBack = (
   }
 };
 
+const replaceWallet = async (
+  vault: RestoreVault,
+  storage: VaultStorage,
+  restore: () => Promise<void>
+) => {
+  let previous: Snapshot = [];
+  try {
+    vault.pause();
+    previous = DESKTOP_KEYS.map(key => [key, storage.getItem(key)] as const);
+    await restore();
+  } catch (error) {
+    putBack(storage, previous);
+    vault.resume();
+    throw error;
+  }
+};
+
 /**
  * An encrypted backup file, sealed in memory as desktop records (`sealDesktopWallet`), replaces
  * the wallet stored here; the page then reloads to the lock screen, which says the backup is
  * restored. No plain text of the file reaches storage.
  */
-export const restoreSealedWallet = async (
+export const restoreSealedWallet = (
   sealed: SealedDesktopWallet,
   vault: RestoreVault,
   storage: VaultStorage
-) => {
-  vault.pause();
-  const previous = DESKTOP_KEYS.map(key => [key, storage.getItem(key)] as const);
-  try {
+) =>
+  replaceWallet(vault, storage, async () => {
     storage.setItem(DESKTOP_ACCOUNTS_KEY, sealed[DESKTOP_ACCOUNTS_KEY]);
-    const root = sealed[DESKTOP_ROOT_KEY];
-    if (root === null) {
-      storage.removeItem(DESKTOP_ROOT_KEY);
-    } else {
-      storage.setItem(DESKTOP_ROOT_KEY, root);
+    try {
+      const root = sealed[DESKTOP_ROOT_KEY];
+      if (root === null) {
+        storage.removeItem(DESKTOP_ROOT_KEY);
+      } else {
+        storage.setItem(DESKTOP_ROOT_KEY, root);
+      }
+    } catch (error) {
+      // Free only the space used by the replacement. The old root is still intact.
+      putBack(storage, [[DESKTOP_ACCOUNTS_KEY, null]]);
+      throw error;
     }
-  } catch (error) {
-    // Free the space first, in case the new records were what filled it.
-    for (const key of DESKTOP_KEYS) {
-      storage.removeItem(key);
+    try {
+      await vault.lock("restored");
+    } catch (error) {
+      // The original accounts may not fit beside the replacement settings.
+      putBack(storage, [[DESKTOP_ROOT_KEY, null]]);
+      throw error;
     }
-    putBack(storage, previous);
-    vault.resume();
-    throw error;
-  }
-  await vault.lock("restored");
-};
+  });
 
 /**
  * A plain backup file of an earlier version is restored as it always was, as plain `persist:*`
@@ -75,22 +91,15 @@ export const restoreSealedWallet = async (
  * reloads, and the lock screen converts the restored wallet: it asks for its password, or for
  * one to be chosen when it has none.
  */
-export const restorePlainBackup = async (
+export const restorePlainBackup = (
   backup: Backup,
   vault: RestoreVault,
   storage: VaultStorage,
   reload?: () => void
-) => {
-  vault.pause();
-  const previous = DESKTOP_KEYS.map(key => [key, storage.getItem(key)] as const);
-  try {
+) =>
+  replaceWallet(vault, storage, async () => {
     for (const key of DESKTOP_KEYS) {
       storage.removeItem(key);
     }
     await reloadWithBackup(backup, null, reload);
-  } catch (error) {
-    putBack(storage, previous);
-    vault.resume();
-    throw error;
-  }
-};
+  });
