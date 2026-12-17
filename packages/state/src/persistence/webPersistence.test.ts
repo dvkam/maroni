@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { mockMnemonicAccount } from "@maroni/core";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import { type KeyValueStorage } from "./persistor";
 import { parseBackupFile, prepareWebBackup, reloadWithBackup } from "../hooks/backup";
@@ -283,8 +284,27 @@ describe("upgrade from the older web layout", () => {
     expect(store.getState().accounts.items).toHaveLength(2);
   });
 
+  it("refuses the captured synthetic backup whose mnemonic has no saved seed", async () => {
+    const parsed = parseBackupFile(JSON.stringify(legacy.backup));
+    await expect(prepareWebBackup(parsed.backup, legacy.key)).rejects.toThrow(
+      "Invalid backup file."
+    );
+  });
+
   it("imports a backup file made by the previous code", async () => {
-    const file = JSON.stringify(legacy.backup);
+    const accounts: unknown = JSON.parse(legacy.backup["persist:accounts"]);
+    if (typeof accounts !== "object" || accounts === null || Array.isArray(accounts)) {
+      throw new Error("Expected a legacy accounts record.");
+    }
+    // The captured synthetic account has no seed. Complete its readable credentials while
+    // keeping the previous code's encrypted fields unchanged.
+    const file = JSON.stringify({
+      ...legacy.backup,
+      "persist:accounts": JSON.stringify({
+        ...accounts,
+        seedPhrases: JSON.stringify({ mockPrint: encryptedMnemonic1 }),
+      }),
+    });
     const parsed = parseBackupFile(file);
     expect(parsed.defaultAccount).toEqual({ type: "mnemonic", seedFingerPrint: "mockPrint" });
 

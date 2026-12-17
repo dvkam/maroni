@@ -7,6 +7,7 @@ import {
 import * as multisig from "@maroni/multisig";
 import { EtherlinkMichelsonNetworks, MAINNET } from "@maroni/tezos";
 import MockDate from "mockdate";
+import { encryptedMnemonic1 } from "@maroni/test-utils";
 
 import {
   WrongPasswordError,
@@ -201,7 +202,13 @@ describe("<RestoreBackupFile />", () => {
       const account = mockMnemonicAccount(0);
       const { persistor } = initializePersistence(store, nonce);
       await vi.waitFor(() => expect(persistor.getState().bootstrapped).toBe(true));
-      store.dispatch(accountsActions.addAccount(account));
+      store.dispatch(
+        accountsActions.addMnemonicAccounts({
+          seedFingerprint: account.seedFingerPrint,
+          accounts: [account],
+          encryptedMnemonic: encryptedMnemonic1,
+        })
+      );
       store.dispatch(accountsActions.setDefaultAccount());
       const defaultAccount = store.getState().accounts.defaultAccount;
       await persistor.flush();

@@ -1,5 +1,6 @@
 import { type IDP } from "@maroni/social-auth";
 
+import { hasBackupAccountSecrets } from "./backupCredentials";
 import { invalidBackupFile } from "./invalidBackupFile";
 import { createMemoryQueryStorage } from "../queries/storage";
 import { type AccountsState } from "../slices";
@@ -278,7 +279,10 @@ const stageBackup = async (backup: Backup, nonce?: string): Promise<Backup> => {
       items.length === 0 ||
       !items.every(isRestorableAccount) ||
       (hasDefaultAccount && !isRestorableAccount(defaultAccount)) ||
-      (nonce !== undefined && !hasDefaultAccount)
+      (nonce !== undefined && !hasDefaultAccount) ||
+      // Web unlock needs the default's secret. Desktop removal can leave an obsolete default;
+      // only its actual items need credentials, and its wrapped key controls unlock.
+      !hasBackupAccountSecrets(accounts, nonce !== undefined)
     ) {
       throw invalidBackup();
     }

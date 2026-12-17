@@ -1,4 +1,9 @@
-import { mockImplicitContact, mockLedgerAccount, mockMnemonicAccount } from "@maroni/core";
+import {
+  mockImplicitContact,
+  mockLedgerAccount,
+  mockMnemonicAccount,
+  mockSecretKeyAccount,
+} from "@maroni/core";
 import { DECRYPTION_ERROR, type EncryptedData, encrypt } from "@maroni/crypto";
 import MockDate from "mockdate";
 
@@ -253,4 +258,25 @@ describe("a wrapped storage key in a backup file", () => {
 
     expect(staged["persist:accounts"]).toBe(accounts);
   });
+});
+
+it("restores a complete desktop wallet after its default secret-key account was removed", async () => {
+  const store = makeStore();
+  const removed = mockSecretKeyAccount(8);
+  store.dispatch(accountsActions.addAccount(removed));
+  store.dispatch(
+    accountsActions.addSecretKey({ pkh: removed.address.pkh, encryptedSecretKey: secret })
+  );
+  store.dispatch(accountsActions.setDefaultAccount());
+  addWallet(store, { mnemonic: true });
+  store.dispatch(accountsActions.removeAccount(removed));
+
+  expect(store.getState().accounts.defaultAccount?.address.pkh).toBe(removed.address.pkh);
+  expect(store.getState().accounts.secretKeys[removed.address.pkh]).toBeUndefined();
+  expect(store.getState().accounts.items).toEqual([MNEMONIC_ACCOUNT, LEDGER_ACCOUNT]);
+
+  const staged = await prepareDesktopBackup(serializeStoreBackup(store.getState()));
+  const restored = await openSealed(await sealDesktopWallet(staged, PASSWORD), PASSWORD);
+  expect(restored.accounts.items).toEqual([MNEMONIC_ACCOUNT, LEDGER_ACCOUNT]);
+  expect(restored.accounts.seedPhrases).toEqual({ [FINGERPRINT]: secret });
 });
