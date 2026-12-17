@@ -111,29 +111,34 @@ describe("<PermissionRequestModal />", () => {
     });
   });
 
-  it("saves new connection to beaconSlice", async () => {
-    const user = userEvent.setup();
-    vi.spyOn(WalletClient, "respond").mockResolvedValue(undefined);
+  it.each([[PermissionScope.SIGN], [PermissionScope.OPERATION_REQUEST]])(
+    "saves exact approved scopes %j to beaconSlice",
+    async scope => {
+      const scopes = [scope];
+      const user = userEvent.setup();
+      vi.spyOn(WalletClient, "respond").mockResolvedValue(undefined);
 
-    await renderInModal(<PermissionRequestModal request={request} />, store);
+      await renderInModal(<PermissionRequestModal request={{ ...request, scopes }} />, store);
 
-    // select account
-    const account = mockMnemonicAccount(1);
-    const input = screen.getByLabelText("Select Account");
-    await act(() => user.type(input, account.address.pkh));
+      // select account
+      const account = mockMnemonicAccount(1);
+      const input = screen.getByLabelText("Select Account");
+      await act(() => user.type(input, account.address.pkh));
 
-    // grant permission
-    const grantButton = screen.getByRole("button", { name: "Allow" });
-    expect(grantButton).toBeEnabled();
-    await waitFor(async () => {
-      await act(() => user.click(grantButton));
-    });
+      // grant permission
+      const grantButton = screen.getByRole("button", { name: "Allow" });
+      expect(grantButton).toBeEnabled();
+      await waitFor(async () => {
+        await act(() => user.click(grantButton));
+      });
 
-    expect(store.getState().beacon).toEqual({
-      [SENDER_ID]: {
-        accountPkh: mockMnemonicAccount(1).address.pkh,
-        networkType: NetworkType.MAINNET,
-      },
-    });
-  });
+      expect(store.getState().beacon).toEqual({
+        [SENDER_ID]: {
+          accountPkh: mockMnemonicAccount(1).address.pkh,
+          networkType: NetworkType.MAINNET,
+          scopes,
+        },
+      });
+    }
+  );
 });

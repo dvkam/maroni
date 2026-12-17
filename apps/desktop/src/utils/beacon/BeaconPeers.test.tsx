@@ -196,6 +196,22 @@ describe("<BeaconPeers />", () => {
         );
       });
 
+      it.each([
+        [[PermissionScope.SIGN], "Can ask you to sign messages"],
+        [[PermissionScope.OPERATION_REQUEST], "Can ask you to approve operations"],
+      ])("shows only the recorded scopes %j", async (scopes, text) => {
+        store.dispatch(
+          beaconActions.addConnection({
+            dAppId: peersData[1].senderId,
+            accountPkh: mockMnemonicAccount(1).address.pkh,
+            networkType: NetworkType.MAINNET,
+            scopes,
+          })
+        );
+        const peerRows = await getPeerRows();
+        expect(within(peerRows[1]).getByTestId("dapp-grant-scopes")).toHaveTextContent(text);
+      });
+
       it("shows the shortened address of an account the wallet no longer has", async () => {
         store.dispatch(
           beaconActions.addConnection({

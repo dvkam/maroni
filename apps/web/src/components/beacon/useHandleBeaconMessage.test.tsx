@@ -804,6 +804,25 @@ describe("<useHandleBeaconMessage />", () => {
       expect(dynamicModalContextMock.openWith).not.toHaveBeenCalled();
     });
 
+    it.each([{ scopes: undefined }, { scopes: [PermissionScope.SIGN] }])(
+      "declines an unapproved fallback scope %j",
+      async ({ scopes }) => {
+        vi.mocked(WalletClient.getPermissions).mockResolvedValue([]);
+        store.dispatch(
+          beaconActions.addConnection({
+            dAppId: SENDER_ID,
+            accountPkh: account.address.pkh,
+            networkType: NetworkType.MAINNET,
+            ...(scopes === undefined ? {} : { scopes }),
+          })
+        );
+        handle(operationRequest());
+        await expectDeclined(
+          "mockDappName asked you to approve an operation, which you didn't allow when connecting. Maroni declined; nothing was signed."
+        );
+      }
+    );
+
     it("keeps a connection whose SDK grant is gone to what Maroni recorded for it", async () => {
       vi.mocked(WalletClient.getPermissions).mockResolvedValue([]);
       store.dispatch(
@@ -811,6 +830,7 @@ describe("<useHandleBeaconMessage />", () => {
           dAppId: SENDER_ID,
           accountPkh: account.address.pkh,
           networkType: NetworkType.MAINNET,
+          scopes: [PermissionScope.OPERATION_REQUEST],
         })
       );
       vi.mocked(estimate).mockResolvedValueOnce({

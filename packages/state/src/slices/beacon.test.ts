@@ -1,4 +1,4 @@
-import { NetworkType } from "@ecadlabs/beacon-wallet";
+import { NetworkType, PermissionScope } from "@ecadlabs/beacon-wallet";
 import { mockMnemonicAccount, mockSecretKeyAccount, mockSocialAccount } from "@maroni/core";
 import { type RawPkh } from "@maroni/tezos";
 
@@ -53,6 +53,20 @@ describe("Beacon slice", () => {
       [dAppId1]: connectionInfo(pkh1, NetworkType.MAINNET),
       [dAppId2]: connectionInfo(pkh2, legacyGhostnet),
     });
+  });
+
+  it("copies approved scopes instead of retaining the request's mutable list", () => {
+    const scopes = [PermissionScope.SIGN];
+    store.dispatch(
+      beaconActions.addConnection({
+        dAppId: dAppId1,
+        accountPkh: pkh1,
+        networkType: NetworkType.MAINNET,
+        scopes,
+      })
+    );
+    scopes.push(PermissionScope.OPERATION_REQUEST);
+    expect(store.getState().beacon[dAppId1]?.scopes).toEqual([PermissionScope.SIGN]);
   });
 
   it("removes connections for a given dAppId", () => {

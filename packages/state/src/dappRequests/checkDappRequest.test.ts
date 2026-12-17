@@ -116,7 +116,11 @@ describe("beaconGrants", () => {
   it("falls back to the connection Maroni recorded for a dApp without a permission", () => {
     const result = beaconGrants([permission()], {
       dapp: { accountPkh: other, networkType: NetworkType.MAINNET },
-      orphan: { accountPkh: other, networkType: NetworkType.MAINNET },
+      orphan: {
+        accountPkh: other,
+        networkType: NetworkType.MAINNET,
+        scopes: [PermissionScope.OPERATION_REQUEST, PermissionScope.SIGN],
+      },
     });
 
     expect(result).toEqual([
@@ -141,6 +145,100 @@ describe("beaconGrants", () => {
         scope: "operation",
       })
     ).toEqual({ ok: false, reason: "account" });
+  });
+  it.each([
+    [PermissionScope.SIGN, "sign", "operation"],
+    [PermissionScope.OPERATION_REQUEST, "operation", "sign"],
+  ] as const)(
+    "keeps only %s after another peer on the account loses the SDK permission",
+    (scope, allowed, denied) => {
+      const connections = {
+        dapp: { accountPkh: granted, networkType: NetworkType.MAINNET, scopes: [scope] },
+      };
+      for (const permissions of [[permission({ scopes: [scope] })], []]) {
+        const result = beaconGrants(permissions, connections);
+        expect(
+          checkDappRequest(result, {
+            peerId: "dapp",
+            accountPkh: granted,
+            networkName: "mainnet",
+            scope: allowed,
+          })
+        ).toEqual({ ok: true });
+        expect(
+          checkDappRequest(result, {
+            peerId: "dapp",
+            accountPkh: granted,
+            networkName: "mainnet",
+            scope: denied,
+          })
+        ).toEqual({ ok: false, reason: "scope" });
+        expect(
+          checkDappRequest(result, { peerId: "dapp", accountPkh: other, scope: allowed })
+        ).toEqual({ ok: false, reason: "account" });
+        expect(
+          checkDappRequest(result, {
+            peerId: "dapp",
+            accountPkh: granted,
+            networkName: "shadownet",
+            scope: allowed,
+          })
+        ).toEqual({ ok: false, reason: "network" });
+      }
+    }
+  );
+
+  it.each([undefined, [], [PermissionScope.ENCRYPT], ["unknown"]].map(scopes => ({ scopes })))(
+    "grants no fallback rights for missing or unknown scopes %j",
+    ({ scopes }) => {
+      const result = beaconGrants([], {
+        dapp: {
+          accountPkh: granted,
+          networkType: NetworkType.MAINNET,
+          ...(scopes === undefined ? {} : { scopes }),
+        },
+      });
+      for (const scope of ["operation", "sign"] as const) {
+        expect(checkDappRequest(result, { peerId: "dapp", accountPkh: granted, scope })).toEqual({
+          ok: false,
+          reason: "scope",
+        });
+      }
+    }
+  );
+
+  it("keeps SDK scope and account grants authoritative over the stored fallback", () => {
+    const result = beaconGrants([permission({ scopes: [PermissionScope.SIGN] })], {
+      dapp: {
+        accountPkh: other,
+        networkType: NetworkType.SHADOWNET,
+        scopes: [PermissionScope.OPERATION_REQUEST],
+      },
+    });
+    expect(result).toEqual([
+      { peerId: "dapp", accountPkh: granted, networkName: "mainnet", scopes: ["sign"] },
+    ]);
+  });
+
+  it("does not borrow another peer's scopes on the same account", () => {
+    const result = beaconGrants([], {
+      dapp: {
+        accountPkh: granted,
+        networkType: NetworkType.MAINNET,
+        scopes: [PermissionScope.SIGN],
+      },
+      another: {
+        accountPkh: granted,
+        networkType: NetworkType.MAINNET,
+        scopes: [PermissionScope.OPERATION_REQUEST],
+      },
+    });
+    expect(
+      checkDappRequest(result, { peerId: "dapp", accountPkh: granted, scope: "operation" })
+    ).toEqual({ ok: false, reason: "scope" });
+    expect(
+      checkDappRequest(result, { peerId: "another", accountPkh: granted, scope: "sign" })
+    ).toEqual({ ok: false, reason: "scope" });
   });
 });
 

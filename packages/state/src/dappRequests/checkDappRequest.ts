@@ -67,9 +67,6 @@ const WALLET_CONNECT_SCOPES: Record<string, DappRequestScope | undefined> = {
   tezos_sign: "sign",
 };
 
-// What Maroni's connect screen grants: it approves every scope a dApp asks for.
-const ALL_SCOPES: readonly DappRequestScope[] = ["operation", "sign"];
-
 const toScopes = (names: readonly string[], known: Record<string, DappRequestScope | undefined>) =>
   names.flatMap(name => {
     const scope = known[name];
@@ -99,7 +96,7 @@ export const recordedBeaconGrant = (
   peerId,
   accountPkh: connection.accountPkh,
   networkName: connection.networkType,
-  scopes: ALL_SCOPES,
+  scopes: beaconScopes(Array.isArray(connection.scopes) ? connection.scopes : []),
 });
 
 /**
@@ -108,7 +105,8 @@ export const recordedBeaconGrant = (
  * The SDK's permission list is the record of what was granted. The SDK deletes a permission when
  * another dApp that holds the same account on the same network is disconnected, so a connected
  * dApp can be left without one. For such a dApp the account and network Maroni recorded when it
- * was connected stand in, with the scopes the connect screen grants.
+ * was connected stand in, with only the scopes recorded at approval. Older records without
+ * scopes authorize no requests until the dApp reconnects.
  */
 export const beaconGrants = (
   permissions: readonly PermissionInfo[],
