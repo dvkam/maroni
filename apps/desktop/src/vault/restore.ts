@@ -76,7 +76,13 @@ export const restoreSealedWallet = (
       putBack(storage, [[DESKTOP_ACCOUNTS_KEY, null]]);
       throw error;
     }
-    await vault.lock("restored");
+    try {
+      await vault.lock("restored");
+    } catch (error) {
+      // The original accounts may not fit beside the replacement settings.
+      putBack(storage, [[DESKTOP_ROOT_KEY, null]]);
+      throw error;
+    }
   });
 
 /**
