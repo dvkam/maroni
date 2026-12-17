@@ -570,7 +570,16 @@ export const createVault = (dependencies: VaultDependencies): Vault => {
       return;
     }
     lockReason = reason;
-    locking = lockNow();
+    locking = lockNow().catch((error: unknown) => {
+      locking = null;
+      try {
+        session.removeItem(LOCK_REASON_KEY);
+      } catch (cleanupError) {
+        dependencies.report("The reason for locking could not be cleared.", cleanupError);
+      }
+      notify();
+      throw error;
+    });
     notify();
     return locking;
   };

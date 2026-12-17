@@ -30,6 +30,21 @@ const sealed: SealedDesktopWallet = {
 };
 
 describe("restoring an encrypted backup file", () => {
+  it("resumes and reports the original error even when rollback cannot remove a record", async () => {
+    const entries = new Map([[DESKTOP_ACCOUNTS_KEY, "original"]]);
+    const storage = storageFailingOn(entries, DESKTOP_ROOT_KEY);
+    const vault = vaultMock();
+    vi.spyOn(storage, "removeItem").mockImplementationOnce(() => {
+      throw new Error("Cannot remove record");
+    });
+
+    await expect(restoreSealedWallet(sealed, vault, storage)).rejects.toThrow(
+      "The quota has been exceeded."
+    );
+    expect(vault.resume).toHaveBeenCalledTimes(1);
+    expect(entries.get(DESKTOP_ACCOUNTS_KEY)).toBe("original");
+  });
+
   it("writes the sealed records over the stored ones, keeps copies set aside, and locks", async () => {
     const entries = new Map([
       [DESKTOP_ACCOUNTS_KEY, "the empty wallet's accounts"],
@@ -64,7 +79,7 @@ describe("restoring an encrypted backup file", () => {
 
     // The failing write is the root's; the accounts were written and taken back.
     expect(entries.get(DESKTOP_ACCOUNTS_KEY)).toBe("the stored accounts");
-    expect(entries.get(DESKTOP_ROOT_KEY)).toBeUndefined();
+    expect(entries).toEqual(before);
     expect(vault.resume).toHaveBeenCalledTimes(1);
     expect(vault.lock).not.toHaveBeenCalled();
   });

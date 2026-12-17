@@ -23,6 +23,7 @@ import {
 } from "@maroni/state";
 import { MAINNET } from "@maroni/tezos";
 
+import { restorePlainBackup, restoreSealedWallet } from "./restore";
 import { LOCK_REASON_KEY, type VaultDependencies, type VaultStorage, createVault } from "./vault";
 
 // Every wrap, unwrap and secret derives a key in 600k PBKDF2 iterations.
@@ -379,6 +380,68 @@ describe("opening a stored wallet", () => {
 });
 
 describe("locking an open wallet", () => {
+  it.each(["encrypted", "plain"] as const)(
+    "still saves and locks when reading the old wallet fails during %s restore",
+    async format => {
+      const entries = await storeDesktopWallet();
+      const { vault, store, storage, failures, reload } = makeVault({ entries });
+      await vault.unlock(PASSWORD);
+      await vault.flush();
+      const before = new Map(entries);
+      const error = new Error("Cannot read settings");
+      failures.push((operation, key) =>
+        operation === "getItem" && key === DESKTOP_ROOT_KEY ? error : undefined
+      );
+
+      const restore =
+        format === "encrypted"
+          ? restoreSealedWallet(
+              { [DESKTOP_ACCOUNTS_KEY]: "replacement", [DESKTOP_ROOT_KEY]: null },
+              vault,
+              storage
+            )
+          : restorePlainBackup({ "persist:accounts": "replacement" }, vault, storage, reload);
+      await expect(restore).rejects.toBe(error);
+      expect(entries).toEqual(before);
+      expect(reload).not.toHaveBeenCalled();
+      expect(vault.isPaused()).toBe(false);
+
+      failures.length = 0;
+      store.dispatch(contactsActions.remove(CONTACT.pkh));
+      await vault.lock("manual");
+      expect(reload).toHaveBeenCalledTimes(1);
+      const next = makeVault({ entries });
+      await next.vault.unlock(PASSWORD);
+      expect(next.vault.getState()).toEqual({ status: "open" });
+      expect(next.store.getState().contacts).toEqual({});
+    }
+  );
+
+  it("can retry locking the original wallet after a restored wallet fails to reload", async () => {
+    const entries = await storeDesktopWallet();
+    const { vault, storage, reload, session } = makeVault({ entries });
+    await vault.unlock(PASSWORD);
+    await vault.flush();
+    const before = new Map(entries);
+    reload.mockImplementationOnce(() => {
+      throw new Error("Cannot reload");
+    });
+
+    await expect(
+      restoreSealedWallet(
+        { [DESKTOP_ACCOUNTS_KEY]: "replacement", [DESKTOP_ROOT_KEY]: null },
+        vault,
+        storage
+      )
+    ).rejects.toThrow("Cannot reload");
+    expect(entries).toEqual(before);
+    expect(vault.isPaused()).toBe(false);
+    expect(vault.isLocking()).toBe(false);
+    expect(session.has(LOCK_REASON_KEY)).toBe(false);
+    await vault.lock("manual");
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
   it.each(["manual", "idle", "system"] as const)(
     "locks for %s once: writes what is pending, keeps the reason, reloads",
     async reason => {
