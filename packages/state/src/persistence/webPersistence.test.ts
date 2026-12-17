@@ -15,6 +15,7 @@ import {
   decryptBackupNonce,
   hasStoredNonce,
   unlockOrCreateUserNonce,
+  unlockOrCreateUserNonceWithWrap,
 } from "../utils/localEncryptionKey";
 
 /**
@@ -323,6 +324,40 @@ describe("the nonce", () => {
     await expect(unlockOrCreateUserNonce("the wallet's seed phrase")).resolves.toBe(nonce);
   });
 
+  it.each([false, true])(
+    "rejects a dropped wrapper and preserves prior unlock data, legacy=%s",
+    async migrating => {
+      if (migrating) {
+        localStorage.setItem(NONCE_NAME, legacy.backup.user_requirements_nonce);
+      }
+      localStorage.setItem("maroni:passkey-unlock:v1", "existing passkey entry");
+      const setItem = vi.spyOn(localStorage, "setItem");
+      const original = setItem.getMockImplementation();
+      setItem.mockImplementation((key, value) => {
+        if (key !== WRAPPED_NONCE_KEY) {
+          original?.(key, value);
+        }
+      });
+      try {
+        await expect(
+          unlockOrCreateUserNonce(migrating ? legacy.key : "new seed phrase")
+        ).rejects.toThrow("wallet could not be saved");
+        expect(localStorage.getItem(WRAPPED_NONCE_KEY)).toBeNull();
+        expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+        expect(localStorage.getItem(NONCE_NAME)).toBe(
+          migrating ? legacy.backup.user_requirements_nonce : null
+        );
+        expect(localStorage.getItem("maroni:passkey-unlock:v1")).toBe("existing passkey entry");
+      } finally {
+        if (original) {
+          setItem.mockImplementation(original);
+        } else {
+          setItem.mockRestore();
+        }
+      }
+    }
+  );
+
   it("never replaces a stored nonce that the secret does not unwrap", async () => {
     await unlockOrCreateUserNonce("the wallet's seed phrase");
     const wrapped = localStorage.getItem(WRAPPED_NONCE_KEY);
@@ -334,6 +369,37 @@ describe("the nonce", () => {
 
     expect(localStorage.getItem(WRAPPED_NONCE_KEY)).toBe(wrapped);
     expect(sessionStorage.getItem(NONCE_NAME)).toBeNull();
+  });
+
+  it("replaces a nonce the secret does not open only when asked, with the root record it encrypted", async () => {
+    const earlier = await unlockOrCreateUserNonce("a seed phrase whose first save failed");
+    const leftover = localStorage.getItem(WRAPPED_NONCE_KEY);
+    localStorage.setItem("maroni:persist:v1:root", "root record of the leftover nonce");
+    localStorage.setItem("maroni:passkey-unlock:v1", "passkey entry of the leftover nonce");
+    sessionStorage.clear();
+
+    // The same secret opens it, so it is kept.
+    await expect(
+      unlockOrCreateUserNonceWithWrap("a seed phrase whose first save failed", {
+        replaceUnopenable: true,
+      })
+    ).resolves.toEqual({ nonce: earlier, wrappedNonce: leftover });
+    expect(localStorage.getItem("maroni:persist:v1:root")).toBe(
+      "root record of the leftover nonce"
+    );
+    sessionStorage.clear();
+
+    const { nonce, wrappedNonce } = await unlockOrCreateUserNonceWithWrap("another seed phrase", {
+      replaceUnopenable: true,
+    });
+
+    expect(nonce).not.toBe(earlier);
+    expect(wrappedNonce).not.toBe(leftover);
+    expect(localStorage.getItem(WRAPPED_NONCE_KEY)).toBe(wrappedNonce);
+    await expect(decryptBackupNonce(wrappedNonce, "another seed phrase")).resolves.toBe(nonce);
+    expect(sessionStorage.getItem(NONCE_NAME)).toBe(nonce);
+    expect(localStorage.getItem("maroni:persist:v1:root")).toBeNull();
+    expect(localStorage.getItem("maroni:passkey-unlock:v1")).toBeNull();
   });
 
   it("takes over a nonce wrapped by the previous code", async () => {

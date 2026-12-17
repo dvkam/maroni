@@ -63,3 +63,5 @@ describe("<RestoreLedger />", () => {
     expect(confirmBtn).toBeEnabled();
   });
 });
+
+vi.mock("../../../vault/saveAccount", () => ({ confirmAccountSave: vi.fn(async () => {}) }));

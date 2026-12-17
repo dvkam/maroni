@@ -1,3 +1,4 @@
+import { confirmAccountSave } from "../../../utils/store";
 import { Button, Flex, Heading, Link, ListItem, OrderedList, Text } from "@maroni/components/ui";
 import { type Curves } from "@taquito/signer";
 import { useAppForm, useDynamicModalContext, useMultiFormStore } from "@maroni/components";
@@ -46,6 +47,7 @@ export const LedgerTab = () => {
         label: getNextAvailableAccountLabels("Account")[0] ?? "Account",
         curve,
       });
+      await confirmAccountSave();
       return onClose();
     });
 

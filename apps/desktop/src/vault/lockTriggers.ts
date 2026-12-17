@@ -2,7 +2,8 @@ import { type IdleLockStorage, startSession, watchIdleLock } from "@maroni/state
 
 import { type Vault } from "./vault";
 
-type LockingVault = Pick<Vault, "getState" | "subscribe" | "lock" | "isPaused">;
+type LockingVault = Pick<Vault, "getState" | "subscribe" | "lock" | "isPaused"> &
+  Partial<Pick<Vault, "isLockable">>;
 
 /** The part of the preload bridge that says the computer went to sleep or its screen locked. */
 export type LockRequests = {
@@ -54,7 +55,8 @@ export const watchLockTriggers = (
 ): (() => void) => {
   const storage = { local: memoryIdleStorage(), session: memoryIdleStorage() };
   // The wallet is open and its storage is not being replaced or wiped.
-  const isActive = () => vault.getState().status === "open" && !vault.isPaused();
+  const isActive = () =>
+    (vault.isLockable?.() ?? vault.getState().status === "open") && !vault.isPaused();
   // Whether the idle lock was started since the vault last became active, and how to stop it
   // while it watches.
   let started = false;

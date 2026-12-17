@@ -6,6 +6,8 @@ import { PASSWORD, SEED_PHRASE } from "./wallet";
 type Options = {
   /** Check the catalog of every screen on the way (once per screen across the suite is enough). */
   checkCatalog?: boolean;
+  /** Runs after submitting an account and before waiting for completion. */
+  afterAccountSubmit?: (() => Promise<void>) | undefined;
 };
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -109,7 +111,10 @@ export const confirmWithPassword = async (page: Page, password: string) => {
  * Imports the fixture seed phrase on the welcome screen of a fresh browser and sets the test
  * password, up to the signed-in app with the browser security tips accepted.
  */
-export const importSeedPhrase = async (page: Page, { checkCatalog = false }: Options = {}) => {
+export const importSeedPhrase = async (
+  page: Page,
+  { checkCatalog = false, afterAccountSubmit }: Options = {}
+) => {
   await page.goto("/");
   await expect(welcomeHeading(page)).toBeVisible();
   if (checkCatalog) {
@@ -144,6 +149,7 @@ export const importSeedPhrase = async (page: Page, { checkCatalog = false }: Opt
   await page.getByLabel("Set password", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Confirm password", { exact: true }).fill(PASSWORD);
   await button(page, "Import wallet").click();
+  await afterAccountSubmit?.();
 
   await expect(signedInLayout(page)).toBeVisible();
   await acceptSecurityTips(page, { checkCatalog });

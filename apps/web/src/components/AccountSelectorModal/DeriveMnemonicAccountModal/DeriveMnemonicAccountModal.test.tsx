@@ -10,6 +10,7 @@ import {
 import { CustomError } from "@maroni/utils";
 
 import { DeriveMnemonicAccountModal } from "./DeriveMnemonicAccountModal";
+import { confirmAccountSave } from "../../../utils/store";
 import {
   act,
   dynamicModalContextMock,
@@ -26,6 +27,11 @@ vi.mock("@maroni/state", async () => ({
   useDeriveMnemonicAccount: vi.fn(),
 }));
 
+vi.mock("../../../utils/store", async () => ({
+  ...(await vi.importActual<Record<string, unknown>>("../../../utils/store")),
+  confirmAccountSave: vi.fn(),
+}));
+
 const mockDeriveMnemonicAccount = vi.fn();
 
 beforeEach(() => {
@@ -33,6 +39,7 @@ beforeEach(() => {
   addTestAccount(store, mockMnemonicAccount(0));
 
   vi.mocked(useDeriveMnemonicAccount).mockImplementation(() => mockDeriveMnemonicAccount);
+  vi.mocked(confirmAccountSave).mockResolvedValue();
 });
 
 describe("<DeriveMnemonicAccountModal />", () => {
@@ -64,7 +71,10 @@ describe("<DeriveMnemonicAccountModal />", () => {
     });
   });
 
-  it("derives mnemonic account on password submission", async () => {
+  it("selects the derived account and closes the modal only after saving finishes", async () => {
+    const previousAccount = store.getState().accounts.current;
+    const saved = Promise.withResolvers<void>();
+    vi.mocked(confirmAccountSave).mockReturnValueOnce(saved.promise);
     const newAccount = mockMnemonicAccount(1);
     mockDeriveMnemonicAccount.mockResolvedValue(newAccount);
 
@@ -77,9 +87,8 @@ describe("<DeriveMnemonicAccountModal />", () => {
     await act(() => user.type(screen.getByLabelText("Account name (optional)"), newAccount.label));
     await act(() => user.click(screen.getByRole("button", { name: "Continue" })));
     await act(() => user.type(screen.getByLabelText("Password"), "test-password"));
-    await waitFor(async () => {
-      await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
-    });
+    await act(() => user.click(screen.getByRole("button", { name: "Submit" })));
+    await waitFor(() => expect(confirmAccountSave).toHaveBeenCalledTimes(1));
 
     expect(mockDeriveMnemonicAccount).toHaveBeenCalledWith({
       fingerPrint: account.seedFingerPrint,
@@ -89,8 +98,17 @@ describe("<DeriveMnemonicAccountModal />", () => {
       derivationPath: "44'/1729'/?'/0'",
     });
 
-    expect(store.getState().accounts.current).toBe(newAccount.address.pkh);
-    expect(onClose).toHaveBeenCalled();
+    expect(store.getState().accounts.current).toBe(previousAccount);
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      saved.resolve();
+      await saved.promise;
+    });
+    await waitFor(() => {
+      expect(store.getState().accounts.current).toBe(newAccount.address.pkh);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 
   const submitPassword = async (password: string) => {

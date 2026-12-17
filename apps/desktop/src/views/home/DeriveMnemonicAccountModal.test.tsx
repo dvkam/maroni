@@ -87,3 +87,5 @@ describe("<DeriveMnemonicAccountModal />", () => {
     expect(field).toBeValid();
   });
 });
+
+vi.mock("../../vault/saveAccount", () => ({ confirmAccountSave: vi.fn(async () => {}) }));

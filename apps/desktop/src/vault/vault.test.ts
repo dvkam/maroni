@@ -754,3 +754,69 @@ describe("what must not hold up the vault", () => {
     expect(reports).toContain("The cached balances and history were not read in time.");
   });
 });
+
+describe("confirming account saves", () => {
+  it("keeps a failed first account in setup and saves it on retry", async () => {
+    const { vault, store, failures, entries } = makeVault();
+    failures.push((operation, key) =>
+      operation === "setItem" && key === DESKTOP_ACCOUNTS_KEY ? quotaError() : undefined
+    );
+    await vault.create(PASSWORD);
+    store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
+    await expect(vault.confirmAccountSave()).rejects.toThrow("The account could not be saved.");
+    expect(vault.getState()).toEqual({ status: "empty", passwordChosen: true });
+    expect(vault.mayRetryAccountSave()).toBe(true);
+    expect(entries.has(DESKTOP_ACCOUNTS_KEY)).toBe(false);
+    failures.length = 0;
+    await vault.confirmAccountSave();
+    expect(vault.getState()).toEqual({ status: "open" });
+    const reopened = makeVault({ entries });
+    await reopened.vault.unlock(PASSWORD);
+    expect(reopened.store.getState().accounts.items).toEqual([LEDGER_ACCOUNT]);
+  });
+
+  it("rejects an additional account that failed to save, then restores both after retry", async () => {
+    const entries = await storeDesktopWallet();
+    const { vault, store, failures } = makeVault({ entries });
+    await vault.unlock(PASSWORD);
+    failures.push((operation, key) =>
+      operation === "setItem" && key === DESKTOP_ACCOUNTS_KEY ? quotaError() : undefined
+    );
+    const second = mockLedgerAccount(2);
+    store.dispatch(accountsActions.addAccount(second));
+    await expect(vault.confirmAccountSave()).rejects.toThrow("The account could not be saved.");
+    failures.length = 0;
+    await vault.confirmAccountSave();
+    const reopened = makeVault({ entries });
+    await reopened.vault.unlock(PASSWORD);
+    expect(reopened.store.getState().accounts.items).toEqual([LEDGER_ACCOUNT, second]);
+  });
+
+  it("offers no retry once the first account's opening has failed for good", async () => {
+    const { vault, store, failures } = makeVault();
+    await vault.create(PASSWORD);
+    failures.push((operation, key) =>
+      operation === "getItem" && key === DESKTOP_ACCOUNTS_KEY
+        ? new Error("The storage did not answer.")
+        : undefined
+    );
+    store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
+    await expect(vault.confirmAccountSave()).rejects.toThrow("The new wallet could not be opened.");
+    expect(vault.getState()).toMatchObject({ status: "failed" });
+    expect(vault.mayRetryAccountSave()).toBe(false);
+    // A retry would only await the same failed opening.
+    await expect(vault.confirmAccountSave()).rejects.toThrow("The new wallet could not be opened.");
+  });
+});
+
+it("still locks and drops a first account whose storage writes failed", async () => {
+  const { vault, store, failures, reload } = makeVault();
+  failures.push((operation, key) =>
+    operation === "setItem" && key === DESKTOP_ACCOUNTS_KEY ? quotaError() : undefined
+  );
+  await vault.create(PASSWORD);
+  store.dispatch(accountsActions.addAccount(LEDGER_ACCOUNT));
+  await expect(vault.confirmAccountSave()).rejects.toThrow("The account could not be saved.");
+  await vault.lock("manual");
+  expect(reload).toHaveBeenCalledTimes(1);
+});

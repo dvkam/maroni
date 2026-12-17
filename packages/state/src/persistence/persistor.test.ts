@@ -640,3 +640,65 @@ describe("createPersistor with secrets that several tabs share", () => {
     });
   });
 });
+
+describe("required account saves", () => {
+  it("rejects account write failures and saves the same account on retry", async () => {
+    const entries = new Map<string, string>();
+    const storage = makeStorage(entries);
+    const original = storage.setItem.getMockImplementation()!;
+    storage.setItem.mockImplementation(async (key, value) => {
+      if (key === "persist:accounts") {
+        throw new DOMException("Full", "QuotaExceededError");
+      }
+      return original(key, value);
+    });
+    const { store, persistor } = await start(storage);
+    const account = mockMnemonicAccount(0);
+    store.dispatch(accountsActions.addAccount(account));
+    await expect(persistor.flush({ requireAccounts: true })).rejects.toThrow(
+      "The account could not be saved."
+    );
+    expect(entries.has("persist:accounts")).toBe(false);
+    storage.setItem.mockImplementation(original);
+    await persistor.flush({ requireAccounts: true });
+    persistor.pause();
+    const restored = await start(makeStorage(entries));
+    restored.persistor.pause();
+    expect(restored.store.getState().accounts.items).toEqual([account]);
+  });
+
+  it("retries a silent dropped write and ignores unrelated root write failures", async () => {
+    const entries = new Map<string, string>();
+    const storage = makeStorage(entries);
+    const original = storage.setItem.getMockImplementation()!;
+    storage.setItem.mockImplementation(async () => {});
+    const { store, persistor } = await start(storage);
+    store.dispatch(accountsActions.addAccount(mockMnemonicAccount(0)));
+    await expect(persistor.flush({ requireAccounts: true })).rejects.toThrow(
+      "The account could not be saved."
+    );
+    storage.setItem.mockImplementation(async (key, value) => {
+      if (key === "persist:root") {
+        throw new Error("Root unavailable");
+      }
+      return original(key, value);
+    });
+    await persistor.flush({ requireAccounts: true });
+    persistor.pause();
+    expect(parseFields(entries.get("persist:accounts"))["items"]).toBe(
+      JSON.stringify(store.getState().accounts.items)
+    );
+  });
+
+  it("rejects a paused account save without writing", async () => {
+    const entries = new Map<string, string>();
+    const { store, persistor } = await start(makeStorage(entries));
+    persistor.pause();
+    const before = [...entries];
+    store.dispatch(accountsActions.addAccount(mockMnemonicAccount(0)));
+    await expect(persistor.flush({ requireAccounts: true })).rejects.toThrow(
+      "The account could not be saved."
+    );
+    expect([...entries]).toEqual(before);
+  });
+});

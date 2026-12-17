@@ -1,6 +1,10 @@
 import "@maroni/components/styles.css";
 import { RouterProvider } from "@tanstack/react-router";
-import { applyStoredDisplayPreferences, installMaroniUi } from "@maroni/components";
+import {
+  AccountSaveRecovery,
+  applyStoredDisplayPreferences,
+  installMaroniUi,
+} from "@maroni/components";
 import { errorsActions } from "@maroni/state";
 import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
@@ -12,7 +16,7 @@ import { ReactQueryProvider } from "./providers/ReactQueryProvider";
 import { ReduxStore } from "./providers/ReduxStore";
 import { MaroniTheme } from "./providers/MaroniTheme";
 import { router } from "./router";
-import { store } from "./utils/store";
+import { leaveUnsavedAccount, store } from "./utils/store";
 
 import "./index.css";
 
@@ -33,6 +37,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <ReduxStore>
         <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
           <ReactQueryProvider>
+            <AccountSaveRecovery onLeave={leaveUnsavedAccount} />
             <RouterProvider router={router} />
             {/* Uncomment to use react-query devtools */}
             {/* <ReactQueryDevtools initialIsOpen={true} /> */}

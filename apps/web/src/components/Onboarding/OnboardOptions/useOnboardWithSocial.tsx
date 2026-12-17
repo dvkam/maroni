@@ -11,7 +11,7 @@ import {
   trackSocialLoginButtonClick,
   trackSuccessfulSocialConnection,
 } from "../../../utils/analytics";
-import { setupPersistence } from "../../../utils/store";
+import { confirmAccountSave, setupPersistence } from "../../../utils/store";
 
 const LOGIN_TIMEOUT = minutesToMilliseconds(1);
 
@@ -43,6 +43,7 @@ export const useOnboardWithSocial = (idp: IDP, onAuth?: () => void) => {
 
           // Initialize persistence with the secret key
           await setupPersistence(secretKey);
+          await confirmAccountSave();
 
           trackSuccessfulSocialConnection("onboarding", idp);
           toast({ description: `Successfully added ${name || id} account`, status: "success" });
@@ -77,6 +78,7 @@ export const useLoginWithSocial = (idp: IDP) => {
             LOGIN_TIMEOUT
           );
           await setupPersistence(secretKey);
+          await confirmAccountSave();
         },
         { title: "Social login failed" }
       ),

@@ -1,5 +1,9 @@
 import { Box, Grid, GridItem } from "@maroni/components/ui";
-import { useAssetSearchShortcut, useDynamicModalContext } from "@maroni/components";
+import {
+  useAccountSavePending,
+  useAssetSearchShortcut,
+  useDynamicModalContext,
+} from "@maroni/components";
 import { useDataPolling, usePrefetchOperations } from "@maroni/data-polling";
 import {
   accountsActions,
@@ -24,6 +28,7 @@ export const Layout = () => {
   useDataPolling();
   const { openWith } = useDynamicModalContext();
   const currentUser = useCurrentAccount();
+  const accountSavePending = useAccountSavePending();
   const isVerified = useIsAccountVerified();
   const getUserAlerts = useGetUserAlerts();
   const dispatch = useAppDispatch();
@@ -54,6 +59,9 @@ export const Layout = () => {
   }, [currentUser, isVerified, prefetchOperations]);
 
   useEffect(() => {
+    if (accountSavePending) {
+      return;
+    }
     const CLOSING_DELAY = 300;
 
     const warnings = [
@@ -114,7 +122,7 @@ export const Layout = () => {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser]);
+  }, [currentUser, accountSavePending]);
 
   return (
     <Box width="100%" maxWidth="100%">

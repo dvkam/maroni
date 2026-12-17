@@ -1,3 +1,4 @@
+import { confirmAccountSave } from "../../../vault/saveAccount";
 import { useToast } from "@maroni/components/ui";
 import {
   type CheckPassword,
@@ -66,6 +67,7 @@ export const MasterPassword = ({
             curve: "ed25519", // TODO: add support for other curves
           });
       }
+      await confirmAccountSave();
       toast({ description: "Account successfully created!", status: "success" });
       onClose?.();
     });

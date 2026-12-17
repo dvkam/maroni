@@ -43,8 +43,8 @@ export type StoredSecretsState =
   | "superseded";
 
 export type StorePersistor = {
-  /** Writes pending changes now and resolves once storage has them. */
-  flush: () => Promise<void>;
+  /** Writes pending changes now. With requireAccounts, rejects unless the accounts record is saved and read back. */
+  flush: (options?: { requireAccounts?: boolean }) => Promise<void>;
   /** Stops writing. A write that has not started yet is held back. */
   pause: () => void;
   /** Resumes writing with the next state change. */
@@ -352,6 +352,7 @@ export const createPersistor = (
   let purges = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let writing: Promise<void> = Promise.resolve();
+  let requiredAccountSaves = 0;
 
   const setState = (next: PersistorState) => {
     state = next;
@@ -482,6 +483,13 @@ export const createPersistor = (
           return;
         }
         await storage.setItem(record.format.key, text);
+        if (
+          requiredAccountSaves > 0 &&
+          record === accountsRecord &&
+          (await storage.getItem(record.format.key)) !== text
+        ) {
+          throw new Error("The account write could not be read back.");
+        }
         writtenOnce.add(record);
         if (record === accountsRecord && held !== ownSecrets) {
           // A change of the secrets by this tab, unless it is the rewrite of one.
@@ -629,12 +637,52 @@ export const createPersistor = (
     scheduleWrite();
   };
 
-  void start();
+  const started = start();
 
   return {
-    flush: async () => {
-      cancelTimer();
-      return write();
+    flush: async options => {
+      const requireAccounts = options?.requireAccounts === true;
+      if (requireAccounts) {
+        requiredAccountSaves += 1;
+      }
+      try {
+        if (requireAccounts) {
+          await started;
+        }
+        cancelTimer();
+        await write();
+        if (requireAccounts) {
+          if (
+            paused ||
+            state.superseded ||
+            blocked.has(accountsRecord) ||
+            dirty.has(accountsRecord)
+          ) {
+            throw new Error("The account could not be saved.");
+          }
+          const values = accountsRecord.select(store.getState());
+          const text = await storage.getItem(accountsRecord.format.key);
+          if (!isStored(text)) {
+            dirty.add(accountsRecord);
+            throw new Error("The saved account could not be read back.");
+          }
+          const saved = await decodeRecord(accountsRecord.format, text);
+          if (
+            !shallowEqual(values, accountsRecord.select(store.getState())) ||
+            !Object.entries(values).every(
+              ([field, value]) =>
+                value === undefined || JSON.stringify(saved[field]) === JSON.stringify(value)
+            )
+          ) {
+            dirty.add(accountsRecord);
+            throw new Error("The saved account does not match this wallet.");
+          }
+        }
+      } finally {
+        if (requireAccounts) {
+          requiredAccountSaves -= 1;
+        }
+      }
     },
     pause: () => {
       paused = true;

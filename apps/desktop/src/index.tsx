@@ -2,7 +2,11 @@
 import "@maroni/components/styles.css";
 import "./index.css";
 
-import { applyStoredDisplayPreferences, installMaroniUi } from "@maroni/components";
+import {
+  AccountSaveRecovery,
+  applyStoredDisplayPreferences,
+  installMaroniUi,
+} from "@maroni/components";
 import { MaroniStoreProvider, errorsActions } from "@maroni/state";
 import { createErrorContextLogger, getLogger, setLogger } from "@maroni/utils";
 import { StrictMode } from "react";
@@ -57,6 +61,7 @@ root.render(
       <MaroniStoreProvider store={store}>
         <ErrorBoundary fallback=<ErrorPage /> onError={logError}>
           <ReactQueryProvider>
+            <AccountSaveRecovery onLeave={() => window.location.reload()} />
             <CommandBus router={router} vault={vault}>
               <VaultGate vault={vault}>
                 <Router />

@@ -112,3 +112,5 @@ describe("<MasterPassword />", () => {
     });
   });
 });
+
+vi.mock("../../../vault/saveAccount", () => ({ confirmAccountSave: vi.fn(async () => {}) }));
