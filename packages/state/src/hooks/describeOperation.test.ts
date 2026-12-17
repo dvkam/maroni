@@ -22,8 +22,8 @@ const recipient = mockImplicitAddress(1);
 const contract = mockContractAddress(0);
 
 const nameOf = (pkh: RawPkh) => (pkh === recipient.pkh ? "Alice" : formatPkh(pkh));
-const say = (operation: Operation, token?: Token) =>
-  describeOperation(operation, { nameOf, getToken: () => token });
+const say = (operation: Operation, token?: Token, exactAmounts = false) =>
+  describeOperation(operation, { nameOf, getToken: () => token, exactAmounts });
 
 const fungible = mockFA2Token(0, mockImplicitAccount(0), 1, 4, "KL2", "Klondike2");
 const nft = fromRawTokenBalance(mockNFTToken(0, sender.pkh));
@@ -76,6 +76,56 @@ describe("describeOperation", () => {
     expect(
       say({ type: "fa2", sender, recipient, contract, tokenId: "0", amount: "123400" }, fungible)
     ).toBe("Send 12.3400 KL2 to Alice");
+  });
+
+  it.each([
+    ["12", "1234567890123456789", "1,234,567.890123456789"],
+    ["18", "1234567890123456789", "1.234567890123456789"],
+    ["30", "1", "0.000000000000000000000000000001"],
+    ["0", "1234567890123456789", "1,234,567,890,123,456,789"],
+  ])(
+    "keeps every raw unit in a signing description with %s decimals",
+    (decimals, amount, expected) => {
+      const token = { ...fungible, metadata: { symbol: "EXACT", decimals } };
+      expect(
+        say({ type: "fa2", sender, recipient, contract, tokenId: "0", amount }, token, true)
+      ).toBe(`Send ${expected} EXACT to Alice`);
+    }
+  );
+
+  it.each([undefined, "", "bad", "-1", "1.5", "1001"])(
+    "labels raw units in a signing description when precision is %s",
+    decimals => {
+      const token = {
+        ...fungible,
+        metadata: { symbol: "EXACT", ...(decimals === undefined ? {} : { decimals }) },
+      };
+      expect(
+        say(
+          { type: "fa2", sender, recipient, contract, tokenId: "0", amount: "1234567890123456789" },
+          token,
+          true
+        )
+      ).toBe(
+        `Send 1234567890123456789 raw units of token 0 at ${formatPkh(contract.pkh)} to Alice`
+      );
+    }
+  );
+
+  it("keeps ordinary token formatting unchanged outside an exact signing review", () => {
+    const token = { ...fungible, metadata: { symbol: "EXACT", decimals: "18" } };
+    expect(
+      say(
+        { type: "fa2", sender, recipient, contract, tokenId: "0", amount: "1234567890123456789" },
+        token
+      )
+    ).toBe("Send 1.234567890123456700 EXACT to Alice");
+  });
+
+  it("keeps NFT quantities in an exact signing review", () => {
+    expect(
+      say({ type: "fa2", sender, recipient, contract, tokenId: "0", amount: "2" }, nft, true)
+    ).toBe("Send 2 × Tezzardz #10 to Alice");
   });
 
   it("names an NFT by its count and name", () => {

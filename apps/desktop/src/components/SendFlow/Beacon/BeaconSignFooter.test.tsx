@@ -248,8 +248,14 @@ describe("<BeaconSignFooter />", () => {
       { store }
     );
 
-    // Clicked while the check runs; the Ledger is still connecting when the result arrives.
+    // Withdraw the acknowledgement while the Ledger is still connecting.
+    await act(() =>
+      user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
+    );
     await act(() => user.click(screen.getByRole("button", { name: "Confirm Transaction" })));
+    await act(() =>
+      user.click(screen.getByRole("checkbox", { name: "I verified the risk and want to sign" }))
+    );
     await waitFor(() => expect(simulationsIn(requests)).toBe(1));
     act(() => node.answer());
     await screen.findByRole("region", { name: "Signing this is not recommended" });

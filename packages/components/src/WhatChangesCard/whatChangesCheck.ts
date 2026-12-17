@@ -2,7 +2,7 @@ import { type PreflightDisplay } from "@maroni/core";
 
 /**
  * What a "What changes" card shows: a finished check, a check that could not run, or one that
- * is still running. Only the check of an operation is ever pending: it waits for the network.
+ * is still running. An operation carries its local findings while its network preview runs.
  */
 export type WhatChangesCheck =
   | {
@@ -14,8 +14,8 @@ export type WhatChangesCheck =
        */
       readonly siteNote: string;
     }
-  | { readonly state: "failed" }
-  | { readonly state: "pending" };
+  | { readonly state: "failed"; readonly display?: PreflightDisplay; readonly siteNote?: string }
+  | { readonly state: "pending"; readonly display?: PreflightDisplay; readonly siteNote?: string };
 
 /**
  * Said when a result that asks for a confirmation arrives after the click on Sign, before the
@@ -25,8 +25,7 @@ export const SIGNING_HELD_BY_CHECK =
   "Nothing was signed. Maroni found a risk in this operation while you were signing it. Read the check above the sign button before you sign.";
 
 /**
- * Signing waits for the user to acknowledge a check that recommends against it. A check that is
- * still running holds nothing up: the user who is ready to sign does not wait for it.
+ * Local findings gate signing immediately. A pending simulation adds no wait of its own.
  */
 export const isSigningGated = (check: WhatChangesCheck, acknowledged: boolean): boolean =>
-  check.state === "done" && check.display.requiresAcknowledgement && !acknowledged;
+  check.display?.requiresAcknowledgement === true && !acknowledged;
