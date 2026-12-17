@@ -66,7 +66,13 @@ const encryptedFileHolding = async (text: string, password: string) => {
 };
 
 // Each try of a password derives a key in 600k PBKDF2 iterations.
-vi.setConfig({ testTimeout: 30_000 });
+const RESTORE_TIMEOUT = 30_000;
+vi.setConfig({ testTimeout: RESTORE_TIMEOUT });
+
+const expectRestoredLock = () =>
+  waitFor(() => expect(persistor.lock).toHaveBeenCalledWith("restored"), {
+    timeout: RESTORE_TIMEOUT,
+  });
 
 const originalLocation = window.location;
 const reload = vi.fn();
@@ -118,7 +124,7 @@ describe("<RestoreBackupPassword />", () => {
     await submitPassword(WALLET_PASSWORD);
 
     // Written as the desktop's encrypted records, then locked for the lock screen to say so.
-    await waitFor(() => expect(persistor.lock).toHaveBeenCalledWith("restored"));
+    await expectRestoredLock();
     expect(persistor.pause).toHaveBeenCalledBefore(vi.mocked(persistor.lock));
     expect(reload).not.toHaveBeenCalled();
     expect(localStorage.getItem("persist:accounts")).toBeNull();
@@ -202,7 +208,7 @@ describe("<RestoreBackupPassword />", () => {
 
     await submitPassword(WALLET_PASSWORD);
 
-    await waitFor(() => expect(persistor.lock).toHaveBeenCalledWith("restored"));
+    await expectRestoredLock();
     expect(localStorage.getItem(PASSWORD_ATTEMPTS_STORAGE_KEY)).toBe(wait);
   });
 
